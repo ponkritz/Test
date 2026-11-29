@@ -2,7 +2,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { listJobs, runInBackground, subscribeJobs } from './backgroundJobs'
 import { rateLimitWait, type AzureConfig } from './azureDevOps'
 import { commentsFrom, discussionOf, epicOf, latestComment, moveLabel, piFeatures, piOptions, readDiscussions, reviewComments, reviewSplit } from './piReview'
-import { meetingExec, piSpanOf, type ExecFeature } from './piMeetingData'
+import { meetingExec, piMonths, piSpanOf, type ExecFeature } from './piMeetingData'
+import { featureTeams, storiesToRead, storyReadNote, storyReviews } from './piMeetingTeam'
 import { defaultMeetingSettings } from './piMeetingSettings'
 import { meetingReleaseInputs, meetingStreamEpics, monthsTouching } from './piMeetingSources'
 import { longRunning } from './piMeetingData'
@@ -117,21 +118,36 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
       const historyNote = movedReadNote(toCheck.filter((item) => !historyOf(item)).length, historyWhy)
       const withMoved = (base: Row[], moved: typeof here.moved) => [...base, ...moved.map(({ item, movedTo, pis: wasIn }) => ({ item, epic: ctx ? epicOf(ctx.items, item, byId) : undefined, movedTo, wasIn }))].sort((a, b) => a.item.id - b.item.id)
       const own = withMoved(snapshot, here.moved), earlier = withMoved(previousRows, before.moved)
-      const toRead = new Map([...own.map((row) => row.item), ...earlier.map((row) => row.item), ...candidates].map((item) => [item.key, item]))
-      const unread = [...toRead.values()].filter((item) => discussionOf(item.key)?.state !== 'done')
-      let readNote = ''
+      // PIR-103: the User Stories under the PI's Features (at most maxStoryDiscussions) — their Discussions are read in the
+      // same step, for the members' Story reviews.
+      const { stories, over } = ctx ? storiesToRead(ctx.items, own.map((row) => row.item.id)) : { stories: [], over: 0 }
+      const storyKeys = new Set(stories.map((entry) => entry.story.key)), ownKeys = new Set(own.map((row) => row.item.key))
+      const toRead = new Map([...own.map((row) => row.item), ...earlier.map((row) => row.item), ...candidates, ...stories.map((entry) => entry.story)].map((item) => [item.key, item]))
+      const isRead = (key: string) => discussionOf(key)?.state === 'done'
+      const unread = [...toRead.values()].filter((item) => !isRead(item.key))
+      let readNote = '', storyNote = ''
       if (unread.length && !readBlocked && config) {
         const byId = new Map(unread.map((item) => [item.id, item]))
         progress(`Reading Discussions · 0 of ${unread.length}`)
         const result = await readDiscussions(unread.map((item) => item.id), (id) => readDiscussionInto(config, pat, byId.get(id)!), { rateWait: rateLimitWait, onProgress: (done, total) => progress(`Reading Discussions · ${done} of ${total}`) })
-        // The PI's own Features whose Discussion is still not read (the earlier PI's and the long-running ones count apart).
-        const missing = own.filter((row) => discussionOf(row.item.key)?.state !== 'done').length
+        // The PI's own Features whose Discussion is still not read (the earlier PI's, the long-running ones and the Stories
+        // count apart).
+        const missing = own.filter((row) => !isRead(row.item.key)).length
+        const others = unread.filter((item) => !ownKeys.has(item.key) && !storyKeys.has(item.key) && !isRead(item.key)).length
         if (missing) readNote = ` ${missing} Discussion${missing === 1 ? '' : 's'} could not be read: listed as not reviewed.`
-        else if (result.failed + result.unread.length) readNote = ` ${result.failed + result.unread.length} Discussion${result.failed + result.unread.length === 1 ? '' : 's'} of the previous PI or of long-running Features could not be read.`
-      } else if (unread.length) { const missing = own.filter((row) => discussionOf(row.item.key)?.state !== 'done').length; if (missing) readNote = ` ${missing} Discussion${missing === 1 ? ' was' : 's were'} not read (${readBlocked.replace(/\.$/, '')}): listed as not reviewed.` }
-      readNote += historyNote
+        else if (others) readNote = ` ${others} Discussion${others === 1 ? '' : 's'} of the previous PI or of long-running Features could not be read.`
+        storyNote = storyReadNote(stories.filter((entry) => !isRead(entry.story.key)).length, over, result.stopped === 'access' ? 'access was refused' : result.stopped === 'rate-limit' ? 'Azure DevOps asked to slow down' : 'the read failed')
+      } else if (unread.length) {
+        const missing = own.filter((row) => !isRead(row.item.key)).length, why = readBlocked || 'Connect the Time Writing connection (with its PAT) to read them'
+        if (missing) readNote = ` ${missing} Discussion${missing === 1 ? ' was' : 's were'} not read (${why.replace(/\.$/, '')}): listed as not reviewed.`
+        storyNote = storyReadNote(stories.filter((entry) => !isRead(entry.story.key)).length, over, why)
+      } else storyNote = storyReadNote(0, over)
+      readNote += historyNote + storyNote
       progress('Building the slides…')
-      const features = meetingFeatures(own, discussionOf, setup, start, name)
+      // PIR-102, PIR-103: each Feature's Team (its hours in the PI's months) and its members' Story reviews for the PI.
+      const teams = ctx ? featureTeams(ctx.items, own.map((row) => ({ id: row.item.id, assignedTo: row.item.assignedTo })), span ? piMonths(span) : null) : new Map()
+      const reviews = storyReviews(stories, discussionOf, setup, start, name)
+      const features = meetingFeatures(own, discussionOf, setup, start, name).map((feature) => ({ ...feature, ...(teams.get(feature.id) ? { team: teams.get(feature.id) } : {}), ...(reviews.get(feature.id) ? { storyReviews: reviews.get(feature.id) } : {}) }))
       const keyOf = new Map(own.map((row) => [row.item.id, row.item.key]))
       const exec = ctx ? meetingExec({
         pi: name, features, iterations: ctx.iterations, items: ctx.items, capacity: ctx.capacity, today, start, setup, settings, pis,
