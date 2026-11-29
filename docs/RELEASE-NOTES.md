@@ -2,6 +2,18 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v14.14.0 — 2026-11-29
+
+**Added**
+- **Custom query (WIQL) for Table (Query) pages** — ＋ Add page… and Tool Validations ＋ Add tab… offer **Query: Saved query | Custom query (WIQL)** (Saved query first, as before). A custom query is a connection the app knows, the WIQL pasted from Azure DevOps (Edit query → WIQL — a flat list or a tree / direct-links query, checked with the same rules and messages as a stream connection's query) and a name; **Test query** runs it read only with your own PAT and shows the number of work items and the columns in the form (PGB-28, PGB-23, CON-78).
+- **Stored as the query only** — the page file keeps `source.wiql` with the name, server, project and WIQL text (exactly one of a saved query and a custom query; the text capped at the stream queries' 50,000 characters), never a PAT or rows; a malformed one shows the page read only with the reason (PGB-29, PGB-27; LIM-266).
+- **Read live like the stream queries** — each viewer reads the custom query with their own PAT through the stream queries' read-only WIQL runner; columns and their order come from its SELECT and ORDER BY; search, sort, Columns, Export, Group by / Filter by column and Insights work as for a saved query; without a PAT the page says why (PGB-30, PGB-24; LIM-267, LIM-268).
+- **Change query…** — the page's owners change the query of a Table (Query) page from its ⋯ menu (saved ↔ custom, or edit the WIQL); the table's source stays fixed (PGB-31, PGB-26; LIM-269).
+
+DF-600…DF-605, SM-375…SM-379; TC-PGB-21…TC-PGB-23.
+
+PR #8.
+
 ## v14.13.0 — 2026-11-27
 
 **Added**
