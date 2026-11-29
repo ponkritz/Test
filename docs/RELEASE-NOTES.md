@@ -2,6 +2,23 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v14.16.0 — 2026-11-29
+
+**Changed**
+- **Groups** — the presenting teams of the PI Review Meeting are now called Groups everywhere (Edit groups…, ＋ Add group…); the groups saved before are kept as they are (PIR-86…PIR-90, PIR-96).
+- **General / Misc** — a built-in last group, name editable, with the Epics ticked for it and every Feature whose Epic is in no group (it replaces Other Features); shown only when it has Features (PIR-97).
+- **Topics for discussion** — grouped by the Feature's Assigned To (Unassigned last), without the date; who raised a point only when it is someone else (PIR-99).
+
+**Added**
+- **Features per group** — a slide after the Agenda with a bar chart beside a table: per group In the PI, Created during the PI, Closed and Carried forward, with totals; each group's divider shows the same numbers as KPI cards (PIR-98).
+- **Feature slides by Assigned To** — inside each group the Feature slides by person, each person's first slide with a small heading (PIR-99).
+- **Discussion colours** — Learnings on light green, Struggles on light red, both set in Edit meeting presentation… and refused below 4.5:1 contrast with the slide text (PIR-100, SM-382).
+- **Team and Story reviews** — each Feature slide lists its Team with the hours booked in the PI (owner first); a member's comment headed "Story Review for PI …" on their User Story is shown after the owner's review; the Story Discussions are read in the same job, at most 200, those not read counted in the result (PIR-101…PIR-103, LIM-270, LIM-271).
+
+DF-610…DF-619, SM-380…SM-383; TC-PIR-99…TC-PIR-108.
+
+PR #10.
+
 ## v14.15.1 — 2026-11-29
 
 **Fixed**
