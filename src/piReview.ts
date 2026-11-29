@@ -145,22 +145,27 @@ export const reviewHeadingWords = 'Feature Review for'
 // PIR-50: the sentence where "Not reviewed" and the review columns are explained (the pages' Info and column hints).
 export const reviewHeadingNote = 'Only comments headed “Feature Review for PI …” count as a PI review: a comment without that heading — older reviews included, whatever their date — does not, so its Feature shows as Not reviewed until it is reviewed again.'
 export const reviewHeadingOf = (pi: string) => pi.trim() ? `${reviewHeadingWords} ${pi.trim()}` : ''
-const reviewHeadingLine = /^[ \t]*(?:[-*•+]|#{1,6})?[ \t]*(?:\*\*|__)?[ \t]*feature[ \t]+review[ \t]+for[ \t]+(?:the[ \t]+)?pi[ \t]*[._:-]?[ \t]*(\d+(?:\.\d+)*)(?![\p{L}\p{N}]|\.\d)[ \t]*(?:\*\*|__)?[ \t]*(?::[ \t]*(?:\*\*|__)?(.*))?$/iu
+// PIR-101: the same heading with the word Story ("Story Review for PI 26.4", on a User Story) — one pattern for both.
+const headingLineFor = (word: 'feature' | 'story') => new RegExp(String.raw`^[ \t]*(?:[-*•+]|#{1,6})?[ \t]*(?:\*\*|__)?[ \t]*${word}[ \t]+review[ \t]+for[ \t]+(?:the[ \t]+)?pi[ \t]*[._:-]?[ \t]*(\d+(?:\.\d+)*)(?![\p{L}\p{N}]|\.\d)[ \t]*(?:\*\*|__)?[ \t]*(?::[ \t]*(?:\*\*|__)?(.*))?$`, 'iu')
+const reviewHeadingLine = headingLineFor('feature'), storyHeadingLine = headingLineFor('story')
 // The comment as lines: Azure DevOps HTML (a block tag: div, p, br, li …) read as plain text first (commentText); the
 // first line is matched without inline tags (b, strong, span …), entities for spaces and Unicode spaces / zero-width marks,
 // its runs of spaces collapsed and trimmed (so the pattern never backtracks over a long run of spaces, SM-305).
 const looksHtml = (text: string) => /<\/?(?:div|p|br|li|ul|ol|h[1-6]|table|tr|td)\b[^>]*>/i.test(text)
 const headingLineOf = (line: string) => line.replace(/<\/?(?:b|strong|i|em|u|span|font)\b[^>]*>/gi, '').replace(/&nbsp;|&#160;|&#xa0;/gi, ' ').normalize('NFKC').replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, '').replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g, ' ').replace(/[ \t]+/g, ' ').trim()
 export type ReviewHeading = { pi: string; body: string }
-const headingCache = new Map<string, ReviewHeading | null>()
+const headingCache = new Map<string, ReviewHeading | null>(), storyHeadingCache = new Map<string, ReviewHeading | null>()
 // PIR-49: the review heading of a comment — the PI it names ("PI 26.4") and the comment's text after it (plain text) —
 // or undefined when the comment does not start with one.
-export function reviewHeadingIn(text: string | undefined): ReviewHeading | undefined {
+export const reviewHeadingIn = (text: string | undefined): ReviewHeading | undefined => headingIn(text, reviewHeadingLine, headingCache)
+// PIR-101: the Story review heading ("Story Review for PI 26.4"), by the same heading-strict rule.
+export const storyReviewHeadingIn = (text: string | undefined): ReviewHeading | undefined => headingIn(text, storyHeadingLine, storyHeadingCache)
+function headingIn(text: string | undefined, pattern: RegExp, headingCache: Map<string, ReviewHeading | null>): ReviewHeading | undefined {
   if (!text) return undefined
   const known = headingCache.get(text)
   if (known !== undefined) return known ?? undefined
   const lines = (looksHtml(text) ? commentText(text) : text).split(/\r?\n/), first = lines.findIndex((line) => headingLineOf(line).trim())
-  const match = first < 0 ? null : reviewHeadingLine.exec(headingLineOf(lines[first]))
+  const match = first < 0 ? null : pattern.exec(headingLineOf(lines[first]))
   const found = match ? { pi: `PI ${match[1]}`, body: [match[2] ?? '', ...lines.slice(first + 1)].join('\n').replace(/^\s*\n/, '') } : null
   if (headingCache.size > 2000) headingCache.clear()
   headingCache.set(text, found)
@@ -182,6 +187,10 @@ export const reviewComments = <T extends Pick<WorkItemComment, 'text'>>(comments
 export const reviewsFor = <T extends Pick<WorkItemComment, 'text'>>(comments: readonly T[], pi: string) => comments.filter((comment) => isReviewFor(comment, pi))
 // PIR-49: the latest review of a Discussion for the PI — the newest comment headed "Feature Review for <that PI>".
 export const latestReviewFor = (comments: WorkItemComment[], pi: string) => latestComment(reviewsFor(comments, pi))
+// PIR-101: the words of a Story review heading, and the latest Story review of a User Story's Discussion for the PI.
+export const storyReviewHeadingWords = 'Story Review for'
+export const isStoryReviewFor = (comment: Pick<WorkItemComment, 'text'>, pi: string) => { const heading = storyReviewHeadingIn(comment.text); return Boolean(heading && pi && samePiNumber(heading.pi, pi)) }
+export const latestStoryReviewFor = (comments: WorkItemComment[], pi: string) => latestComment(comments.filter((comment) => isStoryReviewFor(comment, pi)))
 
 // PIR-07: the latest comment of a Discussion — the newest by its date and time (an unreadable date counts as oldest; at
 // the same time the higher comment ID), whoever wrote it.
