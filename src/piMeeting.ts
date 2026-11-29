@@ -90,7 +90,8 @@ export function meetingFeatures(rows: readonly { item: AzureWorkItem; epic?: Azu
 export type { SlideKind } from './piMeetingSlides.ts'
 // PIR-104: titlePage — the title slide of the title-page fields: the Org name above the PI name (each left out when empty;
 // title is then what the overview and the slide's label name it).
-export interface Slide { kind: SlideKind; eyebrow: string; title: string; body: string; titlePage?: { org: string; name: string } }
+// PIR-112: parts — the blocks of the body with their heights in px (flowSlides), for the PowerPoint deck.
+export interface Slide { kind: SlideKind; eyebrow: string; title: string; body: string; titlePage?: { org: string; name: string }; parts?: { html: string; height: number }[] }
 // PIR-41: the order of the slides — one list (product owner, 25 Nov 2026: Summary first, then the Features to discuss in
 // the meeting, then all other Features, then the Themes). PIR-51…PIR-57 (product owner, 26 Nov 2026): the executive slides
 // after the Summary and before Discuss during Meeting. PIR-86…PIR-89 (product owner, 27 Nov 2026): with presenting teams,
@@ -189,8 +190,10 @@ function facts(list: { label: string; value: string }[], className: string, max:
 }
 const hoursText = (hours: number | null) => hours == null ? '— h' : `${hours.toLocaleString('en', { maximumFractionDigits: 1 })} h`
 // PIR-102: "Team · hours in the PI  Rita Gomez (owner) 40 h · Ken Ito 12 h", at most two lines (the whole list in a title).
+// PIR-112: the Team as one line of text (also the {Team} of the PowerPoint deck).
+export const teamText = (team: readonly TeamMember[]) => team.map((member) => `${member.name}${member.owner ? ' (owner)' : ''} ${hoursText(member.hours)}`).join(' · ')
 export function teamBlock(team: readonly TeamMember[]): Block {
-  const plain = `Team · hours in the PI ${team.map((member) => `${member.name}${member.owner ? ' (owner)' : ''} ${hoursText(member.hours)}`).join(' · ')}`
+  const plain = `Team · hours in the PI ${teamText(team)}`
   return paragraph('team', plain, { font: 14, lineHeight: 20, max: 2, html: `<strong>Team · hours in the PI</strong> ${team.map((member) => `<span class="member">${text(member.name)}${member.owner ? ' <small>(owner)</small>' : ''} <span class="num">${text(hoursText(member.hours))}</span></span>`).join(' · ')}` })
 }
 const reviewColumns = (learnings: string, struggles: string, className: string) => columns(sectionOf('Learnings', lines(learnings), columnWidth, '—', 'learnings'), sectionOf('Struggles', lines(struggles), columnWidth, '—', 'struggles'), className)
@@ -224,12 +227,16 @@ function featureBlocks(feature: MeetingFeature, owner = '', person = ''): Block[
   ]
 }
 const featureSlides = (kind: SlideKind, eyebrow: string, owner = '', person = '') => (feature: MeetingFeature): Slide[] => flowSlides(kind, eyebrow, `#${feature.id} ${feature.title}`, featureBlocks(feature, owner, person))
+// PIR-112: the Features of the Discuss during Meeting slides and of the reviewed slides (without groups), in the deck's
+// order — the PowerPoint deck gives each one Feature slide in the same order.
+export const discussFeatures = (meeting: Meeting) => reviewed(meeting).filter(isDiscuss).sort(epicOrderOf(meeting))
+export const reviewedFeatures = (meeting: Meeting) => reviewed(meeting).filter((feature) => !isDiscuss(feature)).sort(epicOrderOf(meeting))
 const discussOf = (meeting: Meeting): Slide[] => {
-  const features = reviewed(meeting).filter(isDiscuss).sort(epicOrderOf(meeting))
+  const features = discussFeatures(meeting)
   return features.flatMap((feature, at) => featureSlides('discuss', `DISCUSS DURING MEETING · ${at + 1} OF ${features.length}`, ownerOfEpic(meeting, feature.epicId))(feature))
 }
 const reviewedOf = (meeting: Meeting): Slide[] => {
-  const features = reviewed(meeting).filter((feature) => !isDiscuss(feature)).sort(epicOrderOf(meeting))
+  const features = reviewedFeatures(meeting)
   const perEpic = new Map<string, number>()
   for (const feature of features) perEpic.set(epicName(feature), (perEpic.get(epicName(feature)) ?? 0) + 1)
   const seen = new Map<string, number>()
