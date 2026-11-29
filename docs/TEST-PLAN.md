@@ -1650,6 +1650,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-UI-27 A row that cannot be ticked says why** — Req UI-31, CAP-60 — E2E `pi-review-form.e2e.mjs` ("TC-PIR-38: …": the tick box of Feature 207 disabled with the reason in its name and tooltip; "Select every row shown" ticks only the three rows that can be ticked); browser check: People's bulk edit (TC-CAP-32) unchanged — every person tickable.
 
+**TC-UI-28 Form fields have a clearly visible border** — Req UI-32 — L1 `ui-field-contrast.test.mjs` ("UI-32: the field border keeps 3:1 against the surfaces in the light and both dark themes (TC-UI-28)", "UI-32: fields and the segmented control draw their border with --field-border, not the faint --line (TC-UI-28)"); browser check: Change the query (a Table (Query) page → ⋯), Add page and a settings editor in the light and the dark theme — every field’s outline is clearly visible.
+
 **TC-INS-03 Accessibility markup** — Req UI-03, UI-04
 - Inspect the components.
 - Expected:
@@ -3090,6 +3092,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UI-29 | TC-UI-25 |
 | UI-30 | TC-UI-26, TC-DPF-16 |
 | UI-31 | TC-UI-27, TC-PIR-38 |
+| UI-32 | TC-UI-28 |
 | CI-01…04 | TC-INS-04, TC-CI-01 |
 | CI-05 | TC-UPD-01 |
 | CI-06 | TC-CI-02 |
