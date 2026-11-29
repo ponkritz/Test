@@ -253,17 +253,30 @@ test('TC-PIR-92: the Scrum Master sets up the groups (an Epic of another group c
   await navigate(page, 'PI Review')
   await page.locator('.pir-table tr[data-row-key="example/project/231"]').waitFor()
 
-  // Admin → Feature & PI setup → PI Review form → Meeting presentation: the malformed group is named in a note.
+  // Admin → Feature & PI setup → PI Review form → Meeting presentation: the Agenda sentence stays in Edit meeting
+  // presentation…; the groups are only a link to PO & Team mapping → Groups (SET-39).
   await navigate(page, 'Feature & PI setup')
   const tab = page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'PI Review form' })
   if (await tab.count()) await tab.click()
-  const panel = page.locator('article.pir-meeting-setup')
+  const meeting = page.locator('article.pir-meeting-setup')
+  await meeting.getByRole('button', { name: 'Edit meeting presentation…' }).waitFor()
+  assert.equal(await meeting.getByRole('button', { name: 'Edit groups…' }).count(), 0, 'the groups editor moved')
+  await meeting.getByRole('button', { name: 'Edit meeting presentation…' }).click()
+  const presentation = page.getByRole('dialog', { name: 'Edit the meeting presentation' })
+  assert.equal(await presentation.getByLabel('Agenda sentence', { exact: true }).inputValue(), 'The following teams will present the Features they have been working on during PI {PI}')
+  await presentation.getByRole('button', { name: 'Cancel' }).click()
+  await presentation.waitFor({ state: 'detached' })
+  await meeting.getByRole('button', { name: 'PO & Team mapping →' }).click()
+  await page.locator('header.topbar h1', { hasText: 'PO & Team mapping' }).waitFor()
+  // PO & Team mapping → Groups (the link opens that section): the malformed group is named in a note.
+  const panel = page.locator('article.pir-groups-setup')
   await panel.locator('.notice', { hasText: 'Group 1: Lab Systems: choose at least one Epic — left out.' }).waitFor()
+  await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Groups', selected: true }).waitFor()
   await panel.getByText('None (no Agenda slide; the Features by Epic, as before)').waitFor()
   await panel.getByRole('button', { name: 'Edit groups…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Edit the groups' })
-  assert.equal(await dialog.getByLabel('Agenda sentence', { exact: true }).inputValue(), 'The following teams will present the Features they have been working on during PI {PI}')
   await dialog.getByText('No groups: the meeting has no Agenda slide').waitFor()
+  assert.equal(await dialog.getByLabel('Agenda sentence', { exact: true }).count(), 0, 'the Agenda sentence is in Edit meeting presentation…')
   // ＋ Add group… twice; the second group's picker refuses Audits (in Platform Services) with the reason.
   const addTeam = async (name, short, epic, refused) => {
     await dialog.getByRole('button', { name: '＋ Add group…' }).click()
@@ -432,13 +445,14 @@ test('TC-PIR-108: the Scrum Master sets up the groups with General / Misc and th
   await navigate(page, 'PI Review')
   await page.locator('.pir-table tr[data-row-key="example/project/232"]').waitFor()
 
-  // Edit groups…: ＋ Add group… Platform Services; General / Misc (built in, last) gets Business Management.
-  await navigate(page, 'Feature & PI setup')
-  const tab = page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'PI Review form' })
-  if (await tab.count()) await tab.click()
-  const panel = page.locator('article.pir-meeting-setup')
-  await panel.getByText('1. Quality Tools (QTL) (1 Epic) · 2. General / Misc (the Features of no group, last)').waitFor()
-  await panel.getByRole('button', { name: 'Edit groups…' }).click()
+  // PO & Team mapping → Groups → Edit groups…: ＋ Add group… Platform Services; General / Misc (built in, last) gets
+  // Business Management (SET-39).
+  await navigate(page, 'PO & Team mapping')
+  const groupsTab = page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Groups' })
+  if (await groupsTab.count()) await groupsTab.click()
+  const groups = page.locator('article.pir-groups-setup')
+  await groups.getByText('1. Quality Tools (QTL) (1 Epic) · 2. General / Misc (the Features of no group, last)').waitFor()
+  await groups.getByRole('button', { name: 'Edit groups…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Edit the groups' })
   await dialog.getByRole('button', { name: '＋ Add group…' }).click()
   const one = page.getByRole('dialog', { name: 'Add a group' })
@@ -466,7 +480,12 @@ test('TC-PIR-108: the Scrum Master sets up the groups with General / Misc and th
   await until(() => /Business Management|"general"/.test(gh.read('pi-review-form.json') ?? '') && /Platform Services/.test(gh.read('pi-review-form.json') ?? ''), 'the groups in Git')
   assert.deepEqual(JSON.parse(gh.read('pi-review-form.json')).meeting.general, { epics: [130] })
 
-  // Edit meeting presentation…: a dark red Struggles colour is refused with the reason, a light one saved.
+  // Feature & PI setup → PI Review form → Edit meeting presentation…: a dark red Struggles colour is refused with the
+  // reason, a light one saved.
+  await navigate(page, 'Feature & PI setup')
+  const tab = page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'PI Review form' })
+  if (await tab.count()) await tab.click()
+  const panel = page.locator('article.pir-meeting-setup')
   await panel.getByRole('button', { name: 'Edit meeting presentation…' }).click()
   const editor = page.getByRole('dialog', { name: 'Edit the meeting presentation' })
   assert.equal(await editor.getByLabel('Learnings colour', { exact: true }).inputValue(), '#e8f5e9')

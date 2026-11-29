@@ -1175,7 +1175,7 @@ TC-OVR-01 to TC-OVR-03 tested the earlier Overview and are **retired** with OVR-
 
 **TC-CAP-33 Fewer boxes on People; capacity notices on Capacity & time** — Req CAP-61, CAP-34, CAP-15, CAP-30 — E2E `people.e2e.mjs` ("TC-CAP-33 / TC-CAP-34: fewer boxes — one warning line, Default Time tracking started in the ⋯ menu, the month's capacity on Capacity & time, the Team tree tab": no capacity or holiday notice on People, one folded warning line, ⋯ → Default Time tracking started… changes the Status column, the capacity and regional holidays notices on Capacity & time → Capacity); E2E `shell.e2e.mjs` ("TC-CAP-23: …": the team read behind ⓘ); browser check with the Time Writing connection: a PAT without team read shows the hint in ⓘ and in the warning line.
 
-**TC-CAP-34 Team tree tab** — Req CAP-62, SET-13 — E2E `people.e2e.mjs` ("TC-CAP-33 / TC-CAP-34: …": the Team tree tab with the reporting lines, apart from the list); E2E `shell.e2e.mjs` ("TC-SET-05": the outside manager at the top of the Team tree tab); browser check: a role without "Edit people" sees no Team tree tab.
+**TC-CAP-34 Team tree** — Req CAP-62, SET-13 — E2E `people.e2e.mjs` ("TC-CAP-33 / TC-CAP-34: …": the Team tree with the reporting lines in PO & Team mapping → Team members, apart from the list, SET-40); E2E `shell.e2e.mjs` ("TC-SET-05": the outside manager at the top of the Team tree); browser check: a role without "Edit people" sees no Team members.
 
 **TC-CAP-35 Leave and holidays off the capacity when planned; Planned and Actual without them** — Req CAP-63, CAP-64, CAP-03 (retired), CAP-11, CAP-38 — L1 `leave-capacity.test.mjs` ("CAP-63, CAP-64, ACT-28: planned leave (Original Estimate only) comes off the capacity and stays out of Planned": November 2026, 168 h contractual, 88 h PTO as Original Estimate only, a 16 h India holiday, 40 h work → Capacity 64 h, Planned 40 h, 63 %, hint "168h contractual − 88h leave − 16h holiday" (before: Capacity 152 h, Planned 128 h, 84 %); "CAP-63: leave booked as Completed Work only deducts the same; with both fields Completed Work is used" (88 h completed → 64 h; 88 planned / 40 completed → 112 h; Completed Work 0 → plan); "CAP-63: a shared regional holiday deducts its actual if recorded, else its plan" (OE 16 / CW 8 → 8 h; OE 16 → 16 h; nothing → one day; by the name rule and by Hour classification); "CAP-63: a common activity keeps its plan first; CAP-64: trainings and common activities stay in Planned"; "CAP-63: a typed formula reads Absence as deducted; the Old Calculation does not deduct it; a locked month keeps its figures"), `azure-insights.test.mjs` ("utilization uses funded month hours …": Actual 80 h without the 16 h absence, allActual 96 h); E2E `leave-capacity.e2e.mjs` ("TC-CAP-35, TC-ACT-23: …"); browser check (UAT): a person with leave planned for next month (Original Estimate only) sees their Capacity lowered on Time Writing, My dashboard and Team overview before booking it, and Planned hours without the leave; booking fewer hours than planned on the leave Task raises the Capacity to match. **UAT**
 
@@ -1402,7 +1402,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-SET-12 No starter views in View as, with the sample, without Git or a work email** — Req SET-24 — L1 `role-starters.test.mjs` ("SET-24: why no starter views are copied — View as, sample, no Git, no work email (TC-SET-12)") ; browser check: without a work email My settings → My views says the starter views need your work email; in View as and with the synthetic sample nothing is copied; a read-only Git token still copies them.
 
-**TC-SET-13 Admin in seven pages** — Req SET-26, SET-27, SET-28, ADM-01 — **UAT** — L1 `admin-pages.test.mjs` ("SET-26: seven Admin pages in order, each with its sections (TC-SET-13)"); E2E `admin-seven-pages.e2e.mjs` ("TC-SET-13: Admin has seven pages in order, opening on the Overview; old keys open their new place; a role with only PI Review setup sees the PI Review form and, read only, Lists and templates") ; UAT: as a Tool Owner the Admin menu lists Overview, Streams, Feature & PI setup, People & access, Capacity & time, Pages & reports and Data & history, and Admin opens on the Overview; a link or bookmark to an old page (Stream options, PI Review Setup, History) opens its new place; a Scrum Master set up with only "PI Review: set up the review form" sees Feature & PI setup with the PI Review form only.
+**TC-SET-13 Admin in seven pages** — Req SET-26, SET-27, SET-28, ADM-01 — **UAT** — L1 `admin-pages.test.mjs` ("SET-26: eight Admin pages in order, each with its sections (TC-SET-13)"); E2E `admin-seven-pages.e2e.mjs` ("TC-SET-13: Admin has eight pages in order, opening on the Overview; old keys open their new place; a role with only PI Review setup sees the PI Review form and, read only, Lists and templates") ; UAT: as a Tool Owner the Admin menu lists Overview, Streams, Feature & PI setup, PO & Team mapping, People & access, Capacity & time, Pages & reports and Data & history, and Admin opens on the Overview; a link or bookmark to an old page (Stream options, PI Review Setup, History) opens its new place; a Scrum Master set up with only "PI Review: set up the review form" sees Feature & PI setup with the PI Review form only.
 
 **TC-SET-14 Pages and sections by the rights of their sections** — Req SET-27, SET-31, SMP-06 — L1 `admin-pages.test.mjs` ("SET-27: a page for the holders of a right of one of its sections; sections without the right hidden (TC-SET-14)"), `pi-review-setup.test.mjs` ("PIR-29, SET-26, SET-27: the PI Review form is a section of Feature & PI setup …"); E2E `admin-seven-pages.e2e.mjs` ("TC-SET-13: …" — the Scrum Master's sections; Latest changes and Changes only with Shared setup in Git) ; browser check: a Team Member sees Feature & PI setup with Setup per Epic only, Streams without Bulk creation, Data & history without Connections in Git, Historical hours and Changes, and no Latest changes on the Overview; Demo data offers Reset synthetic MVP data only to an Admin or Tool Owner.
 
@@ -1417,6 +1417,18 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-SET-19 No ⚙ settings without a right to change them** — Req SET-35 — E2E `page-settings.e2e.mjs` ("TC-SET-19: a Team Member sees no ⚙ settings on Time Writing, My Tasks [Board] or a Release Details page") ; browser check: a Tool Owner in View as a Team Member sees no ⚙.
 
 **TC-SET-20 A Release Details page's settings are its stream's** — Req SET-34, SET-32 — E2E `page-settings.e2e.mjs` ("TC-SET-20: on Release Details → DP the ⚙ opens DP’s row of Stream mapping, its Release counts and its Release Classification").
+
+**TC-SET-21 PO & Team mapping, end to end** — Req SET-37, SET-38, SET-39, SET-40, SET-41 — **UAT** — E2E `admin-seven-pages.e2e.mjs` ("TC-SET-21: the Tool Owner finds PO & Team mapping after Feature & PI setup — Product Owners (Edit, Save to Git), Groups (moved from the Meeting presentation, its link), Team members (moved from People & access); Search and old places lead there; a Team Member sees the Product Owners read only"; also at 4× slower CPU) ; UAT: as a Tool Owner the Admin menu shows PO & Team mapping right after Feature & PI setup, with Product Owners, Groups and Team members; in Product Owners, Edit on an Epic, pick its Product Owner, Save to Git — the table shows the name and a second person gets it from Git; Groups shows the groups with Edit groups…; Team members shows the Team tree; Setup per Epic no longer shows a Product Owner, the Meeting presentation's Groups row links to PO & Team mapping, People & access has People and Role rights only; Ctrl K "team tree" opens Team members; a Team Member sees the Product Owners read only with the reason.
+
+**TC-SET-22 The page, its sections and who sees them** — Req SET-37, SET-27 — L1 `admin-pages.test.mjs` ("SET-37: PO & Team mapping right after Feature & PI setup — Product Owners, Groups, Team members, each with the right it had before (TC-SET-22)", "SET-26: eight Admin pages in order, each with its sections (TC-SET-13)"), `access.test.mjs`, `my-views.test.mjs` (the page lists); E2E `admin-seven-pages.e2e.mjs` ("TC-SET-13: …" — a Scrum Master with only "PI Review: set up the review form" sees PO & Team mapping with the Groups only) ; browser check: an Admin (no `pireview.setup`) sees Product Owners and Team members, no Groups.
+
+**TC-SET-23 The Team tree and the old words still lead there** — Req SET-41, SET-28 — L1 `admin-pages.test.mjs` ("SET-41: the Team tree opens Team members; Search settings finds the three sections by their former places (TC-SET-23)", "SET-28: every former page and section opens where it lives now (TC-SET-15)"); E2E `admin-seven-pages.e2e.mjs` ("TC-SET-21: …" — Ctrl K "team tree", "product owner", "presenting teams").
+
+**TC-SET-24 Product Owners: the table, Edit and Save to Git** — Req SET-38, EPS-11 — L1 `epic-owners.test.mjs` ("SET-38: the Product Owners table — every Epic once by ID with its Product Owner; Edit blocked with the reason of before (TC-SET-24)"); E2E `epic-product-owner.e2e.mjs` ("TC-PIR-68: …" — Edit → Rita Gomez → Save to Git writes `productOwner`; Setup per Epic shows no Product Owner), `admin-seven-pages.e2e.mjs` ("TC-SET-21: …" — No Product Owner saved, the Feature fields kept; a Team Member read only) ; browser check (1440 px, light and dark): the table and the pop-up; with unsaved changes in Setup per Epic, Edit says "Save or discard the unsaved changes of Setup per Epic first."
+
+**TC-SET-25 Groups moved; the Agenda sentence stays with the meeting presentation** — Req SET-39, PIR-87, PIR-89, PIR-90 — L1 `pi-meeting-groups.test.mjs` ("SET-39: the Agenda sentence is a change of its own, apart from the groups; the groups keep their keys (TC-SET-25)"); E2E `pi-meeting-executive.e2e.mjs` ("TC-PIR-92: …" — the Meeting presentation has no Edit groups…, its Agenda sentence in Edit meeting presentation…, the link "PO & Team mapping →" opens Groups with the note of the group left out; "TC-PIR-108: …" — the groups set in PO & Team mapping → Groups).
+
+**TC-SET-26 Team members: the Team tree moved from People & access** — Req SET-40, CAP-62 — E2E `people.e2e.mjs` ("TC-CAP-33 / TC-CAP-34: …" — no Team tree tab on People & access; PO & Team mapping → Team members shows the reporting lines), `shell.e2e.mjs` ("TC-SET-05: …", "TC-CAP-22: …") ; browser check: a role without "Edit people" sees no Team members.
 
 **TC-SET-04 Master data, audit, reset** — Req SET-10…12, OI-06, OI-09
 - Expected:
@@ -1942,7 +1954,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-EPS-09 Sprint from set in Setup per Epic and used by bulk and Create Feature** — Req EPS-10, DPF-18 — **UAT** — E2E `dp-single-create.e2e.mjs` ("TC-DPF-18: …; TC-EPS-09: each User Story in the Sprint of its “Sprint from” milestone date, else the default Sprint with a note"); UAT: in Admin → Feature & PI setup → Setup per Epic → the DP bulk creation Epic → User Stories set "Sprint from" SFV on one story and PRD on another, Save to Git; on Release Details → DP pick a release whose DRfH Date is in a coming Sprint and whose DRPC Date is in a finished one: DP Create Features shows "SFV → Sprint n · PRD → default Sprint" and "PRD … is in a past Sprint — default Sprint" on its row; Create Feature on that row shows the same next to each story; in Azure DevOps the SFV story is in the Sprint holding the DRfH Date, the PRD story in the PI / Sprint chosen, the Feature in its PI.
 
-**TC-EPS-10 The Product Owner of an Epic: saved with the Epic setup, older files unchanged** — Req EPS-11 — L1 `epic-owners.test.mjs` ("EPS-11: the Product Owner is read strictly, saved with the Epic setup and an older file loads unchanged (TC-EPS-10)", "EPS-11: one Product Owner per Epic — set, changed, removed; Copy to Epics and removing the fields keep each Epic’s own (TC-EPS-10)"); E2E `epic-product-owner.e2e.mjs` (TC-PIR-68: the Tool Owner picks the Product Owner in Setup per Epic, Save to Git writes `productOwner` with the work email and the name, the Epic list shows "PO Rita Gomez"); browser check: a Team Member sees the Product Owner read only with the reason.
+**TC-EPS-10 The Product Owner of an Epic: saved with the Epic setup, older files unchanged** — Req EPS-11 — L1 `epic-owners.test.mjs` ("EPS-11: the Product Owner is read strictly, saved with the Epic setup and an older file loads unchanged (TC-EPS-10)", "EPS-11: one Product Owner per Epic — set, changed, removed; Copy to Epics and removing the fields keep each Epic’s own (TC-EPS-10)"); E2E `epic-product-owner.e2e.mjs` (TC-PIR-68: the Tool Owner picks the Product Owner in PO & Team mapping → Product Owners (SET-38), Save to Git writes `productOwner` with the work email and the name, the table shows Rita Gomez); browser check: a Team Member sees the Product Owner read only with the reason.
 
 **TC-ADM-01 Overview checks and settings search** — Req ADM-01, ADM-03 — L1 `admin-overview.test.mjs` ("Admin overview: open Get started steps and shared-setup checks, required first, each with its fix (ADM-01, TC-ADM-01)"; "Search settings: by name or what it affects, every page reachable (ADM-03, TC-ADM-01)").
 
@@ -2609,7 +2621,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-67 The Product Owner in the meeting file, within the 16:9 slide** — Req PIR-68, PIR-64, PIR-65 — L1 `epic-owners.test.mjs` ("PIR-68: the meeting shows each Epic’s Product Owner by name, never the email; the columns still fit the slide (TC-PIR-67)": Summary by Epic, Executive summary, Review completion and Features not reviewed with the column, every table’s widths adding up to 100 %, no email in the file, "—" for an Epic without one, no column without Product Owners, the reviewed Feature’s heading "REVIEWED · TOOLS · PO RITA GOMEZ · 1 OF 1"); E2E `epic-product-owner.e2e.mjs` (TC-PIR-68: the downloaded file names Rita Gomez, not her email).
 
-**TC-PIR-68 The Product Owner of an Epic, end to end** — Req EPS-11, PIR-68, PIR-69, PIR-70, PIR-71, PIR-63 — **UAT** — E2E `epic-product-owner.e2e.mjs` ("TC-PIR-68: the Tool Owner sets an Epic’s Product Owner; PI Review filters by it and the meeting names her; the Product Owner (a Team Member) posts the review of a Feature of her Epic assigned to someone else from My PI Review → My Epics"); UAT: as the Tool Owner, in Admin → Feature & PI setup → Setup per Epic choose an Epic and pick its Product Owner (a Team Member without “PI Review: post the review of a Feature”), Save to Git; on PI Review tick that person in the Product Owner filter: only that Epic’s Features remain; Conduct PI Meeting: the file shows the Product Owner’s name in the per-Epic tables, not the email. As that Product Owner, open My PI Review → My Epics (as Product Owner): the Epic’s Features are listed, also those assigned to others; Review… on a Feature assigned to someone else posts the review (headed “Feature Review for” the PI) to its Discussion in Azure DevOps; a Feature of another Epic stays disabled with the reason.
+**TC-PIR-68 The Product Owner of an Epic, end to end** — Req EPS-11, PIR-68, PIR-69, PIR-70, PIR-71, PIR-63 — **UAT** — E2E `epic-product-owner.e2e.mjs` ("TC-PIR-68: the Tool Owner sets an Epic’s Product Owner; PI Review filters by it and the meeting names her; the Product Owner (a Team Member) posts the review of a Feature of her Epic assigned to someone else from My PI Review → My Epics"); UAT: as the Tool Owner, in Admin → PO & Team mapping → Product Owners choose Edit on an Epic and pick its Product Owner (a Team Member without “PI Review: post the review of a Feature”), Save to Git; on PI Review tick that person in the Product Owner filter: only that Epic’s Features remain; Conduct PI Meeting: the file shows the Product Owner’s name in the per-Epic tables, not the email. As that Product Owner, open My PI Review → My Epics (as Product Owner): the Epic’s Features are listed, also those assigned to others; Review… on a Feature assigned to someone else posts the review (headed “Feature Review for” the PI) to its Discussion in Azure DevOps; a Feature of another Epic stays disabled with the reason.
 
 **TC-PIR-75 Old-format comments are found, never counted** — Req PIR-75 — L1 `pi-review-old-format.test.mjs` ("PIR-75: an old-format comment has at least two of Struggles, Learnings and Moving to next PI — tolerant …": plain, upper case, singular, "of PI 26.4", numbered, bold, "#", one line, any order; "PIR-75: Azure DevOps HTML (<div>, <b>, <br>, &nbsp;, lists) is read as text": the texts under each heading, the Move answer and reason, non-breaking and zero-width spaces; "PIR-75: near-misses are not old-format …": one heading, words in a sentence, other headings, words inside words, empty, a comment with the review heading, a review posted by the app; "PIR-75, PIR-49: an old-format comment does NOT count as a review …": isReviewFor and latestReviewFor find nothing, the list newest first); E2E `pi-review-form.e2e.mjs` ("TC-PIR-27", "TC-PIR-51": an older review without the heading shows "Not reviewed" with "Old format — convert").
 
@@ -2640,7 +2652,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-89 The groups setting, read tolerantly** — Req PIR-86, PIR-90 — L1 `pi-meeting-teams.test.mjs` ("PIR-86, PIR-90: the setting — written with the PI form setup (schema 2), read tolerantly: a malformed group is left out with a note, never refused (TC-PIR-89)": written in order under `meeting.teams` with "short" only when set, the default Agenda sentence not written, no groups stays schema 1; eleven malformed entries each left out with why ("Group n: …"), a non-list, more than 20; a file with a malformed group and Agenda sentence loads with the note, the next save writes only the good groups; clearing the note is a change; the editor's checks of one group and of the list; the other settings still strict) ; E2E `pi-meeting-executive.e2e.mjs` (TC-PIR-92: the malformed group of Git named in the panel's note, gone after Save to Git).
 
-**TC-PIR-90 Edit groups… in the Meeting presentation panel** — Req PIR-89, PIR-86, PIR-96 — E2E `pi-meeting-executive.e2e.mjs` (TC-PIR-92: Edit groups…, ＋ Add group… twice, the Audits Epic disabled for the second group "in Platform Services (PLS) (an Epic belongs to one group only)", ↑ moves a group, General / Misc the last row, Save to Git as schema 2 in `meeting.teams`, the summary "1. Quality Tools (QTL) (1 Epic) · 2. Platform Services (PLS) (1 Epic) · 3. General / Misc (the Features of no group, last)") ; browser check (1440 px, light and dark): the pop-up and the one-group pop-up; a person without "PI Review: set up the review form" (and View as) sees Edit groups… disabled with the reason.
+**TC-PIR-90 Edit groups… in PO & Team mapping → Groups** — Req PIR-89, PIR-86, PIR-96, SET-39 — E2E `pi-meeting-executive.e2e.mjs` (TC-PIR-92: Edit groups…, ＋ Add group… twice, the Audits Epic disabled for the second group "in Platform Services (PLS) (an Epic belongs to one group only)", ↑ moves a group, General / Misc the last row, Save to Git as schema 2 in `meeting.teams`, the summary "1. Quality Tools (QTL) (1 Epic) · 2. Platform Services (PLS) (1 Epic) · 3. General / Misc (the Features of no group, last)") ; browser check (1440 px, light and dark): the pop-up and the one-group pop-up; a person without "PI Review: set up the review form" (and View as) sees Edit groups… disabled with the reason.
 
 **TC-PIR-91 Without groups the deck is unchanged** — Req PIR-86, PIR-88 — L1 `pi-meeting-teams.test.mjs` ("PIR-86, PIR-88: without groups the deck is exactly as before — the same slides, no Agenda, no sections (TC-PIR-91)": no Agenda, Features per group or group slide, an older file and a changed Agenda sentence build the same slides, no settings at all the same; with groups every Feature slide once, plus the Agenda, Features per group and the dividers); `pi-meeting.test.mjs` (TC-PIR-43: the slide order); `pi-meeting-exec.test.mjs` (TC-PIR-60: the kinds of a deck without groups) ; E2E `pi-meeting-executive.e2e.mjs` (TC-PIR-61: the executive deck without groups, Discuss during Meeting right after Long-running Features).
 
@@ -3018,7 +3030,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CAP-59 | TC-CAP-31 |
 | CAP-60 | TC-CAP-32, TC-UI-27 |
 | CAP-61 | TC-CAP-33 |
-| CAP-62 | TC-CAP-34 |
+| CAP-62 | TC-CAP-34, TC-SET-26 |
 | CAP-63 | TC-CAP-35 |
 | CAP-64 | TC-CAP-35, TC-ACT-23 |
 | BAS-01…04 | TC-BAS-01 |
@@ -3272,7 +3284,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | EPS-08 | TC-EPS-06, TC-EPS-01 |
 | EPS-09 | TC-EPS-07, TC-DPF-02 |
 | EPS-10 | TC-EPS-08, TC-EPS-09, TC-DPF-18 |
-| EPS-11 | TC-EPS-10, TC-PIR-68 |
+| EPS-11 | TC-EPS-10, TC-PIR-68, TC-SET-24 |
 | ADM-01 | TC-ADM-01, TC-ADM-02 |
 | ADM-02 | TC-ADM-02 |
 | ADM-03 | TC-ADM-01, TC-ADM-02 |
@@ -3662,10 +3674,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-84 | TC-PIR-84 |
 | PIR-85 | TC-PIR-58, TC-PIR-61, TC-PIR-85, TC-PIR-86 |
 | PIR-86 | TC-PIR-87, TC-PIR-89, TC-PIR-90, TC-PIR-91, TC-PIR-92 |
-| PIR-87 | TC-PIR-88, TC-PIR-92 |
+| PIR-87 | TC-PIR-88, TC-PIR-92, TC-SET-25 |
 | PIR-88 | TC-PIR-87, TC-PIR-91, TC-PIR-92 |
-| PIR-89 | TC-PIR-90, TC-PIR-92 |
-| PIR-90 | TC-PIR-89, TC-PIR-92 |
+| PIR-89 | TC-PIR-90, TC-PIR-92, TC-SET-25 |
+| PIR-90 | TC-PIR-89, TC-PIR-92, TC-SET-25 |
 | PIR-91 | TC-PIR-93, TC-PIR-94, TC-PIR-98 |
 | PIR-92 | TC-PIR-97, TC-PIR-98 |
 | PIR-93 | TC-PIR-95, TC-PIR-98 |
@@ -3716,9 +3728,9 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | SET-24 | TC-SET-12 |
 | SET-25 | TC-SET-11 |
 | SET-26 | TC-SET-13 |
-| SET-27 | TC-SET-13, TC-SET-14, TC-PIR-30 |
+| SET-27 | TC-SET-13, TC-SET-14, TC-PIR-30, TC-SET-22 |
 | SET-31 | TC-SET-14, TC-LST-10 |
-| SET-28 | TC-SET-13, TC-SET-15 |
+| SET-28 | TC-SET-13, TC-SET-15, TC-SET-23 |
 | SET-29 | TC-SET-16 |
 | SET-32 | TC-SET-18, TC-SET-20 |
 | SET-36 | TC-SET-18, TC-SET-17 |
@@ -3726,6 +3738,11 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | SET-34 | TC-SET-17, TC-SET-20 |
 | SET-35 | TC-SET-17, TC-SET-19 |
 | SET-30 | TC-SET-08 |
+| SET-37 | TC-SET-21, TC-SET-22 |
+| SET-38 | TC-SET-21, TC-SET-24 |
+| SET-39 | TC-SET-21, TC-SET-25 |
+| SET-40 | TC-SET-21, TC-SET-26 |
+| SET-41 | TC-SET-21, TC-SET-23 |
 | LST-01 | TC-LST-01, TC-LST-03 |
 | LST-02 | TC-LST-01, TC-LST-08 |
 | LST-03 | TC-LST-01, TC-LST-09 |
@@ -3768,7 +3785,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-11 | TC-BAS-01…04 |
 | UC-12 | TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-GIT-08, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31 |
 | UC-13 | TC-SNP-01…03 |
-| UC-14 | TC-SET-01…07, TC-CAP-02, TC-CAP-03, TC-NAV-34, TC-CAP-07, TC-CAP-09, TC-CAP-30, TC-CAP-31, TC-CAP-32, TC-CAP-33, TC-CAP-34, TC-UI-15…17 |, TC-UI-20, TC-SET-09, TC-SET-10, TC-SET-11, TC-SET-12, TC-SET-13, TC-SET-14, TC-SET-15, TC-SET-16, TC-SET-17…20 |
+| UC-14 | TC-SET-01…07, TC-CAP-02, TC-CAP-03, TC-NAV-34, TC-CAP-07, TC-CAP-09, TC-CAP-30, TC-CAP-31, TC-CAP-32, TC-CAP-33, TC-CAP-34, TC-UI-15…17 |, TC-UI-20, TC-SET-09, TC-SET-10, TC-SET-11, TC-SET-12, TC-SET-13, TC-SET-14, TC-SET-15, TC-SET-16, TC-SET-17…20, TC-SET-21…24, TC-SET-26 |
 | UC-15 | TC-STO-01…04, TC-SNP-04 |
 | UC-16 | TC-UPD-01, TC-UPD-02, TC-UPD-03 |
 | UC-17 | TC-DSK-01…03, TC-INS-02 |
@@ -3794,7 +3811,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…143, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…108, TC-EPS-10, TC-UI-27 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…108, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 
 ## 8. Result record

@@ -328,7 +328,9 @@ export function meetingSettingsChanges(before: MeetingSettings, after: MeetingSe
   if (before.title !== after.title || before.subtitle !== after.subtitle || before.team !== after.team) changes.push('title slide')
   if (before.footer !== after.footer) changes.push('footer')
   if (before.accent !== after.accent || before.titleTheme !== after.titleTheme) changes.push('colours')
-  if (JSON.stringify(before.teams) !== JSON.stringify(after.teams) || JSON.stringify(before.general) !== JSON.stringify(after.general) || before.agenda !== after.agenda || Boolean(before.teamNotes?.length) !== Boolean(after.teamNotes?.length)) changes.push('groups')
+  if (JSON.stringify(before.teams) !== JSON.stringify(after.teams) || JSON.stringify(before.general) !== JSON.stringify(after.general) || Boolean(before.teamNotes?.length) !== Boolean(after.teamNotes?.length)) changes.push('groups')
+  // SET-39: the Agenda sentence is set in Edit meeting presentation…, apart from the groups (PO & Team mapping → Groups).
+  if (before.agenda !== after.agenda) changes.push('Agenda sentence')
   if (before.learningsColour !== after.learningsColour || before.strugglesColour !== after.strugglesColour || Boolean(before.colourNotes?.length) !== Boolean(after.colourNotes?.length)) changes.push('discussion colours')
   return changes
 }

@@ -14,30 +14,32 @@ import type { AzureWorkItem } from '../domain'
 // with the reason for everyone without "PI Review: set up the review form" and in View as, with the sample, without Git
 // (the reasons of the PI Review form, PIR-31) — they read it only. PIR-85: the long-running limits are months; a file
 // still holding the PI-based ones of PIR-57 shows a one-line note (they are not used) until saved again.
-// PIR-86…PIR-90, PIR-96, PIR-97: the groups (formerly "presenting teams") — a summary row and Edit groups… (the same
-// rights and reasons): a pop-up with the Agenda sentence and a small table of the groups (order ↑ ↓, Edit…, Remove), the
-// built-in General / Misc row last (Edit… only: its name and the Epics ticked for it) and ＋ Add group… (a pop-up: name,
-// short name, Epics — an Epic of another group cannot be ticked, with why). Entries of the file left out show a note.
+// PIR-86…PIR-90, PIR-96, PIR-97, SET-39: the groups (formerly "presenting teams") are set in Admin → PO & Team mapping →
+// Groups (PiGroupsPanel below: a summary and Edit groups…, the same rights and reasons, the same file and save): a pop-up
+// with a small table of the groups (order ↑ ↓, Edit…, Remove), the built-in General / Misc row last (Edit… only: its
+// name and the Epics ticked for it) and ＋ Add group… (a pop-up: name, short name, Epics — an Epic of another group
+// cannot be ticked, with why). Entries of the file left out show a note there. The Meeting presentation keeps a one-line
+// link to it and the Agenda sentence (in Edit meeting presentation…).
 // PIR-100: the discussion colours (Learnings, Struggles) in Edit meeting presentation…, refused below 4.5:1 with the
 // slide text, with the reason.
 const example = { pi: 'PI 26.4', date: '26 Nov 2026', time: '14:30 CET', builtBy: 'Rita Gomez', team: '' }
 
-export function PiMeetingSettingsPanel({ store, block, by, items = [] }: { store: PiFormStore; block: string; by: string; items?: AzureWorkItem[] }) {
+const useEpicTitle = (items: AzureWorkItem[]) => useMemo(() => { const titles = new Map(items.filter((item) => item.workItemType === 'Epic').map((item) => [item.id, item.title])); return (id: number) => titles.get(id) ? `${titles.get(id)} (#${id})` : `Epic #${id}` }, [items])
+const saver = (store: PiFormStore, by: string) => async (next: MeetingSettings, changes: string[]) => { await store.save({ ...store.setup, meeting: next, changedAt: `${new Date().toISOString().slice(0, 19)}Z`, ...(by ? { changedBy: by } : {}) }, `PI Review Meeting presentation: ${changes.join(', ')}`) }
+
+// SET-39: onOpenGroups — the link "Groups: PO & Team mapping →" (Admin → PO & Team mapping → Groups).
+export function PiMeetingSettingsPanel({ store, block, by, items = [], onOpenGroups }: { store: PiFormStore; block: string; by: string; items?: AzureWorkItem[]; onOpenGroups?: () => void }) {
   const [editing, setEditing] = useState(false)
   const settings = store.setup.meeting ?? defaultMeetingSettings()
-  const general = settings.general ?? defaultMeetingSettings().general
   const releaseSettings = useContext(ReleaseSettingsContext)
-  const epicTitle = useMemo(() => { const titles = new Map(items.filter((item) => item.workItemType === 'Epic').map((item) => [item.id, item.title])); return (id: number) => titles.get(id) ? `${titles.get(id)} (#${id})` : `Epic #${id}` }, [items])
+  const epicTitle = useEpicTitle(items)
   const own = Object.entries(settings.longRunningMonths).sort((a, b) => Number(a[0]) - Number(b[0]))
-  const [editingTeams, setEditingTeams] = useState(false)
-  const knownEpics = useMemo(() => items.filter((item) => item.workItemType === 'Epic').map((item) => item.id), [items])
-  const save = async (next: MeetingSettings, changes: string[]) => { await store.save({ ...store.setup, meeting: next, changedAt: `${new Date().toISOString().slice(0, 19)}Z`, ...(by ? { changedBy: by } : {}) }, `PI Review Meeting presentation: ${changes.join(', ')}`) }
+  const save = saver(store, by)
   return <Panel className="admin-section pir-meeting-setup" eyebrow="PI REVIEW" title="Meeting presentation" info={<>
-    <p>How <strong>Conduct PI Meeting</strong> (PI Review) builds the PI Review Meeting file: the release-based streams whose releases and long-running Features it shows, when a Feature of those streams counts as long-running (a number of months since the Created Date, per Epic), the title slide and the footer of every slide, the colours (the accent and the backgrounds of the Learnings and Struggles), the order of the Epics on every per-Epic slide, and the groups (an Agenda slide and a Features per group slide after the title, then one section per group with its Features by Assigned To; General / Misc last).</p>
+    <p>How <strong>Conduct PI Meeting</strong> (PI Review) builds the PI Review Meeting file: the release-based streams whose releases and long-running Features it shows, when a Feature of those streams counts as long-running (a number of months since the Created Date, per Epic), the title slide and the footer of every slide, the colours (the accent and the backgrounds of the Learnings and Struggles), the order of the Epics on every per-Epic slide, and the Agenda sentence above the groups (the groups themselves are set in PO &amp; Team mapping → Groups).</p>
     <p>Placeholders in the title, subtitle and footer: {meetingPlaceholders.join(' ')} — {'{PI}'} is the PI’s number (“26.4”), {'{team}'} the team name below (else the Azure DevOps project). Saved with the PI Review form in Git; a meeting built after saving uses it.</p>
   </>}>
     {settings.oldPiLimits && <Notice tone="warning">{oldPiLimitsNote}</Notice>}
-    {settings.teamNotes?.length ? <Notice tone="warning">{groupNotesNote(settings.teamNotes)}</Notice> : null}
     {settings.colourNotes?.length ? <Notice tone="warning">{colourNotesNote(settings.colourNotes)}</Notice> : null}
     <SettingsSummary rows={[
       ['Release-based streams', settings.streams.length ? settings.streams.join(', ') : 'None ticked (the Releases slide says “No release-based streams chosen”)'],
@@ -48,16 +50,39 @@ export function PiMeetingSettingsPanel({ store, block, by, items = [] }: { store
       ['Accent colour', <span key="accent" className="pir-accent"><span className="pir-swatch" aria-hidden="true" style={{ background: settings.accent }} />{settings.accent}</span>],
       ['Discussion colours', <span key="tones" className="pir-accent"><span className="pir-swatch" aria-hidden="true" style={{ background: settings.learningsColour }} />Learnings {settings.learningsColour} · <span className="pir-swatch" aria-hidden="true" style={{ background: settings.strugglesColour }} />Struggles {settings.strugglesColour}</span>],
       ['Team name', settings.team || '(the Azure DevOps project)'],
-      ['Groups', settings.teams.length ? [...settings.teams.map((team, at) => `${at + 1}. ${groupLabel(team)} (${team.epics.length} Epic${team.epics.length === 1 ? '' : 's'})`), `${settings.teams.length + 1}. ${generalSummary(general)}`].join(' · ') : 'None (no Agenda slide; the Features by Epic, as before)'],
-      ...(settings.teams.length ? [['Agenda sentence', fillPlaceholders(settings.agenda, example) || '(none)'] as [string, string]] : []),
+      ['Agenda sentence', `${fillPlaceholders(settings.agenda, example) || '(none)'}${settings.teams.length ? '' : ' (shown with groups only)'}`],
+      ['Groups', onOpenGroups ? <button key="groups" type="button" className="text-button" onClick={onOpenGroups}>PO &amp; Team mapping →</button> : 'PO & Team mapping → Groups'],
     ]} />
-    <div className="button-row"><button type="button" className="ghost" disabled={Boolean(block)} title={block || undefined} onClick={() => setEditing(true)}>Edit meeting presentation…</button><button type="button" className="ghost" disabled={Boolean(block)} title={block || undefined} onClick={() => setEditingTeams(true)}>Edit groups…</button><WriteBlocked reason={block} /></div>
+    <div className="button-row"><button type="button" className="ghost" disabled={Boolean(block)} title={block || undefined} onClick={() => setEditing(true)}>Edit meeting presentation…</button><WriteBlocked reason={block} /></div>
     {editing && <MeetingSettingsEditor settings={settings} blocked={block} streamEpics={(streams) => meetingStreamEpics(streams, releaseSettings)} epicTitle={epicTitle}
       onSave={async (next, changes) => { await save(next, changes); setEditing(false) }}
       onClose={() => setEditing(false)} />}
-    {editingTeams && <GroupsEditor settings={settings} blocked={block} knownEpics={knownEpics} epicTitle={epicTitle}
-      onSave={async (next, changes) => { await save(next, changes); setEditingTeams(false) }}
-      onClose={() => setEditingTeams(false)} />}
+  </Panel>
+}
+
+// SET-39 (PIR-86, PIR-89, PIR-90, PIR-96, PIR-97): Admin → PO & Team mapping → Groups — Epic → Group: the groups in their
+// order with their Epics (General / Misc last), the note of the entries left out, and Edit groups… (pireview.setup;
+// disabled with the reason of the PI Review form otherwise, PIR-31). Saved in pi-review-form.json (meeting.teams,
+// meeting.general), the same save as before.
+export function PiGroupsPanel({ store, block, by, items = [] }: { store: PiFormStore; block: string; by: string; items?: AzureWorkItem[] }) {
+  const [editing, setEditing] = useState(false)
+  const settings = store.setup.meeting ?? defaultMeetingSettings()
+  const general = settings.general ?? defaultMeetingSettings().general
+  const epicTitle = useEpicTitle(items)
+  const knownEpics = useMemo(() => items.filter((item) => item.workItemType === 'Epic').map((item) => item.id), [items])
+  const save = saver(store, by)
+  return <Panel className="admin-section pir-groups-setup" title="Groups" info="The groups of the PI Review Meeting in the order they present. A Feature belongs to the group of its Epic; General / Misc is last."
+    action={<button type="button" className="ghost" disabled={Boolean(block)} title={block || undefined} onClick={() => setEditing(true)}>Edit groups…</button>}>
+    {settings.teamNotes?.length ? <Notice tone="warning">{groupNotesNote(settings.teamNotes)}</Notice> : null}
+    <WriteBlocked reason={block} />
+    <SettingsSummary rows={[
+      ['Groups', settings.teams.length ? [...settings.teams.map((team, at) => `${at + 1}. ${groupLabel(team)} (${team.epics.length} Epic${team.epics.length === 1 ? '' : 's'})`), `${settings.teams.length + 1}. ${generalSummary(general)}`].join(' · ') : 'None (no Agenda slide; the Features by Epic, as before)'],
+      ...settings.teams.map((team): [string, string] => [groupLabel(team), team.epics.map(epicTitle).join(', ')]),
+      ...(settings.teams.length ? [[general.name, [...general.epics.map(epicTitle), 'every Epic in no group'].join(', ')] as [string, string]] : []),
+    ]} />
+    {editing && <GroupsEditor settings={settings} blocked={block} knownEpics={knownEpics} epicTitle={epicTitle}
+      onSave={async (next, changes) => { await save(next, changes); setEditing(false) }}
+      onClose={() => setEditing(false)} />}
   </Panel>
 }
 // PIR-97: General / Misc as the summary names it.
@@ -121,6 +146,8 @@ function MeetingSettingsEditor({ settings, blocked, streamEpics, epicTitle, onSa
         </div>
       </section>
       <section aria-label="Content">
+        <h3>Agenda</h3>
+        <label>Agenda sentence (optional)<input aria-label="Agenda sentence" maxLength={maxAgenda} value={draft.agenda} onChange={(event) => set({ agenda: event.target.value })} /><small>Above the groups on the Agenda slide (groups: PO &amp; Team mapping). Placeholders: {meetingPlaceholders.join(' ')} — e.g. “{fillPlaceholders(draft.agenda, example) || '—'}”.</small></label>
         <h3>Order and streams</h3>
         <label>Order Epics by<select aria-label="Order Epics by" value={draft.epicOrder} onChange={(event) => set({ epicOrder: event.target.value as EpicOrder })}>{(Object.keys(epicOrderLabel) as EpicOrder[]).map((key) => <option key={key} value={key}>{epicOrderLabel[key]}</option>)}</select><small>Every per-Epic slide and chart; the tables of the file can be re-sorted while presenting.</small></label>
         <fieldset className="pir-streams"><legend>Release-based streams (optional)</legend>
@@ -143,7 +170,7 @@ function MeetingSettingsEditor({ settings, blocked, streamEpics, epicTitle, onSa
   </Modal>
 }
 
-// PIR-86, PIR-87, PIR-89, PIR-96, PIR-97: the groups and the Agenda sentence — a small table (at most 20 groups) in their
+// PIR-86, PIR-89, PIR-96, PIR-97: the groups — a small table (at most 20 groups) in their
 // order, ↑ ↓ to move one, Edit… and Remove per row, General / Misc last (Edit… only), ＋ Add group… (a pop-up), then
 // Save to Git (one commit, nothing on a click).
 function GroupsEditor({ settings, blocked, knownEpics, epicTitle, onSave, onClose }: { settings: MeetingSettings; blocked: string; knownEpics: number[]; epicTitle: (id: number) => string; onSave: (next: MeetingSettings, changes: string[]) => Promise<void>; onClose: () => void }) {
@@ -171,7 +198,6 @@ function GroupsEditor({ settings, blocked, knownEpics, epicTitle, onSave, onClos
   return <Modal title="Edit the groups" eyebrow="SETTINGS · PI REVIEW MEETING" wide onClose={() => { if (!busy) onClose() }}>
     <div className="pir-teams-editor">
       {settings.teamNotes?.length ? <Notice tone="warning">{groupNotesNote(settings.teamNotes)}</Notice> : null}
-      <label>Agenda sentence (optional)<input aria-label="Agenda sentence" maxLength={maxAgenda} value={draft.agenda} onChange={(event) => set({ agenda: event.target.value })} /><small>Above the groups on the Agenda slide. Placeholders: {meetingPlaceholders.join(' ')} — e.g. “{fillPlaceholders(draft.agenda, example) || '—'}”.</small></label>
       <div className="azure-table pir-teams"><table aria-label="Groups"><thead><tr><th className="num">Order</th><th>Name</th><th>Short name</th><th>Epics</th><th>Actions</th></tr></thead><tbody>
         {teams.length ? teams.map((entry, at) => <tr key={`${at}:${entry.name}`}>
           <td className="num nowrap">{at + 1} <button type="button" className="text-button" aria-label={`Move ${entry.name} up`} disabled={at === 0} onClick={() => move(at, -1)}>↑</button><button type="button" className="text-button" aria-label={`Move ${entry.name} down`} disabled={at === teams.length - 1} onClick={() => move(at, 1)}>↓</button></td>

@@ -81,6 +81,16 @@ test('PIR-96, PIR-97: General / Misc — the Epics ticked for it and every Featu
   assert.deepEqual(meetingSettingsChanges(grouped(), grouped({ general: { name: 'Other', epics: [130] } })), ['groups'])
 })
 
+// SET-39: the groups are set in PO & Team mapping → Groups; the Agenda sentence stays in Edit meeting presentation…
+// (its own change in the commit), and the data stays where it was (meeting.teams, meeting.general, meeting.agenda).
+test('SET-39: the Agenda sentence is a change of its own, apart from the groups; the groups keep their keys (TC-SET-25)', () => {
+  assert.deepEqual(meetingSettingsChanges(grouped(), grouped({ agenda: 'The groups of PI {PI}' })), ['Agenda sentence'])
+  assert.deepEqual(meetingSettingsChanges(grouped(), grouped({ teams: [qtl, pls] })), ['groups'], 'the order of the groups')
+  assert.deepEqual(meetingSettingsChanges(grouped(), grouped({ teams: [qtl], agenda: '' })), ['groups', 'Agenda sentence'])
+  const saved = JSON.parse(serializePiFormSetup({ ...builtInFormSetup(), meeting: grouped({ agenda: 'The groups of PI {PI}' }) })).meeting
+  assert.deepEqual([saved.teams.length, saved.general, saved.agenda], [2, { epics: [130] }, 'The groups of PI {PI}'], 'no migration: the same keys of pi-review-form.json')
+})
+
 test('PIR-98: the four counts per group — In the PI (moved too), Created during the PI (both ends), Closed (Closed / Done in the PI), Carried forward once; the slide with the chart beside the table and the divider’s KPI cards (TC-PIR-100)', async () => {
   const span = exec.span
   const [platform, quality, general] = groupSections(meetingOf())
