@@ -2,6 +2,18 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v14.15.0 — 2026-11-29
+
+**Added**
+- **Features moved to a later PI stay in their PI's meeting** — the PI Review Meeting counts a Feature in a PI when its Iteration Path was in that PI: the history of the Features now in a later PI is read from Azure DevOps (the existing updates read, GETs only, a few at a time, once per page load, "Reading history · n of N") and a Feature that was in the PI is shown there as usual (PIR-91, PIR-93, PIR-95).
+- **"Moved to PI X"** — the label on a moved Feature's slide and next to its title in the tables listing Features (PIR-92).
+- **Carried forward by the move** — a moved Feature counts as carried forward even without Move to next PI = Yes, once when both; the Executive summary, Review completion, PI-over-PI trend, Repeat carry-overs and team dividers include it (PIR-94).
+- **Nothing invented** — without a PAT, with the sample data or when a history cannot be read, those Features are left out and the job result says how many and why (PIR-93, LIM-263); a Feature moved twice counts in each PI it was in (LIM-264).
+
+DF-594…DF-599, SM-371; TC-PIR-93…TC-PIR-98.
+
+PR #7.
+
 ## v14.14.0 — 2026-11-29
 
 **Added**
