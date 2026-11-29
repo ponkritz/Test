@@ -1369,5 +1369,5 @@ tbody tr.tvl-hl-red td{background:var(--hl-red-bg)}tbody tr.tvl-hl-red td:first-
 .pir-bulk-grid tbody tr.pir-bulk-active td{background:var(--surface-2)}.pir-bulk-grid tbody tr.pir-bulk-active td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .pir-bulk-result{min-width:180px}.pir-bulk-result small{display:block;margin-top:4px}.pir-bulk-result .danger-text{color:var(--danger-text)}.pir-bulk-grid textarea[aria-invalid="true"]{border-color:var(--danger-line)}
 .pir-bulk-preview{position:static;max-width:760px}
-/* EPS-11: the Product Owner of an Epic (Setup per Epic) — one person picker, as wide as a name and its email. */
-.efe-owner .efe-inline .search-select{width:min(100%,360px)}.efe-owner .efe-inline .search-select input{width:100%}
+/* EPS-11, SET-38: the Product Owner of an Epic (PO & Team mapping → Product Owners) — one person picker, full width. */
+.po-owner-field .search-select{width:100%}.po-owner-field .search-select input{width:100%}
