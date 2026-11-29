@@ -4,7 +4,7 @@ import { ReleaseSettingsContext } from '../useStreamEpics'
 import { allStreams } from '../streams'
 import { meetingStreamEpics } from '../piMeetingSources'
 import { MultiSelect } from './MultiSelect'
-import { colourNotesNote, colourProblem, contrastRatio, deckText, defaultGeneralName, defaultLongRunning, defaultMeetingSettings, defaultPiTitle, defaultTitleDate, discussionColourProblem, epicOrderLabel, fillPlaceholders, generalProblem, groupLabel, groupNotesNote, groupProblem, isHexColour, maxAgenda, maxFooter, maxGroupName, maxGroups, maxLongRunning, maxShortName, maxSubtitle, maxTeam, maxTitle, meetingPlaceholders, meetingSettingsChanges, meetingSettingsProblems, monthsLabel, oldPiLimitsNote, slideNotesNote, titlePageFields, usesTitlePage, type EpicOrder, type GeneralGroup, type MeetingGroup, type MeetingSettings, type TitlePageKey, type TitleTheme } from '../piMeetingSettings'
+import { colourNotesNote, defaultAccent, defaultLearningsColour, defaultStrugglesColour, colourProblem, contrastRatio, deckText, defaultGeneralName, defaultLongRunning, defaultMeetingSettings, defaultPiTitle, defaultTitleDate, discussionColourProblem, epicOrderLabel, fillPlaceholders, generalProblem, groupLabel, groupNotesNote, groupProblem, isHexColour, maxAgenda, maxFooter, maxGroupName, maxGroups, maxLongRunning, maxShortName, maxSubtitle, maxTeam, maxTitle, meetingPlaceholders, meetingSettingsChanges, meetingSettingsProblems, monthsLabel, oldPiLimitsNote, slideNotesNote, titlePageFields, usesTitlePage, type EpicOrder, type GeneralGroup, type MeetingGroup, type MeetingSettings, type TitlePageKey, type TitleTheme } from '../piMeetingSettings'
 import { completeHidden, completeOrder, defaultSlideOrder, moveKind, sameOrder, slideKindLabel, slideKindNote, type SlideKind } from '../piMeetingSlides'
 import type { PiFormStore } from '../usePiFormSetup'
 import type { AzureWorkItem } from '../domain'
@@ -21,6 +21,9 @@ import type { AzureWorkItem } from '../domain'
 // name and the Epics ticked for it) and ＋ Add group… (a pop-up: name, short name, Epics — an Epic of another group
 // cannot be ticked, with why). Entries of the file left out show a note there. The Meeting presentation keeps a one-line
 // link to it and the Agenda sentence (in Edit meeting presentation…).
+// PIR-125: the colours are chosen with the browser's colour picker (an <input type="color">, always #rrggbb);
+// a colour from the file that is not #rrggbb opens the picker on the default.
+const pickable = (value: string, fallback: string) => /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : fallback
 // PIR-100: the discussion colours (Learnings, Struggles) in Edit meeting presentation…, refused below 4.5:1 with the
 // slide text, with the reason.
 // PIR-104…PIR-107: the title page (Org name, PI name and number, QMS, Author, Dept, Date — the Title and Subtitle while
@@ -156,14 +159,14 @@ function MeetingSettingsEditor({ settings, blocked, streamEpics, epicTitle, onSa
         <label>Footer text (optional)<input aria-label="Footer text" maxLength={maxFooter} value={draft.footer} onChange={(event) => set({ footer: event.target.value })} /><small>In the middle of the footer of every slide but the title slide; the slide number “n / N” is at the left corner, the Org name at the right corner. E.g. “Confidential · {'{team}'} · PI {'{PI}'}”.</small></label>
         <label>Team name (optional)<input aria-label="Team name" maxLength={maxTeam} value={draft.team} onChange={(event) => set({ team: event.target.value })} /><small>{'{team}'}; without it the Azure DevOps project of the Time Writing connection.</small></label>
         <div className="form-row">
-          <label>Accent colour<input aria-label="Accent colour" required maxLength={7} value={draft.accent} onChange={(event) => set({ accent: event.target.value.trim() })} /><small>#rrggbb; headings, the title and links. {isHexColour(draft.accent) ? `Contrast with white ${contrastRatio(draft.accent, '#ffffff').toFixed(2)}:1 (at least 4.5:1).` : ''}</small></label>
+          <label>Accent colour<input type="color" className="pir-colour" aria-label="Accent colour" value={pickable(draft.accent, defaultAccent)} onChange={(event) => set({ accent: event.target.value.toLowerCase() })} /><small>Headings, the title and links. {isHexColour(draft.accent) ? `Contrast with white ${contrastRatio(draft.accent, '#ffffff').toFixed(2)}:1 (at least 4.5:1).` : ''}</small></label>
           <label>Title slide<select aria-label="Title slide" value={draft.titleTheme} onChange={(event) => set({ titleTheme: event.target.value as TitleTheme })}><option value="light">Light (white, the title in the accent colour)</option><option value="dark">Dark (the accent colour, white text)</option></select><small>Printed light either way.</small></label>
         </div>
         {colour && <Notice tone="error">{colour}</Notice>}
         <h3>Discussion points</h3>
         <div className="form-row">
-          <label>Learnings colour<input aria-label="Learnings colour" required maxLength={7} value={draft.learningsColour} onChange={(event) => set({ learningsColour: event.target.value.trim() })} /><small>#rrggbb; the background of the Learnings. {contrastHint(draft.learningsColour)}</small></label>
-          <label>Struggles colour<input aria-label="Struggles colour" required maxLength={7} value={draft.strugglesColour} onChange={(event) => set({ strugglesColour: event.target.value.trim() })} /><small>#rrggbb; the background of the Struggles. {contrastHint(draft.strugglesColour)}</small></label>
+          <label>Learnings colour<input type="color" className="pir-colour" aria-label="Learnings colour" value={pickable(draft.learningsColour, defaultLearningsColour)} onChange={(event) => set({ learningsColour: event.target.value.toLowerCase() })} /><small>The background of the Learnings. {contrastHint(draft.learningsColour)}</small></label>
+          <label>Struggles colour<input type="color" className="pir-colour" aria-label="Struggles colour" value={pickable(draft.strugglesColour, defaultStrugglesColour)} onChange={(event) => set({ strugglesColour: event.target.value.toLowerCase() })} /><small>The background of the Struggles. {contrastHint(draft.strugglesColour)}</small></label>
         </div>
         {toneProblems.length > 0 && <Notice tone="error">{toneProblems.join(' ')}</Notice>}
         <div className="pir-tone-preview" role="img" aria-label="Discussion colours preview">

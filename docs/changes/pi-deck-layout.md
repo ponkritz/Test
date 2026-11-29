@@ -8,5 +8,6 @@ bump: minor
 
 **Changed**
 - **Analytics slides, minimalistic** — Executive summary, Features per group, Review completion, PI-over-PI trend, Releases, Hours per Epic, Utilization and Trends start with KPI cards and show the chart left of the table, without frames; the figures are unchanged (PIR-108, PIR-109; PIR-41, PIR-58, PIR-64, PIR-66, PIR-98 updated).
+- **Colour pickers** — the Accent, Learnings and Struggles colours of the meeting presentation are chosen with the colour picker instead of typing #rrggbb; the contrast checks stay (PIR-125).
 
 DF-640…DF-644, SM-395, LIM-285, LIM-286; TC-PIR-109…TC-PIR-114.

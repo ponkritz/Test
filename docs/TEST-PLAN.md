@@ -2702,6 +2702,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-114 The Scrum Master sets the title page, the footer and the slides and conducts the meeting** — Req PIR-104, PIR-105, PIR-106, PIR-107, PIR-108, PIR-109 — **UAT** — E2E `pi-meeting-executive.e2e.mjs` ("TC-PIR-114: the Scrum Master sets the title page, the footer and the slides (one moved, one hidden) and conducts the meeting — the title page, n / N left and the Org name right, the analytics slides with KPI cards and chart beside table inside 16:9": PI name "PI {PI}" and Date "{date}" pre-filled, the note that the Title and Subtitle are shown until the title page is used; Org name, PI name, QMS, Author "{builtBy}", Dept filled — the preview and the footer preview follow; the Slides list: Title's ↑ ↓ and Show disabled with "always first and shown", Agenda cannot move above it; Learnings moved above Features not reviewed, Repeat carry-overs hidden; saved to Git with `orgName` … and `hiddenSlides: ["repeat"]`, the summary naming the hidden kind; the deck: the title page in the order of the fields with no footer, Repeat carry-overs left out, Learnings before Features not reviewed, the footer number at the left and the Org name at the right with the controls below the slide, every analytics slide with its KPI cards first, its chart left of its table and nothing outside the slide; no request).
 
+**TC-PIR-135 Colours chosen with the colour picker** — Req PIR-125 — E2E `pi-meeting-executive.e2e.mjs` ("TC-PIR-61: …" and "TC-PIR-108: …": the Accent, Learnings and Struggles colours are colour pickers (`input[type=color]`) set to a colour, a dark Struggles colour refused with the contrast, a light one saved); browser check: each opens the system colour picker, no hex field.
+
 **TC-CON-71 "PI Review: set up the review form"** — Req CON-114, PIR-31, CON-94, CON-101 — L1 `pi-review-setup.test.mjs` ("CON-114, PIR-31: who may change the form setup, and why not (TC-CON-71)": Scrum Master and Tool Owner in the starting matrix, not Admin; permissions 8; an older file gets it as the starting matrix does; Not set stays after saving; none without a roles file); `access.test.mjs` (an older file's Scrum Master gets it).
 
 **TC-CON-73 An older access.json with the QE Mapping area is read, not refused** — Req CON-117 — L1 `access.test.mjs` ("CON-117: an older access.json that lists the removed QE Mapping area and its action is read, not refused — the keys are dropped (TC-CON-73)": an area, an action and a denial of `qemapping` are dropped, every other right kept, the file saved again without them, a file whose only split key was `qemapping.edit` still read as split); E2E `shell.e2e.mjs` ("TC-CON-58", "TC-NAV-53": policies that still list `qemapping` open without an error).
@@ -3709,6 +3711,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-107 | TC-PIR-111, TC-PIR-114 |
 | PIR-108 | TC-PIR-112, TC-PIR-114 |
 | PIR-109 | TC-PIR-112, TC-PIR-114 |
+| PIR-125 | TC-PIR-135 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |

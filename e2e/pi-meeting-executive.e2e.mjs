@@ -490,6 +490,8 @@ test('TC-PIR-108: the Scrum Master sets up the groups with General / Misc and th
   await panel.getByRole('button', { name: 'Edit meeting presentation…' }).click()
   const editor = page.getByRole('dialog', { name: 'Edit the meeting presentation' })
   assert.equal(await editor.getByLabel('Learnings colour', { exact: true }).inputValue(), '#e8f5e9')
+  // PIR-125 (TC-PIR-135): the three colours are colour pickers, not typed #rrggbb.
+  for (const name of ['Accent colour', 'Learnings colour', 'Struggles colour']) assert.equal(await editor.getByLabel(name, { exact: true }).getAttribute('type'), 'color')
   await editor.getByLabel('Struggles colour', { exact: true }).fill('#8b0000')
   await editor.locator('.notice', { hasText: /Struggles colour #8b0000: the slide text \(#1b2430\) on it has a contrast of 1\.\d\d:1, below the 4\.5:1 of WCAG AA/ }).waitFor()
   await editor.getByRole('button', { name: 'Save to Git' }).click()
