@@ -2,6 +2,15 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v14.24.0 — 2026-11-30
+
+**Changed**
+- **The HTML PI Review Meeting in the team's PowerPoint template** — with the template in Storage, Conduct PI Meeting (the file presented and its copy in Git) now draws the Title, each person's divider, one Feature slide per reviewed Feature and the closing slide from the template, as Download .pptx does: the template slide's background (its own, else its layout's, else its master's — picture, colour or gradient), the master's and layout's shapes and pictures, and its text boxes, shapes, pictures and tables at their places, in the theme's fonts and colours, with the placeholders filled ({PITitle}, {ScrumMaster}, {Date}, {AssignedTo}, {Learnings} …) and the template's fixed text as written (PIR-167, PIR-168, PIR-171). Every other slide keeps the HTML deck's look; the slide number and the Org name sit where the template's layout puts its footer, on every slide but the Title and the closing slide (PIR-169). Pictures go into the file (PNG, JPEG or GIF, at most 512 KB each and 2 MB in all; others left out with a note) and the file's policy is unchanged (PIR-170, PIR-173). Without a template, or with one that cannot be used, the HTML deck is as before, with a note (PIR-172). PIR-105, PIR-112, PIR-113, PIR-115, PIR-117, PIR-118, PIR-159, PIR-160 and PIR-165 amended.
+
+DF-695…DF-698, SM-415…SM-418, LIM-313…LIM-318; TC-PIR-169…TC-PIR-175 (TC-PIR-175 UAT).
+
+PR #22.
+
 ## v14.23.1 — 2026-11-30
 
 **Fixed** (independent Streams & Epics review, 29 Nov 2026; no file format change)
