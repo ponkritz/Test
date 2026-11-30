@@ -64,9 +64,9 @@ test('PIR-41: the slides come in one fixed order — Title, Summary, Discuss dur
   // PIR-51…PIR-57: the executive slides after the Summary, before Discuss during Meeting.
   const executive = ['executive', 'completion', 'pi-trend', 'repeat', 'topics', 'releases', 'hours', 'utilization', 'trends', 'long-running']
   // PIR-86…PIR-89: 'agenda' and 'team' (the team sections) are empty without presenting teams (TC-PIR-91).
-  assert.deepEqual(slideOrder, ['title', 'agenda', 'groups', 'summary', 'summary-epics', ...executive, 'team', 'discuss', 'reviewed', 'not-reviewed', 'learnings', 'struggles'])
+  assert.deepEqual(slideOrder, ['title', 'agenda', 'groups', 'summary', 'summary-epics', ...executive, 'team', 'discuss', 'reviewed', 'epic-releases', 'not-reviewed', 'learnings', 'struggles'])
   assert.deepEqual(Object.keys(slideMakers).sort(), [...slideOrder].sort(), 'each slide type is one function')
-  const slides = slidesOf(meetingOf()).filter((slide) => !executive.includes(slide.kind))
+  const slides = slidesOf(meetingOf()).filter((slide) => !executive.includes(slide.kind) && slide.kind !== 'epic-releases')
   assert.deepEqual(slides.map((slide) => `${slide.kind}: ${slide.title}`), [
     'title: PI Review Meeting — PI 26.4', 'summary: Summary', 'summary-epics: Summary by Epic',
     'discuss: #201 Lab rig upgrade', 'discuss: #203 Fixture library',
@@ -90,7 +90,7 @@ test('PIR-41: the slides come in one fixed order — Title, Summary, Discuss dur
   assert.deepEqual(themeItems(meetingOf(), 'struggles').map((item) => `#${item.id} ${item.text}`), ['#201 vendor late', '#202 audit late', '#203 vendor late', '#204 We were blocked by the lab.'])
   // Without any review: the title, the summary, one Not reviewed list and the empty Themes — still in order.
   const none = slidesOf(meetingOf({ features: meetingFeatures(rows, () => undefined, setup, start, 'PI 26.4') }))
-  assert.deepEqual(none.map((slide) => slide.kind), ['title', 'summary', 'summary-epics', ...executive, 'not-reviewed', 'learnings', 'struggles'])
+  assert.deepEqual(none.map((slide) => slide.kind), ['title', 'summary', 'summary-epics', ...executive, 'epic-releases', 'not-reviewed', 'learnings', 'struggles'])
   assert.match(none[0].body, /7 Discussions were not read when it was built/)
 })
 
