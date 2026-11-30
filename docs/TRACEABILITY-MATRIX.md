@@ -456,7 +456,7 @@ Ver. = verification method (T test, D demonstration, I inspection, A analysis); 
 | BKL-13 | SR-07 | UR-05 | T | M | TC-BKL-04, TC-BKL-40, TC-BKL-42, TC-DPF-08 | 10 | `azure-devops.test.mjs`, `dp-bulk.test.mjs` | — |
 | BKL-14 | SR-07 | UR-05 | T | M | TC-BKL-05, TC-BKL-16, TC-BKL-18 | 10 | `azure-devops.test.mjs` | KB-39 |
 | BKL-15 | SR-07 | UR-05 | T | M | TC-BKL-06 | 8 | `azure-devops.test.mjs` | — |
-| BKL-16 | SR-07 | UR-05 | T | S | TC-BKL-07 | 8 | `npx tsc -b` | — |
+| BKL-16 | SR-07 | UR-05 | T | S | TC-BKL-07 | 8 | `npx tsc -b` | OI-22 |
 | BKL-17 *(retired)* | SR-07 | UR-05 | T | S | TC-BKL-08 | — | `azure-devops.test.mjs` | — |
 | BKL-18 *(retired)* | SR-07 | UR-05 | T | S | TC-BKL-09 | — | `azure-devops.test.mjs` | — |
 | BKL-19 | SR-07 | UR-05 | T | M | TC-BKL-10, TC-BKL-17 | — | `my-work.test.mjs` | — |
@@ -551,9 +551,9 @@ Ver. = verification method (T test, D demonstration, I inspection, A analysis); 
 | QV-54 | SR-08 | UR-06 | T | S | TC-QV-35 | — | `dp-milestones.test.mjs` | — |
 | QV-55 | SR-08 | UR-06 | T | S | TC-CON-102, TC-QV-37 | — | `naming-patterns.test.mjs` | KB-130 |
 | QV-56 | SR-08 | UR-06 | T | M | TC-QV-36 | — | `dp-milestones.test.mjs` | — |
-| QV-57 | SR-08 | UR-06 | T | S | TC-QV-38, TC-SET-16 | — | `feature-epics.test.mjs`, `bulk-epics.test.mjs` | — |
+| QV-57 | SR-08 | UR-06 | T | S | TC-QV-38, TC-SET-16 | — | `feature-epics.test.mjs`, `bulk-epics.test.mjs` | OI-22 |
 | QV-58 | SR-08 | UR-06 | T | S | TC-QV-39 | — | `release-counts.test.mjs` | — |
-| QV-59 | SR-08 | UR-06 | T | S | TC-QV-40, TC-QV-42, TC-SET-16 | — | `bulk-epics.test.mjs` | KB-52 |
+| QV-59 | SR-08 | UR-06 | T | S | TC-QV-40, TC-QV-42, TC-SET-16 | — | `bulk-epics.test.mjs` | KB-52, OI-22 |
 | QV-60 | SR-08 | UR-06 | T | S | TC-CON-102, TC-QV-41 | — | `naming-patterns.test.mjs`, `my-naming-patterns.test.mjs` | KB-130 |
 | QV-61 *(retired)* | SR-08 | UR-06 | T | M | TC-DPF-08, TC-QV-42 | — | `dp-bulk.test.mjs`, `bulk-epics.test.mjs` | KB-52 |
 | QV-62 | SR-08 | UR-06 | T | S | TC-QV-43, TC-QV-50 | — | — | KB-76 |
@@ -834,16 +834,16 @@ Ver. = verification method (T test, D demonstration, I inspection, A analysis); 
 | QEM-12 *(retired)* | SR-22 | UR-18 | T | M | TC-QEM-09 | — | `qe-mapping.test.mjs` | — |
 | QEM-13 *(retired)* | SR-22 | UR-18 | T | S | TC-LST-05, TC-QEM-10 | — | `shared-lists.test.mjs`, `replace-values.test.mjs` | — |
 | PCK-01 | SR-25 | UR-21 | D | M | TC-PCK-04, TC-PCK-06 | 11 | `pptx-template.test.mjs` | — |
-| PCK-02 | SR-25 | UR-21 | T | M | TC-PCK-01 | — | `monthly-pack.test.mjs` | KB-75 |
+| PCK-02 | SR-25 | UR-21 | T | M | TC-PCK-01 | — | `monthly-pack.test.mjs` | KB-75, OI-22 |
 | PCK-03 | SR-25 | UR-21 | T | M | TC-PCK-03 | — | `monthly-pack.test.mjs` | — |
-| PCK-04 | SR-25 | UR-21 | T | M | TC-PCK-02 | — | `monthly-pack.test.mjs` | KB-09 |
+| PCK-04 | SR-25 | UR-21 | T | M | TC-PCK-02 | — | `monthly-pack.test.mjs` | KB-09, OI-22 |
 | PCK-05 | SR-25 | UR-21 | T | M | TC-PCK-03, TC-PCK-04 | 11 | `monthly-pack.test.mjs` | — |
 | PCK-06 | SR-25 | UR-21 | T | M | TC-PCK-01, TC-PCK-04 | 11 | `monthly-pack.test.mjs` | — |
 | PCK-07 | SR-25 | UR-21 | T | M | TC-PCK-05 | — | `monthly-pack.test.mjs` | KB-12 |
 | PCK-08 | SR-25 | UR-21 | T | M | TC-GIT-10, TC-PCK-06 | — | `git-save-queue.test.mjs`, `pptx-template.test.mjs` | KB-13, KB-73 |
 | PCK-09 | SR-25 | UR-21 | T | S | TC-PCK-07 | — | `monthly-pack.test.mjs` | KB-14 |
 | PCK-10 | SR-25 | UR-21 | T | S | TC-PCK-08 | — | `monthly-pack.test.mjs` | KB-43, KB-44 |
-| PCK-11 | SR-25 | UR-21 | T | S | TC-PCK-09, TC-PCK-10 | — | `monthly-pack.test.mjs` | — |
+| PCK-11 | SR-25 | UR-21 | T | S | TC-PCK-09, TC-PCK-10 | — | `monthly-pack.test.mjs` | OI-22 |
 | PCK-12 | SR-25 | UR-21 | T | S | TC-PCK-10 | — | `monthly-pack.test.mjs` | — |
 | WSP-01 *(retired)* | SR-26 | UR-22 | T | M | TC-WSP-05, TC-WSP-06 | — | `format.test.mjs` | KB-09 |
 | WSP-02 *(retired)* | SR-26 | UR-22 | T | M | TC-WSP-01, TC-WSP-06 | — | `workspace.test.mjs` | KB-09 |
@@ -962,7 +962,7 @@ Ver. = verification method (T test, D demonstration, I inspection, A analysis); 
 | DPF-18 | SR-33 | UR-29 | T | M | TC-DPF-18, TC-EPS-09 | 8 | `dp-create-plan.test.mjs` | KB-110 |
 | CNB-01 | SR-34 | UR-30 | T | S | TC-CNB-01, TC-DPF-08, TC-QV-40 | — | `content-bulk.test.mjs`, `dp-bulk.test.mjs`, `bulk-epics.test.mjs` | — |
 | CNB-02 | SR-34 | UR-30 | T | S | TC-CNB-02, TC-DPF-05 | — | `content-bulk.test.mjs`, `dp-bulk.test.mjs` | — |
-| EPS-01 | SR-35 | UR-31 | T | M | TC-EPS-01, TC-EPS-02 | — | `epic-setup.test.mjs` | — |
+| EPS-01 | SR-35 | UR-31 | T | M | TC-EPS-01, TC-EPS-02 | — | `epic-setup.test.mjs` | OI-22 |
 | EPS-02 | SR-35 | UR-31 | T | M | TC-EPS-01, TC-EPS-02 | — | `epic-setup.test.mjs` | — |
 | EPS-03 | SR-35 | UR-31 | T | M | TC-EPS-03 | — | `epic-setup.test.mjs` | — |
 | EPS-04 | SR-35 | UR-31 | T | M | TC-EPS-04 | — | `access.test.mjs` | — |
@@ -1098,7 +1098,7 @@ Ver. = verification method (T test, D demonstration, I inspection, A analysis); 
 | OND-140 | SR-38 | UR-34 | T | S | TC-OND-141 | — | `start-from-file.test.mjs` | — |
 | OND-141 | SR-38 | UR-34 | T | S | TC-OND-141 | — | `start-from-file.test.mjs` | — |
 | OND-142 | SR-38 | UR-34 | T | S | TC-OND-140, TC-OND-141 | — | `start-from-file.test.mjs` | — |
-| STR-01 | SR-39 | UR-06, UR-34 | T | M | TC-STR-03, TC-STR-06 | 6 | `custom-streams.test.mjs` | KB-92, OI-17 |
+| STR-01 | SR-39 | UR-06, UR-34 | T | M | TC-STR-03, TC-STR-06 | 6 | `custom-streams.test.mjs` | KB-92, OI-17, OI-22 |
 | STR-02 | SR-39 | UR-06, UR-34 | T | M | TC-NAV-52, TC-STR-01, TC-STR-05, TC-STR-06 | 6 | `custom-streams.test.mjs` | OI-17 |
 | STR-03 | SR-39 | UR-06, UR-34 | T | M | TC-STR-04, TC-STR-05, TC-STR-06 | 6 | `custom-streams.test.mjs` | OI-17 |
 | STR-04 | SR-39 | UR-06, UR-34 | T | S | TC-STR-04 | — | `custom-streams.test.mjs` | OI-17 |
@@ -1278,7 +1278,7 @@ Ver. = verification method (T test, D demonstration, I inspection, A analysis); 
 | PIR-01 | SR-44 | UR-37 | T | M | TC-PIR-06, TC-PIR-16 | 4 | — | — |
 | PIR-02 | SR-44 | UR-37 | T | M | TC-PIR-01, TC-PIR-06, TC-PIR-26, TC-PIR-34 | 4 | `pi-review.test.mjs`, `pi-review-form.test.mjs`, `pi-review-start.test.mjs` | OI-19 |
 | PIR-03 | SR-44 | UR-37 | T | M | TC-PIR-02, TC-PIR-06 | 4 | `pi-review.test.mjs` | — |
-| PIR-04 | SR-44 | UR-37 | T | M | TC-PIR-06 | 4 | — | — |
+| PIR-04 | SR-44 | UR-37 | T | M | TC-PIR-06 | 4 | — | OI-22 |
 | PIR-05 | SR-44 | UR-37 | T | M | TC-PIR-03, TC-PIR-05, TC-PIR-06, TC-PIR-34 | 4 | `pi-review.test.mjs`, `pi-review-start.test.mjs` | OI-19 |
 | PIR-06 | SR-44 | UR-37 | T | M | TC-PIR-04, TC-PIR-06, TC-PIR-37 | 4 | `pi-review.test.mjs`, `pi-review-edit.test.mjs` | OI-19 |
 | PIR-07 | SR-44 | UR-37 | T | M | TC-PIR-07, TC-PIR-09, TC-PIR-34, TC-PIR-50 | 4 | `pi-review.test.mjs`, `pi-review-start.test.mjs`, `pi-review-heading.test.mjs`, `pi-review-form.test.mjs`, `pi-review-edit.test.mjs`, `pi-meeting.test.mjs` | — |
@@ -1359,7 +1359,7 @@ Ver. = verification method (T test, D demonstration, I inspection, A analysis); 
 | PIR-86 | SR-44 | UR-37 | T | M | TC-PIR-87, TC-PIR-89, TC-PIR-90, TC-PIR-91, TC-PIR-92 | 4 | `pi-meeting-teams.test.mjs` | — |
 | PIR-87 | SR-44 | UR-37 | T | M | TC-PIR-88, TC-PIR-92, TC-SET-25 | 4 | `pi-meeting-teams.test.mjs`, `pi-meeting-groups.test.mjs` | — |
 | PIR-88 | SR-44 | UR-37 | T | M | TC-PIR-87, TC-PIR-91, TC-PIR-92, TC-PIR-161 | 4 | `pi-meeting-teams.test.mjs`, `pi-meeting-groups.test.mjs` | — |
-| PIR-89 | SR-44 | UR-37 | T | M | TC-PIR-90, TC-PIR-92, TC-SET-25 | 4 | `pi-meeting-groups.test.mjs` | — |
+| PIR-89 | SR-44 | UR-37 | T | M | TC-PIR-90, TC-PIR-92, TC-SET-25 | 4 | `pi-meeting-groups.test.mjs` | OI-22 |
 | PIR-90 | SR-44 | UR-37 | T | M | TC-PIR-89, TC-PIR-92, TC-SET-25 | 4 | `pi-meeting-teams.test.mjs`, `pi-meeting-groups.test.mjs` | — |
 | PIR-91 | SR-44 | UR-37 | T | M | TC-PIR-93, TC-PIR-94, TC-PIR-98 | 4 | `pi-meeting-moved.test.mjs` | — |
 | PIR-92 | SR-44 | UR-37 | T | M | TC-PIR-97, TC-PIR-98 | 4 | `pi-meeting-moved.test.mjs` | — |
