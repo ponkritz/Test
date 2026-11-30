@@ -315,6 +315,7 @@ test('PIR-180: an access.json older than permissions 10 gives conduct to every r
   const v10 = fileOf(10, { 'Product Owner': ['pireview.post'], 'Team Member': ['pireview.setup'] })
   assert.equal(conducts(v10, 'Product Owner'), false, 'v10: conduct as saved (Not set stays)')
   assert.equal(conducts(v10, 'Team Member'), false)
+})
 
 test('CON-151 (D5): Download HTML in Conduct asks before the Git copy — "Also save a copy to Git", ticked by default, off and disabled with the reason where the copy cannot be saved (TC-CON-111)', () => {
   assert.equal(gitCopyLabel, 'Also save a copy to Git')
