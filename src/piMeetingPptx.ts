@@ -32,7 +32,7 @@
 import { unzip, zipBytes } from './xlsx.ts'
 import { endOf, escapeXml, fitScale, maxTemplateBytes, pPrOf, rPrOf, sizeOf, slidesOf, unescapeXml, withAutofit } from './pptxTemplate.ts'
 import { pptxParts } from './pptx.ts'
-import { byPersonOrder, discussFeatures, groupSections, meetingFooter, meetingFooterOrg, meetingSlideTitle, meetingValues, reviewedFeatures, slideMakers, teamText, titleField, type GroupSection, type Meeting, type MeetingFeature, type Slide } from './piMeeting.ts'
+import { byPersonOrder, discussFeatures, groupSections, meetingFooter, meetingFooterOrg, meetingSlideTitle, meetingValues, reviewedFeatures, slideMakers, teamNote, teamText, titleField, type GroupSection, type Meeting, type MeetingFeature, type Slide } from './piMeeting.ts'
 import { assigneeOf, displayName, lines, scrub } from './piMeetingText.ts'
 import { defaultMeetingSettings, fillPlaceholders, usesTitlePage, type MeetingSettings } from './piMeetingSettings.ts'
 import { shownKinds } from './piMeetingSlides.ts'
@@ -249,7 +249,7 @@ export function featureValues(meeting: Meeting, feature: MeetingFeature, group =
     GroupName: group, FeatureId: String(feature.id), FeatureTitle: feature.title, Epic: feature.epic || 'No Epic', ProductOwner: ownerOfEpic(meeting, feature.epicId),
     AssignedTo: assigneeOf(feature.assignedTo), State: `${feature.state}${feature.movedTo ? ` · ${movedLabel(feature.movedTo)}` : ''}`,
     MoveToNextPI: review?.move ?? '', ReviewMode: review?.mode ?? '', Learnings: point([...own('learnings'), ...story('learnings')]), Struggles: point([...own('struggles'), ...story('struggles')]),
-    Remarks: point(remarks), Team: feature.team?.length ? teamText(feature.team) : '', ReviewedBy: review ? `${displayName(review.author)}, ${review.date}` : '',
+    Remarks: point(remarks), Team: feature.team?.length ? `${teamText(feature.team)}${feature.teamFrom ? ` (${teamNote(feature.teamFrom)})` : ''}` : '', ReviewedBy: review ? `${displayName(review.author)}, ${review.date}` : '',
   }
   return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, clean(value)]))
 }

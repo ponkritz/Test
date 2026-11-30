@@ -2719,6 +2719,26 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-119 The Scrum Master uploads the team's PowerPoint template and downloads the meeting as .pptx** — Req PIR-110, PIR-111, PIR-112, PIR-113, PIR-114, PIR-115, PIR-116, PIR-117, PIR-118 — **UAT** — E2E `pi-meeting-pptx.e2e.mjs` ("TC-PIR-119: the Scrum Master uploads the team’s PowerPoint template (an unknown placeholder named) and downloads the PI Review Meeting as .pptx — Title, Group and Feature slides from the template with the placeholders filled, the other slides as tables, n / N and the Org name": the Meeting template panel says none yet and names the three layouts; the Template placeholders table lists {OrgName}, {SlideNo}, {GroupName}, {FeatureTitle}, {Learnings}, {Struggles}; a synthetic template uploaded: saved to Storage byte for byte as `pi-meeting-template.pptx`, the summary "In Storage (n KB)", the warning naming {Mystery}, Replace template… and Remove template offered; PI Review → Download .pptx: the Title from slide 1 with the title-page fields and {Mystery} as written, no known placeholder left on any slide, the Quality Tools divider with its figures and "n of N", Ken Ito's Feature before Rita Gomez's with the Learnings and Struggles, the layout's footer with "n / N" and the Org name, the second group, Summary by Epic as a native table, the template's fourth slide not used, no e-mail address).
 
+**TC-PIR-150 Months before the cut-off from Historical hours, from it on from Azure DevOps** — Req PIR-150, HIS-05 — L1 `pi-meeting-history.test.mjs` ("PIR-150: the months before the cut-off from Historical hours, from the cut-off on from Azure DevOps — never both for a month (TC-PIR-150)": Sep and Oct from the history only — their Azure DevOps Tasks left out —, Nov from Azure DevOps; a history row from the cut-off on not counted; without history as before).
+
+**TC-PIR-151 Hours per Epic over both sources** — Req PIR-150 — L1 `pi-meeting-history.test.mjs` ("PIR-150: Hours per Epic adds the historical hours to the Epic of the row; Allocation % over both sources (TC-PIR-151)": Epic totals and shares, the "historical" mark only on Epics with history, an Epic No not in the data without an Epic ID).
+
+**TC-PIR-152 Utilization over the same capacity months** — Req PIR-154 — L1 `pi-meeting-history.test.mjs` ("PIR-154: utilization over the same capacity months — the history months count their capacity like the Dashboard (TC-PIR-152)": the deck's utilization equals the Dashboard's over the merged items).
+
+**TC-PIR-153 A month before the cut-off without Historical hours is "—" with the reason** — Req PIR-153, PIR-154 — L1 `pi-meeting-history.test.mjs` ("PIR-153: a month before the cut-off without Historical hours shows "—" with the reason — never 0; it is left out of the team utilization (TC-PIR-153)": the reason on Hours per Epic and Utilization, the month's actual hours and utilization "—", left out of the team figure and of the hours trend; every month missing: the slide "—").
+
+**TC-PIR-154 The note once and "incl. historical"** — Req PIR-151 — L1 `pi-meeting-history.test.mjs` ("PIR-151: the slide says once "Hours before {cut-off month} from Historical hours"; the rows with Historical hours are marked "incl. historical" (TC-PIR-154)": Hours per Epic, Utilization, the hours trend and PI-over-PI trend each with the note exactly once; a PI from the cut-off on without it, its PI-over-PI trend with it for the previous PI).
+
+**TC-PIR-155 Team hours: mapped Historical hours before the cut-off, Azure DevOps from it** — Req PIR-152, PIR-157 — L1 `pi-meeting-history.test.mjs` ("PIR-152, PIR-157: Team hours on a Feature slide — before the cut-off only the historical rows mapped to the Feature (per person), from the cut-off on Azure DevOps, never both; the Team line says so (TC-PIR-155)": Rita 50 h mapped + 30 h Azure DevOps, Ken's mapped 15 h; Epic-only and unknown-Feature rows only in the Epic figures; the Team line on the Feature slide).
+
+**TC-PIR-156 The cut-off at a PI boundary and the previous PI** — Req PIR-150, PIR-155 — L1 `pi-meeting-history.test.mjs` ("PIR-150, PIR-155: the cut-off at a PI boundary — a cut-off on the PI’s first month is Azure DevOps only; on the month after the PI, history only (TC-PIR-156)": and the previous PI without its history "—" with the reason).
+
+**TC-PIR-157 The .pptx shows the same** — Req PIR-156 — L1 `pi-meeting-history.test.mjs` ("PIR-156: the PowerPoint deck shows the same — the note on its hours slides, "incl. historical", "—" with the reason and the Team note (TC-PIR-157)").
+
+**TC-PIR-158 The import's Feature column** — Req PIR-157, HIS-02, HIS-04, HIS-10, HIS-14 — L1 `pi-meeting-history.test.mjs` ("PIR-157: the import reads a Feature column — headed "Feature", "Feature ID", "feature no" (any case) — keeps a positive ID, lists a malformed one and keeps the row by its Epic; read back, older files stay valid (TC-PIR-158)").
+
+**TC-PIR-159 The Scrum Master conducts the meeting of a PI that started before the cut-off** — Req PIR-150, PIR-151, PIR-152, PIR-154, PIR-157 — **UAT** — E2E `pi-meeting-executive.e2e.mjs` ("TC-PIR-159: the Scrum Master conducts the meeting of a PI that started before the cut-off — the first month from Historical hours (said once on each hours slide, rows marked "incl. historical"), the later ones from Azure DevOps, never both; the Team of a Feature with its mapped historical hours"): history-hours.json in the fake Git (cut-off = the PI's second month, one row mapped to Feature #201), Azure DevOps Tasks in every month; browser check: Hours per Epic, Utilization and the hours trend with the note once, the first month's Azure DevOps Tasks not counted, the Team line of #201 with Ken's 15 h.
+
 **TC-CON-71 "PI Review: set up the review form"** — Req CON-114, PIR-31, CON-94, CON-101 — L1 `pi-review-setup.test.mjs` ("CON-114, PIR-31: who may change the form setup, and why not (TC-CON-71)": Scrum Master and Tool Owner in the starting matrix, not Admin; permissions 8; an older file gets it as the starting matrix does; Not set stays after saving; none without a roles file); `access.test.mjs` (an older file's Scrum Master gets it).
 
 **TC-CON-73 An older access.json with the QE Mapping area is read, not refused** — Req CON-117 — L1 `access.test.mjs` ("CON-117: an older access.json that lists the removed QE Mapping area and its action is read, not refused — the keys are dropped (TC-CON-73)": an area, an action and a denial of `qemapping` are dropped, every other right kept, the file saved again without them, a file whose only split key was `qemapping.edit` still read as split); E2E `shell.e2e.mjs` ("TC-CON-58", "TC-NAV-53": policies that still list `qemapping` open without an error).
@@ -3221,19 +3241,19 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | MYD-26 | TC-MYD-11 |
 | MYD-30 | TC-MYD-15 |
 | HIS-01 | TC-HIS-01 |
-| HIS-02 | TC-HIS-02 |
+| HIS-02 | TC-HIS-02, TC-PIR-158 |
 | HIS-03 | TC-HIS-02 |
-| HIS-04 | TC-HIS-03 |
-| HIS-05 | TC-HIS-04 |
+| HIS-04 | TC-HIS-03, TC-PIR-158 |
+| HIS-05 | TC-HIS-04, TC-PIR-150 |
 | HIS-06 | TC-HIS-05 |
 | HIS-07 | TC-HIS-04 |
 | HIS-08 | TC-HIS-03 |
 | HIS-09 | TC-HIS-04 |
-| HIS-10 | TC-HIS-06 |
+| HIS-10 | TC-HIS-06, TC-PIR-158 |
 | HIS-11 | TC-HIS-06 |
 | HIS-12 | TC-HIS-07 |
 | HIS-13 | TC-HIS-08 |
-| HIS-14 | TC-HIS-09 |
+| HIS-14 | TC-HIS-09, TC-PIR-158 |
 | HIS-15 | TC-HIS-10 |
 | HIS-16 | TC-HIS-11 |
 | ACT-01 | TC-ACT-01 |
@@ -3741,6 +3761,14 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-116 | TC-PIR-118, TC-PIR-119 |
 | PIR-117 | TC-PIR-116, TC-PIR-117, TC-PIR-118, TC-PIR-119 |
 | PIR-118 | TC-PIR-118, TC-PIR-119 |
+| PIR-150 | TC-PIR-150, TC-PIR-151, TC-PIR-156, TC-PIR-159 |
+| PIR-151 | TC-PIR-154, TC-PIR-159 |
+| PIR-152 | TC-PIR-155, TC-PIR-159 |
+| PIR-153 | TC-PIR-153 |
+| PIR-154 | TC-PIR-152, TC-PIR-153, TC-PIR-159 |
+| PIR-155 | TC-PIR-156 |
+| PIR-156 | TC-PIR-157 |
+| PIR-157 | TC-PIR-155, TC-PIR-158, TC-PIR-159 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |
@@ -3848,7 +3876,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-24 | TC-PCK-01…10 |
 | UC-25 | TC-WSP-01…07 |
 | UC-26 | TC-MYD-01…05, TC-QV-31, TC-QV-47, TC-QV-48, TC-QV-32, TC-QV-33, TC-QV-34, TC-QV-35, TC-QV-36, TC-QV-37, TC-MYD-06, TC-UI-17, TC-MYD-07, TC-MYD-08, TC-MYD-09, TC-QV-49, TC-MYD-10, TC-MYD-11, TC-MYD-15, TC-CON-102 |
-| UC-27 | TC-HIS-01…11 |
+| UC-27 | TC-HIS-01…11, TC-PIR-158 |
 | UC-28 | TC-ACT-01…12, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-ATM-21 |
 | UC-29 | TC-OVW-01…03 |
 | UC-30 | TC-CVA-01…03 |
@@ -3861,7 +3889,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…143, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…159, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 
 ## 8. Result record
