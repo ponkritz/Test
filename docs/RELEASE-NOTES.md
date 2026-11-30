@@ -2,6 +2,19 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v14.27.0 — 2026-11-30
+
+**Changed**
+- **Time Writing titles follow the Feature name — any separator** — a Time Writing story "{Feature} | Time Writing", "{Feature} _ time writing", "{Feature}-Time Writing" and so on is renamed with its Feature like "{Feature} - Time Writing", keeping the separator and spelling typed; a story without month Tasks follows when its name is an earlier title of the Feature (its Azure DevOps history). Leave kinds, holidays and people's own titles are still left alone (BKL-36; fixes KB-168).
+
+**Added**
+- **Time Writing titles checked when Time Writing loads** — your own Features renamed directly in Azure DevOps get their Time Writing titles renamed silently, at most 10 Features per page load (BKL-54).
+- **Fix Time Writing titles… on Backlog Health** — checks the Time Writing backlog, previews each stale story and month Task title (Feature, ID, type, from → to; the proven ones ticked) and renames the ticked ones in the background; needs "Edit the fields of a work item"; the title history is read for at most 50 Features per run (CON-144).
+
+DF-705, SM-424, KB-168; TC-BKL-25, TC-BKL-43, TC-CON-105.
+
+PR #25.
+
 ## v14.26.1 — 2026-11-30
 
 **Fixed**
