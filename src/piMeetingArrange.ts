@@ -218,6 +218,14 @@ export async function saveDeckArrangementTo(target: ArrangementTarget | undefine
 // full — the whole deck (the holders of pireview.conduct or pireview.post: Scrum Master, Admin, Tool Owner, People Manager and the PI
 // Review leads, who already read and post every Feature's review); otherwise own — the Features assigned to the person
 // (work email, else display name — the rule of My PI Review) and those under the Epics they are the Product Owner of.
+// CON-151 (product owner, 30 Nov 2026, decision D5): "Download HTML" in Conduct asks before the Git copy — the tick box
+// "Also save a copy to Git", on by default for Conduct; off and disabled, with the reason (meetingSaveBlock), where the
+// copy cannot be saved. The copy is written only when the box is ticked and available.
+export const gitCopyLabel = 'Also save a copy to Git'
+export const gitCopyNotTicked = 'No copy saved to Git (“Also save a copy to Git” was not ticked).'
+export function gitCopyChoice(saveWhy: string, ticked: boolean): { available: boolean; checked: boolean; reason: string } {
+  return { available: !saveWhy, checked: !saveWhy && ticked, reason: saveWhy }
+}
 export type MeetingScope = { full: true } | { full: false; email: string; name: string; epics: number[] }
 export const hasFullScope = (can: (action: 'pireview.conduct' | 'pireview.post') => boolean) => can('pireview.conduct') || can('pireview.post')
 export function inScope(scope: MeetingScope, item: { assignedTo: string; assignedToEmail?: string }, epicId?: number): boolean {

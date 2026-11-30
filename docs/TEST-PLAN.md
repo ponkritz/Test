@@ -460,6 +460,10 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-CON-105 Fix Time Writing titles on Backlog Health** — Req CON-144, BKL-36 — **UAT** — L1 `time-writing-titles.test.mjs` ("CON-144: Fix Time Writing titles scans the loaded backlog — proven renames ticked, unproven listed unticked, the absence Epic left out, the title history read for at most the limit (TC-CON-105)"); E2E `time-writing-titles.e2e.mjs` ("TC-CON-105: Backlog Health → Fix Time Writing titles… previews the stale titles (proven ticked, unproven not) and renames the ticked ones, keeping the separator and spelling"; "TC-CON-105: with the synthetic sample, Fix Time Writing titles… is disabled and says why"); **UAT**: on Backlog Health choose **Fix Time Writing titles…** — the pop-up lists each stale Time Writing story and month Task with its Feature, ID, type and from → to; the proven ones are ticked, a story named after something else is not; **Rename n items** closes the pop-up and Background jobs reports the renames; the items show the new titles in Azure DevOps with your separator kept; as a person without "Edit the fields of a work item" the button is disabled and says why.
 
+**TC-CON-110 The Scrum Master sees Team insights (PI Review) by default; older roles files** — Req CON-150, MYD-05, PIR-180, CON-94 — L1 `access.test.mjs` ("CON-150: the Scrum Master sees all of Team insights (PI Review, so they conduct) — new roles files, and older files whose Scrum Master still has the former starting areas; nothing is removed (TC-CON-110)"): the starting matrix gives the Scrum Master `insights` and every starting-matrix holder of `pireview.conduct` sees PI Review; a permissions 10 file whose Scrum Master has exactly the former starting areas gets `insights` for that role only (no other area, role or action changes); saved again it is permissions 11 and a removal of the area stays; a Scrum Master with an area added or removed is read as written; a file without the role gives it nothing; a denial of the area wins; `view-as.test.mjs` ("View as: a person gets the roles of their work email …") — View as the role Scrum Master sees Team insights ; browser check: with the starting matrix a Scrum Master sees Team overview, Pulse Check and PI Review in the menu and **Conduct PI Meeting** on PI Review.
+
+**TC-CON-111 "Also save a copy to Git" for Download HTML in Conduct** — Req CON-151, PIR-188, PIR-47 — L1 `pi-meeting-arrange.test.mjs` ("CON-151 (D5): Download HTML in Conduct asks before the Git copy — \"Also save a copy to Git\", ticked by default, off and disabled with the reason where the copy cannot be saved (TC-CON-111)"): ticked by default; unticked gives no copy; where `meetingSaveBlock` gives a reason the box is unticked and disabled with that reason; the deck passes the box to Download HTML only (not to Download .pptx) and the hook writes the copy only when ticked; E2E `pi-meeting-arrange.e2e.mjs` (TC-PIR-187: the box is ticked by default and that download keeps one copy in Git; unticked, the next download saves none and the page says "No copy saved to Git (“Also save a copy to Git” was not ticked).") ; browser check: in View as or without Git storage the box is unticked and disabled and the reason is shown next to it.
+
 ### 6.3 Fetch and auto-save
 
 **TC-FET-01 Query fetch with parents** — Req FET-02, FET-03
@@ -1795,7 +1799,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-MYD-01 My dashboard** — Req MYD-01…MYD-04 — E2E `shell.e2e.mjs` ("TC-MYD-01: My dashboard — my hours, my open work, my streams and what I signed; Pulse Check offers quarter, half-year and year"); browser check: without a work email or chosen name it asks who you are; with one, the hours match Monthly Time Writing for the month and the counts match My Tasks [Board].
 
-**TC-MYD-02 Team insights for selected roles** — Req MYD-05 — L1 `access.test.mjs` ("Team insights: My dashboard for every role, the team insights for Tool Owner, Admin and People Manager; older files keep them for those three (MYD-05, TC-MYD-02)"); browser check (Git storage with access.json): a Team Member sees My dashboard but not the Dashboard or Pulse Check; a People Manager sees both; ticking Team insights for Scrum Master in Settings → Access shows them to Scrum Masters.
+**TC-MYD-02 Team insights for selected roles** — Req MYD-05 — L1 `access.test.mjs` ("Team insights: My dashboard for every role, the team insights for Tool Owner, Admin, People Manager and (CON-150) Scrum Master; older files keep them for the first three (MYD-05, TC-MYD-02)"); browser check (Git storage with access.json): a Team Member sees My dashboard but not the Dashboard or Pulse Check; a People Manager and (CON-150, TC-CON-110) a Scrum Master see both; unticking Team insights for Scrum Master in Role rights hides them from Scrum Masters.
 
 **TC-MYD-03 Personal views model** — Req MYD-06, MYD-09 — L1 `personal-views.test.mjs` ("personal views: a file per person, only known shapes kept, defaults under my own changes (MYD-06…MYD-09, TC-MYD-03)"; "sections in my order: removed sections dropped, new ones placed after their neighbour, hidden apart (MYD-06, TC-MYD-03)").
 
@@ -2624,7 +2628,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-58 Long-running Features** — Req PIR-57, PIR-85 — L1 `pi-meeting-exec.test.mjs` ("PIR-57, PIR-85: long-running Features of the ticked streams — N months per Epic (default 6), age in months, years and PIs, oldest first (TC-PIR-58, TC-PIR-85)": Audits' own 3 months and the default 6, the counts by stream, a stream without Epics, without the PI's dates the same Features with PIs "—", the slide's sentence in months and the Limit "6 months" / "3 months").
 
-**TC-PIR-59 The meeting presentation settings** — Req PIR-58, PIR-59 — L1 `pi-meeting-exec.test.mjs` ("PIR-58, PIR-59: the settings — defaults, strict reading, old files load, placeholders filled, contrast refused (TC-PIR-59)": the defaults not written, a schema 1 file loads and stays schema 1, settings make schema 2 and read back, a schema 1 file with settings and a schema 3 file refused, a bad colour and threshold refused, the merge, the placeholders, unknown placeholders refused, 4.5:1 against white).
+**TC-PIR-59 The meeting presentation settings** — Req PIR-58, PIR-59 — L1 `pi-meeting-exec.test.mjs` ("PIR-58, PIR-59: the settings — defaults, tolerant reading (PM-59), old files load, placeholders filled, contrast refused (TC-PIR-59)": the defaults not written, a schema 1 file loads and stays schema 1, settings make schema 2 and read back, a schema 1 file with settings and a schema 3 file refused, a bad colour and threshold of the file read as the default with a note (changed 30 Nov 2026, TC-PIR-211), the merge, the placeholders, unknown placeholders refused, 4.5:1 against white).
 
 **TC-PIR-60 The executive file** — Req PIR-58, PIR-59, PIR-60, PIR-61, PIR-62, PIR-43 — L1 `pi-meeting-exec.test.mjs` ("PIR-58, PIR-60, PIR-62: the file — the executive slides in order, the template escaped, the footer with n / N, sortable tables, no request (TC-PIR-60)": a hostile title, subtitle and team escaped, one script, no inline style or event attribute, the footer text and n / N on every slide, the dark title slide and the accent colour, the order of the slides, the sortable headers and the script, the Not reviewed button, the file still recognised, every new slide "—" with the reason without the figures); `pi-meeting.test.mjs` (the slide order and the escaping, the file's own SVG only).
 
@@ -2664,13 +2668,13 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-85 Long-running by months: the boundary and per Epic** — Req PIR-85, PIR-57 — L1 `pi-meeting-exec.test.mjs` ("PIR-85: the month boundary — created + N calendar months before the build day; exactly N months is not long-running, one day more is (TC-PIR-85)": 20 May + 6 = 20 Nov; 31 Aug + 6 = 28 Feb, a leap year 29 Feb; exactly 6 months not long-running, one day more is; through the meeting's figures the default 6, Audits' own 3 and per Epic Tools 1 / Audits 12) ; E2E `pi-meeting-executive.e2e.mjs` (TC-PIR-61: Tools' 12 months, 400 days listed with "12 months", 300 days not) ; browser check: Conduct PI Meeting, the Long-running Features slide says "created more than N months ago" and shows each Feature's Limit.
 
-**TC-PIR-86 Long-running settings in months; an older file with PI values** — Req PIR-85, PIR-58 — L1 `pi-meeting-exec.test.mjs` ("PIR-85: settings — default 6 months, months written under their own keys, an older file with PI values loads with the defaults and the note (TC-PIR-86)": the default 6, written as `longRunningMonths` / `longRunningMonthsDefault` only and still schema 2, 121 months refused, a schema 2 file with `longRunning` / `longRunningDefault` loads with the default 6 and the note — not converted, even a value the new rules would refuse — the next save writes the new keys only and clears the note, clearing is a change of its own) ; browser check: Admin → Feature & PI setup → PI Review form → Meeting presentation with an older file shows the one-line note in the panel and the pop-up; Save to Git removes it.
+**TC-PIR-86 Long-running settings in months; an older file with PI values** — Req PIR-85, PIR-58 — L1 `pi-meeting-exec.test.mjs` ("PIR-85: settings — default 6 months, months written under their own keys, an older file with PI values loads with the defaults and the note (TC-PIR-86)": the default 6, written as `longRunningMonths` / `longRunningMonthsDefault` only and still schema 2, 121 months of an Epic read as the default with a note (changed 30 Nov 2026, TC-PIR-211), a schema 2 file with `longRunning` / `longRunningDefault` loads with the default 6 and the note — not converted, even a value the new rules would refuse — the next save writes the new keys only and clears the note, clearing is a change of its own) ; browser check: Admin → Feature & PI setup → PI Review form → Meeting presentation with an older file shows the one-line note in the panel and the pop-up; Save to Git removes it.
 
 **TC-PIR-87 A Feature in the group of its Epic; the sections in order, General / Misc last** — Req PIR-86, PIR-88, PIR-96 — L1 `pi-meeting-teams.test.mjs` ("PIR-86, PIR-88, PIR-96: a Feature belongs to the group of its Epic — the sections in the groups’ order, General / Misc last and only if any (TC-PIR-87)": Platform Services (PLS, Audits) and Quality Tools (QTL, Tools), Plans and a Feature without Epic in General / Misc; another order followed; General / Misc only when it has Features; a group without Features still has its section; the slide list — Agenda after the Title, the executive slides before the sections, each section a divider, its Discuss during Meeting and its reviewed Features, the eyebrows "PLS · DISCUSS DURING MEETING · 1 OF 1", the divider "GROUP · 1 OF 3" with its KPI cards and Epics, one Features not reviewed list after the sections) ; E2E `pi-meeting-executive.e2e.mjs` (TC-PIR-92).
 
 **TC-PIR-88 The Agenda slide and its placeholders** — Req PIR-87 — L1 `pi-meeting-teams.test.mjs` ("PIR-87: the Agenda slide — the sentence with its placeholders, then the groups in order as \"Name (SHORT)\" (TC-PIR-88)": the default sentence with {PI} = 26.4, every placeholder, "Name (SHORT)" and a name alone, General / Misc last, a hostile group name and sentence escaped, an empty sentence, an unknown placeholder refused, 20 groups over "Agenda (n of N)") ; E2E `pi-meeting-executive.e2e.mjs` (TC-PIR-92: the Agenda slide 2 with the sentence for PI 2026.4, the two groups in order and General / Misc).
 
-**TC-PIR-89 The groups setting, read tolerantly** — Req PIR-86, PIR-90 — L1 `pi-meeting-teams.test.mjs` ("PIR-86, PIR-90: the setting — written with the PI form setup (schema 2), read tolerantly: a malformed group is left out with a note, never refused (TC-PIR-89)": written in order under `meeting.teams` with "short" only when set, the default Agenda sentence not written, no groups stays schema 1; eleven malformed entries each left out with why ("Group n: …"), a non-list, more than 20; a file with a malformed group and Agenda sentence loads with the note, the next save writes only the good groups; clearing the note is a change; the editor's checks of one group and of the list; the other settings still strict) ; E2E `pi-meeting-executive.e2e.mjs` (TC-PIR-92: the malformed group of Git named in the panel's note, gone after Save to Git).
+**TC-PIR-89 The groups setting, read tolerantly** — Req PIR-86, PIR-90 — L1 `pi-meeting-teams.test.mjs` ("PIR-86, PIR-90: the setting — written with the PI form setup (schema 2), read tolerantly: a malformed group is left out with a note, never refused (TC-PIR-89)": written in order under `meeting.teams` with "short" only when set, the default Agenda sentence not written, no groups stays schema 1; eleven malformed entries each left out with why ("Group n: …"), a non-list, more than 20; a file with a malformed group and Agenda sentence loads with the note, the next save writes only the good groups; clearing the note is a change; the editor's checks of one group and of the list; the other settings read tolerantly too — a bad accent is the default with a note, changed 30 Nov 2026, TC-PIR-211) ; E2E `pi-meeting-executive.e2e.mjs` (TC-PIR-92: the malformed group of Git named in the panel's note, gone after Save to Git).
 
 **TC-PIR-90 Edit groups… in PO & Team mapping → Groups** — Req PIR-89, PIR-86, PIR-96, SET-39 — E2E `pi-meeting-executive.e2e.mjs` (TC-PIR-92: Edit groups…, ＋ Add group… twice, the Audits Epic disabled for the second group "in Platform Services (PLS) (an Epic belongs to one group only)", ↑ moves a group, General / Misc the last row, Save to Git as schema 2 in `meeting.teams`, the summary "1. Quality Tools (QTL) (1 Epic) · 2. Platform Services (PLS) (1 Epic) · 3. General / Misc (the Features of no group, last)") ; browser check (1440 px, light and dark): the pop-up and the one-group pop-up; a person without "PI Review: set up the review form" (and View as) sees Edit groups… disabled with the reason.
 
@@ -2718,7 +2722,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-112 Analytics: KPI cards first, chart beside table, the figures unchanged** — Req PIR-108, PIR-109, PIR-66, PIR-98 — L1 `pi-meeting-exec.test.mjs` ("PIR-108, PIR-109: the analytics figures are those of before — every table row and every earlier KPI card unchanged; the new KPI cards are the slide’s own numbers (TC-PIR-112)": every table row, the KPI cards and the values at the bars' ends of Executive summary, Review completion, PI-over-PI trend, Releases, Hours, Utilization and Trends equal to those recorded from the build before the change; PI-over-PI's cards are its current column; the trend's cards the rule's average and peak; KPI cards first, the chart (580 px) left of the table, the axis names, no frame); `pi-meeting-groups.test.mjs` (TC-PIR-100: Features per group with its totals as KPI cards and the chart without a frame) ; E2E `pi-meeting-executive.e2e.mjs` (TC-PIR-114: on each analytics slide the cards first, the chart left of the table, nothing outside the 16:9 slide, also at 4× slower CPU).
 
-**TC-PIR-113 The title-page fields: one line, capped, placeholders, escaped** — Req PIR-104, PIR-43 — L1 `pi-meeting-deck.test.mjs` ("PIR-104: the title-page fields — one line, a length cap each, placeholders only from the list; every value escaped (TC-PIR-113)": the caps 80, 80, 120, 80, 80, 40 accepted and one more refused with the label; two lines and an unknown placeholder refused; a non-text value of the file refused; hostile Org name, PI name, QMS, Author, Dept and footer text written as text on the title slide and in every footer, only the file's own script).
+**TC-PIR-113 The title-page fields: one line, capped, placeholders, escaped** — Req PIR-104, PIR-43 — L1 `pi-meeting-deck.test.mjs` ("PIR-104: the title-page fields — one line, a length cap each, placeholders only from the list; every value escaped (TC-PIR-113)": the caps 80, 80, 120, 80, 80, 40 accepted and one more refused with the label; two lines and an unknown placeholder refused; a non-text or too long value of the file read as the default with a note (changed 30 Nov 2026, TC-PIR-211); hostile Org name, PI name, QMS, Author, Dept and footer text written as text on the title slide and in every footer, only the file's own script).
 
 **TC-PIR-114 The Scrum Master sets the title page, the footer and the slides and conducts the meeting** — Req PIR-104, PIR-105, PIR-106, PIR-107, PIR-108, PIR-109 — **UAT** — E2E `pi-meeting-executive.e2e.mjs` ("TC-PIR-114: the Scrum Master sets the title page, the footer and the slides (one moved, one hidden) and conducts the meeting — the title page, n / N left and the Org name right, the analytics slides with KPI cards and chart beside table inside 16:9": PI name "PI {PI}" and Date "{date}" pre-filled, the note that the Title and Subtitle are shown until the title page is used; Org name, PI name, QMS, Author "{builtBy}", Dept filled — the preview and the footer preview follow; the Slides list: Title's ↑ ↓ and Show disabled with "always first and shown", Agenda cannot move above it; Learnings moved above Features not reviewed, Repeat carry-overs hidden; saved to Git with `orgName` … and `hiddenSlides: ["repeat"]`, the summary naming the hidden kind; the deck: the title page in the order of the fields with no footer, Repeat carry-overs left out, Learnings before Features not reviewed, the footer number at the left and the Org name at the right with the controls below the slide, every analytics slide with its KPI cards first, its chart left of its table and nothing outside the slide; no request).
 
@@ -2805,7 +2809,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-186 The HTML file and the .pptx follow the arrangement** — Req PIR-185, PIR-188, PIR-47, PIR-112, PIR-171 — L1 `pi-meeting-arrange.test.mjs` ("PIR-185, PIR-188: the HTML file and the .pptx follow this PI’s arrangement and hidden slides (TC-PIR-186)": the slides of the HTML file and the .pptx plan in the arranged order, the hidden section and Feature slide in neither, the same identities in both; in the team template's look the person dividers and Feature slides as template pages in the same order, the closing slide last).
 
-**TC-PIR-187 The Scrum Master arranges the meeting in the output; a Team Member reviews their own slides** — Req PIR-180, PIR-181, PIR-183, PIR-185, PIR-186, PIR-187, PIR-188, PIR-189 — **UAT** — E2E `pi-meeting-arrange.e2e.mjs` ("TC-PIR-187: the Scrum Master arranges the PI meeting in the output (a section moved, a section and a slide hidden, saved to Git) and downloads it in that order; a Team Member reviews only their own slides"): against a mocked GitHub and a fake dev.azure.com, the Scrum Master on PI Review chooses **Open PI Meeting**: the meeting on screen in **Review** (no Arrange slides), the whole deck, people in name order; **Conduct**: Rita Gomez's section moved above Ken Ito's, the Summary hidden, the slide of Feature 201 hidden with the keyboard (Enter); **Save arrangement to Git** writes `pi-review/meetings/PI-2026.4/arrangement.json` (the PI, the hidden entries, the order, no e-mail) and the panel names who saved it; **Download HTML** gives the file in that order without the Summary and the hidden slide; **Conduct PI Meeting** from the page follows it too; the Team Member sees no Conduct PI Meeting, Conduct disabled with the reason, and in Review only his section, his Feature and Features not reviewed — no overview slide, nobody else's Feature; no console error. Steps for UAT: two people on two browsers — the Scrum Master arranges and saves, the Team Member opens the meeting and sees the arrangement on his own slides. *Changed 30 Nov 2026 (decision D1; KB-180, LIM-322):* the same file, "TC-PIR-187: a stale save keeps the newer arrangement someone else saved meanwhile, says who and offers to reload it; Close with changes not saved asks first": the Scrum Master opens the meeting in Conduct and hides the Summary; **Close** asks "Discard the arrangement changes?" and **Keep editing** keeps the change; Ken Ito's arrangement is then put in Git; **Save arrangement to Git** leaves Ken's file unchanged, the deck warns "Ken Ito saved a newer slide arrangement of PI 2026.4 after you opened the meeting …", Save is disabled with "… reload it before you save." and the change is still shown; **Reload their arrangement** shows Ken's ("Saved arrangement of PI 2026.4 by Ken Ito.", "No change to save.") and Close closes without asking; no console error. Steps for UAT: two conductors open the meeting of the same PI, the second saves first, the first then saves and sees theirs kept and named, reloads it.
+**TC-PIR-187 The Scrum Master arranges the meeting in the output; a Team Member reviews their own slides** — Req PIR-180, PIR-181, PIR-183, PIR-185, PIR-186, PIR-187, PIR-188, PIR-189 — **UAT** — E2E `pi-meeting-arrange.e2e.mjs` ("TC-PIR-187: the Scrum Master arranges the PI meeting in the output (a section moved, a section and a slide hidden, saved to Git) and downloads it in that order; a Team Member reviews only their own slides"): against a mocked GitHub and a fake dev.azure.com, the Scrum Master on PI Review chooses **Open PI Meeting**: the meeting on screen in **Review** (no Arrange slides), the whole deck, people in name order; **Conduct**: Rita Gomez's section moved above Ken Ito's, the Summary hidden, the slide of Feature 201 hidden with the keyboard (Enter); **Save arrangement to Git** writes `pi-review/meetings/PI-2026.4/arrangement.json` (the PI, the hidden entries, the order, no e-mail) and the panel names who saved it; **Download HTML** gives the file in that order without the Summary and the hidden slide; **Conduct PI Meeting** from the page follows it too; the Team Member sees no Conduct PI Meeting, Conduct disabled with the reason, and in Review only his section, his Feature and Features not reviewed — no overview slide, nobody else's Feature; no console error. Steps for UAT: two people on two browsers — the Scrum Master arranges and saves, the Team Member opens the meeting and sees the arrangement on his own slides. *Changed 30 Nov 2026 (decision D1; KB-180, LIM-322):* the same file, "TC-PIR-187: a stale save keeps the newer arrangement someone else saved meanwhile, says who and offers to reload it; Close with changes not saved asks first": the Scrum Master opens the meeting in Conduct and hides the Summary; **Close** asks "Discard the arrangement changes?" and **Keep editing** keeps the change; Ken Ito's arrangement is then put in Git; **Save arrangement to Git** leaves Ken's file unchanged, the deck warns "Ken Ito saved a newer slide arrangement of PI 2026.4 after you opened the meeting …", Save is disabled with "… reload it before you save." and the change is still shown; **Reload their arrangement** shows Ken's ("Saved arrangement of PI 2026.4 by Ken Ito.", "No change to save.") and Close closes without asking; no console error. Steps for UAT: two conductors open the meeting of the same PI, the second saves first, the first then saves and sees theirs kept and named, reloads it. *Changed 30 Nov 2026 (CON-150, CON-151; TC-CON-111):* the Scrum Master opens PI Review with the starting matrix (no extra area in the test's roles file); after **Download HTML** the tick box **"Also save a copy to Git"** is ticked and one copy of the meeting is in Git; unticked, the next **Download HTML** downloads the file, saves no copy and the page says so.
 
 **TC-PIR-188 The slide on screen takes the file's page rules, not the app's** — Req PIR-189 — L1 `pi-meeting-deck-text.test.mjs` ("PIR-189, KB-173: the slide shown in the app takes the file’s page rules (font, text colour, light colour scheme) on its stage, and nothing inherited from the app (TC-PIR-188)": the stage first drops what it inherits (all: initial); the file's html{…} and body{…} after a line break become the stage's rules; no page rule left that matches nothing in the shadow root).
 
@@ -2842,6 +2846,15 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-PIR-208 Open refuses planted navigating markup** — Req PIR-47 — L1 `pi-meeting.test.mjs` ("PIR-47: Open refuses a saved file with markup planted after the head that navigates or loads — a meta refresh, a link, a frame, a picture (TC-PIR-208)": a meta refresh (added, or in place of a meta of the head), a link, a frame, a picture, a form, a base, a link element and an SVG use each make the file "not of this version"; text that only reads like markup stays text and the file opens (KB-198)) ; browser check: Open on a saved meeting of this version still opens it in a new tab.
 
 **TC-PIR-209 Conduct for older access files: the migration itself** — Req PIR-180 — L1 `pi-meeting-arrange.test.mjs` ("PIR-180: an access.json older than permissions 10 gives conduct to every role holding pireview.post or pireview.setup there — not to others, and not in a file of permissions 10 (TC-PIR-209)": a file of permissions 9 where the Product Owner holds `pireview.post` and the Team Member `pireview.setup` gives both conduct; without either right neither gets it; a file of permissions 10 keeps Not set (independent review `PM-50`: TC-PIR-184 passed through the starting matrix only).
+**TC-PIR-210 Meeting settings merge key by key** — Req PIR-58, GIT-17 — L1 `pi-meeting-exec.test.mjs` ("PIR-58 (changed 30 Nov 2026, PM-53): Edit groups… and Edit meeting presentation… saved meanwhile both survive — the meeting settings merge key by key, the later save where both changed one key (TC-PIR-210)"): a groups save and a presentation save from the same base both kept, whichever is later; the same key changed on both sides takes the later save's value; a key set back to its default on one side is taken from that side; nothing on both sides stays nothing ; browser check: two admins open Admin → Feature & PI setup → PI Review form, one saves Edit groups…, the other Edit meeting presentation… before reloading — after both saves the file in Git holds both changes.
+
+**TC-PIR-211 One bad meeting value never refuses the file** — Req PIR-58, PIR-100, PIR-104, PIR-85 — L1 `pi-meeting-exec.test.mjs` ("PIR-58 (changed 30 Nov 2026, PM-59): one value of the meeting settings that cannot be used takes its default with a note — the file and its review form are never refused (TC-PIR-211)"): a hand-edited file with eight bad values (accent below 4.5:1, a non-text title, an unknown Epic order and title slide, streams not a list, a non-number default months, a team with { }, an Org name too long) loads with the review form, the start date and the good footer, each bad value at its default with a note; not an object gives the defaults with a note; the notes are never written, clearing them is a change; the default discussion colours give 13.91:1 and 13.69:1 with the slide text (PIR-100 corrected); also `pi-meeting-deck.test.mjs` (TC-PIR-113), `pi-meeting-teams.test.mjs` (TC-PIR-89) ; browser check: the panel shows "Not all of the Meeting presentation settings saved in Git can be used: …" until Save to Git.
+
+**TC-PIR-212 Ticking a release-based stream keeps the saved ones** — Req PIR-58, PIR-85 — L1 `pi-meeting-exec.test.mjs` ("PIR-85 (changed 30 Nov 2026, PM-18): ticking a release-based stream keeps the saved ones — also one no longer in the list or written in another case; unticking removes only that one (TC-PIR-212)") ; browser check: with a saved stream no longer in the stream list, ticking another one in Edit meeting presentation… keeps the saved one in the summary after Save to Git.
+
+**TC-PIR-213 No fail-open scope for the meeting** — Req PIR-181 — L1 `pi-meeting-arrange.test.mjs` ("PIR-181 (changed 30 Nov 2026, PM-60): the meeting hook has no fail-open scope — every caller names whose slides Review shows (TC-PIR-213)"); `tsc -b` refuses a caller without `scope`.
+
+**TC-PIR-214 Meeting presentation help matches the deck** — Req PIR-59, PIR-158, PIR-166 — L1 `pi-meeting-arrange.test.mjs` ("PIR-59, PIR-158, PIR-166 (PM-10, PM-24): the Meeting presentation help says what the deck does — dark title kept in print, sections per person (TC-PIR-214)"): "Kept dark in print and PDF." under Title slide; the Slides help and the Groups help say the sections are per person ; browser check: Edit meeting presentation… and Edit groups… show these texts.
 
 **TC-CON-71 "PI Review: set up the review form"** — Req CON-114, PIR-31, CON-94, CON-101 — L1 `pi-review-setup.test.mjs` ("CON-114, PIR-31: who may change the form setup, and why not (TC-CON-71)": Scrum Master and Tool Owner in the starting matrix, not Admin; permissions 8; an older file gets it as the starting matrix does; Not set stays after saving; none without a roles file); `access.test.mjs` (an older file's Scrum Master gets it).
 
@@ -3322,7 +3335,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | MYD-02 | TC-MYD-01 |
 | MYD-03 | TC-MYD-01 |
 | MYD-04 | TC-MYD-01 |
-| MYD-05 | TC-MYD-02 |
+| MYD-05 | TC-MYD-02, TC-CON-110 |
 | MYD-06 | TC-MYD-03, TC-MYD-04 |
 | MYD-07 | TC-MYD-04 |
 | MYD-08 | TC-MYD-04, TC-UI-17 |
@@ -3794,7 +3807,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-44 | TC-PIR-43, TC-PIR-46 |
 | PIR-45 | TC-PIR-42, TC-PIR-43, TC-PIR-64 |
 | PIR-46 | TC-PIR-46, TC-PIR-64 |
-| PIR-47 | TC-PIR-45, TC-PIR-46, TC-PIR-47, TC-PIR-186, TC-PIR-195, TC-PIR-200, TC-PIR-208 |
+| PIR-47 | TC-PIR-45, TC-PIR-46, TC-PIR-47, TC-PIR-186, TC-PIR-195, TC-PIR-200, TC-PIR-208, TC-CON-111 |
 | PIR-48 | TC-PIR-48, TC-PIR-51 |
 | PIR-49 | TC-PIR-27, TC-PIR-49, TC-PIR-50, TC-PIR-51 |
 | PIR-50 | TC-PIR-50, TC-PIR-51 |
@@ -3805,8 +3818,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-55 | TC-PIR-54, TC-PIR-61 |
 | PIR-56 | TC-PIR-55, TC-PIR-61 |
 | PIR-57 | TC-PIR-58, TC-PIR-61, TC-PIR-85 |
-| PIR-58 | TC-PIR-59, TC-PIR-60, TC-PIR-61, TC-PIR-86, TC-PIR-109, TC-PIR-110 |
-| PIR-59 | TC-PIR-59, TC-PIR-60, TC-PIR-61 |
+| PIR-58 | TC-PIR-59, TC-PIR-60, TC-PIR-61, TC-PIR-86, TC-PIR-109, TC-PIR-110, TC-PIR-210, TC-PIR-211, TC-PIR-212 |
+| PIR-59 | TC-PIR-59, TC-PIR-60, TC-PIR-61, TC-PIR-214 |
 | PIR-60 | TC-PIR-52, TC-PIR-60, TC-PIR-61 |
 | PIR-61 | TC-PIR-60, TC-PIR-61 |
 | PIR-62 | TC-PIR-53, TC-PIR-60, TC-PIR-61 |
@@ -3828,7 +3841,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-82 | TC-PIR-82, TC-PIR-84, TC-PIR-140, TC-PIR-143 |
 | PIR-83 | TC-PIR-83, TC-PIR-84, TC-PIR-142 |
 | PIR-84 | TC-PIR-84 |
-| PIR-85 | TC-PIR-58, TC-PIR-61, TC-PIR-85, TC-PIR-86 |
+| PIR-85 | TC-PIR-58, TC-PIR-61, TC-PIR-85, TC-PIR-86, TC-PIR-212 |
 | PIR-86 | TC-PIR-87, TC-PIR-89, TC-PIR-90, TC-PIR-91, TC-PIR-92, TC-PIR-168 |
 | PIR-87 | TC-PIR-88, TC-PIR-92, TC-SET-25 |
 | PIR-88 | TC-PIR-87, TC-PIR-91, TC-PIR-92, TC-PIR-161 |
@@ -3843,7 +3856,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-97 | TC-PIR-99, TC-PIR-108, TC-PIR-161 |
 | PIR-98 | TC-PIR-100, TC-PIR-107, TC-PIR-108, TC-PIR-112 |
 | PIR-99 | TC-PIR-102, TC-PIR-108, TC-PIR-161, TC-PIR-168 |
-| PIR-100 | TC-PIR-103, TC-PIR-108 |
+| PIR-100 | TC-PIR-103, TC-PIR-108, TC-PIR-211 |
 | PIR-101 | TC-PIR-105, TC-PIR-108 |
 | PIR-102 | TC-PIR-104, TC-PIR-108 |
 | PIR-103 | TC-PIR-105, TC-PIR-106, TC-PIR-108 |
@@ -3876,7 +3889,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-155 | TC-PIR-156 |
 | PIR-156 | TC-PIR-157 |
 | PIR-157 | TC-PIR-155, TC-PIR-158, TC-PIR-159 |
-| PIR-158 | TC-PIR-161, TC-PIR-162, TC-PIR-167, TC-PIR-168 |
+| PIR-158 | TC-PIR-161, TC-PIR-162, TC-PIR-167, TC-PIR-168, TC-PIR-214 |
 | PIR-159 | TC-PIR-162, TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175 |
 | PIR-160 | TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175, TC-PIR-206 |
 | PIR-161 | TC-PIR-164, TC-PIR-167 |
@@ -3884,7 +3897,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-163 | TC-PIR-165, TC-PIR-167 |
 | PIR-164 | TC-PIR-166 |
 | PIR-165 | TC-PIR-160, TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175 |
-| PIR-166 | TC-PIR-168, TC-PIR-46, TC-PIR-61 |
+| PIR-166 | TC-PIR-168, TC-PIR-46, TC-PIR-61, TC-PIR-214 |
 | PIR-167 | TC-PIR-169, TC-PIR-175 |
 | PIR-168 | TC-PIR-170, TC-PIR-175, TC-PIR-189, TC-PIR-190 |
 | PIR-169 | TC-PIR-172, TC-PIR-175 |
@@ -3892,15 +3905,15 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-171 | TC-PIR-171, TC-PIR-175, TC-PIR-186, TC-PIR-189, TC-PIR-206 |
 | PIR-172 | TC-PIR-173, TC-PIR-175, TC-PIR-201 |
 | PIR-173 | TC-PIR-173, TC-PIR-174 |
-| PIR-180 | TC-PIR-184, TC-PIR-187, TC-PIR-209 |
-| PIR-181 | TC-PIR-185, TC-PIR-187, TC-PIR-191 |
+| PIR-180 | TC-PIR-184, TC-PIR-187, TC-PIR-209, TC-CON-110 |
+| PIR-181 | TC-PIR-185, TC-PIR-187, TC-PIR-191, TC-PIR-213 |
 | PIR-182 | TC-PIR-180 |
 | PIR-183 | TC-PIR-181, TC-PIR-183, TC-PIR-187, TC-PIR-194, TC-PIR-195 |
 | PIR-184 | TC-PIR-182 |
 | PIR-185 | TC-PIR-181, TC-PIR-185, TC-PIR-186, TC-PIR-187 |
 | PIR-186 | TC-PIR-181, TC-PIR-187, TC-PIR-191 |
 | PIR-187 | TC-PIR-183, TC-PIR-184, TC-PIR-187, TC-PIR-192, TC-PIR-193, TC-PIR-194, TC-PIR-200 |
-| PIR-188 | TC-PIR-186, TC-PIR-187, TC-PIR-192 |
+| PIR-188 | TC-PIR-186, TC-PIR-187, TC-PIR-192, TC-CON-111 |
 | PIR-189 | TC-PIR-187, TC-PIR-188, TC-PIR-190 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
@@ -3923,6 +3936,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CON-142 | TC-CON-101 |
 | CON-143 | TC-CON-104 |
 | CON-144 | TC-CON-105 |
+| CON-150 | TC-CON-110 |
+| CON-151 | TC-CON-111, TC-PIR-187 |
 | GIT-29 | TC-GIT-24 |
 | GIT-30 | TC-GIT-25, TC-CON-79 |
 | GIT-31 | TC-GIT-26 |
@@ -4006,7 +4021,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-19 | TC-INS-04, TC-CI-01, TC-CI-02, TC-CI-03, TC-CI-07, TC-CI-08, TC-DOC-03 |
 | UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04 |
 | UC-21 | TC-SCR-01, TC-NAV-53, TC-NAV-54, TC-NAV-55, TC-CON-105 |
-| UC-22 | TC-ACC-01, TC-ACC-02, TC-CON-57, TC-CON-58, TC-CON-63, TC-CON-64, TC-CON-65, TC-CON-66, TC-PGB-06, TC-GIT-15, TC-MYD-07, TC-CON-70, TC-CON-71, TC-LST-07, TC-CON-73, TC-CON-90, TC-CON-91, TC-CON-92, TC-CON-93, TC-CON-94, TC-CON-95 |
+| UC-22 | TC-ACC-01, TC-ACC-02, TC-CON-57, TC-CON-58, TC-CON-63, TC-CON-64, TC-CON-65, TC-CON-66, TC-PGB-06, TC-GIT-15, TC-MYD-07, TC-CON-70, TC-CON-71, TC-LST-07, TC-CON-73, TC-CON-90, TC-CON-91, TC-CON-92, TC-CON-93, TC-CON-94, TC-CON-95, TC-CON-110 |
 | UC-23 | *(Retired — QE Mapping removed, see TC-NAV-54)* TC-QEM-01…10 |
 | UC-24 | TC-PCK-01…10 |
 | UC-25 | TC-WSP-01…07 |
@@ -4024,7 +4039,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…143, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25, TC-PIR-210…214, TC-CON-110, TC-CON-111 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 
 ## 8. Result record

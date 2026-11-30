@@ -56,8 +56,9 @@ function fakeAzure(state) {
     return json({ value: [] })
   }
 }
-// The starting matrix (pireview.conduct for the Scrum Master), with the team's insights for every role here.
-const policy = () => { const value = defaultPolicy(); value.defaultRole = 'Team Member'; value.roles['Team Member'].areas.push('insights'); value.roles['Scrum Master'].areas.push('insights'); value.members = { 'rita.gomez@example.com': ['Scrum Master'] }; return serializeAccess(value) }
+// The starting matrix (pireview.conduct and, CON-150, Team insights for the Scrum Master), with the team's insights for the
+// Team Member here too.
+const policy = () => { const value = defaultPolicy(); value.defaultRole = 'Team Member'; value.roles['Team Member'].areas.push('insights'); value.members = { 'rita.gomez@example.com': ['Scrum Master'] }; return serializeAccess(value) }
 async function open(gh, email) {
   const state = { world: world(), comments: comments(), reads: [] }
   const profile = { id: 'tw-pim', url: 'https://dev.azure.com/example/Project/_backlogs/backlog/Team%20A/Features', reason: 'Time Writing', token: 'x'.repeat(52), role: 'time-tracking', creatorEmail: email }
@@ -138,6 +139,19 @@ test('TC-PIR-187: the Scrum Master arranges the PI meeting in the output (a sect
   assert.ok(!labels.some((label) => label.startsWith('#201 ')), 'the hidden Feature slide is not in the file')
   assert.ok(labels.indexOf('Rita Gomez') >= 0 && labels.indexOf('Rita Gomez') < labels.indexOf('Ken Ito'))
   assert.ok(labels.some((label) => label.startsWith('#203 ')) && labels.some((label) => label.startsWith('#202 ')))
+  // CON-151 (D5, TC-CON-111): "Also save a copy to Git" is ticked by default in Conduct, so that download kept one copy in
+  // Git; unticked, the next download saves none (the result says so).
+  const copies = () => Object.keys(gh.files() ?? {}).filter((path) => /^pi-review\/meetings\/PI-2026\.4\/PI-Review-Meeting-.*\.html$/.test(path)).length
+  const copyBox = dialog.getByRole('checkbox', { name: 'Also save a copy to Git', exact: true })
+  assert.equal(await copyBox.isChecked(), true, 'ticked by default')
+  await until(() => copies() === 1, 'the copy of the meeting in Git')
+  await page.getByText(/Saved to Git as pi-review\/meetings\/PI-2026\.4\//).waitFor()
+  await copyBox.uncheck()
+  const [unsaved] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Download HTML', exact: true }).click()])
+  assert.match(unsaved.suggestedFilename(), /^PI-Review-Meeting-PI-2026\.4-.*\.html$/)
+  await page.getByText(/No copy saved to Git \(“Also save a copy to Git” was not ticked\)\./).waitFor()
+  assert.equal(copies(), 1, 'no second copy in Git')
+  await shot(dialog, 'pi-arrange-2b-no-git-copy')
   await dialog.getByRole('button', { name: 'Close', exact: true }).first().click()
   await dialog.waitFor({ state: 'detached' })
   // Conduct PI Meeting from the page follows the saved arrangement too.

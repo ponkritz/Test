@@ -1,12 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildMeetingHtml, deckSlides, meetingFeatures, meetingSlides, setupHiddenKinds } from '../src/piMeeting.ts'
+import { readFileSync } from 'node:fs'
+import { buildMeetingHtml, deckSlides, meetingFeatures, meetingSaveBlock, meetingSlides, setupHiddenKinds } from '../src/piMeeting.ts'
 import { deckPlan } from '../src/piMeetingPptx.ts'
 import { meetingLook } from '../src/piMeetingHtmlTemplate.ts'
 import { syntheticDeckTemplate } from '../e2e/deckTemplate.mjs'
 import { defaultMeetingSettings } from '../src/piMeetingSettings.ts'
 import { builtInFormSetup } from '../src/piReviewSetup.ts'
-import { arrangeEntries, arrangeRows, arrangementSaveBlock, canConductMeeting, deckFor, deckModel, emptyArrangement, hasFullScope, inScope, mergeArrangementText, mergeOrder, moveItem, moveSection, personKey, readArrangement, readSavedArrangement, saveArrangement, saveDeckArrangementTo, scopedKinds, serializeArrangement, showItem, showSection, titleSection, unitOf } from '../src/piMeetingArrange.ts'
+import { arrangeEntries, arrangeRows, arrangementSaveBlock, canConductMeeting, gitCopyChoice, gitCopyLabel, gitCopyNotTicked, deckFor, deckModel, emptyArrangement, hasFullScope, inScope, mergeArrangementText, mergeOrder, moveItem, moveSection, personKey, readArrangement, readSavedArrangement, saveArrangement, saveDeckArrangementTo, scopedKinds, serializeArrangement, showItem, showSection, titleSection, unitOf } from '../src/piMeetingArrange.ts'
 import { arrangementPath, isArrangementPath, isMeetingPath, meetingPath, piSlug } from '../src/piMeetingFile.ts'
 import { saveStamp, writeQueuedText } from '../src/gitSaveQueue.ts'
 import { fakeGitHub } from '../e2e/fakeGitHub.mjs'
@@ -314,4 +315,34 @@ test('PIR-180: an access.json older than permissions 10 gives conduct to every r
   const v10 = fileOf(10, { 'Product Owner': ['pireview.post'], 'Team Member': ['pireview.setup'] })
   assert.equal(conducts(v10, 'Product Owner'), false, 'v10: conduct as saved (Not set stays)')
   assert.equal(conducts(v10, 'Team Member'), false)
+
+test('CON-151 (D5): Download HTML in Conduct asks before the Git copy — "Also save a copy to Git", ticked by default, off and disabled with the reason where the copy cannot be saved (TC-CON-111)', () => {
+  assert.equal(gitCopyLabel, 'Also save a copy to Git')
+  assert.deepEqual(gitCopyChoice('', true), { available: true, checked: true, reason: '' }, 'ticked by default for Conduct')
+  assert.deepEqual(gitCopyChoice('', false), { available: true, checked: false, reason: '' }, 'unticked: no copy')
+  const why = meetingSaveBlock({ viewingAs: '', rolesMissing: false, isSample: false, connected: false, readOnly: false })
+  assert.deepEqual(gitCopyChoice(why, true), { available: false, checked: false, reason: why }, 'not possible: off, with the reason')
+  assert.match(gitCopyNotTicked, /No copy saved to Git/)
+  // The deck passes the tick box to the download; the hook writes the copy only when it is ticked.
+  const deck = readFileSync(new URL('../src/components/PiMeetingDeck.tsx', import.meta.url), 'utf8'), hook = readFileSync(new URL('../src/usePiMeeting.ts', import.meta.url), 'utf8')
+  assert.match(deck, /useState\(true\)/)
+  assert.match(deck, /deckDownload\('html', draft, copy\.checked\)/)
+  assert.match(deck, /deckDownload\('pptx', draft\)/)
+  assert.match(hook, /if \(!copy\) return finish\(/)
+})
+
+test('PIR-181 (changed 30 Nov 2026, PM-60): the meeting hook has no fail-open scope — every caller names whose slides Review shows (TC-PIR-213)', () => {
+  const hook = readFileSync(new URL('../src/usePiMeeting.ts', import.meta.url), 'utf8')
+  assert.doesNotMatch(hook, /scope = \{ full: true \}/)
+  assert.match(hook, /context\?: MeetingContext; scope: MeetingScope;/)
+  for (const page of ['MyPiReviewPage', 'PiReviewPage']) assert.match(readFileSync(new URL(`../src/pages/${page}.tsx`, import.meta.url), 'utf8'), /usePiMeeting\(\{.*\bscope\b/, page)
+})
+
+test('PIR-59, PIR-158, PIR-166 (PM-10, PM-24): the Meeting presentation help says what the deck does — dark title kept in print, sections per person (TC-PIR-214)', () => {
+  const panel = readFileSync(new URL('../src/components/PiMeetingSettingsPanel.tsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(panel, /Printed light either way/)
+  assert.match(panel, /Kept dark in print and PDF\./)
+  assert.doesNotMatch(panel, /group sections move as one block|then each has a section/)
+  assert.match(panel, /the sections per person \(a divider and the Feature slides of each Assigned To\) move as one block/)
+  assert.match(panel, /The sections are per person, not per group/)
 })
