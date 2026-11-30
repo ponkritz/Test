@@ -386,6 +386,7 @@ export const meetingScript = `(function () {
   var slides = Array.prototype.slice.call(doc.querySelectorAll('.slide'))
   var overview = doc.getElementById('overview'), counter = doc.getElementById('counter')
   var prev = doc.getElementById('prev'), next = doc.getElementById('next'), toggle = doc.getElementById('toggle'), print = doc.getElementById('print')
+  var main = doc.querySelector('main'), controls = doc.querySelector('.controls')
   var at = 0
   function fit() { root.style.setProperty('--scale', String(Math.min(window.innerWidth / ${slideWidth}, window.innerHeight / ${slideHeight}))) }
   fit()
@@ -399,7 +400,10 @@ export const meetingScript = `(function () {
     next.disabled = at === slides.length - 1
     try { history.replaceState(null, '', '#' + (at + 1)) } catch (error) { /* file: without history */ }
   }
+  // KB-229: while the overview is open the slides and the controls under it are inert — Tab never reaches them.
   function open(on) {
+    if (main) main.inert = on
+    if (controls) controls.inert = on
     overview.hidden = !on
     toggle.setAttribute('aria-expanded', on ? 'true' : 'false')
     var items = overview.querySelectorAll('button[data-slide]')
@@ -630,17 +634,24 @@ ${sections}
 export const meetingStageStyle = (fileStyle: string) => `.stage{all:initial;display:block}\n${fileStyle.replace(/(^|[{}\s])(?:html|body)\{/g, '$1.stage{')}`
 
 // PIR-47: a file of this app version — it starts with exactly the head written above, and its policy allows only this
-// version's navigation script (by its hash) — so a file changed in Git cannot run code of its own when it is opened from
-// the app. Anything else is only downloaded.
+// version's navigation script (by its hash) or that of an earlier released version (earlierMeetingScriptHashes, PIR-47)
+// — so a file changed in Git cannot run code of its own when it is opened from the app. Anything else is only downloaded.
 // PM-61 (KB-198; SM-272, SM-431): and it holds no markup that navigates or loads anything, which the policy does not stop
 // (a meta refresh, a link): no element of navigatingTags, no attribute of navigatingAttributes, no meta element but the
 // five of the head. The app writes none of them (every text is escaped, pictures are data: URIs in the style sheet).
 const navigatingTags = /^<(?:a|area|base|link|iframe|frame|frameset|object|embed|form|img|image|picture|video|audio|source|track|portal|use|applet)\b/i
 const navigatingAttributes = /\s(?:href|xlink:href|src|srcset|srcdoc|action|formaction|data|ping|poster|background)\s*=/i
+// PIR-47 (changed 30 Nov 2026): the navigation script of earlier released versions, by the exact hash of its inline script, so meetings saved by
+// them still open from the app after the script changed. Only known-good scripts of this app are listed (each computed
+// from the meetingScript of its release, never taken from a file); a file with any other hash is still only downloaded.
+export const earlierMeetingScriptHashes: readonly string[] = [
+  // v14.25.0 … v14.30.0 (the same script at each of those release tags): before the overview made the slides inert (KB-229).
+  '4saxr07XuBR7TtP1dns47VFKKXtLEdlAR+I7Ypvs1QI=',
+]
 export async function isMeetingHtml(html: string): Promise<boolean> {
-  const hash = await sha256Base64(inlineScript(meetingScript))
-  const head = `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash}'; style-src 'sha256-`
-  if (!html.startsWith(head) || !/^[A-Za-z0-9+/]{43}='; img-src data:; base-uri 'none'; form-action 'none'">\n/.test(html.slice(head.length))) return false
+  const hashes = [await sha256Base64(inlineScript(meetingScript)), ...earlierMeetingScriptHashes]
+  const head = hashes.map((hash) => `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash}'; style-src 'sha256-`).find((entry) => html.startsWith(entry))
+  if (!head || !/^[A-Za-z0-9+/]{43}='; img-src data:; base-uri 'none'; form-action 'none'">\n/.test(html.slice(head.length))) return false
   // The tags with their quoted values emptied (an escaped text in an aria-label is not an attribute).
   const tags = (html.match(/<[A-Za-z][^>]*>/g) ?? []).map((tag) => ({ tag, bare: tag.replace(/"[^"]*"|'[^']*'/g, '""') }))
   const metas = tags.filter(({ bare }) => /^<meta\b/i.test(bare))

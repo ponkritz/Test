@@ -27,8 +27,9 @@ const pickable = (value: string, fallback: string) => /^#[0-9a-f]{6}$/i.test(val
 // PIR-100: the discussion colours (Learnings, Struggles) in Edit meeting presentation…, refused below 4.5:1 with the
 // slide text, with the reason.
 // PIR-104…PIR-107: the title page (Org name, PI name and number, QMS, Author, Dept, Date — the Title and Subtitle while
-// they are empty), the footer (n / N left, the optional centre text, the Org name right) and the Slides list (↑ ↓ to
-// reorder a slide kind — the accepted exception of the groups editor —, Show per kind; the Title fixed with the reason).
+// they are empty), the footer (n / N left, the optional centre text, the Org name right) and the Slides list (↑ ↓
+// to reorder a slide kind, named "Move {kind} up / down" (UI-STANDARDS §6) — as the Arrange slides list —, a Show tick box
+// per kind; the Title fixed with the reason).
 const example = { pi: 'PI 26.4', date: '26 Nov 2026', time: '14:30 CET', builtBy: 'Rita Gomez', team: '' }
 
 // PIR-104: the help under each title-page field.
@@ -62,9 +63,11 @@ export function PiMeetingSettingsPanel({ store, block, by, items = [], onOpenGro
   const own = Object.entries(settings.longRunningMonths).sort((a, b) => Number(a[0]) - Number(b[0]))
   const save = saver(store, by)
   return <Panel className="admin-section pir-meeting-setup" eyebrow="PI REVIEW" title="Meeting presentation" info={<>
-    <p>How <strong>Conduct PI Meeting</strong> (PI Review) builds the PI Review Meeting file: the release-based streams whose releases and long-running Features it shows, when a Feature of those streams counts as long-running (a number of months since the Created Date, per Epic), the title slide and the footer of every slide, the colours (the accent and the backgrounds of the Learnings and Struggles), the order of the Epics on every per-Epic slide, and the Agenda sentence above the groups (the groups themselves are set in PO &amp; Team mapping → Groups).</p>
+    <p>How the PI Review Meeting is built — <strong>Conduct PI Meeting</strong>, <strong>Open PI Meeting</strong> and <strong>Download .pptx</strong> (PI Review): the release-based streams whose releases and long-running Features it shows, when a Feature of those streams counts as long-running (a number of months since the Created Date, per Epic), the title slide and the footer of every slide, the colours (the accent and the backgrounds of the Learnings and Struggles), the order of the Epics on every per-Epic slide, and the Agenda sentence above the groups (the groups themselves are set in PO &amp; Team mapping → Groups).</p>
     <p>Placeholders in the title, subtitle and footer: {meetingPlaceholders.join(' ')} — {'{PI}'} is the PI’s number (“26.4”), {'{team}'} the team name below (else the Azure DevOps project). Saved with the PI Review form in Git; a meeting built after saving uses it.</p>
-  </>}>
+  </>}
+    action={<button type="button" className="ghost" disabled={Boolean(block)} title={block || undefined} onClick={() => setEditing(true)}>Edit meeting presentation…</button>}>
+    <WriteBlocked reason={block} />
     {settings.oldPiLimits && <Notice tone="warning">{oldPiLimitsNote}</Notice>}
     {settings.colourNotes?.length ? <Notice tone="warning">{colourNotesNote(settings.colourNotes)}</Notice> : null}
     {settings.slideNotes?.length ? <Notice tone="warning">{slideNotesNote(settings.slideNotes)}</Notice> : null}
@@ -82,7 +85,6 @@ export function PiMeetingSettingsPanel({ store, block, by, items = [], onOpenGro
       ['Agenda sentence', `${fillPlaceholders(settings.agenda, example) || '(none)'}${settings.teams.length ? '' : ' (shown with groups only)'}`],
       ['Groups', onOpenGroups ? <button key="groups" type="button" className="text-button" onClick={onOpenGroups}>PO &amp; Team mapping →</button> : 'PO & Team mapping → Groups'],
     ]} />
-    <div className="button-row"><button type="button" className="ghost" disabled={Boolean(block)} title={block || undefined} onClick={() => setEditing(true)}>Edit meeting presentation…</button><WriteBlocked reason={block} /></div>
     {editing && <MeetingSettingsEditor settings={settings} blocked={block} streamEpics={(streams) => meetingStreamEpics(streams, releaseSettings)} epicTitle={epicTitle}
       onSave={async (next, changes) => { await save(next, changes); setEditing(false) }}
       onClose={() => setEditing(false)} />}
@@ -102,8 +104,8 @@ export function PiGroupsPanel({ store, block, by, items = [] }: { store: PiFormS
   const save = saver(store, by)
   return <Panel className="admin-section pir-groups-setup" title="Groups" info="The groups of the PI Review Meeting in the order they present. A Feature belongs to the group of its Epic; General / Misc is last."
     action={<button type="button" className="ghost" disabled={Boolean(block)} title={block || undefined} onClick={() => setEditing(true)}>Edit groups…</button>}>
-    {settings.teamNotes?.length ? <Notice tone="warning">{groupNotesNote(settings.teamNotes)}</Notice> : null}
     <WriteBlocked reason={block} />
+    {settings.teamNotes?.length ? <Notice tone="warning">{groupNotesNote(settings.teamNotes)}</Notice> : null}
     <SettingsSummary rows={[
       ['Groups', settings.teams.length ? [...settings.teams.map((team, at) => `${at + 1}. ${groupLabel(team)} (${team.epics.length} Epic${team.epics.length === 1 ? '' : 's'})`), `${settings.teams.length + 1}. ${generalSummary(general)}`].join(' · ') : 'None (no Agenda slide; the sections per person without group names)'],
       ...settings.teams.map((team): [string, string] => [groupLabel(team), team.epics.map(epicTitle).join(', ')]),
@@ -227,7 +229,8 @@ function MeetingSettingsEditor({ settings, blocked, streamEpics, epicTitle, onSa
 
 // PIR-86, PIR-89, PIR-96, PIR-97: the groups — a small table (at most 20 groups) in their
 // order, ↑ ↓ to move one, Edit… and Remove per row, General / Misc last (Edit… only), ＋ Add group… (a pop-up), then
-// Save to Git (one commit, nothing on a click).
+// Save to Git (one commit, nothing on a click). The one-group pop-up's main action is Update group / Add group: it
+// changes this pop-up's list only, which Save to Git then saves (PM-87, KB-228).
 function GroupsEditor({ settings, blocked, knownEpics, epicTitle, onSave, onClose }: { settings: MeetingSettings; blocked: string; knownEpics: number[]; epicTitle: (id: number) => string; onSave: (next: MeetingSettings, changes: string[]) => Promise<void>; onClose: () => void }) {
   // PIR-90: the entries of the file that could not be used are dropped at this save (the note says so).
   const [draft, setDraft] = useState<MeetingSettings>(() => { const { oldPiLimits: _old, teamNotes: _notes, ...rest } = settings; return { ...rest, general: rest.general ?? defaultMeetingSettings().general } })
@@ -303,6 +306,6 @@ function GroupEditor({ team, general, generalOf, others, knownEpics, epicTitle, 
       <small>{general ? 'Its Epics (e.g. Business Management) and every Feature whose Epic is in no group.' : 'A Feature of the PI belongs to the group of its Epic.'}{knownEpics.length ? '' : ' No Epics are loaded yet: fetch the data (PI Review) to choose them by name.'}</small>
     </div>
     {tried && problem && <Notice tone="error">{problem}</Notice>}
-    <div className="modal-actions"><WriteBlocked reason={tried && problem ? 'Fix the problem above first.' : ''} /><button type="button" className="ghost" onClick={onClose}>Cancel</button><button type="button" className="primary" onClick={done}>{general || team ? 'Save group' : 'Add group'}</button></div>
+    <div className="modal-actions"><WriteBlocked reason={tried && problem ? 'Fix the problem above first.' : ''} /><button type="button" className="ghost" onClick={onClose}>Cancel</button><button type="button" className="primary" onClick={done}>{general || team ? 'Update group' : 'Add group'}</button></div>
   </Modal>
 }

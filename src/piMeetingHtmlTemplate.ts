@@ -476,7 +476,9 @@ function drawingHtml(xml: string, ctx: Context, part: Part, t: Transform, placeh
     if (!path) { ctx.sheet.notes.add('A picture of the template is linked on the web or missing: it is left out of the HTML deck.'); return '' }
     const picture = pictureClass(ctx.sheet, ctx.files, path, 'stretch')
     if (picture) ctx.painted.push(rectOf(t, box))
-    return picture ? `<div class="pic ${boxClass(ctx, t, box, true)} ${picture}"></div>` : ''
+    // KB-229 (PM-81): the picture's alternative text (descr, escaped like every text, PIR-173) names it; without one it is decoration.
+    const descr = attr(openTag(element(xml, 'p:nvPicPr') ?? '', 'p:cNvPr') ?? '', 'descr')?.replace(/\s+/g, ' ').trim().slice(0, 300)
+    return picture ? `<div class="pic ${boxClass(ctx, t, box, true)} ${picture}"${descr ? ` role="img" aria-label="${text(descr)}"` : ' aria-hidden="true"'}></div>` : ''
   }
   const style = element(xml, 'p:style')
   if (/^<p:cxnSp/.test(xml)) {
@@ -502,7 +504,8 @@ function drawingHtml(xml: string, ctx: Context, part: Part, t: Transform, placeh
   const surface = fill ? surfaceOf(fill) : below === 'unknown' ? undefined : below ?? ctx.surface
   if (fill) ctx.painted.push({ ...rect, ...(surface ? { colour: surface } : {}) })
   const isTitle = Boolean(ph && masterType(ph.type) === 'title')
-  return `<div class="sh ${shapeCls}">${hasText ? textHtml(body!, inherited, ctx, { title: isTitle, ...(baseColour ? { colour: baseColour } : {}), ...(surface ? { surface } : {}) }) : ''}</div>`
+  // KB-229 (PM-81): a title placeholder is the slide's heading for assistive technology.
+  return `<div class="sh ${shapeCls}"${isTitle && hasText ? ' role="heading" aria-level="2"' : ''}>${hasText ? textHtml(body!, inherited, ctx, { title: isTitle, ...(baseColour ? { colour: baseColour } : {}), ...(surface ? { surface } : {}) }) : ''}</div>`
 }
 function tableHtml(tbl: string, ctx: Context, part: Part, t: Transform, box: { x: number; y: number; cx: number; cy: number }): string {
   const tblPr = openTag(tbl, 'a:tblPr') ?? '', styled = /<a:tableStyleId>/.test(tbl), firstRow = attr(tblPr, 'firstRow') === '1', banded = attr(tblPr, 'bandRow') === '1'
