@@ -2,6 +2,20 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v14.32.0 — 2026-11-30
+
+**Added**
+- **Editable Review meeting advice** — in Admin → Feature & PI setup → PI Review form, the values of "Advise to discuss the Feature during the Review meeting" are edited like any choice, each with what it shows in the PI Review Meeting: Learnings and Struggles, Learnings only, Struggles only, or no Feature slide. The built-in values are Review Offline, Discuss Learnings in Review Meeting, Discuss Struggles in Review Meeting and Discuss during Meeting; reviews already answered "Discuss during Meeting" need no change, and "Offline Review" reads as Review Offline (PIR-194).
+- **The Feature slide shows only that part** — in the HTML deck, the template's Feature pages and the .pptx a Feature's slide shows only its Learnings, only its Struggles or both, as its advice says; a Feature reviewed offline has no Feature slide and is listed on its person's divider (in a template: the new placeholder {ReviewedOffline} of slide 2). Every value that shows the Learnings or the Struggles counts as Discuss during Meeting, also in the Topics for discussion (PIR-195).
+- **More placeholders for the team's template** — {FeatureDescription} and {DefinitionOfDone} (the Feature's Description and Acceptance Criteria (Feature DoD) from Azure DevOps, as plain text), {Field:Name} for any field of the PI Review form, and {ReasonForNotCompletingFeature} / {ExpectedStatusAtPIClosure} for the form fields of those labels — empty until the team adds them, since the built-in form has no such fields (PIR-196, PIR-197).
+
+**Changed**
+- PI Review: the advice "Offline Review" is now called **Review Offline**, also in the Review mode column and filter and on the meeting's tiles (PIR-13, PIR-15, PIR-41, PIR-44, PIR-45, PIR-60, PIR-111, PIR-112).
+
+DF-750, DF-751, DF-752, SM-450, SM-451; LIM-370, LIM-371, LIM-372; TC-PIR-260…TC-PIR-269.
+
+PR #37.
+
 ## v14.31.0 — 2026-11-30
 
 **Added**
