@@ -26,7 +26,8 @@ import { cellOf, clampClass, columnGap, columns, columnWidth, contentWidth, fixe
 import { epicRank, monthLabel, ownerOfEpic, showsOwners } from './piMeetingData.ts'
 import { isAdhocTask } from './workItemEdit.ts'
 import { defaultLearningsColour, defaultMeetingSettings, defaultStrugglesColour, fillPlaceholders, groupLabel, safeDiscussionColour, usesTitlePage, type GeneralGroup, type MeetingGroup, type MeetingSettings } from './piMeetingSettings.ts'
-import { defaultSlideOrder, shownKinds, type SlideKind } from './piMeetingSlides.ts'
+import { completeHidden, completeOrder, defaultSlideOrder, shownKinds, type SlideKind } from './piMeetingSlides.ts'
+import { arrangeEntries, personKey, unitOf, type MeetingArrangement } from './piMeetingArrange.ts'
 import type { StoryReview, TeamMember } from './piMeetingTeam.ts'
 import { movedLabel } from './piMeetingMoved.ts'
 import { accentOf, completionSlides, execStyle, executiveSlides, featuresPerGroupSlides, featureTitleCell, groupTiles, hoursSlides, longRunningSlides, piTrendSlides, releaseSlides, repeatSlides, topicSlides, trendSlides, utilizationSlides } from './piMeetingExec.ts'
@@ -59,7 +60,9 @@ export interface MeetingFeature { id: number; title: string; epic: string; epicI
 // settings name no team.
 // PIR-68: owners — the display name of each Epic's Product Owner (Setup per Epic, EPS-11) by Epic ID, never an email;
 // streamOwners — per release stream, the Product Owners of its Epics. Without them (none set) no Product Owner column.
-export interface Meeting { pi: string; builtAt: string; builtBy: string; start: string; features: MeetingFeature[]; exec?: MeetingExec; settings?: MeetingSettings; team?: string; owners?: Record<string, string>; streamOwners?: Record<string, string> }
+// PIR-183, PIR-185: arrangement — this PI's slide arrangement (Conduct), applied to the HTML deck and the .pptx; only — the
+// kinds a scoped Review shows (PIR-181; every kind without it).
+export interface Meeting { pi: string; builtAt: string; builtBy: string; start: string; features: MeetingFeature[]; exec?: MeetingExec; settings?: MeetingSettings; team?: string; owners?: Record<string, string>; streamOwners?: Record<string, string>; arrangement?: MeetingArrangement; only?: readonly SlideKind[] }
 
 
 export const meetingName = 'PI Review Meeting'
@@ -94,7 +97,9 @@ export type { SlideKind } from './piMeetingSlides.ts'
 // PIR-104: titlePage — the title slide of the title-page fields: the Org name above the PI name (each left out when empty;
 // title is then what the overview and the slide's label name it).
 // PIR-112: parts — the blocks of the body with their heights in px (flowSlides), for the PowerPoint deck.
-export interface Slide { kind: SlideKind; eyebrow: string; title: string; body: string; titlePage?: { org: string; name: string }; parts?: { html: string; height: number }[] }
+// PIR-182: section and item — the slide's identity for the arrangement (piMeetingArrange.ts; derived from kind and title
+// when not set).
+export interface Slide { kind: SlideKind; eyebrow: string; title: string; body: string; titlePage?: { org: string; name: string }; parts?: { html: string; height: number }[]; section?: string; item?: string }
 // PIR-41: the order of the slides — one list (product owner, 25 Nov 2026: Summary first, then the Features to discuss in
 // the meeting, then all other Features, then the Themes). PIR-51…PIR-57 (product owner, 26 Nov 2026): the executive slides
 // after the Summary and before Discuss during Meeting. PIR-86…PIR-89 (product owner, 27 Nov 2026): with presenting teams,
@@ -233,7 +238,7 @@ function featureBlocks(feature: MeetingFeature, owner = '', person = ''): Block[
     ...(feature.storyReviews ?? []).flatMap(storyBlocks),
   ]
 }
-const featureSlides = (kind: SlideKind, eyebrow: string, owner = '', person = '') => (feature: MeetingFeature): Slide[] => flowSlides(kind, eyebrow, `#${feature.id} ${feature.title}`, featureBlocks(feature, owner, person))
+const featureSlides = (kind: SlideKind, eyebrow: string, owner = '', person = '') => (feature: MeetingFeature): Slide[] => flowSlides(kind, eyebrow, `#${feature.id} ${feature.title}`, featureBlocks(feature, owner, person)).map((slide) => ({ ...slide, item: `feature:${feature.id}` }))
 // PIR-99: a group's Feature slides by Assigned To — people in name order ("Unassigned" last), within a person today's
 // order (Discuss during Meeting first, then the other reviewed Features by Epic); each person's run starts with a small
 // heading on its first slide ("Rita Gomez · 2 Features"). The eyebrows count as before within the group.
@@ -326,7 +331,9 @@ function personSlides(meeting: Meeting, section: PersonSection, at: number, tota
     ]),
     paragraph('muted', `${sections.length ? 'Groups' : 'Epics'}: ${labels.join(', ')}`, { max: 3 }),
   ])
-  return [...divider, ...byPersonSlides({ ...meeting, features }, { heading: false, prefix: (feature) => groupPrefix(groups.get(feature.id)) })]
+  // PIR-182: the person's section moves and hides as one; the divider and each Feature slide are its items.
+  const key = personKey(name)
+  return [...divider.map((slide) => ({ ...slide, section: key, item: 'divider' })), ...byPersonSlides({ ...meeting, features }, { heading: false, prefix: (feature) => groupPrefix(groups.get(feature.id)) }).map((slide) => ({ ...slide, section: key }))]
 }
 const teamSlides = (meeting: Meeting): Slide[] => { const sections = personSections(meeting), groups = groupOfFeature(meeting); return sections.flatMap((section, at) => personSlides(meeting, section, at, sections.length, groups)) }
 // PIR-163: Releases per Epic, by group (General / Misc last) then Epic.
@@ -359,8 +366,15 @@ export const slideMakers: Record<SlideKind, (meeting: Meeting) => Slide[]> = {
   team: teamSlides, discuss: () => [], reviewed: () => [], 'epic-releases': epicReleasesOf,
   'not-reviewed': notReviewedSlides, learnings: themeSlides('learnings', 'Learnings'), struggles: themeSlides('struggles', 'Struggles'),
 }
-// PIR-106: the kinds in the setup's order, the hidden ones left out (the Title always first).
-export const meetingSlides = (meeting: Meeting): Slide[] => shownKinds(meeting.settings).flatMap((kind) => slideMakers[kind](meeting))
+// PIR-106: the kinds in the setup's order (the Title always first); PIR-181: a scoped Review only its kinds.
+export const deckKinds = (meeting: Meeting): SlideKind[] => completeOrder(meeting.settings?.slideOrder ?? defaultSlideOrder).filter((kind) => !meeting.only || meeting.only.includes(kind))
+// PIR-106: the kinds hidden in the setup.
+export const setupHiddenKinds = (meeting: Meeting): SlideKind[] => completeHidden(meeting.settings?.hiddenSlides ?? [])
+// PIR-183: every slide of every kind in the setup's order, the hidden kinds too (what Conduct arranges).
+export const deckSlides = (meeting: Meeting): Slide[] => deckKinds(meeting).flatMap((kind) => slideMakers[kind](meeting))
+// PIR-106, PIR-185: the slides shown — in this PI's arrangement (sections and single slides moved and hidden), else in
+// the setup's order with the kinds hidden there left out.
+export const meetingSlides = (meeting: Meeting): Slide[] => arrangeEntries(deckSlides(meeting), unitOf, meeting.arrangement, setupHiddenKinds(meeting))
 
 // ---- the file ----
 // PIR-46: the navigation — ← / →, Space, Page Up / Down, Home / End, O (or the button) for the slide overview, Escape
@@ -627,5 +641,5 @@ export function meetingSaveBlock(state: MeetingSaveState): string {
   if (state.readOnly) return 'Your Git token can read but not save: the meeting is downloaded only.'
   return ''
 }
-// PIR-40: who sees Conduct PI Meeting — the PI Review leads and the PI Review Setup holders.
-export const canConductMeeting = (can: (action: 'pireview.post' | 'pireview.setup') => boolean) => can('pireview.post') || can('pireview.setup')
+// PIR-40, PIR-180: who sees Conduct PI Meeting — the holders of "PI Review Meeting: conduct" (piMeetingArrange.ts).
+export { canConductMeeting } from './piMeetingArrange.ts'
