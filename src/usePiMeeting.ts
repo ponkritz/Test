@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
 import { listJobs, recordJob, runInBackground, subscribeJobs } from './backgroundJobs'
 import { rateLimitWait, type AzureConfig } from './azureDevOps'
 import { commentsFrom, discussionOf, epicOf, latestComment, moveLabel, piFeatures, piOptions, readDiscussions, reviewComments, reviewSplit } from './piReview'
@@ -22,7 +22,7 @@ import { downloadHtml } from './publishTarget'
 import { downloadPptx } from './download'
 import { buildMeetingPptx, meetingPptxName } from './piMeetingPptx'
 import { meetingLook } from './piMeetingHtmlTemplate'
-import { buildMeetingHtml, canConductMeeting, isMeetingHtml, maxMeetingBytes, meetingBytes, meetingFeatures, meetingFileName, meetingFolder, meetingName, meetingPath, meetingPi, meetingSaveBlock, meetingSlides, meetingTitle, type Meeting } from './piMeeting'
+import { buildMeetingHtml, canConductMeeting, isMeetingHtml, maxMeetingBytes, meetingBytes, meetingFeatures, meetingFileName, meetingFolder, meetingName, meetingPath, meetingPi, meetingSaveBlock, meetingSlides, meetingTitle, savedMeetingsKey, type Meeting } from './piMeeting'
 import { arrangementSaveBlock, deckFor, gitCopyNotTicked, inScope, readSavedArrangement, saveDeckArrangementTo, scopedKinds, type ArrangementSaveState, type MeetingArrangement, type MeetingScope } from './piMeetingArrange'
 import { reviewStartLabel } from './piReviewStart'
 import type { PiFormSetup } from './piReviewSetup'
@@ -37,6 +37,8 @@ const meetingJobKey = 'pireview:meeting'
 // What the page's Git storage offers for the meetings (useGitStorage).
 export interface MeetingGit {
   connected: boolean; readOnly: boolean; isSample: boolean
+  // PM-23: the repository and branch the meetings are read from (the list is read again when they change).
+  config?: { owner: string; repo: string; branch: string } | null
   listMeetings: (folder: string) => Promise<string[]>; readMeeting: (path: string) => Promise<string>; writeMeeting: (path: string, html: string, commitMessage: string) => Promise<{ sha: string; commitUrl: string }>
   // PIR-110: the PowerPoint template kept in Storage (null: none).
   readMeetingTemplate?: () => Promise<Uint8Array | null>
@@ -90,14 +92,16 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
   // The saved meetings of the PI: listed when the PI (or Git) changes and on ↻ Refresh or after a save (round).
   const [round, setRound] = useState(0)
   const [listing, setListing] = useState<{ key: string; paths: string[]; error: string } | null>(null)
-  const key = listable ? `${folder}#${round}` : ''
+  // PM-23: the key names the repository and branch too, so another repository or branch with the same PI reads again.
+  const prefix = savedMeetingsKey(folder, git?.config), key = listable ? `${prefix}${round}` : ''
+  const listMeetings = useEffectEvent((at: string) => git ? git.listMeetings(at) : Promise.resolve([]))
   useEffect(() => {
-    if (!key || !git) return
+    if (!key) return
     let alive = true
-    git.listMeetings(folder).then((paths) => { if (alive) setListing({ key, paths: [...paths].sort((a, b) => b.localeCompare(a)), error: '' }) }, (failure: unknown) => { if (alive) setListing({ key, paths: [], error: failure instanceof Error ? failure.message : String(failure) }) })
+    listMeetings(folder).then((paths) => { if (alive) setListing({ key, paths: [...paths].sort((a, b) => b.localeCompare(a)), error: '' }) }, (failure: unknown) => { if (alive) setListing({ key, paths: [], error: failure instanceof Error ? failure.message : String(failure) }) })
     return () => { alive = false }
-  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
-  const saved: Saved = !key ? { state: 'idle', paths: [], error: '' } : listing?.key === key ? { state: listing.error ? 'error' : 'done', paths: listing.paths, error: listing.error } : { state: 'loading', paths: listing?.key.startsWith(`${folder}#`) ? listing.paths : [], error: '' }
+  }, [key, folder])
+  const saved: Saved = !key ? { state: 'idle', paths: [], error: '' } : listing?.key === key ? { state: listing.error ? 'error' : 'done', paths: listing.paths, error: listing.error } : { state: 'loading', paths: listing?.key.startsWith(prefix) ? listing.paths : [], error: '' }
   const refresh = () => setRound((value) => value + 1)
   // The last result on this page, for the PI it was for.
   const [noted, setNoted] = useState<{ folder: string; tone: 'success' | 'warning' | 'error'; text: string } | null>(null)

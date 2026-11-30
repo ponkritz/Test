@@ -2856,6 +2856,20 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-214 Meeting presentation help matches the deck** — Req PIR-59, PIR-158, PIR-166 — L1 `pi-meeting-arrange.test.mjs` ("PIR-59, PIR-158, PIR-166 (PM-10, PM-24): the Meeting presentation help says what the deck does — dark title kept in print, sections per person (TC-PIR-214)"): "Kept dark in print and PDF." under Title slide; the Slides help and the Groups help say the sections are per person ; browser check: Edit meeting presentation… and Edit groups… show these texts.
 
+**TC-PIR-220 Four facts on four columns** — Req PIR-68, PIR-65 — L1 `pi-meeting-groups.test.mjs` ("PM-14: with a Product Owner the four facts of a Feature slide sit on four columns, as measured (TC-PIR-220)"): the style has `.facts.n4` with four columns; the facts of a Feature with a Product Owner are `facts n4`, without one `facts` ; browser check: a meeting with Product Owners set — a Feature slide shows Epic, Product Owner, Assigned to and State on one row and its byline below the review.
+
+**TC-PIR-221 No filler in the Topics tooltip** — Req PIR-65 — L1 `pi-meeting-groups.test.mjs` ("PM-15: the tooltip of a clamped Feature cell in Topics for discussion reads \"#id Title\", no filler (TC-PIR-221)"): a long title clamped, its title "#201 …", no "xxx" anywhere.
+
+**TC-PIR-222 Person sections by the arrangement's key** — Req PIR-158, PIR-182, PIR-43 — L1 `pi-meeting-groups.test.mjs` ("PM-19: person sections use the arrangement’s key — letter case merges, e-mail-only names stay \"Unknown\" (nothing from the address), a person called \"Unassigned\" is not the unassigned Features (TC-PIR-222)"): "Ana Silva" and "ana silva" one section; two e-mail-only names one "Unknown" section, nothing of the addresses in the slides; "Unassigned" (a person) and no Assigned To two sections and keys; the slides carry the sections' keys, one divider each.
+
+**TC-PIR-223 Only spaces is "Unassigned" everywhere** — Req PIR-99, PIR-102 — L1 `pi-meeting-groups.test.mjs` ("PM-20: an Assigned To of only spaces is \"Unassigned\" on the divider, the Feature slide and the Features not reviewed (TC-PIR-223)").
+
+**TC-PIR-224 Summary by Epic per Epic ID** — Req PIR-68 — L1 `pi-meeting-groups.test.mjs` ("PM-21: Summary by Epic has a row per Epic ID — two Epics with the same title stay two rows, each with its Product Owner (TC-PIR-224)").
+
+**TC-PIR-225 Saved meetings read again for another repository or branch** — Req PIR-47 — L1 `pi-meeting-groups.test.mjs` ("PM-23: the list of saved meetings is read for the repository and branch as well as the PI (TC-PIR-225)"): the key differs by repository, branch and PI; the hook keys its listing with it and no longer switches the dependency rule off ; browser check: PI Review with a PI chosen, connect Git storage to another data repository (Settings → Storage) — the PI Review Meetings panel lists that repository's meetings.
+
+**TC-PIR-226 Footer readable on the slide's background** — Req PIR-169, PIR-168 — L1 `pi-meeting-html-template.test.mjs` ("PM-28: the footer text without a template placeholder reads on the slide’s background — the theme’s light text on a dark divider, the grey only where it reads (TC-PIR-226)"): a template without footer placeholders and a divider without its own slide number — the footer on the dark divider in the theme's light text, on the cream Feature slide in its dark text, on the deck's own white slides the grey ; browser check: open a meeting built with such a template — the footer of each divider is readable.
+
 **TC-CON-71 "PI Review: set up the review form"** — Req CON-114, PIR-31, CON-94, CON-101 — L1 `pi-review-setup.test.mjs` ("CON-114, PIR-31: who may change the form setup, and why not (TC-CON-71)": Scrum Master and Tool Owner in the starting matrix, not Admin; permissions 8; an older file gets it as the starting matrix does; Not set stays after saving; none without a roles file); `access.test.mjs` (an older file's Scrum Master gets it).
 
 **TC-CON-73 An older access.json with the QE Mapping area is read, not refused** — Req CON-117 — L1 `access.test.mjs` ("CON-117: an older access.json that lists the removed QE Mapping area and its action is read, not refused — the keys are dropped (TC-CON-73)": an area, an action and a denial of `qemapping` are dropped, every other right kept, the file saved again without them, a file whose only split key was `qemapping.edit` still read as split); E2E `shell.e2e.mjs` ("TC-CON-58", "TC-NAV-53": policies that still list `qemapping` open without an error).
@@ -3803,11 +3817,11 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-40 | TC-PIR-42, TC-PIR-46, TC-PIR-47, TC-PIR-184 |
 | PIR-41 | TC-PIR-43, TC-PIR-46, TC-PIR-111, TC-PIR-168 |
 | PIR-42 | TC-PIR-42, TC-PIR-46, TC-PIR-50 |
-| PIR-43 | TC-PIR-44 |
+| PIR-43 | TC-PIR-44, TC-PIR-222 |
 | PIR-44 | TC-PIR-43, TC-PIR-46 |
 | PIR-45 | TC-PIR-42, TC-PIR-43, TC-PIR-64 |
 | PIR-46 | TC-PIR-46, TC-PIR-64 |
-| PIR-47 | TC-PIR-45, TC-PIR-46, TC-PIR-47, TC-PIR-186, TC-PIR-195, TC-PIR-200, TC-PIR-208, TC-CON-111 |
+| PIR-47 | TC-PIR-45, TC-PIR-46, TC-PIR-47, TC-PIR-186, TC-PIR-195, TC-PIR-200, TC-PIR-208, TC-CON-111, TC-PIR-225 |
 | PIR-48 | TC-PIR-48, TC-PIR-51 |
 | PIR-49 | TC-PIR-27, TC-PIR-49, TC-PIR-50, TC-PIR-51 |
 | PIR-50 | TC-PIR-50, TC-PIR-51 |
@@ -3825,10 +3839,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-62 | TC-PIR-53, TC-PIR-60, TC-PIR-61 |
 | PIR-63 | TC-PIR-62, TC-PIR-63 |
 | PIR-64 | TC-PIR-64, TC-PIR-110 |
-| PIR-65 | TC-PIR-64 |
+| PIR-65 | TC-PIR-64, TC-PIR-220, TC-PIR-221 |
 | PIR-66 | TC-PIR-64, TC-PIR-112 |
 | PIR-67 | TC-PIR-64 |
-| PIR-68 | TC-PIR-67, TC-PIR-68 |
+| PIR-68 | TC-PIR-67, TC-PIR-68, TC-PIR-220, TC-PIR-224 |
 | PIR-69 | TC-PIR-66, TC-PIR-68 |
 | PIR-70 | TC-PIR-65, TC-PIR-68 |
 | PIR-71 | TC-PIR-68 |
@@ -3855,10 +3869,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-96 | TC-PIR-87, TC-PIR-90, TC-PIR-92, TC-PIR-99, TC-PIR-107, TC-PIR-108 |
 | PIR-97 | TC-PIR-99, TC-PIR-108, TC-PIR-161 |
 | PIR-98 | TC-PIR-100, TC-PIR-107, TC-PIR-108, TC-PIR-112 |
-| PIR-99 | TC-PIR-102, TC-PIR-108, TC-PIR-161, TC-PIR-168 |
+| PIR-99 | TC-PIR-102, TC-PIR-108, TC-PIR-161, TC-PIR-168, TC-PIR-223 |
 | PIR-100 | TC-PIR-103, TC-PIR-108, TC-PIR-211 |
 | PIR-101 | TC-PIR-105, TC-PIR-108 |
-| PIR-102 | TC-PIR-104, TC-PIR-108 |
+| PIR-102 | TC-PIR-104, TC-PIR-108, TC-PIR-223 |
 | PIR-103 | TC-PIR-105, TC-PIR-106, TC-PIR-108 |
 | PIR-104 | TC-PIR-109, TC-PIR-113, TC-PIR-114, TC-PIR-203 |
 | PIR-105 | TC-PIR-64, TC-PIR-110, TC-PIR-114, TC-PIR-172 |
@@ -3889,7 +3903,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-155 | TC-PIR-156 |
 | PIR-156 | TC-PIR-157 |
 | PIR-157 | TC-PIR-155, TC-PIR-158, TC-PIR-159 |
-| PIR-158 | TC-PIR-161, TC-PIR-162, TC-PIR-167, TC-PIR-168, TC-PIR-214 |
+| PIR-158 | TC-PIR-161, TC-PIR-162, TC-PIR-167, TC-PIR-168, TC-PIR-214, TC-PIR-222 |
 | PIR-159 | TC-PIR-162, TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175 |
 | PIR-160 | TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175, TC-PIR-206 |
 | PIR-161 | TC-PIR-164, TC-PIR-167 |
@@ -3899,15 +3913,15 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-165 | TC-PIR-160, TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175 |
 | PIR-166 | TC-PIR-168, TC-PIR-46, TC-PIR-61, TC-PIR-214 |
 | PIR-167 | TC-PIR-169, TC-PIR-175 |
-| PIR-168 | TC-PIR-170, TC-PIR-175, TC-PIR-189, TC-PIR-190 |
-| PIR-169 | TC-PIR-172, TC-PIR-175 |
+| PIR-168 | TC-PIR-170, TC-PIR-175, TC-PIR-189, TC-PIR-190, TC-PIR-226 |
+| PIR-169 | TC-PIR-172, TC-PIR-175, TC-PIR-226 |
 | PIR-170 | TC-PIR-173, TC-PIR-174 |
 | PIR-171 | TC-PIR-171, TC-PIR-175, TC-PIR-186, TC-PIR-189, TC-PIR-206 |
 | PIR-172 | TC-PIR-173, TC-PIR-175, TC-PIR-201 |
 | PIR-173 | TC-PIR-173, TC-PIR-174 |
 | PIR-180 | TC-PIR-184, TC-PIR-187, TC-PIR-209, TC-CON-110 |
 | PIR-181 | TC-PIR-185, TC-PIR-187, TC-PIR-191, TC-PIR-213 |
-| PIR-182 | TC-PIR-180 |
+| PIR-182 | TC-PIR-180, TC-PIR-222 |
 | PIR-183 | TC-PIR-181, TC-PIR-183, TC-PIR-187, TC-PIR-194, TC-PIR-195 |
 | PIR-184 | TC-PIR-182 |
 | PIR-185 | TC-PIR-181, TC-PIR-185, TC-PIR-186, TC-PIR-187 |
@@ -4039,7 +4053,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…143, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25, TC-PIR-210…214, TC-CON-110, TC-CON-111 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25, TC-PIR-210…214, TC-PIR-220…226, TC-CON-110, TC-CON-111 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 
 ## 8. Result record
