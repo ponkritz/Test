@@ -206,3 +206,22 @@ test('PIR-169, PIR-173: a template picture is named by its alternative text (esc
   assert.equal([...title.html.matchAll(/<div class="pic [^"]+" aria-hidden="true"><\/div>/g)].length, 1, 'the picture without one is decoration')
   assert.ok(await isMeetingHtml(html), 'still a file of this version (the policy and the head unchanged)')
 })
+
+test('PM-28: the footer text without a template placeholder reads on the slide’s background — the theme’s light text on a dark divider, the grey only where it reads (TC-PIR-226)', async () => {
+  // No footer placeholders, and the divider (a dark gradient) without its own {SlideNo}: it gets the deck's footer.
+  const strip = (xml) => xml.replace(/<p:sp><p:nvSpPr><p:cNvPr id="\d+" name="(?:sldNum|ftr) \d+"\/>[\s\S]*?<\/p:sp>/g, '')
+  const template = await changed(syntheticDeckTemplate({ look: true }), { 'ppt/slideMasters/slideMaster1.xml': strip, 'ppt/slideLayouts/slideLayout1.xml': strip, 'ppt/slides/slide2.xml': (xml) => xml.replace('{SlideNo} of {SlideCount}', 'Divider') })
+  const { html } = await build(meetingOf({ footer: 'Internal' }), template)
+  const style = styleOf(html), sections = sectionsOf(html)
+  const colourOf = (section) => { const found = /<span class="footer-text ([^"]+)">Internal<\/span>/.exec(section.html); return /color:(#[0-9a-f]{6})/.exec(rules(style, found[1]))[1] }
+  const divider = sections.find((entry) => entry.template === 'divider'), feature = sections.find((entry) => entry.template === 'feature'), summary = sections.find((entry) => entry.kind === 'summary')
+  assert.match(divider.html, /<footer class="tf">/, 'the divider gets the deck’s footer')
+  const hex = (value) => ({ r: parseInt(value.slice(1, 3), 16), g: parseInt(value.slice(3, 5), 16), b: parseInt(value.slice(5, 7), 16), a: 1 })
+  assert.notEqual(colourOf(divider), '#6b778a', 'not the fixed grey on the dark divider')
+  assert.equal(colourOf(divider), '#ffffff', 'the theme’s light text on the dark gradient')
+  assert.equal(colourOf(feature), '#000000', 'the grey reads only 4.0:1 on the cream Feature slide (#f4f1ea): the theme’s dark text')
+  assert.ok(contrast(hex(colourOf(feature)), hex('#f4f1ea')) >= 4.5)
+  assert.equal(colourOf(summary), '#6b778a', 'the grey on the deck’s own white slides')
+  const number = /<span class="slide-number ([^"]+)">/.exec(divider.html)[1]
+  assert.match(rules(style, number), /color:#ffffff/, 'the slide number in the corner too')
+})

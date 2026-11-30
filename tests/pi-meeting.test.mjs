@@ -198,7 +198,7 @@ test('PIR-47: a meeting saved by an earlier released version still opens from th
   const previous = meetingScript.split('\n').filter((line) => !/var main = doc\.querySelector\('main'\)|KB-229: while the overview|if \(main\) main\.inert|if \(controls\) controls\.inert/.test(line)).join('\n')
   assert.notEqual(previous, meetingScript, 'the earlier script differs from today’s')
   const oldHash = await sha256Base64(inlineScript(previous))
-  assert.deepEqual([...earlierMeetingScriptHashes], [oldHash], 'the allow-list holds exactly the script of v14.25.0 … v14.30.0')
+  assert.deepEqual([...earlierMeetingScriptHashes], [oldHash], 'the allow-list holds exactly the script of v14.25.0 … v14.30.1')
   const html = await buildMeetingHtml(meetingOf())
   const script = /<script>([\s\S]*)<\/script>/.exec(html)[1], hash = await sha256Base64(script)
   const old = html.replace(`<script>${script}</script>`, () => `<script>${inlineScript(previous)}</script>`).replace(`'sha256-${hash}'`, `'sha256-${oldHash}'`)

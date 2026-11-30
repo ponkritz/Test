@@ -40,7 +40,7 @@ import { byPersonOrder, deckKinds, groupOfFeature, setupHiddenKinds, meetingFoot
 import { assigneeOf, displayName, lines, scrub } from './piMeetingText.ts'
 import { defaultMeetingSettings, fillPlaceholders, isHexColour, usesTitlePage, type MeetingSettings } from './piMeetingSettings.ts'
 import type { SlideKind } from './piMeetingSlides.ts'
-import { arrangeEntries, personKey, titleSection, unitOf, type Unit } from './piMeetingArrange.ts'
+import { arrangeEntries, titleSection, unitOf, type Unit } from './piMeetingArrange.ts'
 import { groupTiles } from './piMeetingExec.ts'
 import { ownerOfEpic } from './piMeetingData.ts'
 import { movedLabel } from './piMeetingMoved.ts'
@@ -335,7 +335,7 @@ export function arrangedPlan(meeting: Meeting): { slide: DeckSlide; unit: Unit }
       // (PIR-166: with or without groups; without groups {GroupName} of a Feature slide is empty).
       const groups = groupOfFeature(meeting)
       for (const section of personSections(meeting)) {
-        const key = personKey(section.name)
+        const key = section.key
         plan.push({ slide: { from: 'group', values: personValues(meeting, section) }, unit: { kind, section: key, item: 'divider' } })
         for (const feature of byPersonOrder({ ...meeting, features: section.features })) { const group = groups.get(feature.id); plan.push({ slide: { from: 'feature', kind: 'team', values: featureValues(meeting, feature, group ? group.team?.name ?? group.label : '') }, unit: { kind, section: key, item: `feature:${feature.id}` } }) }
       }
