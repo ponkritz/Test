@@ -12,3 +12,4 @@ bump: minor
 - **The .pptx no longer copies the template's comment authors**, and a template slide hidden in PowerPoint no longer hides the deck's Title, divider, Feature or closing slides (PIR-112, PIR-160; KB-196, KB-197).
 
 DF-650, DF-710…DF-713; SM-272, SM-273, SM-405, SM-411, SM-416, SM-430…SM-433; LIM-330…LIM-332; TC-PIR-200…TC-PIR-209.
+- **CI: the pull-request version check after a fresh release** — a pull request that took in a release commit made just after its base was recorded no longer fails "leave the version alone" (CI-09, KB-209).
