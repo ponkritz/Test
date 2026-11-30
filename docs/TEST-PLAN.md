@@ -2898,7 +2898,9 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-244 Executive figures at their boundaries** — Req PIR-55, PIR-56 — L1 `pi-meeting-exec.test.mjs` ("PIR-55, PIR-56 (PM-36): no available capacity gives no utilization and says why; a PI without Sprints counts its trends by month over a year end (TC-PIR-244)"): with a capacity of 0 the hours stay, no percentage (team or month) and the Utilization slide gives the reason; a PI from 14 Dec to 5 Feb without Sprints has the trends by month (Dec from the 14th, Jan, Feb to the 5th), Features closed on the first and last day and either side of the year end in their month, none the day before or after.
 
-**TC-PIR-245 The arrangement reader's limits** — Req PIR-183 — L1 `pi-meeting-arrange.test.mjs` ("PIR-183 (PM-37): the arrangement reader’s limits — 1,000 entries a list, 1,000 sections of items, ids up to 200 characters, savedBy 120, "__proto__" only data (TC-PIR-245)"): 1,001 entries of each list read as the first 1,000 (a repeat counted once), 1,001 sections of items as 1,000, ids and item keys of 200 characters kept and of 201 left out, savedBy cut at 120 and anything but a text read as nobody, a `__proto__` key read as plain data.
+**TC-PIR-245 The arrangement reader's limits** — Req PIR-183 — L1 `pi-meeting-arrange.test.mjs` ("PIR-183 (PM-37): the arrangement reader’s limits — 1,000 entries a list, 1,000 sections of items, ids up to 400 characters, savedBy 120, "__proto__" only data (TC-PIR-245)"): 1,001 entries of each list read as the first 1,000 (a repeat counted once), 1,001 sections of items as 1,000, ids and item keys of 200 characters kept and of 201 left out, savedBy cut at 120 and anything but a text read as nobody, a `__proto__` key read as plain data.
+
+**TC-PIR-259 A hidden person with a long name stays hidden** — Req PIR-183 — L1 `pi-meeting-arrange.test.mjs` ("PIR-183 (KB-231): a hidden person with a long display name stays hidden after a reload — what is written is what is read (TC-PIR-259)"): a person section of about 250 characters, hidden with one Feature item, is saved and read back unchanged; an id over 400 characters is neither written nor read.
 
 **TC-PIR-246 What the HTML deck leaves out of a template is named** — Req PIR-170 — L1 `pi-meeting-html-template.test.mjs` ("PIR-170 (PM-58): what the HTML deck leaves out of a template is named, one note each — a missing picture, the 2 MB of pictures in all, an undrawable shape, ink, a chart, a web picture (TC-PIR-246)"): one note each for a picture missing from the file, a shape without a fallback, ink, a chart and a picture on the web (on the master), the template still used and its other pictures kept; five different 500 KB pictures — four fit in the 2 MB, the fifth is left out with one note. TC-PIR-171 (PM-80) expects the Title's {Date} exactly.
 
@@ -3958,7 +3960,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-180 | TC-PIR-184, TC-PIR-187, TC-PIR-209, TC-CON-110 |
 | PIR-181 | TC-PIR-185, TC-PIR-187, TC-PIR-191, TC-PIR-213, TC-PIR-233, TC-PIR-240, TC-PIR-241 |
 | PIR-182 | TC-PIR-180, TC-PIR-222 |
-| PIR-183 | TC-PIR-181, TC-PIR-183, TC-PIR-187, TC-PIR-194, TC-PIR-195, TC-PIR-245 |
+| PIR-183 | TC-PIR-181, TC-PIR-183, TC-PIR-187, TC-PIR-194, TC-PIR-195, TC-PIR-245, TC-PIR-259 |
 | PIR-184 | TC-PIR-182 |
 | PIR-185 | TC-PIR-181, TC-PIR-185, TC-PIR-186, TC-PIR-187, TC-PIR-241, TC-PIR-242 |
 | PIR-186 | TC-PIR-181, TC-PIR-187, TC-PIR-191, TC-PIR-231, TC-PIR-232, TC-PIR-234, TC-PIR-242, TC-PIR-247 |
