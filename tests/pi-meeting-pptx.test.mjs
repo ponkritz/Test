@@ -58,7 +58,8 @@ test('PIR-110: an uploaded template is checked as untrusted input — .pptx only
   assert.ok(file.length < maxDeckTemplateBytes, 'small on disk')
   assert.match((await checkDeckTemplate(file, 'bomb.pptx')).problems[0], /unpacks to more than 100 MB/)
   // The built-in template passes its own checks.
-  assert.deepEqual(await checkDeckTemplate(builtInDeckTemplate(), 'built-in.pptx'), { problems: [], warnings: [], unknown: [] })
+  const builtIn = await checkDeckTemplate(builtInDeckTemplate(), 'built-in.pptx')
+  assert.deepEqual({ ...builtIn, report: builtIn.report.map((entry) => entry.role) }, { problems: [], warnings: [], unknown: [], report: ['Title', 'Person divider', 'Feature'] })
 })
 
 test('PIR-111: the placeholders are one list, each named once, shown in the setup; a value is written as escaped XML text, a split placeholder is found, an unknown one stays (TC-PIR-116)', async () => {
@@ -69,7 +70,9 @@ test('PIR-111: the placeholders are one list, each named once, shown in the setu
   const shape = (paragraphs, fill = '') => `<p:sp><p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="3000000" cy="400000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${fill}</p:spPr><p:txBody><a:bodyPr/><a:lstStyle/>${paragraphs}</p:txBody></p:sp>`
   const hostile = '<script>alert("x")</script> & rita@example.com'
   const xml = fillSlideXml(`<p:spTree>${shape('<a:p><a:r><a:rPr lang="en-US" sz="1800" b="1"/><a:t>{Feature</a:t></a:r><a:r><a:rPr lang="en-US"/><a:t>Title}</a:t></a:r><a:r><a:rPr lang="en-US"/><a:t> · {Nope}</a:t></a:r></a:p>')}</p:spTree>`, { FeatureTitle: hostile })
-  assert.match(xml, /<a:t>&lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt; &amp; rita@example\.com · \{Nope\}<\/a:t>/, 'escaped as XML text, the unknown placeholder as written, the first run’s look (bold)')
+  // PIR-190 (changed 30 Nov 2026): the split placeholder filled in the run where it starts (its look, bold), the run of the
+  // unknown placeholder kept with its own look.
+  assert.match(xml, /<a:t>&lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt; &amp; rita@example\.com<\/a:t><\/a:r><a:r><a:rPr lang="en-US"\/><a:t> · \{Nope\}<\/a:t>/, 'escaped as XML text, the unknown placeholder as written, the first run’s look (bold)')
   assert.match(xml, /<a:rPr lang="en-US" sz="1800" b="1"\/><a:t>&lt;script/)
   assert.doesNotMatch(xml, /<script>/)
   // A paragraph that is one placeholder becomes one paragraph per line; long text shrinks to fit its box.

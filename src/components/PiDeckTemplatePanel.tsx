@@ -3,7 +3,7 @@ import { FileButton, Modal, Notice, Panel, SaveQueueStatus, SettingsSummary, Tab
 import { DataTable, type DataColumn } from './DataTable'
 import { recordJob } from '../backgroundJobs'
 import { downloadPptx } from '../download'
-import { builtInDeckTemplate, checkDeckTemplate, deckPlaceholders, maxDeckTemplateBytes, meetingTemplateFile, type DeckPlaceholder } from '../piMeetingPptx'
+import { builtInDeckTemplate, checkDeckTemplate, deckPlaceholders, maxDeckTemplateBytes, meetingTemplateFile, type DeckPlaceholder, type SlideReport } from '../piMeetingPptx'
 
 // PIR-110, PIR-111, PIR-118, PIR-159, PIR-160: Admin → Feature & PI setup → PI Review form → Meeting presentation → the PowerPoint template of
 // Download .pptx (PI Review). Like the Monthly pack's template (PCK-08): a .pptx uploaded here is checked, then kept only in
@@ -23,7 +23,7 @@ export interface DeckTemplateGit {
   queueState: (file: string) => { waiting: number; failed: number }
   retryQueued: (file: string) => Promise<unknown> | void
 }
-type Stored = { state: 'unknown' | 'loading' | 'none' | 'present' | 'error'; size?: number; warnings?: string[]; error?: string }
+type Stored = { state: 'unknown' | 'loading' | 'none' | 'present' | 'error'; size?: number; warnings?: string[]; error?: string; report?: SlideReport[] }
 const jobKey = 'pireview:meeting-template', jobLabel = 'PI Review Meeting template'
 const kb = (bytes = 0) => `${Math.max(1, Math.round(bytes / 1024))} KB`
 // PM-12 (KB-221): every place the template's look is used — not the .pptx only (PIR-167…PIR-173).
@@ -45,7 +45,7 @@ export function PiDeckTemplatePanel({ git, block, accent }: { git?: DeckTemplate
       if (!live) return
       if (!bytes) { setResult({ state: 'none', round }); return }
       const check = await checkDeckTemplate(bytes)
-      if (live) setResult({ state: 'present', size: bytes.length, warnings: [...check.problems, ...check.warnings], round })
+      if (live) setResult({ state: 'present', size: bytes.length, warnings: [...check.problems, ...check.warnings], report: check.report, round })
     }, (failure: unknown) => { if (live) setResult({ state: 'error', error: failure instanceof Error ? failure.message : String(failure), round }) })
     return () => { live = false }
   }, [connected, read, round])
@@ -61,7 +61,7 @@ export function PiDeckTemplatePanel({ git, block, accent }: { git?: DeckTemplate
       if (check.problems.length) throw new Error(`${file.name} is not saved: ${check.problems.join(' ')}`)
       const result = await git.writeMeetingTemplate(bytes, stored.state === 'present' ? 'Replace PI Review Meeting template' : 'PI Review Meeting template')
       if (result.keptNewer) { recordJob(jobKey, jobLabel, { text: 'Not replaced: a newer template saved by someone else is in Storage and is kept.', failed: true }); setRound((value) => value + 1); return }
-      setStored({ state: 'present', size: bytes.length, warnings: check.warnings })
+      setStored({ state: 'present', size: bytes.length, warnings: check.warnings, report: check.report })
       recordJob(jobKey, jobLabel, { text: `${file.name} saved to Storage as ${meetingTemplateFile}.${check.warnings.length ? ` ${check.warnings.join(' ')}` : ''}` })
     } catch (failure) { recordJob(jobKey, jobLabel, { text: failure instanceof Error ? failure.message : String(failure), failed: true }) }
     finally { setBusy(false) }
@@ -110,8 +110,31 @@ export function PiDeckTemplatePanel({ git, block, accent }: { git?: DeckTemplate
         </div>
       </Modal>}
     </Panel>
+    {stored.state === 'present' && stored.report && <TemplateCheckTable report={stored.report} />}
     <PlaceholderTable />
   </>
+}
+
+// PIR-190: the Template check — what the app read on each template slide it uses (after the upload and for the template
+// in Storage): counts, the placeholders recognised and unknown (by name) and structure notes, never the slide's own text,
+// so a screenshot of it can be shared. A slide where no text was found is named in a warning above the table.
+const checkColumns: DataColumn<SlideReport>[] = [
+  { id: 'role', label: 'Template slide', value: (row) => row.role },
+  { id: 'slide', label: 'Slide in the file', value: (row) => row.slide, align: 'right' },
+  { id: 'shapes', label: 'Shapes', value: (row) => row.shapes, align: 'right' },
+  { id: 'textBoxes', label: 'Text boxes', value: (row) => row.textBoxes, align: 'right' },
+  { id: 'tableCells', label: 'Table cells', value: (row) => row.tableCells, align: 'right' },
+  { id: 'paragraphs', label: 'Paragraphs with text', value: (row) => row.paragraphs, align: 'right' },
+  { id: 'known', label: 'Placeholders recognised', value: (row) => row.known.map((name) => `{${name}}`).join(' ') || '—' },
+  { id: 'unknown', label: 'Unknown placeholders', value: (row) => row.unknown.map((name) => `{${name}}`).join(' ') || '—' },
+  { id: 'notes', label: 'Structure notes', value: (row) => row.notes.join(' · ') },
+]
+export function TemplateCheckTable({ report }: { report: SlideReport[] }) {
+  const empty = report.filter((row) => !row.paragraphs)
+  return <TablePanel title="Template check" count={`${report.length} template slides`} info="What the app read on each slide of the template it uses — the Title, the person divider, the Feature slide and the closing slide, numbered in the file's slide order: shapes, text boxes, table cells, paragraphs with text, the placeholders recognised and the unknown ones, and how the file is written (namespace prefixes, Strict Open XML, groups, AlternateContent, placeholders placed by the layout). It never shows the slides' own text, so a screenshot of it can be shared.">
+    {empty.length ? <Notice tone="warning">No text was found on {empty.map((row) => `the ${row.role} slide (slide ${row.slide})`).join(', ')}: it is drawn without text. Check that its text is typed into text boxes, tables or placeholders of that slide, save it as a PowerPoint Presentation (.pptx) and upload it again.</Notice> : null}
+    <DataTable id="pireview:deck-template-check" columns={checkColumns} rows={report} rowKey={(row) => `${row.role}-${row.slide}`} exportName="PI Review Meeting template check" empty="No template slides checked." />
+  </TablePanel>
 }
 
 // PIR-111: the placeholders as a reference table.
