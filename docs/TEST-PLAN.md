@@ -2767,7 +2767,21 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-166 A long Releases per Epic table runs on** — Req PIR-164 — L1 `pi-meeting-epic-releases.test.mjs` ("PIR-164: a long Releases per Epic table runs on to "(n of N)" slides, the cards on the first, the note with the last (TC-PIR-166)": 40 releases over several "(n of N)" parts, each once, the average to one decimal).
 
-**TC-PIR-167 The Scrum Master builds the meeting with sections per Assigned To, Releases per Epic and the template's closing slide** — Req PIR-158, PIR-159, PIR-160, PIR-161, PIR-162, PIR-163, PIR-165 — **UAT** — E2E `pi-meeting-pptx.e2e.mjs` ("TC-PIR-167: the Scrum Master builds the PI Review Meeting with sections per Assigned To, Releases per Epic and the template’s closing slide — the HTML deck and the .pptx in the same order, {ScrumMaster} filled"): a five-slide synthetic template uploaded (the warning names slide 4 ignored and slide 5 the closing slide), two groups and the stream "Platform" ticked but not connected; browser check: the HTML deck has Ken Ito's divider and Features, then Rita Gomez's, then Tools (#100) and Audits (#110) "Releases per Epic" with "—" and the reason and the formula; the .pptx the title with "Scrum Master Rita Gomez", the same people in the same order from slide 2, the Epic slides after the Feature slides, the closing slide last; also `pi-meeting-pptx.e2e.mjs` ("TC-PIR-119"), `pi-meeting-executive.e2e.mjs` ("TC-PIR-92", "TC-PIR-108"), `pi-meeting.e2e.mjs` ("TC-PIR-46").
+**TC-PIR-167 The Scrum Master builds the meeting with sections per Assigned To, Releases per Epic and the template's closing slide** — Req PIR-158, PIR-159, PIR-160, PIR-161, PIR-162, PIR-163, PIR-165 — **UAT** — E2E `pi-meeting-pptx.e2e.mjs` ("TC-PIR-167: the Scrum Master builds the PI Review Meeting with sections per Assigned To, Releases per Epic and the template’s closing slide — the HTML deck and the .pptx in the same order, {ScrumMaster} filled"): a five-slide synthetic template uploaded (the warning names slide 4 ignored and slide 5 the closing slide), two groups and the stream "Platform" ticked but not connected; browser check: the HTML deck has Ken Ito's divider and Features, then Rita Gomez's (since PIR-171 drawn from the template, which is in Storage), then Tools (#100) and Audits (#110) "Releases per Epic" with "—" and the reason and the formula, and the template's closing slide last (PIR-171); the .pptx the title with "Scrum Master Rita Gomez", the same people in the same order from slide 2, the Epic slides after the Feature slides, the closing slide last; also `pi-meeting-pptx.e2e.mjs` ("TC-PIR-119"), `pi-meeting-executive.e2e.mjs` ("TC-PIR-92", "TC-PIR-108"), `pi-meeting.e2e.mjs` ("TC-PIR-46").
+
+**TC-PIR-169 The template's background on the HTML deck's Title, dividers, Feature slides and closing slide** — Req PIR-167 — L1 `pi-meeting-html-template.test.mjs` ("PIR-167: the background of each template slide — the slide’s own picture, gradient or colour, else its layout’s, else its master’s (TC-PIR-169)": slide 1's own picture as a data: URI, slide 2's own gradient in theme colours, slide 3 without one takes its master's colour, the closing slide its own fill; a layout's background wins over the master's; a reference to the theme's background fills with its colour; the master's own accent bar on all four, its placeholders not drawn).
+
+**TC-PIR-170 The template's format: theme colours and fonts, positions, text readable on its background** — Req PIR-168, PIR-113, PIR-117 — L1 `pi-meeting-html-template.test.mjs` ("PIR-168: theme colours and fonts, the colour map and modifiers, positions scaled to the canvas, text readable on its background (TC-PIR-170)": the theme's major / minor fonts and colours, a system colour, the colour map, lumMod and alpha, an invalid colour ignored; the Feature slide's title placeholder at the master's place scaled to 1280 × 720 px in the master's title style (bold, accent1, the major font then the HTML deck's fonts); {Learnings} one paragraph per line on the Learnings colour, the Struggles box keeping its own fill, the template's table; inherited dark text on the dark divider turned light, a colour written on the text kept; groups parsed as one element).
+
+**TC-PIR-171 The HTML deck's Title, dividers, Feature slides and closing slide follow the .pptx's plan** — Req PIR-171, PIR-112, PIR-113, PIR-159, PIR-160, PIR-165, PIR-106 — L1 `pi-meeting-html-template.test.mjs` ("PIR-171: the Title and the closing slide keep the template’s fixed text in its order, with the placeholders filled as in the .pptx; dividers and Feature slides in the deck’s plan (TC-PIR-171)": the Title's lines in the template's order — {PITitle}, {OrgName}, {Author}, {Date}, {ScrumMaster} filled, {Mystery} as written, the fixed subtitle as written —, no footer on the Title and the closing slide, slide 4 unused; a divider per person then their Feature slides; without groups the same sections per person (PIR-166); hidden kinds stay hidden and the closing slide stays last; no closing slide with three slides).
+
+**TC-PIR-172 The template's footer on every other HTML slide** — Req PIR-169, PIR-105, PIR-115 — L1 `pi-meeting-html-template.test.mjs` ("PIR-169: the footer where the template puts it, on every slide but the Title and the closing slide; a template slide with its own {SlideNo} keeps its own (TC-PIR-172)": the Summary keeps the HTML deck's header and gets n / N at the master's slide-number placeholder in its font, size and colour, the footer text and the Org name at the footer placeholder; a Feature slide without a footer of its own gets it, the divider with {SlideNo} of {SlideCount} keeps its own; without footer placeholders the HTML deck's corners).
+
+**TC-PIR-173 The template as untrusted input in the HTML deck; without a template the deck as before** — Req PIR-173, PIR-170, PIR-172, PIR-118 — L1 `pi-meeting-html-template.test.mjs` ("PIR-170, PIR-172: the template as untrusted input — text escaped and scrubbed, no template markup, only PNG / JPEG / GIF pictures within the caps, safe font names, the policy unchanged; without a template or with one that cannot be used, the deck’s own look (TC-PIR-173)": "<img … onerror>" in the template's text shown as text and an e-mail address taken out, a Feature title with a script escaped, no DrawingML or picture element in the file, a font name with CSS in it (slide and theme) left out, no style attribute, the file still a meeting file of this version (its policy unchanged); an SVG in a .png part, a picture over 512 KB and a picture linked on the web left out with their notes and never fetched; without a template no template class; a template with a DOCTYPE and a file that is not a zip: no look, the note).
+
+**TC-PIR-174 One copy of each picture in the HTML deck** — Req PIR-170, PIR-173 — L1 `pi-meeting-html-template.test.mjs` ("PIR-173: the HTML deck stays within its size — one copy of each picture however many slides use it (TC-PIR-174)": 30 Feature slides, one data: URI).
+
+**TC-PIR-175 The Scrum Master builds the HTML PI Review Meeting in the team's template** — Req PIR-167, PIR-168, PIR-169, PIR-171, PIR-172, PIR-112, PIR-118, PIR-159, PIR-160, PIR-165 — **UAT** — E2E `pi-meeting-pptx.e2e.mjs` ("TC-PIR-175: the Scrum Master builds the HTML PI Review Meeting in the team’s template — Title, dividers, Feature slides and the closing slide in the template’s format, the template’s footer on the other slides"): a synthetic template with a theme, a picture on slide 1, a gradient on slide 2, the master's colour, a closing slide uploaded; Conduct PI Meeting says "in the team template"; the downloaded file opened as it is: the Title's picture background from the file, its placeholders ({PITitle}, {ScrumMaster}) and fixed subtitle; the divider's gradient with readable white text; the Feature slide's master colour, its title in the theme's major font and accent colour at the template's place; the closing slide last on its fill; the Summary in the HTML deck's look with n / N at the template's slide-number place and the Org name; no template markup or e-mail address in the file; no console error. TC-PIR-167 checks the dividers, Feature slides and closing slide of the HTML deck in the .pptx's order.
 
 **TC-PIR-168 Without groups the Feature slides are grouped per Assigned To too** — Req PIR-166, PIR-41, PIR-86, PIR-99, PIR-106, PIR-107, PIR-112, PIR-158 — L1 `pi-meeting-groups.test.mjs` ("PIR-166: without groups the Feature slides are grouped per Assigned To too — the same people and order as with groups, no group names, each Feature slide once; the Slides order works the same (TC-PIR-168)": the same sections as with groups; no Agenda or Features per group; every divider and Feature slide title and eyebrow (Discuss during Meeting first, then by Epic, counted within the person, no group name); each Feature slide once and the same Features as with groups; the sections one block after the executive slides, before Releases per Epic; the divider names the person's Epics, no groups; the not-reviewed Feature on its list; Sections per person moved after the Title and hidden as one block; a saved order and hidden list naming "discuss" / "reviewed" read without them, their Features still shown once); `pi-meeting.test.mjs` ("TC-PIR-43"); `pi-meeting-teams.test.mjs` ("TC-PIR-91"); `pi-meeting-pptx.test.mjs` ("TC-PIR-117": the .pptx plan without groups, hidden sections); `pi-meeting-deck.test.mjs` ("TC-PIR-111") ; E2E `pi-meeting.e2e.mjs` (TC-PIR-46: the dividers and Feature slides without groups, waiting on the slide counter) and `pi-meeting-executive.e2e.mjs` (TC-PIR-61).
 
@@ -3774,7 +3788,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-102 | TC-PIR-104, TC-PIR-108 |
 | PIR-103 | TC-PIR-105, TC-PIR-106, TC-PIR-108 |
 | PIR-104 | TC-PIR-109, TC-PIR-113, TC-PIR-114 |
-| PIR-105 | TC-PIR-64, TC-PIR-110, TC-PIR-114 |
+| PIR-105 | TC-PIR-64, TC-PIR-110, TC-PIR-114, TC-PIR-172 |
 | PIR-106 | TC-PIR-111, TC-PIR-114, TC-PIR-165, TC-PIR-168 |
 | PIR-107 | TC-PIR-111, TC-PIR-114, TC-PIR-168 |
 | PIR-108 | TC-PIR-112, TC-PIR-114 |
@@ -3787,13 +3801,13 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-134 | TC-PIR-144, TC-PIR-38, TC-PIR-145 |
 | PIR-110 | TC-PIR-115, TC-PIR-119 |
 | PIR-111 | TC-PIR-116, TC-PIR-119, TC-PIR-160, TC-PIR-163 |
-| PIR-112 | TC-PIR-117, TC-PIR-119, TC-PIR-163, TC-PIR-168 |
-| PIR-113 | TC-PIR-116, TC-PIR-117, TC-PIR-119 |
+| PIR-112 | TC-PIR-117, TC-PIR-119, TC-PIR-163, TC-PIR-168, TC-PIR-171, TC-PIR-175 |
+| PIR-113 | TC-PIR-116, TC-PIR-117, TC-PIR-119, TC-PIR-170, TC-PIR-171 |
 | PIR-114 | TC-PIR-118, TC-PIR-119 |
-| PIR-115 | TC-PIR-117, TC-PIR-119 |
+| PIR-115 | TC-PIR-117, TC-PIR-119, TC-PIR-172 |
 | PIR-116 | TC-PIR-118, TC-PIR-119 |
-| PIR-117 | TC-PIR-116, TC-PIR-117, TC-PIR-118, TC-PIR-119 |
-| PIR-118 | TC-PIR-118, TC-PIR-119, TC-PIR-163 |
+| PIR-117 | TC-PIR-116, TC-PIR-117, TC-PIR-118, TC-PIR-119, TC-PIR-170 |
+| PIR-118 | TC-PIR-118, TC-PIR-119, TC-PIR-163, TC-PIR-173, TC-PIR-175 |
 | PIR-150 | TC-PIR-150, TC-PIR-151, TC-PIR-156, TC-PIR-159 |
 | PIR-151 | TC-PIR-154, TC-PIR-159 |
 | PIR-152 | TC-PIR-155, TC-PIR-159 |
@@ -3803,14 +3817,21 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-156 | TC-PIR-157 |
 | PIR-157 | TC-PIR-155, TC-PIR-158, TC-PIR-159 |
 | PIR-158 | TC-PIR-161, TC-PIR-162, TC-PIR-167, TC-PIR-168 |
-| PIR-159 | TC-PIR-162, TC-PIR-163, TC-PIR-167 |
-| PIR-160 | TC-PIR-163, TC-PIR-167 |
+| PIR-159 | TC-PIR-162, TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175 |
+| PIR-160 | TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175 |
 | PIR-161 | TC-PIR-164, TC-PIR-167 |
 | PIR-162 | TC-PIR-165, TC-PIR-167 |
 | PIR-163 | TC-PIR-165, TC-PIR-167 |
 | PIR-164 | TC-PIR-166 |
-| PIR-165 | TC-PIR-160, TC-PIR-163, TC-PIR-167 |
+| PIR-165 | TC-PIR-160, TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175 |
 | PIR-166 | TC-PIR-168, TC-PIR-46, TC-PIR-61 |
+| PIR-167 | TC-PIR-169, TC-PIR-175 |
+| PIR-168 | TC-PIR-170, TC-PIR-175 |
+| PIR-169 | TC-PIR-172, TC-PIR-175 |
+| PIR-170 | TC-PIR-173, TC-PIR-174 |
+| PIR-171 | TC-PIR-171, TC-PIR-175 |
+| PIR-172 | TC-PIR-173, TC-PIR-175 |
+| PIR-173 | TC-PIR-173, TC-PIR-174 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |
@@ -3932,7 +3953,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…143, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…167, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 
 ## 8. Result record

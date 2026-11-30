@@ -21,6 +21,7 @@ import { exportStamp } from './printExport'
 import { downloadHtml } from './publishTarget'
 import { downloadPptx } from './download'
 import { buildMeetingPptx, meetingPptxName } from './piMeetingPptx'
+import { meetingLook } from './piMeetingHtmlTemplate'
 import { buildMeetingHtml, canConductMeeting, isMeetingHtml, maxMeetingBytes, meetingBytes, meetingFeatures, meetingFileName, meetingFolder, meetingName, meetingPath, meetingPi, meetingSaveBlock, meetingSlides, meetingTitle } from './piMeeting'
 import { reviewStartLabel } from './piReviewStart'
 import type { PiFormSetup } from './piReviewSetup'
@@ -169,23 +170,27 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
       // PIR-68: the Epics' Product Owners (display names) from the Epic setup in use.
       const owners = meetingOwners(ctx?.epicFile), byStream = streamOwners(ctx?.epicFile, streamEpics)
       const meeting = { pi: name, builtAt: exportStamp(at), builtBy, start, features, settings, ...(exec ? { exec } : {}), ...(ctx?.team ? { team: ctx.team } : {}), ...(Object.keys(owners).length ? { owners } : {}), ...(Object.keys(byStream).length ? { streamOwners: byStream } : {}) }
+      // PIR-112, PIR-118, PIR-172: the team template from Storage when there is one (else the built-in layout / look).
+      let template: Uint8Array | null = null, templateNote = ''
+      if (target?.readMeetingTemplate && target.connected && !target.isSample && !viewer.isSample) {
+        try { template = await target.readMeetingTemplate() } catch (failure) { templateNote = ` The template could not be read from Storage (${failure instanceof Error ? failure.message : String(failure)}): the built-in ${format === 'pptx' ? 'layout' : 'look'} is used.` }
+      }
       if (format === 'pptx') {
-        // PIR-112, PIR-118: the team template from Storage when there is one (else the built-in layout); a template that
-        // cannot be used fails the job with the reason.
+        // A template that cannot be used fails the .pptx job with the reason.
         progress('Building the PowerPoint deck…')
-        let template: Uint8Array | null = null, templateNote = ''
-        if (target?.readMeetingTemplate && target.connected && !target.isSample && !viewer.isSample) {
-          try { template = await target.readMeetingTemplate() } catch (failure) { templateNote = ` The template could not be read from Storage (${failure instanceof Error ? failure.message : String(failure)}): the built-in layout is used.` }
-        }
         const deck = await buildMeetingPptx(meeting, template, at), pptxFile = meetingPptxName(file)
         downloadPptx(deck.bytes, pptxFile)
         const text = `Downloaded ${pptxFile} (${deck.slides} slides, ${deck.builtIn ? 'the built-in layout' : 'the team template'}).${deck.charts ? ` The charts of ${deck.charts} slide${deck.charts === 1 ? '' : 's'} are shown as their tables.` : ''}${templateNote}${readNote}`
         setNote({ tone: templateNote || readNote ? 'warning' : 'success', text }, meetingFolder(name))
         return { text }
       }
-      const html = await buildMeetingHtml(meeting), slides = meetingSlides(meeting).length
+      // PIR-167…PIR-173: the HTML deck in the template's look (its Title, dividers, Feature slides, closing slide and
+      // footer); a template that cannot be used gives the deck's own look and a note.
+      const drawn = template ? await meetingLook(meeting, template) : { notes: [] as string[] }
+      if (drawn.notes.length) templateNote += ` ${drawn.notes.join(' ')}`
+      const html = await buildMeetingHtml(meeting, drawn.look), slides = drawn.look?.pages.length ?? meetingSlides(meeting).length
       downloadHtml(html, file.replace(/\.html$/, ''))
-      const done = `Downloaded ${file} (${slides} slides).${readNote}`
+      const done = `Downloaded ${file} (${slides} slides${drawn.look ? ', in the team template' : ''}).${templateNote}${readNote}`
       const finish = (tone: 'success' | 'warning' | 'error', text: string, failed = false) => { setNote({ tone, text }, meetingFolder(name)); return { text, failed } }
       if (saveWhy || !target) return finish('warning', `${done} ${saveWhy}`)
       const bytes = meetingBytes(html)
@@ -196,7 +201,7 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
         const path = meetingPath(name, at, taken)
         await target.writeMeeting(path, html, `${meetingTitle(name)} (built ${exportStamp(at)})`)
         refresh()
-        return finish(readNote ? 'warning' : 'success', `${done} Saved to Git as ${path}.`)
+        return finish(readNote || templateNote ? 'warning' : 'success', `${done} Saved to Git as ${path}.`)
       } catch (failure) {
         return finish('error', `${done} Not saved to Git: ${failure instanceof Error ? failure.message : String(failure)}`, true)
       }
