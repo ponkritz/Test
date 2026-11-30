@@ -456,6 +456,8 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-CON-103 Restore from Git with a PAT for one server** — Req CON-141 — E2E `restore-pat-server.e2e.mjs` ("TC-CON-103: a PAT typed for Restore from Git is used only for the server chosen for it") ; browser check: as TC-CON-100, through Admin → Data & history → Connections in Git → Views in Git, also on a 4x slower CPU.
 
+**TC-CON-104 Stream mapping results in Background jobs** — Req CON-143 — L1 `view-definitions.test.mjs` ("CON-143: a Stream mapping write reports its result — saved to Git, kept here only, or not saved — as a Background jobs result (TC-CON-104)"); browser check as Tool Owner without Git storage: Admin → Streams → Stream mapping → Set up a stream — Background jobs lists "Stream mapping · <name>" as failed with "saved here only: connect Git storage …"; with Git storage, "saved to the shared setup in Git"; nothing new appears under Other views.
+
 ### 6.3 Fetch and auto-save
 
 **TC-FET-01 Query fetch with parents** — Req FET-02, FET-03
@@ -1020,7 +1022,7 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-QV-42 IOCC bulk creation uses the IOCC Feature setup** — Req QV-61, QV-59 — L1 `bulk-epics.test.mjs` ("QV-61: IOCC bulk creation uses the IOCC Epic's own Feature setup (DoD and User Stories); without a setup a release is skipped (TC-QV-42)"); browser check: with a Feature setup (DoD and stories) on the IOCC bulk Epic, IOCC → Create Features says it uses that Feature setup and each row lists its User Stories; the created Feature has that DoD and those stories.
 
-**TC-QV-41 My naming patterns** — Req QV-60, CON-93 — L1 `my-naming-patterns.test.mjs` ("My naming patterns: IOCC, Content and Tool Validations only, kept here, used for me instead of the shared ones (QV-60, TC-QV-41)"); E2E `shell.e2e.mjs` ("TC-QV-41: My settings → My naming patterns — your own patterns for IOCC, Content and Tool Validations, kept on this computer, back to the shared ones"); browser check: with Content fetched, My settings → My naming patterns → Content: a pattern of your own changes Release Details → Content and the Content counts for you only (another browser keeps the shared names); Use the shared patterns restores them; DP and CP are not offered.
+**TC-QV-41 My naming patterns** — Req QV-60, CON-93 — L1 `my-naming-patterns.test.mjs` ("My naming patterns: IOCC, Content and Tool Validations only, kept here, used for me on my Release pages instead of the shared ones (QV-60, TC-QV-41)"); E2E `shell.e2e.mjs` ("TC-QV-41: My settings → My naming patterns — your own patterns for IOCC, Content and Tool Validations, kept on this computer, back to the shared ones"); browser check: with Content fetched, My settings → My naming patterns → Content: a pattern of your own changes the release names of Release Details → Content for you only (another browser keeps the shared names; the counts stay the shared ones, TC-QV-53); Use the shared patterns restores them; DP and CP are not offered.
 
 **TC-QV-43 Every Release page follows UI-STANDARDS §10** — Req QV-62, QV-47, QV-48, QV-64, QV-65 — E2E `documents-and-data.e2e.mjs` ("TC-QV-43: every Release page has the source bar, counts, Releases | Source data tabs (Tool Validations: Expiry list | Master list | Tool List [TFS] | Setup, no Releases table) and the common columns in order": with the synthetic sample read by DP, IOCC, Content and Tool Validations and the S&S IT export imported — each page's source bar has Show {month} / All months, ↻ and ⋯ and no "name · source · fetched" text or ⓘ Info, and ⋯ starts with "source · fetched / imported" (QV-70); the tiles read Releases in {Month} then DP and IOCC Completed, Supported, Tool Validations and S&S IT Supported, Content none more, each with ⓘ What was counted and the numbers 24px; the tabs read Releases, Source data (n) — Tool Validations: Expiry list, Master list, Tool List [TFS], Setup (TVL-14), no Show and no Releases table; DP's table starts with Select and ends with Time Writing Feature, Planned (h), Booked (h), QMS-0025 match (hours right-aligned), with Select all shown, Clear and Create Features (0); Content's columns are Select, Release name, Approved, Documents (right-aligned), Time Writing Feature, Planned (h), Booked (h), QMS-0025 match; S&S IT's Release name, Release, Latest Last Modified, Documents, Time Writing Feature, Planned (h), Booked (h), QMS-0025 match (Documents and hours right-aligned) and its Releases in {Month} tile equals the table's "n of N releases"), ("TC-CON-53 / TC-QV-43: …": ECP's table starts with Release name, Release, no Project columns, and its main tab is Releases); browser check in light and dark mode at 1440 px and 390 px: DP, CP, IOCC, Content, Tool Validations, S&S IT and ECP show the parts in this order; CP has no Show and its counts above the tabs (one Releases panel, no second panel with the same title; Shared activity's Signed documents right-aligned, ▸ opens the evidence); IOCC's group rows indented by level without inline styles; the Windchill Releases controls (Logic, Read from, column, Save locations to Git) wrap within the panel at 390 px; a release name's ▸ opens its documents (CP: its signature evidence); Create Feature, Create Features and Export behave as before (disabled with the reason when the role lacks the right, CON-102); the KPI tiles of My dashboard, Pulse Check, Dashboard and My work keep their layout with 24px numbers.
 
@@ -1041,6 +1043,10 @@ Cases marked **UAT** are also run in acceptance testing.
 **TC-QV-51 Selected month / All months toggle on the Release pages** — Req QV-71 — E2E `documents-and-data.e2e.mjs` ("TC-QV-43: every Release page has the source bar, counts, Releases | Source data tabs (Tool Validations: Expiry list | Master list | Azure | Setup) and the common columns in order": the bar's Show is a toggle Selected month | All months, Selected month chosen by default and its tooltip naming the header month; All months shows every month) ; E2E `custom-streams.e2e.mjs` (the custom stream's bar has the toggle) ; browser check: on DP, IOCC, Content and S&S IT the month is not repeated in the bar; switching to All months and back changes the Releases table.
 
 **TC-QV-52 CP: Selected month / All months** — Req QV-72 — L1 `cp-reporting.test.mjs` ("QV-72: CP All months — every release container with a QA/QE signature in any month, completion review only per month (TC-QV-52)") ; browser check: on CP choose All months — the Releases table lists every signed release container of every month, the counts stay the header month's; Selected month returns to the month's releases.
+
+**TC-QV-53 My naming patterns never change shared figures** — Req QV-60 — L1 `my-naming-patterns.test.mjs` ("SE-06: Pulse Check, My dashboard and the pack count with the shared patterns, whatever my own patterns are; my Release page uses mine (QV-60, TC-QV-53)"); browser check with Content fetched: set My settings → My naming patterns → Content to `{*}` — Release Details → Content lists one release per Title and ⋯ → About this source says your own patterns name the releases; Pulse Check, My dashboard, the Release page's Completed / Supported and the Monthly pack keep the counts of another browser without own patterns.
+
+**TC-QV-54 Create Feature titles carry the stream's name** — Req QV-46 — L1 `dp-board-match.test.mjs` ("QV-46: Create Feature titles and the QMS-0025 search use the stream’s name; a Feature titled earlier with the view name stays a 100% match (TC-QV-54)"); browser check with the Content connection named "Content [Completed Releases]": Create Feature on a Content release opens the form titled "Content | <release name>"; a Feature already titled "Content [Completed Releases] | <release name>" shows as the release's 100% match and the release cannot be ticked for Create Features.
 
 **TC-CON-68 Remove a shared view for everyone, the next start of every browser drops it, Restore brings it back** — Req CON-109, CON-110, CON-111, CON-112, GIT-26, SET-17 — **UAT** — L1 `views-remove.test.mjs` ("CON-111: a removal marker is applied once — the shared view goes (also when changed here), My views and PATs stay (TC-CON-68)", "CON-110: Git wins for a removed view — not added from Git, not merged back by a computer that still has it (TC-CON-68)", "GIT-26: the first sync from another repository removes nothing for a removal marker there and marks it as seen (TC-CON-68)", "CON-109, CON-110, CON-112: Remove and Delete for everyone in Git — backup, marker, setup without it, data files deleted; Restore clears the marker (TC-CON-68, TC-CON-69)"); E2E `remove-views-for-everyone.e2e.mjs` ("TC-CON-68: the Tool Owner removes a shared view for everyone — the next start of another browser drops it with a notice, keeps My view and the PAT; Restore brings it back"); UAT with two people on two computers on the same data repository: the second person has the shared views, one view of their own (My views) and a server PAT. The Tool Owner opens Admin → Data & history → Other views, ⋯ of a shared view → Remove for everyone… — the pop-up names the view and says it affects everyone who uses the shared setup (the number of people is not known) and that My views and PATs are kept; Remove for everyone. The second person (whose ⋯ items are disabled with "Only the Tool Owner …") restarts the app: the notice "The Tool Owner removed 1 shared view: …" shows once, the view is gone from Other views and the menu, their own view and PAT are still there; a further restart shows no notice. The Tool Owner restores the view in Admin → Streams → Removed connections (listed first, "Removed for everyone by …"); after the second person's next start it is back.
 
@@ -1333,6 +1339,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-GIT-36 A queued save of a file above 1 MB** — Req GIT-40 — L1 `git-storage.test.mjs` ("AR-008: a shared file above 1 MB (encoding "none") is read raw by its version id, and a queued save of it works (TC-GIT-35, TC-GIT-36)") ; browser check: import more historical hours into a `history-hours.json` above 1 MB — the save commits and a reload shows the new rows.
 
 **TC-GIT-37 The planning data file above 1 MB is read** — Req GIT-40 — L1 `git-storage.test.mjs` ("AR-008: the planning data file above 1 MB is read too (TC-GIT-37)").
+
+**TC-GIT-38 Release-source settings cleared for everyone stay cleared** — Req GIT-14 — L1 `git-storage.test.mjs` ("GIT-14: loading a planning file without release-source settings clears this browser’s, so a later save does not bring them back (TC-GIT-38)"); browser check with two browsers: in one, clear the last stream setting (e.g. the match threshold back to its default and no Feature matching Epics) and save; the other loads the planning data without a Git save bar and its next save leaves the settings out.
 
 ### 6.12 Snapshots (requires TD-04)
 
@@ -2189,6 +2197,12 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-STR-07 Read only without the right** — Req STR-07 — E2E `custom-streams.e2e.mjs` ("TC-STR-07: a viewer without “Change the stream mapping” sees the custom streams read only — ＋ Add stream…, Edit and Remove disabled with the reason; the stream is still in the menu"); browser check: as Team Member ＋ Add stream…, Edit and Remove are disabled with the reason; without Git storage the line says to connect it; with the synthetic sample loaded nothing is saved
 
+**TC-STR-08 A custom stream never takes a built-in stream's connection** — Req STR-08, STR-05 — L1 `custom-streams.test.mjs` ("STR-08: a custom stream (or earlier name) that would take a built-in stream’s connection is refused; “DP Labels” still keeps its own (TC-STR-08)"); browser check as Tool Owner: ＋ Add stream… "DP Completed" (Like DP) is refused naming "DP [Completed Releases]" and DP; "DP Labels" is added and DP stays set up on Pulse Check.
+
+**TC-STR-09 Names every object has are refused** — Req STR-05 — L1 `custom-streams.test.mjs` ("STR-05: names like “constructor” or “toString” are refused, and naming-pattern lookups read own entries only (TC-STR-09)"); browser check: ＋ Add stream… "constructor" is refused; a `custom-streams.json` in Git with a stream "toString" lists it as not used with why, and Pulse Check, My dashboard and the Release pages still open.
+
+**TC-STR-10 The custom streams file is guarded inside Git storage** — Req STR-07, CON-133 — L1 `custom-streams.test.mjs` ("STR-07: writeCustomStreams checks “Change the stream mapping” itself (CON-133; TC-STR-10)").
+
 ### 6.30 Page builder
 
 **TC-PGB-01 A Tool Owner adds a group and a Table page, names a co-owner, sets the page up** — Req PGB-01, PGB-02, PGB-03, PGB-04, PGB-05, PGB-06, PGB-08, PGB-12 — **UAT** — L1 `page-builder.test.mjs` ("PGB-02, PGB-04: the menu groups — built-in ones in menu order (Settings not configurable, On-Demand accepting pages by default), then custom ones by their order; pages of a group by order then name (TC-PGB-03)"); E2E `page-builder.e2e.mjs` ("TC-PGB-01: a Tool Owner adds the group Quality with the Table page “Supplier issues”, names a group co-owner, sets the page up and adds a row — the page is under Quality in the menu, saved in Git"); UAT: with your work email set, Git storage that can save and the Tool Owner role, open Admin → Pages & reports → Menu groups & pages — CoNQ is listed as a Table + Insights page in On-Demand; ＋ Add page… → Page type **Table**, name **Supplier issues**, icon ⚑, Menu group **＋ New group…** "Quality", Add page — the page opens without an Insights tab and the menu has a heading **QUALITY** with "⚑ Supplier issues", Home has a Quality tile; Background jobs names `on-demand/supplier-issues.json` and `menu-layout.json`; in Admin → Pages & reports → Menu groups & pages Edit the group Quality → Group co-owners: a colleague's work email, Save to Git — the row shows the email; on the page Set up columns… (Supplier, Severity with Minor / Major), Save; ＋ Add row, Save to Git in the row drawer — the row gets SUPPLIER-0001; the colleague (second browser, Team Member) sees ⋯ next to QUALITY and can add a page there but not change the group; a third person sees everything disabled with the reason; CoNQ is unchanged; on a phone and in dark mode the pop-up and the lists are readable.
@@ -3024,7 +3038,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | QV-43 | TC-QV-25 |
 | QV-44 | TC-QV-25 |
 | QV-45 | TC-QV-25 |
-| QV-46 | TC-QV-26 |
+| QV-46 | TC-QV-26, TC-QV-54 |
 | QV-47 | TC-QV-27 |
 | QV-48 | TC-QV-28, TC-CON-74 |
 | QV-49 | TC-QV-30 |
@@ -3038,7 +3052,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | QV-57 | TC-QV-38 |
 | QV-58 | TC-QV-39 |
 | QV-59 | TC-QV-40 |
-| QV-60 | TC-QV-41 |
+| QV-60 | TC-QV-41, TC-QV-53 |
 | QV-61 | TC-QV-42 |
 | QV-62 | TC-QV-43 |
 | QV-63 | TC-QV-44 |
@@ -3108,7 +3122,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | GIT-03, GIT-04, GIT-08 | TC-GIT-02, TC-GIT-05 |
 | GIT-02…04, GIT-06, GIT-08, GIT-12 | TC-GIT-02 |
 | GIT-13 | TC-GIT-06, TC-GIT-17 |
-| GIT-14 | TC-GIT-07 |
+| GIT-14 | TC-GIT-07, TC-GIT-38 |
 | GIT-15 | TC-GIT-08, TC-OND-02 |
 | GIT-16 | TC-GIT-09 |
 | GIT-17, HIS-04, MYD-09, KPT-03, CON-88, PCK-08 | TC-GIT-10 |
@@ -3483,9 +3497,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | STR-02 | TC-STR-01, TC-STR-05, TC-STR-06 |
 | STR-03 | TC-STR-04, TC-STR-05, TC-STR-06 |
 | STR-04 | TC-STR-04 |
-| STR-05 | TC-STR-02 |
+| STR-05 | TC-STR-02, TC-STR-08, TC-STR-09 |
 | STR-06 | TC-STR-03 |
-| STR-07 | TC-STR-07 |
+| STR-07 | TC-STR-07, TC-STR-10 |
+| STR-08 | TC-STR-08 |
 | CON-106 | TC-PGB-06 |
 | CON-107 | TC-DSH-13 |
 | CON-108 | TC-CON-67 |
@@ -3815,6 +3830,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CON-140 | TC-CON-102 |
 | CON-141 | TC-CON-100, TC-CON-103 |
 | CON-142 | TC-CON-101 |
+| CON-143 | TC-CON-104 |
 | GIT-29 | TC-GIT-24 |
 | GIT-30 | TC-GIT-25, TC-CON-79 |
 | GIT-31 | TC-GIT-26 |
@@ -3884,11 +3900,11 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-05 | TC-MON-07, TC-FET-11 |
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32 |
 | UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35 |
-| UC-08 | TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…07, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19 |, TC-UI-20…25, TC-CON-72, TC-CON-74 |
+| UC-08 | TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19 |, TC-UI-20…25, TC-CON-72, TC-CON-74 |
 | UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19 |
 | UC-10 | TC-OV-11 (Months, Streams), TC-OV-13 |
 | UC-11 | TC-BAS-01…04 |
-| UC-12 | TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-GIT-08, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31 |
+| UC-12 | TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-GIT-08, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38 |
 | UC-13 | TC-SNP-01…03 |
 | UC-14 | TC-SET-01…07, TC-CAP-02, TC-CAP-03, TC-NAV-34, TC-CAP-07, TC-CAP-09, TC-CAP-30, TC-CAP-31, TC-CAP-32, TC-CAP-33, TC-CAP-34, TC-UI-15…17 |, TC-UI-20, TC-SET-09, TC-SET-10, TC-SET-11, TC-SET-12, TC-SET-13, TC-SET-14, TC-SET-15, TC-SET-16, TC-SET-17…20, TC-SET-21…24, TC-SET-26 |
 | UC-15 | TC-STO-01…04, TC-SNP-04 |
