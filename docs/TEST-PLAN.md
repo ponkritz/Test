@@ -2888,6 +2888,24 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-238 A meeting saved by an earlier version still opens** — Req PIR-47 — L1 `pi-meeting.test.mjs` ("PIR-47: a meeting saved by an earlier released version still opens from the app; a script of unknown hash is still refused (TC-PIR-238)": the earlier script — today's without the lines of KB-229 — hashes to the one allowed earlier hash; a file with that script and its hash in the policy opens; a file with an unknown script (its own hash) or an unknown hash is refused; an earlier file with a planted link or a changed head is refused (PM-61)) ; browser check: a meeting saved to Git by v14.30.0 opens with Open on PI Review → PI Review Meetings.
 
+**TC-PIR-240 One build of the meeting, full and scoped** — Req PIR-181, PIR-42, PIR-45 — L1 `pi-meeting-prepare.test.mjs` ("PIR-181, PIR-42 (PM-57): the build of the page for a scoped Review — a Product Owner’s own and her Epics’ Features, a moved Feature only in her scope, no executive figures and no previous PI; the full scope everything (TC-PIR-240)"; "PIR-42, PIR-45 (PM-57): without a connection nothing is read — a Discussion not read is listed as not reviewed with the reason, a blocked read says why; no name: Unknown (TC-PIR-240)"): the build the page runs (`prepareMeeting`, moved out of the hook unchanged) — the full scope has every Feature of the PI and the moved ones, the executive figures with the previous PI and no `only`; a Product Owner's Review her own Feature and her Epic's Features with the moved Feature under it, not another person's moved Feature, `only` the scoped kinds, no executive figures and nothing of the previous PI (not even a history to check); a Team Member his own two; nobody known nothing; without a connection a Discussion not read is "not read (…): listed as not reviewed" and a blocked read gives its reason.
+
+**TC-PIR-241 A Product Owner reviews their slides** — Req PIR-181, PIR-185 — E2E `pi-meeting-arrange.e2e.mjs` ("TC-PIR-241: a Product Owner reviews only the slides of their own Features and of their Epics’ Features"): the Product Owner of Audits (Epic setup) opens PI Meeting on PI Review — Conduct disabled, the scope text names the Epics, the slides are the Title, her own section and Feature (under another Epic) and the section and Feature of the other person under her Epic; no slide of Rita Gomez or Ken Ito, no Summary or executive slide; Background jobs says "your slides only".
+
+**TC-PIR-242 The .pptx and the HTML deck agree slide by slide** — Req PIR-185, PIR-186 — L1 `pi-meeting-arrange.test.mjs` ("PIR-185, PIR-186 (PM-29): the .pptx plan and the HTML deck agree slide by slide for every arrangement — order, hidden slides, identities, titles and numbering (TC-PIR-242)"): for the setup order, a moved and hidden arrangement, a whole person hidden with a setup-hidden kind shown again and another hidden in the setup, groups, and everything but the Title hidden — the .pptx plan has the same slides as the HTML deck in the same order (the section and item of each, the Title's own item aside), the same titles, and the file numbers them 1 … N with N the .pptx's slide count. TC-PIR-186 (PM-80) compares the .pptx Feature slides' identities exactly.
+
+**TC-PIR-243 Where the meeting's releases come from** — Req PIR-54, PIR-57, PIR-161 — L1 `pi-meeting-sources.test.mjs` ("PIR-54, PIR-57 (PM-31): the months touching the PI — over a year end, a one-day PI, a PI inside one month (TC-PIR-243)"; "PIR-57, PIR-161 (PM-31): the Epics of each ticked stream — a mapped stream its mapping (any letter case), a custom stream its own Epics, an unmapped or unknown stream none (TC-PIR-243)"; "PIR-54, PIR-161 (PM-31): the release inputs per ticked stream — no longer set up, Windchill, no connection, not fetched, fetched with and without a Release Classification (TC-PIR-243)"): each branch of `piMeetingSources` with a fake stream state — the reason of a stream no longer set up, of a Windchill stream, of a stream without a connection and of one not fetched; a fetched custom stream's releases with their month and date, classified by the first of its Epics that has a Release Classification list, else the reason.
+
+**TC-PIR-244 Executive figures at their boundaries** — Req PIR-55, PIR-56 — L1 `pi-meeting-exec.test.mjs` ("PIR-55, PIR-56 (PM-36): no available capacity gives no utilization and says why; a PI without Sprints counts its trends by month over a year end (TC-PIR-244)"): with a capacity of 0 the hours stay, no percentage (team or month) and the Utilization slide gives the reason; a PI from 14 Dec to 5 Feb without Sprints has the trends by month (Dec from the 14th, Jan, Feb to the 5th), Features closed on the first and last day and either side of the year end in their month, none the day before or after.
+
+**TC-PIR-245 The arrangement reader's limits** — Req PIR-183 — L1 `pi-meeting-arrange.test.mjs` ("PIR-183 (PM-37): the arrangement reader’s limits — 1,000 entries a list, 1,000 sections of items, ids up to 200 characters, savedBy 120, "__proto__" only data (TC-PIR-245)"): 1,001 entries of each list read as the first 1,000 (a repeat counted once), 1,001 sections of items as 1,000, ids and item keys of 200 characters kept and of 201 left out, savedBy cut at 120 and anything but a text read as nobody, a `__proto__` key read as plain data.
+
+**TC-PIR-246 What the HTML deck leaves out of a template is named** — Req PIR-170 — L1 `pi-meeting-html-template.test.mjs` ("PIR-170 (PM-58): what the HTML deck leaves out of a template is named, one note each — a missing picture, the 2 MB of pictures in all, an undrawable shape, ink, a chart, a web picture (TC-PIR-246)"): one note each for a picture missing from the file, a shape without a fallback, ink, a chart and a picture on the web (on the master), the template still used and its other pictures kept; five different 500 KB pictures — four fit in the 2 MB, the fifth is left out with one note. TC-PIR-171 (PM-80) expects the Title's {Date} exactly.
+
+**TC-PIR-247 The meeting on screen with the keyboard; Reset; Download .pptx in Conduct** — Req PIR-186, PIR-188 — E2E `pi-meeting-arrange.e2e.mjs` ("TC-PIR-247: the Scrum Master steps through the meeting on screen with the keyboard, resets an arrangement to the setup order and downloads the .pptx in the arrangement shown"): with the focus on the slides End, Home, → (not past the last), ←, Page Down and Page Up move between slides, a key on Next does not; Reset to setup order is off ("Already the setup order.") until the Summary and a person are hidden, then shows them again; Download .pptx in Conduct has exactly the slides shown (not the saved arrangement), without the hidden ones, and nothing is saved to Git. Not automated: "Every slide is hidden." cannot be reached from the screen (the Title is always shown).
+
+**TC-PIR-248 The Meeting template panel: refusals, Remove, a newer template, read only** — Req PIR-110 — E2E `pi-meeting-pptx.e2e.mjs` ("TC-PIR-248: the Scrum Master’s refused templates, Remove template with its confirmation and a newer template kept; a read-only Git token cannot change the template"): a .pptm, a file over 10 MB and a broken file are refused with the reason under Background jobs and nothing reaches Storage; Remove template asks — Cancel keeps the file, Remove template deletes it and the panel says the built-in look is used; a replace after someone else saved a newer template keeps theirs ("Not replaced: …"); with a Git token that can only read, Replace template… and Remove template are disabled with "View only: your Git token can read but not save."
+
 **TC-CON-71 "PI Review: set up the review form"** — Req CON-114, PIR-31, CON-94, CON-101 — L1 `pi-review-setup.test.mjs` ("CON-114, PIR-31: who may change the form setup, and why not (TC-CON-71)": Scrum Master and Tool Owner in the starting matrix, not Admin; permissions 8; an older file gets it as the starting matrix does; Not set stays after saving; none without a roles file); `access.test.mjs` (an older file's Scrum Master gets it).
 
 **TC-CON-73 An older access.json with the QE Mapping area is read, not refused** — Req CON-117 — L1 `access.test.mjs` ("CON-117: an older access.json that lists the removed QE Mapping area and its action is read, not refused — the keys are dropped (TC-CON-73)": an area, an action and a denial of `qemapping` are dropped, every other right kept, the file saved again without them, a file whose only split key was `qemapping.edit` still read as split); E2E `shell.e2e.mjs` ("TC-CON-58", "TC-NAV-53": policies that still list `qemapping` open without an error).
@@ -3834,10 +3852,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-39 | TC-PIR-41 |
 | PIR-40 | TC-PIR-42, TC-PIR-46, TC-PIR-47, TC-PIR-184 |
 | PIR-41 | TC-PIR-43, TC-PIR-46, TC-PIR-111, TC-PIR-168 |
-| PIR-42 | TC-PIR-42, TC-PIR-46, TC-PIR-50 |
+| PIR-42 | TC-PIR-42, TC-PIR-46, TC-PIR-50, TC-PIR-240 |
 | PIR-43 | TC-PIR-44, TC-PIR-222 |
 | PIR-44 | TC-PIR-43, TC-PIR-46 |
-| PIR-45 | TC-PIR-42, TC-PIR-43, TC-PIR-64 |
+| PIR-45 | TC-PIR-42, TC-PIR-43, TC-PIR-64, TC-PIR-240 |
 | PIR-46 | TC-PIR-46, TC-PIR-64, TC-PIR-236 |
 | PIR-47 | TC-PIR-45, TC-PIR-46, TC-PIR-47, TC-PIR-186, TC-PIR-195, TC-PIR-200, TC-PIR-208, TC-CON-111, TC-PIR-225, TC-PIR-238 |
 | PIR-48 | TC-PIR-48, TC-PIR-51 |
@@ -3846,10 +3864,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-51 | TC-PIR-52, TC-PIR-61 |
 | PIR-52 | TC-PIR-56, TC-PIR-61 |
 | PIR-53 | TC-PIR-56, TC-PIR-61 |
-| PIR-54 | TC-PIR-57, TC-PIR-61 |
-| PIR-55 | TC-PIR-54, TC-PIR-61 |
-| PIR-56 | TC-PIR-55, TC-PIR-61 |
-| PIR-57 | TC-PIR-58, TC-PIR-61, TC-PIR-85 |
+| PIR-54 | TC-PIR-57, TC-PIR-61, TC-PIR-243 |
+| PIR-55 | TC-PIR-54, TC-PIR-61, TC-PIR-244 |
+| PIR-56 | TC-PIR-55, TC-PIR-61, TC-PIR-244 |
+| PIR-57 | TC-PIR-58, TC-PIR-61, TC-PIR-85, TC-PIR-243 |
 | PIR-58 | TC-PIR-59, TC-PIR-60, TC-PIR-61, TC-PIR-86, TC-PIR-109, TC-PIR-110, TC-PIR-210, TC-PIR-211, TC-PIR-212, TC-PIR-237 |
 | PIR-59 | TC-PIR-59, TC-PIR-60, TC-PIR-61, TC-PIR-214 |
 | PIR-60 | TC-PIR-52, TC-PIR-60, TC-PIR-61 |
@@ -3904,7 +3922,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-132 | TC-PIR-142, TC-PIR-83, TC-PIR-84, TC-PIR-145 |
 | PIR-133 | TC-PIR-143, TC-PIR-145 |
 | PIR-134 | TC-PIR-144, TC-PIR-38, TC-PIR-145 |
-| PIR-110 | TC-PIR-115, TC-PIR-119, TC-PIR-200, TC-PIR-201, TC-PIR-202, TC-PIR-230 |
+| PIR-110 | TC-PIR-115, TC-PIR-119, TC-PIR-200, TC-PIR-201, TC-PIR-202, TC-PIR-230, TC-PIR-248 |
 | PIR-111 | TC-PIR-116, TC-PIR-119, TC-PIR-160, TC-PIR-163 |
 | PIR-112 | TC-PIR-117, TC-PIR-119, TC-PIR-163, TC-PIR-168, TC-PIR-171, TC-PIR-175, TC-PIR-184, TC-PIR-186, TC-PIR-201, TC-PIR-203, TC-PIR-204, TC-PIR-206, TC-PIR-207 |
 | PIR-113 | TC-PIR-116, TC-PIR-117, TC-PIR-119, TC-PIR-170, TC-PIR-171, TC-PIR-203, TC-PIR-204 |
@@ -3924,7 +3942,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-158 | TC-PIR-161, TC-PIR-162, TC-PIR-167, TC-PIR-168, TC-PIR-214, TC-PIR-222 |
 | PIR-159 | TC-PIR-162, TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175 |
 | PIR-160 | TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175, TC-PIR-206 |
-| PIR-161 | TC-PIR-164, TC-PIR-167 |
+| PIR-161 | TC-PIR-164, TC-PIR-167, TC-PIR-243 |
 | PIR-162 | TC-PIR-165, TC-PIR-167 |
 | PIR-163 | TC-PIR-165, TC-PIR-167 |
 | PIR-164 | TC-PIR-166 |
@@ -3933,19 +3951,19 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-167 | TC-PIR-169, TC-PIR-175 |
 | PIR-168 | TC-PIR-170, TC-PIR-175, TC-PIR-189, TC-PIR-190, TC-PIR-226 |
 | PIR-169 | TC-PIR-172, TC-PIR-175, TC-PIR-226, TC-PIR-235 |
-| PIR-170 | TC-PIR-173, TC-PIR-174 |
+| PIR-170 | TC-PIR-173, TC-PIR-174, TC-PIR-246 |
 | PIR-171 | TC-PIR-171, TC-PIR-175, TC-PIR-186, TC-PIR-189, TC-PIR-206 |
 | PIR-172 | TC-PIR-173, TC-PIR-175, TC-PIR-201 |
 | PIR-173 | TC-PIR-173, TC-PIR-174, TC-PIR-235 |
 | PIR-180 | TC-PIR-184, TC-PIR-187, TC-PIR-209, TC-CON-110 |
-| PIR-181 | TC-PIR-185, TC-PIR-187, TC-PIR-191, TC-PIR-213, TC-PIR-233 |
+| PIR-181 | TC-PIR-185, TC-PIR-187, TC-PIR-191, TC-PIR-213, TC-PIR-233, TC-PIR-240, TC-PIR-241 |
 | PIR-182 | TC-PIR-180, TC-PIR-222 |
-| PIR-183 | TC-PIR-181, TC-PIR-183, TC-PIR-187, TC-PIR-194, TC-PIR-195 |
+| PIR-183 | TC-PIR-181, TC-PIR-183, TC-PIR-187, TC-PIR-194, TC-PIR-195, TC-PIR-245 |
 | PIR-184 | TC-PIR-182 |
-| PIR-185 | TC-PIR-181, TC-PIR-185, TC-PIR-186, TC-PIR-187 |
-| PIR-186 | TC-PIR-181, TC-PIR-187, TC-PIR-191, TC-PIR-231, TC-PIR-232, TC-PIR-234 |
+| PIR-185 | TC-PIR-181, TC-PIR-185, TC-PIR-186, TC-PIR-187, TC-PIR-241, TC-PIR-242 |
+| PIR-186 | TC-PIR-181, TC-PIR-187, TC-PIR-191, TC-PIR-231, TC-PIR-232, TC-PIR-234, TC-PIR-242, TC-PIR-247 |
 | PIR-187 | TC-PIR-183, TC-PIR-184, TC-PIR-187, TC-PIR-192, TC-PIR-193, TC-PIR-194, TC-PIR-200 |
-| PIR-188 | TC-PIR-186, TC-PIR-187, TC-PIR-192, TC-CON-111 |
+| PIR-188 | TC-PIR-186, TC-PIR-187, TC-PIR-192, TC-CON-111, TC-PIR-247 |
 | PIR-189 | TC-PIR-187, TC-PIR-188, TC-PIR-190 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
@@ -4071,7 +4089,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…143, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-CON-110, TC-CON-111 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…248, TC-CON-110, TC-CON-111 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 
 ## 8. Result record
