@@ -7,7 +7,7 @@ import { meetingLook } from '../src/piMeetingHtmlTemplate.ts'
 import { syntheticDeckTemplate } from '../e2e/deckTemplate.mjs'
 import { defaultMeetingSettings } from '../src/piMeetingSettings.ts'
 import { builtInFormSetup } from '../src/piReviewSetup.ts'
-import { arrangeEntries, arrangeRows, arrangementSaveBlock, canConductMeeting, gitCopyChoice, gitCopyLabel, gitCopyNotTicked, deckFor, deckModel, emptyArrangement, hasFullScope, inScope, mergeArrangementText, mergeOrder, moveItem, moveSection, personKey, readArrangement, readSavedArrangement, saveArrangement, saveDeckArrangementTo, scopedKinds, serializeArrangement, showItem, showSection, titleSection, unitOf } from '../src/piMeetingArrange.ts'
+import { arrangeEntries, arrangeRows, arrangementSaveBlock, canConductMeeting, gitCopyChoice, gitCopyLabel, gitCopyNotTicked, deckFor, deckModel, emptyArrangement, hasFullScope, inScope, mergeArrangementText, mergeOrder, moveItem, moveSection, personKey, readArrangement, maxArrangementId, readSavedArrangement, saveArrangement, saveDeckArrangementTo, scopedKinds, serializeArrangement, showItem, showSection, titleSection, unitOf } from '../src/piMeetingArrange.ts'
 import { arrangementPath, isArrangementPath, isMeetingPath, meetingPath, piSlug } from '../src/piMeetingFile.ts'
 import { saveStamp, writeQueuedText } from '../src/gitSaveQueue.ts'
 import { fakeGitHub } from '../e2e/fakeGitHub.mjs'
@@ -93,7 +93,7 @@ test('PIR-183, PIR-187: the arrangement in Git — written and read tolerantly; 
   assert.match(readArrangement(text, 'PI 27.1').note, /another PI/)
   assert.match(readArrangement('{', 'PI 26.4').note, /could not be read/)
   assert.match(readArrangement('{"schema":2,"kind":"pi-meeting-arrangement","pi":"PI 26.4"}', 'PI 26.4').note, /not one this version reads/)
-  assert.deepEqual(readArrangement(JSON.stringify({ schema: 1, kind: 'pi-meeting-arrangement', pi: 'PI 26.4', sections: 'x', hidden: [1, 'kind:hours', 'kind:hours', 'y'.repeat(300)], items: { a: 'b' } }), 'PI 26.4').arrangement, { sections: [], items: {}, hidden: ['kind:hours'], shown: [] })
+  assert.deepEqual(readArrangement(JSON.stringify({ schema: 1, kind: 'pi-meeting-arrangement', pi: 'PI 26.4', sections: 'x', hidden: [1, 'kind:hours', 'kind:hours', 'y'.repeat(401)], items: { a: 'b' } }), 'PI 26.4').arrangement, { sections: [], items: {}, hidden: ['kind:hours'], shown: [] })
   assert.deepEqual(readArrangement(null, 'PI 26.4').arrangement, emptyArrangement())
   assert.equal(arrangementPath('PI 26.4'), 'pi-review/meetings/PI-26.4/arrangement.json')
   assert.equal(isArrangementPath(arrangementPath('PI 26.4')), true)
@@ -105,8 +105,8 @@ test('PIR-183, PIR-187: the arrangement in Git — written and read tolerantly; 
 })
 
 // PIR-183 (PM-37; TC-PIR-245): the tolerant reader's limits, each at its edge — at most 1,000 entries a list and 1,000
-// sections in items, ids and item keys of at most 200 characters, savedBy cut at 120, and a "__proto__" key read as data.
-test('PIR-183 (PM-37): the arrangement reader’s limits — 1,000 entries a list, 1,000 sections of items, ids up to 200 characters, savedBy 120, "__proto__" only data (TC-PIR-245)', () => {
+// sections in items, ids and item keys of at most 400 characters, savedBy cut at 120, and a "__proto__" key read as data.
+test('PIR-183 (PM-37): the arrangement reader’s limits — 1,000 entries a list, 1,000 sections of items, ids up to 400 characters, savedBy 120, "__proto__" only data (TC-PIR-245)', () => {
   const file = (fields) => JSON.stringify({ schema: 1, kind: 'pi-meeting-arrangement', pi: 'PI 26.4', ...fields })
   const many = (count, prefix) => Array.from({ length: count }, (_, at) => `${prefix}${at}`)
   // 1,001 distinct entries: the first 1,000 kept, in order; a repeated entry counts once before the cut.
@@ -122,8 +122,8 @@ test('PIR-183 (PM-37): the arrangement reader’s limits — 1,000 entries a lis
   const sections = readArrangement(file({ items: Object.fromEntries(many(1001, 'person:p').map((key) => [key, ['divider']])) }), 'PI 26.4').arrangement.items
   assert.equal(Object.keys(sections).length, 1000)
   assert.ok(!('person:p1000' in sections))
-  // Ids of 200 characters are kept, of 201 left out — in the lists and as a key of items.
-  const at200 = `kind:${'x'.repeat(195)}`, at201 = `${at200}y`
+  // Ids of 400 characters are kept, of 401 left out — in the lists and as a key of items (KB-231).
+  const at200 = `kind:${'x'.repeat(395)}`, at201 = `${at200}y`
   assert.deepEqual(readArrangement(file({ hidden: [at200, at201], items: { [at200]: ['divider'], [at201]: ['divider'], 'person:ana silva': [at201] } }), 'PI 26.4').arrangement, { sections: [], items: { [at200]: ['divider'] }, hidden: [at200], shown: [] })
   // savedBy: 120 characters at most; anything but a text is nobody.
   assert.equal(readArrangement(file({ savedBy: 'R'.repeat(121) }), 'PI 26.4').savedBy, 'R'.repeat(120))
@@ -415,4 +415,15 @@ test('PIR-59, PIR-158, PIR-166 (PM-10, PM-24): the Meeting presentation help say
   assert.doesNotMatch(panel, /group sections move as one block|then each has a section/)
   assert.match(panel, /the sections per person \(a divider and the Feature slides of each Assigned To\) move as one block/)
   assert.match(panel, /The sections are per person, not per group/)
+})
+
+test('PIR-183 (KB-231): a hidden person with a long display name stays hidden after a reload — what is written is what is read (TC-PIR-249)', () => {
+  const long = personKey(`Ana ${'Silva'.repeat(50)}`)
+  assert.ok(long.length > 200 && long.length < maxArrangementId, 'a name of about 250 characters')
+  const value = { sections: [long], items: { [long]: ['divider', 'feature:201'] }, hidden: [long, `${long}/feature:201`], shown: [] }
+  assert.deepEqual(readArrangement(serializeArrangement('PI 26.4', value, 'Rita Gomez'), 'PI 26.4').arrangement, value, 'saved and read back unchanged')
+  // An id the reader would drop is not written either: Save and the next read agree.
+  const tooLong = `kind:${'x'.repeat(maxArrangementId)}`
+  const written = JSON.parse(serializeArrangement('PI 26.4', { sections: [tooLong], items: { [tooLong]: ['divider'] }, hidden: [tooLong], shown: [] }, 'Rita Gomez'))
+  assert.deepEqual([written.sections, written.items, written.hidden], [undefined, undefined, undefined])
 })
