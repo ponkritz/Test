@@ -17,6 +17,10 @@ export const meetingFileName = (pi: string, at: Date, taken: readonly string[] =
   for (let index = 1; ; index += 1) { const name = `${base}${index > 1 ? `-${index}` : ''}.html`; if (!taken.includes(name)) return name }
 }
 export const meetingPath = (pi: string, at: Date, taken: readonly string[] = []) => `${meetingFolder(pi)}/${meetingFileName(pi, at, taken)}`
+// PM-23 (changed 30 Nov 2026): what the list of saved meetings is read for — the repository and branch as well as the
+// PI's folder, so connecting another repository or branch (same PI) reads the list again; the round (↻ Refresh, a save)
+// follows the "#".
+export const savedMeetingsKey = (folder: string, repository?: { owner: string; repo: string; branch: string } | null) => `${repository ? `${repository.owner}/${repository.repo}@${repository.branch}` : ''}|${folder}#`
 const pathPattern = /^pi-review\/meetings\/PI-([A-Za-z0-9](?:[A-Za-z0-9.-]{0,38}[A-Za-z0-9])?)\/PI-Review-Meeting-PI-([A-Za-z0-9.-]{1,40})-(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})(?:-(\d{1,3}))?\.html$/
 // Only such a path is read or written (no "..", no other folder or file type).
 export const isMeetingPath = (path: string) => { const found = pathPattern.exec(path); return Boolean(found && found[1] === found[2] && !path.includes('..')) }
