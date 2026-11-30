@@ -227,7 +227,14 @@ test('TC-PIR-61: the Scrum Master sets up the meeting presentation (a low-contra
   assert.match(await text(current(file)), new RegExp(`Tools #100 ${tools} h ${Math.round(tools / (tools + audits) * 1000) / 10} %`))
   await shot(file, 'pi-exec-3-hours')
   await go('Utilization')
-  assert.match(await text(current(file)), /Team utilization \d+(\.\d)? %/)
+  // PM-80: the figure itself — the PI's actual hours (Tools and Audits above) ÷ the available capacity the slide states,
+  // to one decimal, as the Dashboard works it out.
+  const utilization = /Team utilization ([\d.]+) % ([\d,.]+) h actual ÷ ([\d,.]+) h available/.exec(await text(current(file)))
+  assert.ok(utilization, await text(current(file)))
+  const [actualHours, available] = [utilization[2], utilization[3]].map((value) => Number(value.replace(/,/g, '')))
+  assert.equal(actualHours, tools + audits)
+  assert.ok(available > 0)
+  assert.equal(utilization[1], String(Math.round(actualHours / available * 1000) / 10))
   // The hours trend: the last month is a spike, labelled and listed with its top contributors.
   await go('Actual hours (team, by month)')
   assert.match(await text(current(file)), /Rule: a spike is a point above 1\.5 × the PI’s average/)

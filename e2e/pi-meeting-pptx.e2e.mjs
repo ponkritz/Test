@@ -58,11 +58,13 @@ function fakeAzure(route) {
 }
 const policy = () => { const value = defaultPolicy(); value.defaultRole = 'Team Member'; if (!value.roles['Scrum Master'].areas.includes('insights')) value.roles['Scrum Master'].areas.push('insights'); value.members = { 'rita.gomez@example.com': ['Scrum Master'] }; return serializeAccess(value) }
 // The template file in the mocked Storage, kept as bytes (the shared fake keeps text files): read raw, its version id,
-// saved with PUT (base64). Every other request goes on to the shared fake.
+// saved with PUT (base64), removed with DELETE. Every other request goes on to the shared fake.
 function templateStore() {
-  const store = { bytes: null, puts: 0 }
+  const store = { bytes: null, puts: 0, deletes: 0 }
   store.route = (route) => {
     const request = route.request(), accept = request.headers().accept ?? ''
+    // TC-PIR-248: Remove template deletes the file.
+    if (request.method() === 'DELETE') { store.bytes = null; store.deletes += 1; return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ commit: { html_url: 'https://github.com/example/storage/commit/2' } }) }) }
     if (request.method() === 'PUT') { store.bytes = Buffer.from(JSON.parse(request.postData()).content, 'base64'); store.puts += 1; return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ content: { sha: 'a'.repeat(40) }, commit: { html_url: 'https://github.com/example/storage/commit/1' } }) }) }
     if (request.method() === 'GET' && !store.bytes) return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'Not Found' }) })
     if (request.method() === 'GET' && /raw/.test(accept)) return route.fulfill({ status: 200, contentType: 'application/octet-stream', body: store.bytes })
@@ -306,4 +308,99 @@ test('TC-PIR-175: the Scrum Master builds the HTML PI Review Meeting in the team
   await deck.close()
   assert.deepEqual(errors, [])
   await context.close()
+})
+
+// PIR-110 (PM-35; TC-PIR-248): the Meeting template panel beyond the upload — a .pptm, a file over 10 MB and a broken file
+// refused with the reason and nothing saved; Remove template asks first (Cancel keeps it); a newer template saved by
+// someone else meanwhile is kept; with a Git token that can only read, the panel is read only with the reason.
+test('TC-PIR-248: the Scrum Master’s refused templates, Remove template with its confirmation and a newer template kept; a read-only Git token cannot change the template', async () => {
+  const gh = fakeGitHub({ files: { 'access.json': policy(), 'pi-review-form.json': serializePiFormSetup({ ...builtInFormSetup(), reviewStart: start }) } })
+  const template = templateStore(), state = { newer: false }
+  const pptx = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+  async function setup({ readOnly = false } = {}) {
+    const profile = { id: 'tw-pptx', url: 'https://dev.azure.com/example/Project/_backlogs/backlog/Team%20A/Features', reason: 'Time Writing', token: 'x'.repeat(52), role: 'time-tracking', creatorEmail: 'rita.gomez@example.com' }
+    const opened = await openPage(app, { width: 1440, height: 900, init: ({ connection }) => {
+      localStorage.setItem('demand-planning-azure-connection-profiles-v1', JSON.stringify([connection]))
+      localStorage.setItem('demand-planning-git-storage-v1', JSON.stringify({ owner: 'example', repo: 'storage', branch: 'main', path: 'planning-data.json' }))
+      localStorage.setItem('demand-planning-git-token-v1', 'test-token')
+      localStorage.setItem('demand-planning-work-email-v1', 'rita.gomez@example.com')
+    }, initArg: { connection: profile } })
+    const { page, context } = opened
+    await context.route('https://api.github.com/**', gh.route)
+    await context.route(/^https:\/\/api\.github\.com\/repos\/example\/storage\/contents\/pi-meeting-template\.pptx/, template.route)
+    // Someone else's later save of the template: its commit carries a later save time (GIT-17).
+    const newer = JSON.stringify([{ sha: 'c'.repeat(40), commit: { message: 'Replace PI Review Meeting template [saved 2099-01-01T00:00:00Z]', committer: { date: '2099-01-01T00:00:00Z' } } }])
+    await context.route(/^https:\/\/api\.github\.com\/repos\/example\/storage\/commits\?path=pi-meeting-template\.pptx/, (route) => state.newer ? route.fulfill({ status: 200, contentType: 'application/json', body: newer }) : route.fallback())
+    if (readOnly) await context.route(/^https:\/\/api\.github\.com\/repos\/example\/storage$/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ permissions: { push: false } }) }))
+    await context.route('https://dev.azure.com/**', fakeAzure)
+    const guide = page.getByRole('dialog').filter({ hasText: 'Could not fetch from Azure DevOps' })
+    await page.addLocatorHandler(guide, () => guide.getByRole('button', { name: 'Close', exact: true }).last().click())
+    await page.reload()
+    await page.locator('.sidebar nav').waitFor()
+    await navigate(page, 'Feature & PI setup')
+    const tab = page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'PI Review form' })
+    if (await tab.count()) await tab.click()
+    return { ...opened, panel: page.locator('article.pir-deck-template') }
+  }
+  const { page, context, errors, panel } = await setup()
+  const none = 'None: Download .pptx, Conduct PI Meeting (and its copy in Git) and Open PI Meeting use the built-in look'
+  await panel.getByText(none).waitFor()
+  const input = panel.getByLabel('Upload a PI Review Meeting template (.pptx)', { exact: true })
+  // The result of each upload is in Background jobs.
+  const job = async (expected) => {
+    await page.locator('.jobs-button').click()
+    const jobs = page.getByRole('dialog', { name: 'Background jobs' })
+    await jobs.getByText(expected).first().waitFor()
+    await page.locator('.jobs-button').click()
+    await jobs.waitFor({ state: 'detached' })
+  }
+  // Each upload once the previous one is done (the panel's action enabled again).
+  const upload = async (name, buffer) => { await panel.locator('.panel-heading > button:enabled', { hasText: /^(Upload|Replace) template…$/ }).waitFor(); await input.setInputFiles({ name, mimeType: pptx, buffer }) }
+  // Refused: a macro-enabled file, a file over 10 MB, a file that is not a PowerPoint file — nothing reaches Storage.
+  await upload('team-template.pptm', Buffer.from(syntheticDeckTemplate()))
+  await job('team-template.pptm is not saved: A macro-enabled file (.pptm) is refused: save it as a PowerPoint Presentation (.pptx).')
+  await upload('huge.pptx', Buffer.alloc(10 * 1024 * 1024 + 1))
+  await job('huge.pptx is larger than 10 MB.')
+  await upload('broken.pptx', Buffer.from('not a PowerPoint file'))
+  await job(/^broken\.pptx is not saved: /)
+  assert.equal(template.puts, 0, 'nothing saved')
+  await panel.getByText(none).waitFor()
+  // A good template; Remove template asks first — Cancel keeps it, Remove template removes it from Storage.
+  await upload('team-template.pptx', Buffer.from(syntheticDeckTemplate({ unknown: false })))
+  await panel.getByText(/^In Storage \(\d+ KB\), pi-meeting-template\.pptx in example\/storage$/).waitFor()
+  assert.equal(template.puts, 1)
+  await panel.getByRole('button', { name: 'Remove template', exact: true }).click()
+  const ask = page.getByRole('dialog', { name: 'Remove the meeting template?' })
+  await ask.getByText('This removes pi-meeting-template.pptx from Storage (example/storage) for everyone.', { exact: false }).waitFor()
+  await ask.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await ask.waitFor({ state: 'detached' })
+  await panel.getByText(/^In Storage \(\d+ KB\)/).waitFor()
+  assert.equal(template.deletes, 0, 'Cancel removes nothing')
+  await panel.getByRole('button', { name: 'Remove template', exact: true }).click()
+  await ask.getByRole('button', { name: 'Remove template', exact: true }).click()
+  await ask.waitFor({ state: 'detached' })
+  await panel.getByText(none).waitFor()
+  assert.equal(template.deletes, 1)
+  assert.equal(template.bytes, null)
+  await job('Template removed from Storage: Download .pptx, Conduct PI Meeting (and its copy in Git) and Open PI Meeting use the built-in look.')
+  // Uploaded again; then someone else saves a newer template: a replace from here keeps theirs and says so.
+  await upload('team-template.pptx', Buffer.from(syntheticDeckTemplate({ unknown: false })))
+  await panel.getByText(/^In Storage \(\d+ KB\)/).waitFor()
+  assert.equal(template.puts, 2)
+  state.newer = true
+  await upload('other-template.pptx', Buffer.from(syntheticDeckTemplate({ look: true, unknown: false })))
+  await job('Not replaced: a newer template saved by someone else is in Storage and is kept.')
+  assert.equal(template.puts, 2, 'the newer template is not replaced')
+  assert.deepEqual(errors, [])
+  await context.close()
+
+  // A Git token that can only read: the template is shown, but Replace and Remove are off, with the reason.
+  const viewer = await setup({ readOnly: true })
+  await viewer.panel.getByText(/^In Storage \(\d+ KB\), pi-meeting-template\.pptx in example\/storage$/).waitFor()
+  await viewer.panel.getByText('View only: your Git token can read but not save.').first().waitFor()
+  assert.equal(await viewer.panel.getByRole('button', { name: 'Replace template…', exact: true }).isDisabled(), true)
+  assert.equal(await viewer.panel.getByRole('button', { name: 'Remove template', exact: true }).isDisabled(), true)
+  assert.equal(template.puts, 2)
+  assert.deepEqual(viewer.errors, [])
+  await viewer.context.close()
 })
