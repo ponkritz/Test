@@ -417,7 +417,7 @@ test('PIR-59, PIR-158, PIR-166 (PM-10, PM-24): the Meeting presentation help say
   assert.match(panel, /The sections are per person, not per group/)
 })
 
-test('PIR-183 (KB-231): a hidden person with a long display name stays hidden after a reload — what is written is what is read (TC-PIR-249)', () => {
+test('PIR-183 (KB-231): a hidden person with a long display name stays hidden after a reload — what is written is what is read (TC-PIR-259)', () => {
   const long = personKey(`Ana ${'Silva'.repeat(50)}`)
   assert.ok(long.length > 200 && long.length < maxArrangementId, 'a name of about 250 characters')
   const value = { sections: [long], items: { [long]: ['divider', 'feature:201'] }, hidden: [long, `${long}/feature:201`], shown: [] }
