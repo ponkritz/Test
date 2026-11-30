@@ -2584,7 +2584,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-41 The review action reads Review…** — Req PIR-39, PIR-13 — E2E `pi-review.e2e.mjs`, `pi-review-form.e2e.mjs`, `pi-review-start.e2e.mjs`, `pi-review-form-setup.e2e.mjs` (every scenario opens the form with the button "Review Feature {id}", and the PI Review row text ends with "Review…"); browser check: a Feature without my review shows Review…, one with my review Edit review….
 
-**TC-PIR-42 The meeting's snapshot and Summary counts** — Req PIR-42, PIR-45, PIR-40, PIR-33 — L1 `pi-meeting.test.mjs` ("PIR-42: the snapshot — each Feature reviewed or not by its latest comment on or after the start date; the counts of the Summary (TC-PIR-42)": reviewed, no review since the start date, a Discussion not read and one that failed; Discuss during Meeting, Move Yes with its reason and next PI, Additional Remarks, a keyword split; the counts; another start date changes the result; "PIR-40, PIR-47: who sees Conduct PI Meeting, and why the Git copy is not saved — the download never blocked (TC-PIR-42)": `pireview.post` or `pireview.setup`, the five reasons word for word); browser check: with a PI whose Features are partly reviewed, the Summary's tiles match the PI Review table's Review mode and Move to next PI columns.
+**TC-PIR-42 The meeting's snapshot and Summary counts** — Req PIR-42, PIR-45, PIR-40, PIR-33 — L1 `pi-meeting.test.mjs` ("PIR-42: the snapshot — each Feature reviewed or not by its latest comment on or after the start date; the counts of the Summary (TC-PIR-42)": reviewed, no review since the start date, a Discussion not read and one that failed; Discuss during Meeting, Move Yes with its reason and next PI, Additional Remarks, a keyword split; the counts; another start date changes the result; "PIR-40, PIR-47: who sees Conduct PI Meeting, and why the Git copy is not saved — the download never blocked (TC-PIR-42)": `pireview.conduct` (*changed 30 Nov 2026, PIR-180:* no longer `pireview.post` or `pireview.setup` alone), the five reasons word for word); browser check: with a PI whose Features are partly reviewed, the Summary's tiles match the PI Review table's Review mode and Move to next PI columns.
 
 **TC-PIR-43 The slides in one fixed order** — Req PIR-41, PIR-44, PIR-45 — L1 `pi-meeting.test.mjs` ("PIR-41: the slides come in one fixed order — …(TC-PIR-43)": the order list and one function per slide type; Title, Summary, Summary by Epic, Discuss during Meeting one per Feature, the other reviewed Features grouped by Epic with the eyebrow naming the Epic, the Not reviewed list with why (No Epic last), Learnings, Struggles; a Feature slide's facts, texts, Move with its reason, the advice, Additional Remarks and byline; the Themes with Feature IDs, "None" left out, a keyword guess marked; without any review the same order without Feature slides; "PIR-45: long lists run over several slides": 30 Learnings over 4 slides, 30 Features not reviewed over 3); browser check: a PI with a field added in PI Review Setup shows it on the Feature slides. *Changed 30 Nov 2026 (PIR-166):* the order list has no "discuss" / "reviewed" kinds (their makers give no slides); the Feature slides come in a section per person — Ken Ito's divider and Feature, then Rita Gomez's divider, her Discuss during Meeting Features, then her reviewed one —; without any review each person still has a divider.
 
@@ -2784,6 +2784,22 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-PIR-175 The Scrum Master builds the HTML PI Review Meeting in the team's template** — Req PIR-167, PIR-168, PIR-169, PIR-171, PIR-172, PIR-112, PIR-118, PIR-159, PIR-160, PIR-165 — **UAT** — E2E `pi-meeting-pptx.e2e.mjs` ("TC-PIR-175: the Scrum Master builds the HTML PI Review Meeting in the team’s template — Title, dividers, Feature slides and the closing slide in the template’s format, the template’s footer on the other slides"): a synthetic template with a theme, a picture on slide 1, a gradient on slide 2, the master's colour, a closing slide uploaded; Conduct PI Meeting says "in the team template"; the downloaded file opened as it is: the Title's picture background from the file, its placeholders ({PITitle}, {ScrumMaster}) and fixed subtitle; the divider's gradient with readable white text; the Feature slide's master colour, its title in the theme's major font and accent colour at the template's place; the closing slide last on its fill; the Summary in the HTML deck's look with n / N at the template's slide-number place and the Org name; no template markup or e-mail address in the file; no console error. TC-PIR-167 checks the dividers, Feature slides and closing slide of the HTML deck in the .pptx's order.
 
 **TC-PIR-168 Without groups the Feature slides are grouped per Assigned To too** — Req PIR-166, PIR-41, PIR-86, PIR-99, PIR-106, PIR-107, PIR-112, PIR-158 — L1 `pi-meeting-groups.test.mjs` ("PIR-166: without groups the Feature slides are grouped per Assigned To too — the same people and order as with groups, no group names, each Feature slide once; the Slides order works the same (TC-PIR-168)": the same sections as with groups; no Agenda or Features per group; every divider and Feature slide title and eyebrow (Discuss during Meeting first, then by Epic, counted within the person, no group name); each Feature slide once and the same Features as with groups; the sections one block after the executive slides, before Releases per Epic; the divider names the person's Epics, no groups; the not-reviewed Feature on its list; Sections per person moved after the Title and hidden as one block; a saved order and hidden list naming "discuss" / "reviewed" read without them, their Features still shown once); `pi-meeting.test.mjs` ("TC-PIR-43"); `pi-meeting-teams.test.mjs` ("TC-PIR-91"); `pi-meeting-pptx.test.mjs` ("TC-PIR-117": the .pptx plan without groups, hidden sections); `pi-meeting-deck.test.mjs` ("TC-PIR-111") ; E2E `pi-meeting.e2e.mjs` (TC-PIR-46: the dividers and Feature slides without groups, waiting on the slide counter) and `pi-meeting-executive.e2e.mjs` (TC-PIR-61).
+
+**TC-PIR-180 Every slide has a stable identity** — Req PIR-182 — L1 `pi-meeting-arrange.test.mjs` ("PIR-182: every slide has a stable identity — the person sections, their divider and Feature slides, a kind’s slides; run-on parts stay with their slide (TC-PIR-180)": one section per person in name order, the divider and the Feature slides as items, "Learnings (2 of 3)" one item with "Learnings", an Epic of Releases per Epic by its ID, the Title section first).
+
+**TC-PIR-181 Move and hide sections and single slides** — Req PIR-183, PIR-185, PIR-186, PIR-106 — L1 `pi-meeting-arrange.test.mjs` ("PIR-183…PIR-186: move and hide sections and single slides — the Title stays first and shown, a kind hidden in the setup can be shown again, Reset is the setup order (TC-PIR-181)": without an arrangement today's deck; a section moved to the top stops below the Title; a Feature slide moved inside its section; one slide of a section hidden, the rest kept; a section hidden; a kind hidden in the setup shown again; the Arrange slides rows (hidden ones listed, the Title fixed); hiding the Title does nothing; showing again).
+
+**TC-PIR-182 A saved arrangement when the PI's Features change** — Req PIR-184 — L1 `pi-meeting-arrange.test.mjs` ("PIR-184: a saved arrangement and a changed PI — removed Features are ignored, new Features, people and kinds take their setup place (TC-PIR-182)": unknown and repeated entries left out, a new entry after the one before it by default; a removed person and Feature ignored; a new person and Feature in their setup place).
+
+**TC-PIR-183 The arrangement in Git, read tolerantly** — Req PIR-183, PIR-187 — L1 `pi-meeting-arrange.test.mjs` ("PIR-183, PIR-187: the arrangement in Git — written and read tolerantly; another PI, another schema or broken JSON is the setup order with a note (TC-PIR-183)": the round trip, no e-mail in the file, the three notes, bad entries left out, the path `pi-review/meetings/PI-26.4/arrangement.json` and only that path, the later save kept as a whole).
+
+**TC-PIR-184 Who conducts and saves the arrangement** — Req PIR-180, PIR-187, PIR-40, PIR-112 — L1 `pi-meeting-arrange.test.mjs` ("PIR-180, PIR-187: who conducts — pireview.conduct (Tool Owner, Admin, Scrum Master, People Manager), today’s conductors of an older access.json keep it; the write checks the right itself (TC-PIR-184)": the starting matrix; an access.json of permissions 9 gives it to the Tool Owner, Admin, Scrum Master and People Manager, not to the Product Owner and Team Member; Not set stays after a save; fail closed; the six reasons of the save; the save function refuses without the right and in View as before anything is written, writes once with its commit message, and keeps a newer arrangement saved by someone else); `pi-meeting.test.mjs` ("PIR-40, PIR-47: who sees Conduct PI Meeting … (TC-PIR-42)"); `access.test.mjs` ("access file: round trip …": an older file's Scrum Master gets it).
+
+**TC-PIR-185 Review shows only what the person may see** — Req PIR-181, PIR-185 — L1 `pi-meeting-arrange.test.mjs` ("PIR-181: Review shows what the person may see — a Team Member their Features, a Product Owner their Epics’ Features, the full scope everything; the overview slides only for the full scope (TC-PIR-185)": full scope for `pireview.conduct` and `pireview.post`, not for `pireview.setup` alone; a Team Member's and a Product Owner's Features; by name only when an e-mail is unknown; the scoped deck: the Title, the person's section and Features not reviewed, nobody else's Feature; the conductor's hidden slide stays hidden).
+
+**TC-PIR-186 The HTML file and the .pptx follow the arrangement** — Req PIR-185, PIR-188, PIR-47, PIR-112, PIR-171 — L1 `pi-meeting-arrange.test.mjs` ("PIR-185, PIR-188: the HTML file and the .pptx follow this PI’s arrangement and hidden slides (TC-PIR-186)": the slides of the HTML file and the .pptx plan in the arranged order, the hidden section and Feature slide in neither, the same identities in both; in the team template's look the person dividers and Feature slides as template pages in the same order, the closing slide last).
+
+**TC-PIR-187 The Scrum Master arranges the meeting in the output; a Team Member reviews their own slides** — Req PIR-180, PIR-181, PIR-183, PIR-185, PIR-186, PIR-187, PIR-188, PIR-189 — **UAT** — E2E `pi-meeting-arrange.e2e.mjs` ("TC-PIR-187: the Scrum Master arranges the PI meeting in the output (a section moved, a section and a slide hidden, saved to Git) and downloads it in that order; a Team Member reviews only their own slides"): against a mocked GitHub and a fake dev.azure.com, the Scrum Master on PI Review chooses **Open PI Meeting**: the meeting on screen in **Review** (no Arrange slides), the whole deck, people in name order; **Conduct**: Rita Gomez's section moved above Ken Ito's, the Summary hidden, the slide of Feature 201 hidden with the keyboard (Enter); **Save arrangement to Git** writes `pi-review/meetings/PI-2026.4/arrangement.json` (the PI, the hidden entries, the order, no e-mail) and the panel names who saved it; **Download HTML** gives the file in that order without the Summary and the hidden slide; **Conduct PI Meeting** from the page follows it too; the Team Member sees no Conduct PI Meeting, Conduct disabled with the reason, and in Review only his section, his Feature and Features not reviewed — no overview slide, nobody else's Feature; no console error. Steps for UAT: two people on two browsers — the Scrum Master arranges and saves, the Team Member opens the meeting and sees the arrangement on his own slides.
 
 **TC-CON-71 "PI Review: set up the review form"** — Req CON-114, PIR-31, CON-94, CON-101 — L1 `pi-review-setup.test.mjs` ("CON-114, PIR-31: who may change the form setup, and why not (TC-CON-71)": Scrum Master and Tool Owner in the starting matrix, not Admin; permissions 8; an older file gets it as the starting matrix does; Not set stays after saving; none without a roles file); `access.test.mjs` (an older file's Scrum Master gets it).
 
@@ -3727,14 +3743,14 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-37 | TC-PIR-38, TC-PIR-39, TC-PIR-80, TC-PIR-84 |
 | PIR-38 | TC-PIR-40 |
 | PIR-39 | TC-PIR-41 |
-| PIR-40 | TC-PIR-42, TC-PIR-46, TC-PIR-47 |
+| PIR-40 | TC-PIR-42, TC-PIR-46, TC-PIR-47, TC-PIR-184 |
 | PIR-41 | TC-PIR-43, TC-PIR-46, TC-PIR-111, TC-PIR-168 |
 | PIR-42 | TC-PIR-42, TC-PIR-46, TC-PIR-50 |
 | PIR-43 | TC-PIR-44 |
 | PIR-44 | TC-PIR-43, TC-PIR-46 |
 | PIR-45 | TC-PIR-42, TC-PIR-43, TC-PIR-64 |
 | PIR-46 | TC-PIR-46, TC-PIR-64 |
-| PIR-47 | TC-PIR-45, TC-PIR-46, TC-PIR-47 |
+| PIR-47 | TC-PIR-45, TC-PIR-46, TC-PIR-47, TC-PIR-186 |
 | PIR-48 | TC-PIR-48, TC-PIR-51 |
 | PIR-49 | TC-PIR-27, TC-PIR-49, TC-PIR-50, TC-PIR-51 |
 | PIR-50 | TC-PIR-50, TC-PIR-51 |
@@ -3789,7 +3805,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-103 | TC-PIR-105, TC-PIR-106, TC-PIR-108 |
 | PIR-104 | TC-PIR-109, TC-PIR-113, TC-PIR-114 |
 | PIR-105 | TC-PIR-64, TC-PIR-110, TC-PIR-114, TC-PIR-172 |
-| PIR-106 | TC-PIR-111, TC-PIR-114, TC-PIR-165, TC-PIR-168 |
+| PIR-106 | TC-PIR-111, TC-PIR-114, TC-PIR-165, TC-PIR-168, TC-PIR-181 |
 | PIR-107 | TC-PIR-111, TC-PIR-114, TC-PIR-168 |
 | PIR-108 | TC-PIR-112, TC-PIR-114 |
 | PIR-109 | TC-PIR-112, TC-PIR-114 |
@@ -3801,7 +3817,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-134 | TC-PIR-144, TC-PIR-38, TC-PIR-145 |
 | PIR-110 | TC-PIR-115, TC-PIR-119 |
 | PIR-111 | TC-PIR-116, TC-PIR-119, TC-PIR-160, TC-PIR-163 |
-| PIR-112 | TC-PIR-117, TC-PIR-119, TC-PIR-163, TC-PIR-168, TC-PIR-171, TC-PIR-175 |
+| PIR-112 | TC-PIR-117, TC-PIR-119, TC-PIR-163, TC-PIR-168, TC-PIR-171, TC-PIR-175, TC-PIR-184, TC-PIR-186 |
 | PIR-113 | TC-PIR-116, TC-PIR-117, TC-PIR-119, TC-PIR-170, TC-PIR-171 |
 | PIR-114 | TC-PIR-118, TC-PIR-119 |
 | PIR-115 | TC-PIR-117, TC-PIR-119, TC-PIR-172 |
@@ -3829,9 +3845,19 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-168 | TC-PIR-170, TC-PIR-175 |
 | PIR-169 | TC-PIR-172, TC-PIR-175 |
 | PIR-170 | TC-PIR-173, TC-PIR-174 |
-| PIR-171 | TC-PIR-171, TC-PIR-175 |
+| PIR-171 | TC-PIR-171, TC-PIR-175, TC-PIR-186 |
 | PIR-172 | TC-PIR-173, TC-PIR-175 |
 | PIR-173 | TC-PIR-173, TC-PIR-174 |
+| PIR-180 | TC-PIR-184, TC-PIR-187 |
+| PIR-181 | TC-PIR-185, TC-PIR-187 |
+| PIR-182 | TC-PIR-180 |
+| PIR-183 | TC-PIR-181, TC-PIR-183, TC-PIR-187 |
+| PIR-184 | TC-PIR-182 |
+| PIR-185 | TC-PIR-181, TC-PIR-185, TC-PIR-186, TC-PIR-187 |
+| PIR-186 | TC-PIR-181, TC-PIR-187 |
+| PIR-187 | TC-PIR-183, TC-PIR-184, TC-PIR-187 |
+| PIR-188 | TC-PIR-186, TC-PIR-187 |
+| PIR-189 | TC-PIR-187 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |
@@ -3953,7 +3979,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…143, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…187, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 
 ## 8. Result record

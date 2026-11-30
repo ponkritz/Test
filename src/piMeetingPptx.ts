@@ -36,10 +36,11 @@
 import { unzip, zipBytes } from './xlsx.ts'
 import { endOf, escapeXml, fitScale, maxTemplateBytes, pPrOf, rPrOf, sizeOf, slidesOf, unescapeXml, withAutofit } from './pptxTemplate.ts'
 import { pptxParts } from './pptx.ts'
-import { byPersonOrder, groupOfFeature, meetingFooter, personSections, meetingFooterOrg, meetingSlideTitle, meetingValues, slideMakers, teamNote, teamText, titleField, type GroupSection, type Meeting, type MeetingFeature, type PersonSection, type Slide } from './piMeeting.ts'
+import { byPersonOrder, deckKinds, groupOfFeature, setupHiddenKinds, meetingFooter, personSections, meetingFooterOrg, meetingSlideTitle, meetingValues, slideMakers, teamNote, teamText, titleField, type GroupSection, type Meeting, type MeetingFeature, type PersonSection, type Slide } from './piMeeting.ts'
 import { assigneeOf, displayName, lines, scrub } from './piMeetingText.ts'
 import { defaultMeetingSettings, fillPlaceholders, usesTitlePage, type MeetingSettings } from './piMeetingSettings.ts'
-import { shownKinds, type SlideKind } from './piMeetingSlides.ts'
+import type { SlideKind } from './piMeetingSlides.ts'
+import { arrangeEntries, personKey, titleSection, unitOf, type Unit } from './piMeetingArrange.ts'
 import { groupTiles } from './piMeetingExec.ts'
 import { ownerOfEpic } from './piMeetingData.ts'
 import { movedLabel } from './piMeetingMoved.ts'
@@ -285,23 +286,26 @@ export function featureValues(meeting: Meeting, feature: MeetingFeature, group =
 // ---- the plan: which slide comes from where (PIR-112, PIR-106) ----
 // PIR-167: kind — the slide kind a Feature slide belongs to (the HTML deck's section class).
 export type DeckSlide = { from: 'title' } | { from: 'group'; values: Values } | { from: 'feature'; values: Values; kind?: SlideKind } | { from: 'native'; slide: Slide }
-export function deckPlan(meeting: Meeting): DeckSlide[] {
-  const settings = settingsOf(meeting)
-  const plan: DeckSlide[] = []
-  for (const kind of shownKinds(settings)) {
-    if (kind === 'title') plan.push({ from: 'title' })
+// PIR-185: in this PI's arrangement (sections and single slides moved and hidden — the same identities as the HTML deck),
+// else in the setup's order with the hidden kinds left out; a scoped deck only its kinds (PIR-181).
+export function arrangedPlan(meeting: Meeting): { slide: DeckSlide; unit: Unit }[] {
+  const plan: { slide: DeckSlide; unit: Unit }[] = []
+  for (const kind of deckKinds(meeting)) {
+    if (kind === 'title') plan.push({ slide: { from: 'title' }, unit: { kind, section: titleSection, item: 'slide:title' } })
     else if (kind === 'team') {
       // PIR-158, PIR-159: one section per person — the divider from slide 2, then the person's reviewed Features from slide 3
       // (PIR-166: with or without groups; without groups {GroupName} of a Feature slide is empty).
       const groups = groupOfFeature(meeting)
       for (const section of personSections(meeting)) {
-        plan.push({ from: 'group', values: personValues(meeting, section) })
-        for (const feature of byPersonOrder({ ...meeting, features: section.features })) { const group = groups.get(feature.id); plan.push({ from: 'feature', kind: 'team', values: featureValues(meeting, feature, group ? group.team?.name ?? group.label : '') }) }
+        const key = personKey(section.name)
+        plan.push({ slide: { from: 'group', values: personValues(meeting, section) }, unit: { kind, section: key, item: 'divider' } })
+        for (const feature of byPersonOrder({ ...meeting, features: section.features })) { const group = groups.get(feature.id); plan.push({ slide: { from: 'feature', kind: 'team', values: featureValues(meeting, feature, group ? group.team?.name ?? group.label : '') }, unit: { kind, section: key, item: `feature:${feature.id}` } }) }
       }
-    } else for (const slide of slideMakers[kind](meeting)) plan.push({ from: 'native', slide })
+    } else for (const slide of slideMakers[kind](meeting)) plan.push({ slide: { from: 'native', slide }, unit: unitOf(slide) })
   }
-  return plan
+  return arrangeEntries(plan, (entry) => entry.unit, meeting.arrangement, setupHiddenKinds(meeting))
 }
+export const deckPlan = (meeting: Meeting): DeckSlide[] => arrangedPlan(meeting).map((entry) => entry.slide)
 
 // ---- the native slides (PIR-114, PIR-115): the HTML deck's blocks as PowerPoint text boxes and tables ----
 // A tiny reader of the slide HTML this app writes itself (piMeetingLayout.ts): elements, attributes, text.
