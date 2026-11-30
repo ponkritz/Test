@@ -12,9 +12,13 @@ export type SlideKind = 'title' | 'agenda' | 'groups' | 'summary' | 'summary-epi
 // and before Discuss during Meeting. PIR-86…PIR-89 (27 Nov 2026): the Agenda after the Title, the group sections ('team')
 // after the executive slides, in place of the PI-wide Discuss and reviewed slides. PIR-98 (29 Nov 2026): the Features per
 // group slide right after the Agenda ('groups'). PIR-158, PIR-163 (30 Nov 2026): the group sections are sections per
-// person ('team'); Releases per Epic ('epic-releases') right after the Feature slides.
-export const defaultSlideOrder: readonly SlideKind[] = ['title', 'agenda', 'groups', 'summary', 'summary-epics', 'executive', 'completion', 'pi-trend', 'repeat', 'topics', 'releases', 'hours', 'utilization', 'trends', 'long-running', 'team', 'discuss', 'reviewed', 'epic-releases', 'not-reviewed', 'learnings', 'struggles']
-// The deck's own names for each kind (the Slides list of the setup).
+// person ('team'); Releases per Epic ('epic-releases') right after the Feature slides. PIR-166 (30 Nov 2026): the
+// sections per person with or without groups — 'discuss' and 'reviewed' are no longer kinds of the list (they stay the
+// kind of each Feature slide inside the sections); a saved order or hidden list naming them is read without them.
+export const defaultSlideOrder: readonly SlideKind[] = ['title', 'agenda', 'groups', 'summary', 'summary-epics', 'executive', 'completion', 'pi-trend', 'repeat', 'topics', 'releases', 'hours', 'utilization', 'trends', 'long-running', 'team', 'epic-releases', 'not-reviewed', 'learnings', 'struggles']
+// PIR-166: the kinds that are only the kind of a Feature slide inside the sections per person (not in the Slides list).
+export const retiredSlideKinds: readonly SlideKind[] = ['discuss', 'reviewed']
+// The deck's own names for each kind (the Slides list of the setup; discuss and reviewed: the Feature slides' kinds).
 export const slideKindLabel: Record<SlideKind, string> = {
   title: 'Title', agenda: 'Agenda', groups: 'Features per group', summary: 'Summary', 'summary-epics': 'Summary by Epic',
   executive: 'Executive summary', completion: 'Review completion per Epic', 'pi-trend': 'PI-over-PI trend', repeat: 'Repeat carry-overs',
@@ -25,7 +29,7 @@ export const slideKindLabel: Record<SlideKind, string> = {
 // When a kind gives slides at all (shown in the Slides list under its name).
 export const slideKindNote: Partial<Record<SlideKind, string>> = {
   title: 'always first and shown', agenda: 'with groups only', groups: 'with groups only', 'summary-epics': 'with two or more Epics',
-  team: 'with groups only; one divider per Assigned To and their Features, as one block', 'epic-releases': 'one slide per Epic of the PI (with release-based streams)', discuss: 'without groups (with groups: in the sections per person)', reviewed: 'without groups (with groups: in the sections per person)',
+  team: 'one divider per Assigned To and their Features, as one block', 'epic-releases': 'one slide per Epic of the PI (with release-based streams)',
 }
 export const isSlideKind = (value: unknown): value is SlideKind => typeof value === 'string' && (defaultSlideOrder as readonly string[]).includes(value)
 export const sameOrder = (a: readonly SlideKind[], b: readonly SlideKind[]) => a.length === b.length && a.every((kind, at) => kind === b[at])

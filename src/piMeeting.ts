@@ -234,22 +234,6 @@ function featureBlocks(feature: MeetingFeature, owner = '', person = ''): Block[
   ]
 }
 const featureSlides = (kind: SlideKind, eyebrow: string, owner = '', person = '') => (feature: MeetingFeature): Slide[] => flowSlides(kind, eyebrow, `#${feature.id} ${feature.title}`, featureBlocks(feature, owner, person))
-// PIR-112: the Features of the Discuss during Meeting slides and of the reviewed slides (without groups), in the deck's
-// order — the PowerPoint deck gives each one Feature slide in the same order.
-export const discussFeatures = (meeting: Meeting) => reviewed(meeting).filter(isDiscuss).sort(epicOrderOf(meeting))
-export const reviewedFeatures = (meeting: Meeting) => reviewed(meeting).filter((feature) => !isDiscuss(feature)).sort(epicOrderOf(meeting))
-const discussOf = (meeting: Meeting): Slide[] => {
-  const features = discussFeatures(meeting)
-  return features.flatMap((feature, at) => featureSlides('discuss', `DISCUSS DURING MEETING · ${at + 1} OF ${features.length}`, ownerOfEpic(meeting, feature.epicId))(feature))
-}
-const reviewedOf = (meeting: Meeting): Slide[] => {
-  const features = reviewedFeatures(meeting)
-  const perEpic = new Map<string, number>()
-  for (const feature of features) perEpic.set(epicName(feature), (perEpic.get(epicName(feature)) ?? 0) + 1)
-  const seen = new Map<string, number>()
-  // PIR-68: the Epic heading (the eyebrow) names the Epic's Product Owner too.
-  return features.flatMap((feature) => { const epic = epicName(feature), at = (seen.get(epic) ?? 0) + 1, owner = ownerOfEpic(meeting, feature.epicId); seen.set(epic, at); return featureSlides('reviewed', `REVIEWED · ${epic.toUpperCase()}${owner ? ` · PO ${owner.toUpperCase()}` : ''} · ${at} OF ${perEpic.get(epic)}`, owner)(feature) })
-}
 // PIR-99: a group's Feature slides by Assigned To — people in name order ("Unassigned" last), within a person today's
 // order (Discuss during Meeting first, then the other reviewed Features by Epic); each person's run starts with a small
 // heading on its first slide ("Rita Gomez · 2 Features"). The eyebrows count as before within the group.
@@ -268,7 +252,7 @@ function byPersonSlides(meeting: Meeting, opts: { heading?: boolean; prefix?: (f
   return sorted.flatMap((feature) => {
     const name = assigneeOf(feature.assignedTo), person = heading && name !== last ? `${name} · ${plural(perPerson.get(name) ?? 0, 'Feature')}` : ''
     last = name
-    const owner = ownerOfEpic(meeting, feature.epicId), prefix = opts.prefix ? `${opts.prefix(feature)} · ` : ''
+    const owner = ownerOfEpic(meeting, feature.epicId), start = opts.prefix?.(feature) ?? '', prefix = start ? `${start} · ` : ''
     if (isDiscuss(feature)) { discussAt += 1; return featureSlides('discuss', `${prefix}DISCUSS DURING MEETING · ${discussAt} OF ${discuss}`, owner, person)(feature) }
     const epic = epicName(feature), at = (seen.get(epic) ?? 0) + 1
     seen.set(epic, at)
@@ -307,10 +291,9 @@ const groupCountSlides = (meeting: Meeting): Slide[] => featuresPerGroupSlides(m
 // A section per person: the Assigned To (display name, "Unassigned" for none) and their Features of the PI (every
 // status — the divider counts them all; only the reviewed ones get Feature slides, PIR-112).
 export interface PersonSection { name: string; features: MeetingFeature[] }
-// PIR-158: with groups, one section per person who is the Assigned To of a Feature of the PI — people in name order
-// (letter case ignored), "Unassigned" last (PIR-99). No groups: no sections (the deck as before, PIR-86).
+// PIR-158: one section per person who is the Assigned To of a Feature of the PI — people in name order (letter case
+// ignored), "Unassigned" last (PIR-99). PIR-166 (product owner, 30 Nov 2026): with or without groups.
 export function personSections(meeting: Meeting): PersonSection[] {
-  if (!settingsOf(meeting).teams.length) return []
   const byName = new Map<string, MeetingFeature[]>()
   for (const feature of meeting.features) { const name = assigneeOf(feature.assignedTo); byName.set(name, [...(byName.get(name) ?? []), feature]) }
   return [...byName].sort((a, b) => comparePeople(a[0], b[0])).map(([name, features]) => ({ name, features }))
@@ -331,7 +314,9 @@ const groupPrefix = (section: GroupSection | undefined) => (section ? section.te
 function personSlides(meeting: Meeting, section: PersonSection, at: number, total: number, groups: Map<number, GroupSection>): Slide[] {
   const { name, features } = section, counts = meetingCounts(features)
   const notReviewed = counts.none + counts.unread, moved = features.filter((feature) => feature.movedTo).length
-  const labels = groupSections(meeting).filter((group) => features.some((feature) => group.features.includes(feature))).map((group) => group.label)
+  // PIR-166: without groups the divider names the person's Epics (in the chosen Epic order) instead of their groups.
+  const sections = groupSections(meeting)
+  const labels = sections.length ? sections.filter((group) => features.some((feature) => group.features.includes(feature))).map((group) => group.label) : [...new Set([...features].sort(epicOrderOf(meeting)).map(epicName))]
   const divider = flowSlides('team', `ASSIGNED TO · ${at + 1} OF ${total}`, name, [
     tiles(groupTiles(meeting, features, moved, 'the person')),
     tiles([
@@ -339,14 +324,13 @@ function personSlides(meeting: Meeting, section: PersonSection, at: number, tota
       { label: 'Discuss during Meeting', value: String(counts.discuss), detail: counts.discuss ? 'one slide each, next' : '' },
       { label: 'Offline Review', value: String(counts.offline), detail: counts.noMode ? `${counts.noMode} not given` : '' },
     ]),
-    paragraph('muted', `Groups: ${labels.join(', ')}`, { max: 3 }),
+    paragraph('muted', `${sections.length ? 'Groups' : 'Epics'}: ${labels.join(', ')}`, { max: 3 }),
   ])
   return [...divider, ...byPersonSlides({ ...meeting, features }, { heading: false, prefix: (feature) => groupPrefix(groups.get(feature.id)) })]
 }
 const teamSlides = (meeting: Meeting): Slide[] => { const sections = personSections(meeting), groups = groupOfFeature(meeting); return sections.flatMap((section, at) => personSlides(meeting, section, at, sections.length, groups)) }
 // PIR-163: Releases per Epic, by group (General / Misc last) then Epic.
 const epicReleasesOf = (meeting: Meeting): Slide[] => epicReleaseSlides(meeting, groupSections(meeting))
-const withoutTeams = (make: (meeting: Meeting) => Slide[]) => (meeting: Meeting): Slide[] => settingsOf(meeting).teams.length ? [] : make(meeting)
 const why = (feature: MeetingFeature, start: string) => feature.status === 'none' ? `No review headed for this PI since ${formatDate(start)}` : feature.status === 'error' ? 'The Discussion could not be read' : 'The Discussion was not read'
 const notReviewedSlides = (meeting: Meeting): Slide[] => {
   const features = notReviewed(meeting).sort(epicOrderOf(meeting)), po = showsOwners(meeting)
@@ -370,8 +354,9 @@ export const slideMakers: Record<SlideKind, (meeting: Meeting) => Slide[]> = {
   title: titleSlide, agenda: agendaSlides, groups: groupCountSlides, summary: summarySlide, 'summary-epics': epicSlides,
   executive: executiveSlides, completion: completionSlides, 'pi-trend': piTrendSlides, repeat: repeatSlides, topics: topicSlides,
   releases: releaseSlides, hours: hoursSlides, utilization: utilizationSlides, trends: trendSlides, 'long-running': longRunningSlides,
-  // PIR-88: with groups, Discuss during Meeting and the reviewed Features are shown in the group sections.
-  team: teamSlides, discuss: withoutTeams(discussOf), reviewed: withoutTeams(reviewedOf), 'epic-releases': epicReleasesOf,
+  // PIR-88, PIR-158, PIR-166: Discuss during Meeting and the reviewed Features are shown in the sections per person, with
+  // or without groups; 'discuss' and 'reviewed' are no longer kinds of the list (each Feature slide once).
+  team: teamSlides, discuss: () => [], reviewed: () => [], 'epic-releases': epicReleasesOf,
   'not-reviewed': notReviewedSlides, learnings: themeSlides('learnings', 'Learnings'), struggles: themeSlides('struggles', 'Struggles'),
 }
 // PIR-106: the kinds in the setup's order, the hidden ones left out (the Title always first).

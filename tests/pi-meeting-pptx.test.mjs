@@ -100,11 +100,17 @@ test('PIR-112, PIR-113, PIR-158…PIR-160, PIR-165: Download .pptx — Title, a 
   assert.ok(sections.every(([at], index) => index === 0 || at === sections[index - 1][0] + 1), 'the sections per person are one block')
   const ken = plan.find((entry) => entry.from === 'group' && entry.values.AssignedTo === 'Ken Ito').values
   assert.deepEqual([ken.GroupShort, ken.InThePI, ken.CarriedForward], ['', '2', '1'], 'Ken Ito: 202 (Move = Yes) and 211')
-  // Without groups: the Discuss during Meeting Features, then the other reviewed ones, by Epic.
-  assert.deepEqual(deckPlan(meetingOf()).filter((entry) => entry.from === 'feature').map((entry) => entry.values.FeatureId), ['201', '202', '203'])
+  // PIR-166: without groups the same sections per person (each divider from slide 2), {GroupName} of a Feature slide empty.
+  assert.deepEqual(deckPlan(meetingOf()).filter((entry) => entry.from === 'group' || entry.from === 'feature').map((entry) => [entry.from, entry.values.GroupName, entry.values.AssignedTo, entry.values.FeatureId ?? '']), [
+    ['group', 'Ana Silva', 'Ana Silva', ''], ['feature', '', 'Ana Silva', '203'],
+    ['group', 'Ken Ito', 'Ken Ito', ''], ['feature', '', 'Ken Ito', '202'],
+    ['group', 'Rita Gomez', 'Rita Gomez', ''], ['feature', '', 'Rita Gomez', '201'],
+  ])
   // PIR-106: the Slides order and the hidden kinds.
   const ordered = deckPlan(meetingOf({ slideOrder: ['title', 'learnings', 'summary'], hiddenSlides: ['agenda', 'groups', 'summary-epics', 'executive', 'completion', 'pi-trend', 'repeat', 'topics', 'releases', 'hours', 'utilization', 'trends', 'long-running', 'epic-releases', 'not-reviewed', 'struggles'] }))
-  assert.deepEqual(ordered.map((entry) => entry.from === 'native' ? entry.slide.kind : entry.from), ['title', 'learnings', 'summary', 'feature', 'feature', 'feature'])
+  assert.deepEqual(ordered.map((entry) => entry.from === 'native' ? entry.slide.kind : entry.from), ['title', 'learnings', 'summary', 'group', 'feature', 'group', 'feature', 'group', 'feature'])
+  // PIR-166: hiding Sections per person leaves out every Feature slide, with or without groups.
+  assert.equal(deckPlan(meetingOf({ hiddenSlides: ['team'] })).some((entry) => entry.from === 'feature' || entry.from === 'group'), false)
 
   const deck = await buildMeetingPptx(meeting, syntheticDeckTemplate(), new Date('2026-11-29T10:00:00Z'))
   assert.equal(deck.builtIn, false)

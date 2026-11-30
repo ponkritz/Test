@@ -121,7 +121,8 @@ test('PIR-105: the footer — no footer on the title slide; the slide number at 
 
 test('PIR-106, PIR-107: the slides rearranged and hidden — Title fixed, group sections one block, read tolerantly, unknown and new kinds (TC-PIR-111)', () => {
   assert.deepEqual(slideOrder, defaultSlideOrder)
-  assert.equal(defaultSlideOrder.length, Object.keys(slideKindLabel).length, 'a name for every kind')
+  assert.equal(defaultSlideOrder.length + 2, Object.keys(slideKindLabel).length, 'a name for every kind (PIR-166: and the two kinds of the Feature slides, no longer in the list)')
+  assert.deepEqual([defaultSlideOrder.includes('discuss'), defaultSlideOrder.includes('reviewed')], [false, false])
   assert.equal(slideKindLabel.team, 'Sections per person')
   assert.equal(slideKindLabel['epic-releases'], 'Releases per Epic')
   const defaults = defaultMeetingSettings()

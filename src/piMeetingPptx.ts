@@ -36,7 +36,7 @@
 import { unzip, zipBytes } from './xlsx.ts'
 import { endOf, escapeXml, fitScale, maxTemplateBytes, pPrOf, rPrOf, sizeOf, slidesOf, unescapeXml, withAutofit } from './pptxTemplate.ts'
 import { pptxParts } from './pptx.ts'
-import { byPersonOrder, discussFeatures, groupOfFeature, meetingFooter, personSections, meetingFooterOrg, meetingSlideTitle, meetingValues, reviewedFeatures, slideMakers, teamNote, teamText, titleField, type GroupSection, type Meeting, type MeetingFeature, type PersonSection, type Slide } from './piMeeting.ts'
+import { byPersonOrder, groupOfFeature, meetingFooter, personSections, meetingFooterOrg, meetingSlideTitle, meetingValues, slideMakers, teamNote, teamText, titleField, type GroupSection, type Meeting, type MeetingFeature, type PersonSection, type Slide } from './piMeeting.ts'
 import { assigneeOf, displayName, lines, scrub } from './piMeetingText.ts'
 import { defaultMeetingSettings, fillPlaceholders, usesTitlePage, type MeetingSettings } from './piMeetingSettings.ts'
 import { shownKinds } from './piMeetingSlides.ts'
@@ -290,15 +290,13 @@ export function deckPlan(meeting: Meeting): DeckSlide[] {
   for (const kind of shownKinds(settings)) {
     if (kind === 'title') plan.push({ from: 'title' })
     else if (kind === 'team') {
-      // PIR-158, PIR-159: one section per person — the divider from slide 2, then the person's reviewed Features from slide 3.
+      // PIR-158, PIR-159: one section per person — the divider from slide 2, then the person's reviewed Features from slide 3
+      // (PIR-166: with or without groups; without groups {GroupName} of a Feature slide is empty).
       const groups = groupOfFeature(meeting)
       for (const section of personSections(meeting)) {
         plan.push({ from: 'group', values: personValues(meeting, section) })
         for (const feature of byPersonOrder({ ...meeting, features: section.features })) { const group = groups.get(feature.id); plan.push({ from: 'feature', values: featureValues(meeting, feature, group ? group.team?.name ?? group.label : '') }) }
       }
-    } else if (kind === 'discuss' || kind === 'reviewed') {
-      if (settings.teams.length) continue
-      for (const feature of kind === 'discuss' ? discussFeatures(meeting) : reviewedFeatures(meeting)) plan.push({ from: 'feature', values: featureValues(meeting, feature) })
     } else for (const slide of slideMakers[kind](meeting)) plan.push({ from: 'native', slide })
   }
   return plan
