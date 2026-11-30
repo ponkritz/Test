@@ -173,8 +173,8 @@ export function arrangementSaveBlock(state: ArrangementSaveState): string {
   if (state.readOnly) return 'Your Git token can read but not save: the slide arrangement is shown here only.'
   return ''
 }
-// PIR-187: the one write of the arrangement — the rights and save checks are made here, before anything reaches Git, so
-// no caller can save it without them. pi: the PI the deck was built for (PM-01, KB-179: never the PI chosen on the page
+// PIR-187: the one write of the arrangement — the rights and save checks are made here, before anything reaches Git; the
+// Git storage writer checks the right, View as, sample data and the token once more itself (meetingWrites.ts, PM-49). pi: the PI the deck was built for (PM-01, KB-179: never the PI chosen on the page
 // now); from: what the deck read when it was built (PM-02, PM-05) — its base, sent with the write so a newer
 // arrangement saved by someone else since is kept (mergeArrangementText), and why it must not save. Returns what is in
 // Git afterwards (text: the next save's base; keptNewer: theirs was kept and mine not saved).

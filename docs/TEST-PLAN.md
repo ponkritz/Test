@@ -2823,6 +2823,26 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-195 A long PI name keeps its arrangement and meetings** — Req PIR-183, PIR-47 — L1 `pi-meeting-arrange.test.mjs` ("PIR-183: a PI name cut at 40 characters never ends in \"-\" or \".\" — its arrangement and meetings are saved (TC-PIR-195)"): a 42-character name cut at a "-" and a name of "1." repeated give valid arrangement and meeting paths; names with "/", "..", "%" and spaces too; "PI 26.4" keeps its folder `26.4` (KB-182).
 
+**TC-PIR-200 The meeting writers check the right themselves** — Req PIR-47, PIR-110, PIR-187, PCK-08 — L1 `meeting-writes.test.mjs` ("PIR-47, PIR-110, PIR-187, PCK-08: every meeting writer refuses — no Git, sample data, View as, a read-only token, no right — before anything reaches Git (TC-PIR-200)": the meeting file, the arrangement, the meeting template and the Monthly pack template each refused without Git, with the sample, with a read-only token (the templates too, KB-190), in View as and without their own right (`pireview.conduct`, `pireview.setup`, `pack.setup`), with no write sent to the fake GitHub; fail closed before the roles load; "PIR-47, PIR-110, PIR-187: with the right each writer saves only its own file — a meeting path, the PI’s arrangement, the template of its kind (TC-PIR-200)": a meeting path saved, `access.json` and a ".." path refused, the arrangement of the PI saved, each template only to its own file, a holder of one right saves only its file) ; browser check: as a person without "PI Review: set up the review form", the Meeting template panel's buttons stay disabled with the reason (PIR-31).
+
+**TC-PIR-201 Links to content outside the template are removed; hyperlinks kept** — Req PIR-110, PIR-112, PIR-172 — L1 `pi-meeting-pptx.test.mjs` ("PIR-110, PIR-112, PIR-172: links to content outside the file — linked pictures, objects and media are removed from every part of the .pptx, hyperlinks kept, the upload names what is removed, the HTML deck links nothing (recommended default D6; TC-PIR-201)": a synthetic template with a picture linked on the web on the master, a linked object on the layout, a linked video on the closing slide and a hyperlink on the Feature slide is accepted with the warning naming 1 linked picture, 1 linked object, 1 linked video or audio (slide master, slide layout, slide 5); no external relationship but the hyperlink is left in any part of the deck, the picture, object and video go with their relationships, the hyperlink stays (KB-191); the HTML deck holds no such address and still opens from the app) ; browser check: upload such a template — the panel's warning names what is removed; open the .pptx in PowerPoint offline: no prompt to update links. **Recommended default of decision D6, the product owner may change it.**
+
+**TC-PIR-202 Each untrusted-template check on its own, at upload and at build** — Req PIR-110, PCK-08 — L1 `pi-meeting-pptx.test.mjs` ("PIR-110, PCK-08: each untrusted-template check on its own, for the meeting and the Monthly pack alike, at upload and when the deck is built (TC-PIR-202)": only the macro-enabled content type, only a vbaProject.bin, an ActiveX part, a .potx content type, more than 2,000 parts, an embedded object, SmartArt, a picture on the web on the Feature slide, an unsafe part name and a DOCTYPE — each refused at upload and again by Download .pptx; the Monthly pack's check and fill refuse the same files (KB-194)).
+
+**TC-PIR-203 "$'", "$&" and "$$" in typed text** — Req PIR-104, PIR-112, PIR-113, PCK-08 — L1 `pi-meeting-pptx.test.mjs` ("PIR-104, PIR-112, PIR-113: \"$'\", \"$&\" and \"$$\" in the Org name and the Feature texts are written as typed — no replacement pattern expands into the slide (TC-PIR-203)": an Org name "Budget $' Org $& $$ end" appears as typed in the footer, every slide has one `</p:sld>` and no XML in a text run (KB-192)); `pptx-template.test.mjs` ("PCK-08: \"$'\", \"$&\" and \"$$\" in the texts of the Monthly pack are written as typed (TC-PIR-203)": department, month line, Summary lines and a KPI row).
+
+**TC-PIR-204 Characters XML does not allow never reach a slide** — Req PIR-112, PIR-113, PCK-08 — L1 `pi-meeting-pptx.test.mjs` ("PIR-112, PIR-113, PCK-08: characters XML 1.0 does not allow (control characters, U+FFFE, U+FFFF, a lone surrogate) never reach a slide (TC-PIR-204)": a Feature title with U+0001, U+000B, U+FFFE, U+FFFF and a lone surrogate gives a deck without them, with the team template (template slides and native slides) and the built-in one, an emoji kept; the Monthly pack's own writer likewise (KB-193)).
+
+**TC-PIR-205 The built-in template takes only a #rrggbb accent** — Req PIR-118 — L1 `pi-meeting-pptx.test.mjs` ("PIR-118: the built-in template takes only a #rrggbb accent (TC-PIR-205)": #12ab34 written as 12AB34; markup, a colour name, five digits and no value give the default accent (KB-195)).
+
+**TC-PIR-206 Hidden template slides are shown in the deck** — Req PIR-112, PIR-160, PIR-171 — L1 `pi-meeting-pptx.test.mjs` ("PIR-112, PIR-160, PIR-171: a layout or closing slide hidden in the template is shown in the deck, as in the HTML deck (TC-PIR-206)": a template whose first three and last slides are hidden gives a deck without a hidden slide (KB-197)).
+
+**TC-PIR-207 The template's comment authors are not copied** — Req PIR-112 — L1 `pi-meeting-pptx.test.mjs` ("PIR-112, LIM-173: the template’s comment authors are not copied into the deck (TC-PIR-207)": `ppt/commentAuthors.xml`, its relationship and content type are left out and the author's name is nowhere in the deck (KB-196)).
+
+**TC-PIR-208 Open refuses planted navigating markup** — Req PIR-47 — L1 `pi-meeting.test.mjs` ("PIR-47: Open refuses a saved file with markup planted after the head that navigates or loads — a meta refresh, a link, a frame, a picture (TC-PIR-208)": a meta refresh (added, or in place of a meta of the head), a link, a frame, a picture, a form, a base, a link element and an SVG use each make the file "not of this version"; text that only reads like markup stays text and the file opens (KB-198)) ; browser check: Open on a saved meeting of this version still opens it in a new tab.
+
+**TC-PIR-209 Conduct for older access files: the migration itself** — Req PIR-180 — L1 `pi-meeting-arrange.test.mjs` ("PIR-180: an access.json older than permissions 10 gives conduct to every role holding pireview.post or pireview.setup there — not to others, and not in a file of permissions 10 (TC-PIR-209)": a file of permissions 9 where the Product Owner holds `pireview.post` and the Team Member `pireview.setup` gives both conduct; without either right neither gets it; a file of permissions 10 keeps Not set (independent review `PM-50`: TC-PIR-184 passed through the starting matrix only).
+
 **TC-CON-71 "PI Review: set up the review form"** — Req CON-114, PIR-31, CON-94, CON-101 — L1 `pi-review-setup.test.mjs` ("CON-114, PIR-31: who may change the form setup, and why not (TC-CON-71)": Scrum Master and Tool Owner in the starting matrix, not Admin; permissions 8; an older file gets it as the starting matrix does; Not set stays after saving; none without a roles file); `access.test.mjs` (an older file's Scrum Master gets it).
 
 **TC-CON-73 An older access.json with the QE Mapping area is read, not refused** — Req CON-117 — L1 `access.test.mjs` ("CON-117: an older access.json that lists the removed QE Mapping area and its action is read, not refused — the keys are dropped (TC-CON-73)": an area, an action and a denial of `qemapping` are dropped, every other right kept, the file saved again without them, a file whose only split key was `qemapping.edit` still read as split); E2E `shell.e2e.mjs` ("TC-CON-58", "TC-NAV-53": policies that still list `qemapping` open without an error).
@@ -3285,7 +3305,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PCK-04 | TC-PCK-02 |
 | PCK-05 | TC-PCK-03, TC-PCK-04 |
 | PCK-07 | TC-PCK-05 |
-| PCK-08 | TC-PCK-06 |
+| PCK-08 | TC-PCK-06, TC-PIR-200, TC-PIR-202, TC-PIR-203, TC-PIR-204 |
 | PCK-09 | TC-PCK-07 |
 | PCK-10 | TC-PCK-08 |
 | PCK-11 | TC-PCK-09 |
@@ -3774,7 +3794,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-44 | TC-PIR-43, TC-PIR-46 |
 | PIR-45 | TC-PIR-42, TC-PIR-43, TC-PIR-64 |
 | PIR-46 | TC-PIR-46, TC-PIR-64 |
-| PIR-47 | TC-PIR-45, TC-PIR-46, TC-PIR-47, TC-PIR-186, TC-PIR-195 |
+| PIR-47 | TC-PIR-45, TC-PIR-46, TC-PIR-47, TC-PIR-186, TC-PIR-195, TC-PIR-200, TC-PIR-208 |
 | PIR-48 | TC-PIR-48, TC-PIR-51 |
 | PIR-49 | TC-PIR-27, TC-PIR-49, TC-PIR-50, TC-PIR-51 |
 | PIR-50 | TC-PIR-50, TC-PIR-51 |
@@ -3827,7 +3847,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-101 | TC-PIR-105, TC-PIR-108 |
 | PIR-102 | TC-PIR-104, TC-PIR-108 |
 | PIR-103 | TC-PIR-105, TC-PIR-106, TC-PIR-108 |
-| PIR-104 | TC-PIR-109, TC-PIR-113, TC-PIR-114 |
+| PIR-104 | TC-PIR-109, TC-PIR-113, TC-PIR-114, TC-PIR-203 |
 | PIR-105 | TC-PIR-64, TC-PIR-110, TC-PIR-114, TC-PIR-172 |
 | PIR-106 | TC-PIR-111, TC-PIR-114, TC-PIR-165, TC-PIR-168, TC-PIR-181 |
 | PIR-107 | TC-PIR-111, TC-PIR-114, TC-PIR-168 |
@@ -3839,15 +3859,15 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-132 | TC-PIR-142, TC-PIR-83, TC-PIR-84, TC-PIR-145 |
 | PIR-133 | TC-PIR-143, TC-PIR-145 |
 | PIR-134 | TC-PIR-144, TC-PIR-38, TC-PIR-145 |
-| PIR-110 | TC-PIR-115, TC-PIR-119 |
+| PIR-110 | TC-PIR-115, TC-PIR-119, TC-PIR-200, TC-PIR-201, TC-PIR-202 |
 | PIR-111 | TC-PIR-116, TC-PIR-119, TC-PIR-160, TC-PIR-163 |
-| PIR-112 | TC-PIR-117, TC-PIR-119, TC-PIR-163, TC-PIR-168, TC-PIR-171, TC-PIR-175, TC-PIR-184, TC-PIR-186 |
-| PIR-113 | TC-PIR-116, TC-PIR-117, TC-PIR-119, TC-PIR-170, TC-PIR-171 |
+| PIR-112 | TC-PIR-117, TC-PIR-119, TC-PIR-163, TC-PIR-168, TC-PIR-171, TC-PIR-175, TC-PIR-184, TC-PIR-186, TC-PIR-201, TC-PIR-203, TC-PIR-204, TC-PIR-206, TC-PIR-207 |
+| PIR-113 | TC-PIR-116, TC-PIR-117, TC-PIR-119, TC-PIR-170, TC-PIR-171, TC-PIR-203, TC-PIR-204 |
 | PIR-114 | TC-PIR-118, TC-PIR-119 |
 | PIR-115 | TC-PIR-117, TC-PIR-119, TC-PIR-172 |
 | PIR-116 | TC-PIR-118, TC-PIR-119 |
 | PIR-117 | TC-PIR-116, TC-PIR-117, TC-PIR-118, TC-PIR-119, TC-PIR-170 |
-| PIR-118 | TC-PIR-118, TC-PIR-119, TC-PIR-163, TC-PIR-173, TC-PIR-175 |
+| PIR-118 | TC-PIR-118, TC-PIR-119, TC-PIR-163, TC-PIR-173, TC-PIR-175, TC-PIR-205 |
 | PIR-150 | TC-PIR-150, TC-PIR-151, TC-PIR-156, TC-PIR-159 |
 | PIR-151 | TC-PIR-154, TC-PIR-159 |
 | PIR-152 | TC-PIR-155, TC-PIR-159 |
@@ -3858,7 +3878,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-157 | TC-PIR-155, TC-PIR-158, TC-PIR-159 |
 | PIR-158 | TC-PIR-161, TC-PIR-162, TC-PIR-167, TC-PIR-168 |
 | PIR-159 | TC-PIR-162, TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175 |
-| PIR-160 | TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175 |
+| PIR-160 | TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175, TC-PIR-206 |
 | PIR-161 | TC-PIR-164, TC-PIR-167 |
 | PIR-162 | TC-PIR-165, TC-PIR-167 |
 | PIR-163 | TC-PIR-165, TC-PIR-167 |
@@ -3869,17 +3889,17 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-168 | TC-PIR-170, TC-PIR-175, TC-PIR-189, TC-PIR-190 |
 | PIR-169 | TC-PIR-172, TC-PIR-175 |
 | PIR-170 | TC-PIR-173, TC-PIR-174 |
-| PIR-171 | TC-PIR-171, TC-PIR-175, TC-PIR-186, TC-PIR-189 |
-| PIR-172 | TC-PIR-173, TC-PIR-175 |
+| PIR-171 | TC-PIR-171, TC-PIR-175, TC-PIR-186, TC-PIR-189, TC-PIR-206 |
+| PIR-172 | TC-PIR-173, TC-PIR-175, TC-PIR-201 |
 | PIR-173 | TC-PIR-173, TC-PIR-174 |
-| PIR-180 | TC-PIR-184, TC-PIR-187 |
+| PIR-180 | TC-PIR-184, TC-PIR-187, TC-PIR-209 |
 | PIR-181 | TC-PIR-185, TC-PIR-187, TC-PIR-191 |
 | PIR-182 | TC-PIR-180 |
 | PIR-183 | TC-PIR-181, TC-PIR-183, TC-PIR-187, TC-PIR-194, TC-PIR-195 |
 | PIR-184 | TC-PIR-182 |
 | PIR-185 | TC-PIR-181, TC-PIR-185, TC-PIR-186, TC-PIR-187 |
 | PIR-186 | TC-PIR-181, TC-PIR-187, TC-PIR-191 |
-| PIR-187 | TC-PIR-183, TC-PIR-184, TC-PIR-187, TC-PIR-192, TC-PIR-193, TC-PIR-194 |
+| PIR-187 | TC-PIR-183, TC-PIR-184, TC-PIR-187, TC-PIR-192, TC-PIR-193, TC-PIR-194, TC-PIR-200 |
 | PIR-188 | TC-PIR-186, TC-PIR-187, TC-PIR-192 |
 | PIR-189 | TC-PIR-187, TC-PIR-188, TC-PIR-190 |
 | CON-115 | TC-LST-07, TC-LST-10 |

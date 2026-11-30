@@ -632,10 +632,20 @@ export const meetingStageStyle = (fileStyle: string) => `.stage{all:initial;disp
 // PIR-47: a file of this app version — it starts with exactly the head written above, and its policy allows only this
 // version's navigation script (by its hash) — so a file changed in Git cannot run code of its own when it is opened from
 // the app. Anything else is only downloaded.
+// PM-61 (KB-198; SM-272, SM-431): and it holds no markup that navigates or loads anything, which the policy does not stop
+// (a meta refresh, a link): no element of navigatingTags, no attribute of navigatingAttributes, no meta element but the
+// five of the head. The app writes none of them (every text is escaped, pictures are data: URIs in the style sheet).
+const navigatingTags = /^<(?:a|area|base|link|iframe|frame|frameset|object|embed|form|img|image|picture|video|audio|source|track|portal|use|applet)\b/i
+const navigatingAttributes = /\s(?:href|xlink:href|src|srcset|srcdoc|action|formaction|data|ping|poster|background)\s*=/i
 export async function isMeetingHtml(html: string): Promise<boolean> {
   const hash = await sha256Base64(inlineScript(meetingScript))
   const head = `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${hash}'; style-src 'sha256-`
-  return html.startsWith(head) && /^[A-Za-z0-9+/]{43}='; img-src data:; base-uri 'none'; form-action 'none'">\n/.test(html.slice(head.length))
+  if (!html.startsWith(head) || !/^[A-Za-z0-9+/]{43}='; img-src data:; base-uri 'none'; form-action 'none'">\n/.test(html.slice(head.length))) return false
+  // The tags with their quoted values emptied (an escaped text in an aria-label is not an attribute).
+  const tags = (html.match(/<[A-Za-z][^>]*>/g) ?? []).map((tag) => ({ tag, bare: tag.replace(/"[^"]*"|'[^']*'/g, '""') }))
+  const metas = tags.filter(({ bare }) => /^<meta\b/i.test(bare))
+  if (metas.length !== 5 || metas.some(({ tag }) => /http-equiv\s*=\s*["']?\s*refresh/i.test(tag))) return false
+  return !tags.some(({ bare }) => navigatingTags.test(bare) || (!/^<meta\b/i.test(bare) && navigatingAttributes.test(bare)))
 }
 
 // PIR-47: why the copy cannot be saved to Git ('' when it can): View as, the roles not loaded, sample data, no Git
