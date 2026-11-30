@@ -156,23 +156,26 @@ test('PIR-86, PIR-90: the setting — written with the PI form setup (schema 2),
   assert.throws(() => parseMeetingSettings({ teams: [pls], accent: 'red' }), /Accent colour/, 'the other settings stay strict')
 })
 
-test('PIR-86, PIR-88: without groups the deck is exactly as before — the same slides, no Agenda, no sections (TC-PIR-91)', async () => {
+test('PIR-86, PIR-88, PIR-166: without groups — no Agenda, no Features per group, no group names; the sections per person stay (TC-PIR-91)', async () => {
   const before = meetingSlides(meetingOf())
-  assert.equal(before.some((slide) => slide.kind === 'agenda' || slide.kind === 'team'), false)
+  assert.equal(before.some((slide) => slide.kind === 'agenda'), false)
+  // PIR-166: the Feature slides are grouped per Assigned To without groups too — one divider (every Feature is Rita Gomez's).
+  assert.deepEqual(kinds(before).filter((line) => line.startsWith('team')), ['team: Rita Gomez'])
   // The settings of a file without teams, and an older file (no `teams`, no `agenda`), build the same slides.
   const older = parseMeetingSettings({ accent: '#1b5e20' })
   assert.deepEqual(older.teams, [])
   assert.deepEqual(meetingSlides({ ...meetingOf(), settings: older }).map((slide) => [slide.kind, slide.eyebrow, slide.title, slide.body]), meetingSlides({ ...meetingOf(), settings: { ...older, agenda: 'Changed {PI}' } }).map((slide) => [slide.kind, slide.eyebrow, slide.title, slide.body]))
-  assert.deepEqual(kinds(before).filter((line) => /^(discuss|reviewed)/.test(line)), ['discuss: #201 Lab rig upgrade', 'discuss: #204 Calibration plan', 'reviewed: #203 Fixture library', 'reviewed: #202 Supplier audit pack', 'reviewed: #206 Capacity plan'])
+  assert.deepEqual(kinds(before).filter((line) => /^(team|discuss|reviewed)/.test(line)), ['team: Rita Gomez', 'discuss: #201 Lab rig upgrade', 'discuss: #204 Calibration plan', 'reviewed: #203 Fixture library', 'reviewed: #202 Supplier audit pack', 'reviewed: #206 Capacity plan'])
+  assert.deepEqual(before.filter((slide) => slide.kind === 'reviewed').map((slide) => slide.eyebrow), ['REVIEWED · TOOLS · 1 OF 1', 'REVIEWED · AUDITS · 1 OF 1', 'REVIEWED · PLANS · 1 OF 1'], 'no group name without groups')
   // No settings at all (an old caller): the same as the defaults.
   const bare = { ...meetingOf() }
   delete bare.settings
   assert.deepEqual(meetingSlides(bare), before)
-  // With teams: the same slides plus the Agenda and the dividers, every Feature slide once (nothing lost, nothing twice).
+  // With groups: the same slides plus the Agenda and Features per group, every Feature slide once (nothing lost, nothing twice).
   const withTeams = meetingSlides(meetingOf({ teams: [pls, qtl] }))
   const featureSlides = (slides) => slides.filter((slide) => slide.kind === 'discuss' || slide.kind === 'reviewed').map((slide) => slide.title).sort()
   assert.deepEqual(featureSlides(withTeams), featureSlides(before))
-  assert.equal(withTeams.length, before.length + 1 + 1 + 1, 'the Agenda, Features per group and one divider per person (every Feature is Rita Gomez’s, PIR-158)')
+  assert.equal(withTeams.length, before.length + 1 + 1, 'the Agenda and Features per group; the one divider per person is in both (PIR-166)')
   assert.equal((await buildMeetingHtml(meetingOf())).includes('slide-agenda'), false)
   assert.equal(before.some((slide) => slide.kind === 'groups'), false, 'no Features per group slide without groups')
 })
