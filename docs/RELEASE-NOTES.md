@@ -2,6 +2,19 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v14.26.1 — 2026-11-30
+
+**Fixed**
+- **Open PI Meeting showed slides without text** (product owner, 30 Nov 2026) — in the dark theme the slides on screen took the app's text colour (light on the white slide): the file's own font and text colour now reach each slide, and nothing of the app is passed on (PIR-189, KB-173).
+- **Template text on navy shapes and tables** — text of the team template that has no colour of its own is now checked against what it is drawn on (its fill or gradient, the shape beneath a text box, a table cell) and takes the theme's readable colour there when it reads below WCAG AA (4.5:1, 3:1 for large text); a colour written on the text is kept unless it cannot be seen at all there. In the meeting on screen and the HTML file alike (PIR-168, KB-174).
+- **A team template with an unusual colour map** no longer breaks the HTML deck and the meeting on screen: a text colour that names a theme slot the template does not have takes the usual one (PIR-168, KB-176). **Open PI Meeting** shows why when the slides cannot be built, instead of "Building the slides…" for ever (PIR-189, KB-177). Template slides with fixed text only (no placeholder) keep that text.
+- **Who conducts, in the messages** — the meeting's messages name the "PI Review Meeting: conduct" right and its default holders — Scrum Master, Admin, Tool Owner and People Manager (People Manager was left out) (PIR-40, PIR-180, PIR-181, KB-178; SM-273).
+- **My PI Review: Review only** — the meeting's mode bar on My PI Review no longer shows a Conduct it cannot use; a holder of "PI Review Meeting: conduct" is told to arrange and download it on PI Review (PIR-186, KB-175).
+
+DF-706; TC-PIR-170, TC-PIR-188…TC-PIR-191.
+
+PR #26.
+
 ## v14.26.0 — 2026-11-30
 
 **Changed**
