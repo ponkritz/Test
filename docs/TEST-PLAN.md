@@ -2906,6 +2906,24 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-248 The Meeting template panel: refusals, Remove, a newer template, read only** — Req PIR-110 — E2E `pi-meeting-pptx.e2e.mjs` ("TC-PIR-248: the Scrum Master’s refused templates, Remove template with its confirmation and a newer template kept; a read-only Git token cannot change the template"): a .pptm, a file over 10 MB and a broken file are refused with the reason under Background jobs and nothing reaches Storage; Remove template asks — Cancel keeps the file, Remove template deletes it and the panel says the built-in look is used; a replace after someone else saved a newer template keeps theirs ("Not replaced: …"); with a Git token that can only read, Replace template… and Remove template are disabled with "View only: your Git token can read but not save."
 
+**TC-PIR-249 Template text saved with other prefixes, in the default namespace or with attributes in its tags** — Req PIR-111, PIR-110, PIR-171 — L1 `pi-meeting-template-text.test.mjs` ("PIR-111: text saved with other prefixes, in the default namespace or with attributes and spaces in its tags is read by the upload check, the HTML deck and the .pptx (TC-PIR-249)"): the synthetic template as other programs save it (variants `prefix` — DrawingML as d:, PresentationML as pr:, relationships as rel:, another namespace bound to a:; `default` — each paragraph in the default namespace; `attributes` — spaces and new lines in `<a:p>` / `<a:r>`, `xml:space` on `<a:t>`, single quotes, pretty-printed slides): the upload check finds the placeholders (no "has no placeholder" warning, the unknown {Mystery} named), the HTML deck's Title and Feature slide and the .pptx show the text filled, no known placeholder left; the .pptx is written with a: / p: / r: and the other namespace renamed. Fails on the code before KB-232 (0 slides found, resp. "has no placeholder" and empty slides).
+
+**TC-PIR-250 A Strict Open XML template** — Req PIR-111, PIR-110, PIR-168 — L1 `pi-meeting-template-text.test.mjs` ("PIR-111: a Strict Open XML template — its namespaces, relationship types and a position in inches — is read and drawn like a Transitional one (TC-PIR-250)"): purl.oclc.org namespaces and relationship types, conformance="strict", a position of 0.5in: read by the three, the box drawn at 48 px, the .pptx Transitional (x="457200").
+
+**TC-PIR-251 A placeholder split over runs with spell-check marks** — Req PIR-111 — L1 `pi-meeting-template-text.test.mjs` ("PIR-111: a placeholder split over runs marked by the spell check is filled in the run where it starts — the bold label before it keeps its own look (TC-PIR-251)"); L1 `pi-meeting-pptx.test.mjs` ("PIR-111: …", TC-PIR-116, changed): "Feature title: " bold, then "{", "FeatureTitle", "}" with err="1": the value in the look of the run where it starts, the label bold on its own, no err mark left; the unknown placeholder's run keeps its own look.
+
+**TC-PIR-252 Text in groups, in mc:AlternateContent and in placeholders placed by the layout** — Req PIR-168, PIR-111 — L1 `pi-meeting-template-text.test.mjs` ("PIR-168: text in groups (with their transforms), in mc:AlternateContent and in placeholders placed by the layout is drawn where PowerPoint draws it and filled in the .pptx (TC-PIR-252)"): a group in a group (the outer one scaling ×2) drawn at its slide position; a p14 Choice with a Fallback drawn once (the Fallback), both branches filled in the .pptx; a body placeholder without a position drawn at the layout's box and shrunk to it in the .pptx.
+
+**TC-PIR-253 Layout slides by the order of presentation.xml** — Req PIR-111, PIR-160 — L1 `pi-meeting-template-text.test.mjs` ("PIR-111: the layout slides are taken in the order of presentation.xml, not by their file names (TC-PIR-253)"): slide files named in reverse — the Title, divider, Feature and closing slide by the slide list (Template check slides 1, 2, 3, 5).
+
+**TC-PIR-254 Runs of different sizes in one paragraph (KB-233)** — Req PIR-168 — L1 `pi-meeting-template-text.test.mjs` ("PIR-168 (KB-233): runs of different sizes in one paragraph — each run its own size, the line as high as its largest run, no first line hidden; the .pptx keeps the sizes and shrinks the text for its largest run (TC-PIR-254)"): the Title's body placeholder (idx 10, no position, bottom-anchored layout box, 48 pt list style) with one paragraph of a 20 pt run "Program Increment {PITitle}", a line break and a run without a size: the two runs in their own sizes, the paragraph's own size its smallest run, `safe flex-end`, both lines inside the box once shrunk, `overflow:visible`; the .pptx keeps each run's size and shrinks for the 48 pt line; fillSlideXml with and without the layout. Fails on the code before (one 64 px strut per line, clipped at the top).
+
+**TC-PIR-255 The Template check** — Req PIR-190 — L1 `pi-meeting-template-text.test.mjs` ("PIR-190: the Template check — per template slide used the shapes, text boxes, table cells, paragraphs with text, the placeholders recognised and unknown, and structure notes, never the slide’s own text (TC-PIR-255)"): the counts per slide (Title 1, Person divider 2, Feature 3, Closing 5), the placeholder names, the notes for prefixes, Strict, groups, AlternateContent, placeholders placed by the layout, split placeholders, spell-check marks and tags with attributes; no slide text in the report of four variants; no report for a refused file; a slide without text: 0 paragraphs. L1 `pi-meeting-pptx.test.mjs` ("PIR-110: …", TC-PIR-115): the built-in template's report.
+
+**TC-PIR-256 Reading the template's XML as untrusted input** — Req PIR-110, PIR-111 — L1 `pi-meeting-template-text.test.mjs` ("PIR-111: the spelling of a part is normalised by one linear scan of untrusted text — renamed prefixes, quotes, CDATA, character references, mc: prefix lists; a part that is not well formed is kept as it is (TC-PIR-256)"): a Strict part with a prefix that collides with a: renamed (also in mc:Ignorable), single quotes, true / false, CDATA and a character reference as escaped text, a reference to NUL kept as written; five broken parts kept unchanged; 200,000 tags with attributes in under 5 s; mc:AlternateContent Choice / Fallback / none.
+
+**TC-PIR-257 The Scrum Master uploads a template saved with other prefixes and sees the Template check** — Req PIR-190, PIR-110, PIR-111, PIR-168 — **UAT** — E2E `pi-meeting-template-check.e2e.mjs` ("TC-PIR-257: the Scrum Master uploads a template saved with other namespace prefixes — the Template check names the placeholders found on each slide, and Open PI Meeting shows the slides’ text with the Title’s first line in view"): the template (d: / pr: prefixes, the Title's 20 pt and 48 pt runs) uploaded in Admin → Feature & PI setup → PI Review form; the Template check: 4 template slides, slides 1, 2, 3 and 5, the prefixes named, {FeatureTitle} on the Feature slide, {Mystery} unknown on the Title, no "No text was found" warning, none of the slides' own text; Open PI Meeting: both lines of the Title inside the slide, the first smaller; the Feature slide shows its title, facts, Learnings and Struggles; no console error; also at `E2E_CPU_SLOWDOWN=4`. UAT (day 4): the Scrum Master uploads the team's template, shares a screenshot of the Template check and checks the slides' text in Open PI Meeting.
+
 **TC-CON-71 "PI Review: set up the review form"** — Req CON-114, PIR-31, CON-94, CON-101 — L1 `pi-review-setup.test.mjs` ("CON-114, PIR-31: who may change the form setup, and why not (TC-CON-71)": Scrum Master and Tool Owner in the starting matrix, not Admin; permissions 8; an older file gets it as the starting matrix does; Not set stays after saving; none without a roles file); `access.test.mjs` (an older file's Scrum Master gets it).
 
 **TC-CON-73 An older access.json with the QE Mapping area is read, not refused** — Req CON-117 — L1 `access.test.mjs` ("CON-117: an older access.json that lists the removed QE Mapping area and its action is read, not refused — the keys are dropped (TC-CON-73)": an area, an action and a denial of `qemapping` are dropped, every other right kept, the file saved again without them, a file whose only split key was `qemapping.edit` still read as split); E2E `shell.e2e.mjs` ("TC-CON-58", "TC-NAV-53": policies that still list `qemapping` open without an error).
@@ -3922,8 +3940,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-132 | TC-PIR-142, TC-PIR-83, TC-PIR-84, TC-PIR-145 |
 | PIR-133 | TC-PIR-143, TC-PIR-145 |
 | PIR-134 | TC-PIR-144, TC-PIR-38, TC-PIR-145 |
-| PIR-110 | TC-PIR-115, TC-PIR-119, TC-PIR-200, TC-PIR-201, TC-PIR-202, TC-PIR-230, TC-PIR-248 |
-| PIR-111 | TC-PIR-116, TC-PIR-119, TC-PIR-160, TC-PIR-163 |
+| PIR-110 | TC-PIR-115, TC-PIR-119, TC-PIR-200, TC-PIR-201, TC-PIR-202, TC-PIR-230, TC-PIR-248, TC-PIR-249, TC-PIR-250, TC-PIR-255, TC-PIR-256, TC-PIR-257 |
+| PIR-111 | TC-PIR-116, TC-PIR-119, TC-PIR-160, TC-PIR-163, TC-PIR-249, TC-PIR-250, TC-PIR-251, TC-PIR-252, TC-PIR-253, TC-PIR-256, TC-PIR-257 |
 | PIR-112 | TC-PIR-117, TC-PIR-119, TC-PIR-163, TC-PIR-168, TC-PIR-171, TC-PIR-175, TC-PIR-184, TC-PIR-186, TC-PIR-201, TC-PIR-203, TC-PIR-204, TC-PIR-206, TC-PIR-207 |
 | PIR-113 | TC-PIR-116, TC-PIR-117, TC-PIR-119, TC-PIR-170, TC-PIR-171, TC-PIR-203, TC-PIR-204 |
 | PIR-114 | TC-PIR-118, TC-PIR-119 |
@@ -3941,7 +3959,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-157 | TC-PIR-155, TC-PIR-158, TC-PIR-159 |
 | PIR-158 | TC-PIR-161, TC-PIR-162, TC-PIR-167, TC-PIR-168, TC-PIR-214, TC-PIR-222 |
 | PIR-159 | TC-PIR-162, TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175 |
-| PIR-160 | TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175, TC-PIR-206 |
+| PIR-160 | TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175, TC-PIR-206, TC-PIR-253 |
 | PIR-161 | TC-PIR-164, TC-PIR-167, TC-PIR-243 |
 | PIR-162 | TC-PIR-165, TC-PIR-167 |
 | PIR-163 | TC-PIR-165, TC-PIR-167 |
@@ -3949,11 +3967,11 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-165 | TC-PIR-160, TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175 |
 | PIR-166 | TC-PIR-168, TC-PIR-46, TC-PIR-61, TC-PIR-214 |
 | PIR-167 | TC-PIR-169, TC-PIR-175 |
-| PIR-168 | TC-PIR-170, TC-PIR-175, TC-PIR-189, TC-PIR-190, TC-PIR-226 |
+| PIR-168 | TC-PIR-170, TC-PIR-175, TC-PIR-189, TC-PIR-190, TC-PIR-226, TC-PIR-250, TC-PIR-252, TC-PIR-254, TC-PIR-257 |
 | PIR-169 | TC-PIR-172, TC-PIR-175, TC-PIR-226, TC-PIR-235 |
 | PIR-170 | TC-PIR-173, TC-PIR-174, TC-PIR-246 |
-| PIR-171 | TC-PIR-171, TC-PIR-175, TC-PIR-186, TC-PIR-189, TC-PIR-206 |
-| PIR-172 | TC-PIR-173, TC-PIR-175, TC-PIR-201 |
+| PIR-171 | TC-PIR-171, TC-PIR-175, TC-PIR-186, TC-PIR-189, TC-PIR-206, TC-PIR-249 |
+| PIR-172 | TC-PIR-173, TC-PIR-175, TC-PIR-201, TC-PIR-255 |
 | PIR-173 | TC-PIR-173, TC-PIR-174, TC-PIR-235 |
 | PIR-180 | TC-PIR-184, TC-PIR-187, TC-PIR-209, TC-CON-110 |
 | PIR-181 | TC-PIR-185, TC-PIR-187, TC-PIR-191, TC-PIR-213, TC-PIR-233, TC-PIR-240, TC-PIR-241 |
@@ -3965,6 +3983,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-187 | TC-PIR-183, TC-PIR-184, TC-PIR-187, TC-PIR-192, TC-PIR-193, TC-PIR-194, TC-PIR-200 |
 | PIR-188 | TC-PIR-186, TC-PIR-187, TC-PIR-192, TC-CON-111, TC-PIR-247 |
 | PIR-189 | TC-PIR-187, TC-PIR-188, TC-PIR-190 |
+| PIR-190 | TC-PIR-255, TC-PIR-257 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |
@@ -4089,7 +4108,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…143, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…248, TC-CON-110, TC-CON-111 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 
 ## 8. Result record

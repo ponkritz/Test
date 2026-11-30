@@ -32,8 +32,12 @@
 // none of the parts that cannot be repeated per slide (charts, SmartArt, embedded objects, links to another slide) on the
 // three layout slides. XML is never parsed by a DOM: text is found with fixed patterns and every value is written as
 // escaped XML text (escapeXml: & < > " and control characters), with e-mail addresses and identity ids taken out (scrub).
+// PIR-190 (KB-232): after those checks every XML part is written in one spelling (ooxmlNormalize.ts: the a: / p: / r: / mc:
+// prefixes whatever the file bound them to, Strict as Transitional, tags without stray spaces or quotes), so the patterns
+// below find the text of a file saved by any program; tags may carry attributes, placeholders may be split over runs.
 // Pure: no DOM, Git or network.
 import { zipBytes } from './xlsx.ts'
+import { normalizePackage, resolveAlternateContent, type PartInfo } from './ooxmlNormalize.ts'
 import { endOf, escapeXml, fitScale, maxTemplateBytes, maxTemplateEntries, openPptxSafely, pPrOf, rPrOf, sizeOf, slidesOf, unescapeXml, withAutofit } from './pptxTemplate.ts'
 import { pptxParts } from './pptx.ts'
 import { byPersonOrder, deckKinds, groupOfFeature, setupHiddenKinds, meetingFooter, personSections, meetingFooterOrg, meetingSlideTitle, meetingValues, slideMakers, teamNote, teamText, titleField, type GroupSection, type Meeting, type MeetingFeature, type PersonSection, type Slide } from './piMeeting.ts'
@@ -103,9 +107,17 @@ export const typeIs = (rel: Rel, name: string) => rel.type.endsWith(`/${name}`)
 const unrepeatable = ['chart', 'chartUserShapes', 'diagramData', 'diagramLayout', 'diagramQuickStyle', 'diagramColors', 'diagramDrawing', 'oleObject', 'package', 'slide', 'control', 'activeXControlBinary']
 export const layoutNames = ['Title', 'Person divider', 'Feature'] as const
 
-export interface TemplateCheck { problems: string[]; warnings: string[]; unknown: string[] }
-// PM-71: the same safe opening as the Monthly pack's template (pptxTemplate.ts openPptxSafely).
-export const openTemplate = openPptxSafely
+export interface TemplateCheck { problems: string[]; warnings: string[]; unknown: string[]; report: SlideReport[] }
+// PM-71: the same safe opening as the Monthly pack's template (pptxTemplate.ts openPptxSafely). PIR-190: a file that passes
+// is then written in one spelling (normalizePackage); parts: what each XML part looked like before (for the Template check).
+export async function openTemplate(bytes: Uint8Array): Promise<{ files?: Map<string, Uint8Array>; problems: string[]; parts: Map<string, PartInfo> }> {
+  const opened = await openPptxSafely(bytes)
+  if (!opened.files || opened.problems.length) return { ...opened, parts: new Map() }
+  return { ...opened, parts: normalizePackage(opened.files) }
+}
+// PIR-190: an element with or without attributes (never a longer name: <a:pPr> is not <a:p>), or its self-closing form.
+export const elementsRe = (name: string) => new RegExp(`<${name}(?:\\s[^>]*)?/>|<${name}(?:\\s[^>]*)?(?<!/)>[\\s\\S]*?</${name}>`, 'g')
+const textRe = () => /<a:t(?:\s[^>]*)?(?<!\/)>([^<]*)<\/a:t>/g
 
 // ---- PM-52 (KB-191; SM-405, SM-411, SM-432; DF-650, DF-711): links to content outside the file ----
 // Decision D6 was not answered by the product owner; this is the RECOMMENDED DEFAULT, which the product owner may change:
@@ -177,20 +189,53 @@ export async function layoutSlides(files: Map<string, Uint8Array>) {
     else closing = path
     if (slides.length > 4) warnings.push(`${slides.length === 5 ? 'Slide 4 is' : `Slides 4–${slides.length - 1} are`} ignored; slide ${slides.length} is the closing slide.`)
   }
-  return { slides: slides.slice(0, 3), closing, problems, warnings }
+  return { slides: slides.slice(0, 3), closing, total: slides.length, problems, warnings }
 }
-const paragraphText = (paragraph: string) => [...paragraph.matchAll(/<a:t(?:\s[^>]*)?>([^<]*)<\/a:t>/g)].map((match) => unescapeXml(match[1])).join('')
-const paragraphsOf = (xml: string) => [...xml.matchAll(/<a:p>[\s\S]*?<\/a:p>|<a:p\/>/g)].map((match) => match[0])
+export const paragraphText = (paragraph: string) => [...paragraph.matchAll(textRe())].map((match) => unescapeXml(match[1])).join('')
+const paragraphsOf = (xml: string) => [...xml.matchAll(elementsRe('a:p'))].map((match) => match[0])
+
+// ---- PIR-190: the Template check — what this app read on each template slide it uses, never the slide's own text ----
+export type ReportRole = 'Title' | 'Person divider' | 'Feature' | 'Closing'
+export interface SlideReport { role: ReportRole; slide: number; shapes: number; textBoxes: number; tableCells: number; paragraphs: number; known: string[]; unknown: string[]; notes: string[] }
+const countOf = (xml: string, pattern: RegExp) => [...xml.matchAll(pattern)].length
+// A prefix is shown only when it is a plain short name (it is the file's, not the slide's text).
+const prefixLabel = (list: string[]) => list.map((prefix) => prefix === '' ? 'the default namespace' : /^[A-Za-z_][\w.-]{0,15}$/.test(prefix) ? `${prefix}:` : 'another prefix').join(', ')
+const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
+export function slideReport(raw: string, info: PartInfo | undefined, role: ReportRole, slide: number): SlideReport {
+  const { xml, uses } = resolveAlternateContent(raw)
+  const shapes = countOf(xml, /<p:(?:sp|pic|cxnSp|graphicFrame|contentPart)(?=[\s/>])/g)
+  const textBoxes = [...xml.matchAll(elementsRe('p:sp'))].filter((match) => paragraphText(match[0]).trim()).length
+  const paragraphs = paragraphsOf(xml).filter((paragraph) => paragraphText(paragraph).trim())
+  const names = paragraphs.flatMap((paragraph) => placeholderNames(paragraphText(paragraph)))
+  const split = paragraphs.reduce((sum, paragraph) => sum + placeholderNames(paragraphText(paragraph)).length - [...paragraph.matchAll(elementsRe('a:r'))].reduce((inRuns, run) => inRuns + placeholderNames(paragraphText(run[0])).length, 0), 0)
+  const inherited = [...xml.matchAll(elementsRe('p:sp'))].filter((match) => /<p:ph(?=[\s/>])/.test(match[0]) && !/<a:xfrm(?=[\s/>])/.test(/<p:spPr\/>|<p:spPr\b[\s\S]*?<\/p:spPr>/.exec(match[0])?.[0] ?? '')).length
+  const groups = countOf(xml, /<p:grpSp(?=[\s/>])/g), spell = countOf(xml, /<a:rPr\b[^>]*\berr="1"/g)
+  const notes: string[] = []
+  if (info && !info.scanned) notes.push('Not well formed: read as it is')
+  if (info) notes.push(`Prefixes: ${info.dml.length ? `${prefixLabel(info.dml)} (DrawingML)` : 'no DrawingML'}, ${info.pml.length ? `${prefixLabel(info.pml)} (PresentationML)` : 'no PresentationML'}`)
+  notes.push(`Strict Open XML: ${info?.strict ? 'yes' : 'no'}`)
+  if (groups) notes.push(plural(groups, 'group'))
+  if (uses.length) notes.push(`${plural(uses.length, 'AlternateContent')} (${([['choice', 'Choice used'], ['fallback', 'Fallback used'], ['none', 'left out']] as const).map(([use, label]) => [label, uses.filter((entry) => entry === use).length] as const).filter(([, count]) => count).map(([label, count]) => `${count} ${label}`).join(', ')})`)
+  if (inherited) notes.push(`${plural(inherited, 'placeholder')} placed by the layout or master`)
+  if (split > 0) notes.push(`${plural(split, 'placeholder')} split over several runs`)
+  if (info?.tagExtras) notes.push(`${plural(info.tagExtras, 'text tag')} with attributes or spaces`)
+  if (spell) notes.push(`${plural(spell, 'run')} marked by the spell check`)
+  if (info?.cdata) notes.push(plural(info.cdata, 'CDATA section or character reference', 'CDATA sections or character references'))
+  const unique = (list: string[]) => [...new Set(list)]
+  return { role, slide, shapes, textBoxes, tableCells: countOf(xml, /<a:tc(?=[\s/>])/g), paragraphs: paragraphs.length, known: unique(names.filter((name) => known.has(name))), unknown: unique(names.filter((name) => !known.has(name))), notes }
+}
 // PIR-110, PIR-111: an uploaded template — refused with the problems, else saved with the warnings (unknown placeholders,
 // a layout slide without any placeholder).
 export async function checkDeckTemplate(bytes: Uint8Array, fileName = 'template.pptx'): Promise<TemplateCheck> {
-  if (!/\.pptx$/i.test(fileName)) return { problems: [/\.(pptm|potm|ppsm)$/i.test(fileName) ? 'A macro-enabled file (.pptm) is refused: save it as a PowerPoint Presentation (.pptx).' : 'Choose a PowerPoint Presentation (.pptx).'], warnings: [], unknown: [] }
+  if (!/\.pptx$/i.test(fileName)) return { problems: [/\.(pptm|potm|ppsm)$/i.test(fileName) ? 'A macro-enabled file (.pptm) is refused: save it as a PowerPoint Presentation (.pptx).' : 'Choose a PowerPoint Presentation (.pptx).'], warnings: [], unknown: [], report: [] }
   const opened = await openTemplate(bytes)
-  if (!opened.files) return { problems: opened.problems, warnings: [], unknown: [] }
+  if (!opened.files) return { problems: opened.problems, warnings: [], unknown: [], report: [] }
   const layouts = await layoutSlides(opened.files)
   const problems = [...opened.problems, ...layouts.problems]
   const unknown = new Set<string>(), warnings: string[] = []
-  const namesOf = (path: string) => paragraphsOf(read(opened.files!, path)).flatMap((paragraph) => placeholderNames(paragraphText(paragraph)))
+  const namesOf = (path: string) => paragraphsOf(resolveAlternateContent(read(opened.files!, path)).xml).flatMap((paragraph) => placeholderNames(paragraphText(paragraph)))
+  // PIR-190: the Template check of each slide used (not of a refused file: it is not read further).
+  const report = opened.problems.length ? [] : [...layouts.slides.map((path, at) => slideReport(read(opened.files!, path), opened.parts.get(path), layoutNames[at], at + 1)), ...(layouts.closing ? [slideReport(read(opened.files, layouts.closing), opened.parts.get(layouts.closing), 'Closing', layouts.total)] : [])]
   layouts.slides.forEach((path, at) => {
     const names = namesOf(path)
     for (const name of names) if (!known.has(name)) unknown.add(name)
@@ -203,7 +248,7 @@ export async function checkDeckTemplate(bytes: Uint8Array, fileName = 'template.
   const linked = externalLinksWarning(stripExternalLinks(deckParts(opened.files, [...layouts.slides, ...(layouts.closing ? [layouts.closing] : [])])))
   if (linked) warnings.push(linked)
   if (unknown.size) warnings.unshift(`Unknown placeholders, left as written: ${[...unknown].map((name) => `{${name}}`).join(' ')}.`)
-  return { problems, warnings, unknown: [...unknown] }
+  return { problems, warnings, unknown: [...unknown], report }
 }
 
 // ---- filling a layout slide (PIR-112) ----
@@ -228,15 +273,32 @@ function fillParagraph(paragraph: string, values: Values): { xml: string; text: 
   }
   const fill = (value: string) => value.replace(placeholderPattern, (match, name: string) => known.has(name) ? values[name] ?? '' : match)
   const filled = fill(joined)
-  // Each placeholder inside one run: filled in its run, so the other runs keep their own look (a bold label).
-  const runs = [...paragraph.matchAll(/<a:r>[\s\S]*?<\/a:r>/g)].map((match) => match[0])
-  if (runs.flatMap((entry) => placeholderNames(paragraphText(entry))).length === names.length) {
-    const xml = paragraph.replace(/<a:r>[\s\S]*?<\/a:r>/g, (entry) => {
-      const value = paragraphText(entry)
-      if (!placeholderNames(value).length) return entry
-      const rPr = rPrOf(entry)
-      return fill(value).split('\n').map((part, at) => `${at ? `<a:br>${cleanRPr(rPr)}</a:br>` : ''}${runOf(rPr, part)}`).join('')
-    })
+  // Each placeholder in the runs — inside one run, or split over several ("{", "FeatureTitle", "}" as the spell check or
+  // an edit leaves it, PIR-190): filled in the run where it starts, the rest of it taken out of the runs after, so every
+  // other run keeps its own look (a bold label before it).
+  const runs = [...paragraph.matchAll(elementsRe('a:r'))].map((match) => ({ xml: match[0], at: match.index, text: paragraphText(match[0]) }))
+  const inRuns = runs.map((run) => run.text).join('')
+  if (placeholderNames(inRuns).length === names.length) {
+    const owner: number[] = []
+    runs.forEach((run, index) => { for (let at = 0; at < run.text.length; at += 1) owner.push(index) })
+    const pieces = runs.map(() => '')
+    let pos = 0
+    for (const match of inRuns.matchAll(placeholderPattern)) {
+      const start = match.index
+      for (; pos < start; pos += 1) pieces[owner[pos]] += inRuns[pos]
+      if (known.has(match[1])) pieces[owner[start]] += values[match[1]] ?? ''
+      else for (let at = start; at < start + match[0].length; at += 1) pieces[owner[at]] += inRuns[at]
+      pos = start + match[0].length
+    }
+    for (; pos < inRuns.length; pos += 1) pieces[owner[pos]] += inRuns[pos]
+    let xml = paragraph
+    for (let index = runs.length - 1; index >= 0; index -= 1) {
+      const run = runs[index]
+      if (pieces[index] === run.text) continue
+      const rPr = rPrOf(run.xml)
+      const next = pieces[index] ? pieces[index].split('\n').map((part, at) => `${at ? `<a:br>${cleanRPr(rPr)}</a:br>` : ''}${runOf(rPr, part)}`).join('') : ''
+      xml = xml.slice(0, run.at) + next + xml.slice(run.at + run.xml.length)
+    }
     return { xml, text: filled.split('\n'), names }
   }
   return { xml: paragraphWith(paragraph, filled), text: filled.split('\n'), names }
@@ -264,16 +326,64 @@ function withCellFill(cell: string, hex: string) {
   return cell.replace(tcPr, next)
 }
 export interface Tones { learnings: string; struggles: string }
+// PIR-190: the layout and master of a template slide, for a placeholder without a position of its own.
+export interface Inherit { layout?: string; master?: string }
+export function inheritOf(files: Map<string, Uint8Array>, slidePath: string): Inherit {
+  const layoutPath = relations(read(files, relsOf(slidePath))).filter((rel) => typeIs(rel, 'slideLayout')).map((rel) => resolve(slidePath, rel.target))[0]
+  const masterPath = layoutPath ? relations(read(files, relsOf(layoutPath))).filter((rel) => typeIs(rel, 'slideMaster')).map((rel) => resolve(layoutPath, rel.target))[0] : undefined
+  return { ...(layoutPath ? { layout: read(files, layoutPath) } : {}), ...(masterPath ? { master: read(files, masterPath) } : {}) }
+}
+const sizeRe = /<a:off x="(-?\d+)" y="(-?\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"\/>/
+// The shapes of the layout and master a placeholder takes its place and style from: the layout's placeholder of the same
+// index (else type), the master's of the same type.
+function placeholderSources(shape: string, inherit?: Inherit): string[] {
+  const ph = /<p:ph\b[^>]*>/.exec(shape)?.[0]
+  if (!ph || !inherit) return []
+  const typeOf = (tag: string) => /\btype="([^"]+)"/.exec(tag)?.[1] ?? 'obj'
+  const general = (value: string) => value === 'ctrTitle' ? 'title' : value === 'subTitle' || value === 'obj' ? 'body' : value
+  const type = typeOf(ph), idx = /\bidx="([^"]+)"/.exec(ph)?.[1]
+  const find = (xml: string | undefined, byIndex: boolean) => {
+    const shapes = [...(xml ?? '').matchAll(elementsRe('p:sp'))].map((match) => ({ xml: match[0], ph: /<p:ph\b[^>]*>/.exec(match[0])?.[0] })).filter((entry): entry is { xml: string; ph: string } => Boolean(entry.ph))
+    return ((byIndex && idx && idx !== '0' ? shapes.find((entry) => /\bidx="([^"]+)"/.exec(entry.ph)?.[1] === idx) : undefined) ?? shapes.find((entry) => byIndex ? typeOf(entry.ph) === type : general(typeOf(entry.ph)) === general(type)))?.xml
+  }
+  return [find(inherit.layout, true), find(inherit.master, false)].filter((xml): xml is string => Boolean(xml))
+}
+// The size of a shape: its own, else (a placeholder) its layout's placeholder's, else the master's.
+function shapeSize(shape: string, inherit?: Inherit): { cx: number; cy: number } | undefined {
+  for (const xml of [shape, ...placeholderSources(shape, inherit)]) { const size = sizeRe.exec(xml); if (size) return { cx: Number(size[3]), cy: Number(size[4]) } }
+  return undefined
+}
+// KB-233: the font size (hundredths of a point) the largest text of a shape takes — each run its own size, a run without
+// one the size its placeholder inherits (the layout's or master's list style, else the master's title / body / other text
+// style), so shrink on overflow is worked out for the text as PowerPoint draws it (a 20 pt line above a 48 pt one).
+function textSize(shape: string, inherit?: Inherit): number {
+  const level1 = (xml: string | undefined) => { const found = xml && /<a:lvl1pPr\b[^>]*>[\s\S]*?<\/a:lvl1pPr>/.exec(xml)?.[0]; return found ? Number(/<a:defRPr\b[^>]*\bsz="(\d+)"/.exec(found)?.[1] ?? 0) || undefined : undefined }
+  const ph = /<p:ph\b[^>]*>/.exec(shape)?.[0]
+  let inherited: number | undefined
+  if (ph && inherit) {
+    for (const source of placeholderSources(shape, inherit)) { inherited ??= level1(/<a:lstStyle\b[\s\S]*?<\/a:lstStyle>/.exec(source)?.[0]) }
+    const type = /\btype="([^"]+)"/.exec(ph)?.[1] ?? 'obj', styles = /<p:txStyles>[\s\S]*?<\/p:txStyles>/.exec(inherit.master ?? '')?.[0] ?? ''
+    const style = /^(?:title|ctrTitle)$/.test(type) ? 'titleStyle' : /^(?:body|subTitle|obj)$/.test(type) ? 'bodyStyle' : 'otherStyle'
+    inherited ??= level1(new RegExp(`<p:${style}>[\\s\\S]*?</p:${style}>`).exec(styles)?.[0])
+  }
+  const sizes = [...shape.matchAll(/<a:rPr\b[^>]*>/g)].map((tag) => Number(/\bsz="(\d+)"/.exec(tag[0])?.[1] ?? 0) || inherited || 0).filter(Boolean)
+  return sizes.length ? Math.max(...sizes) : inherited ?? sizeOf(shape)
+}
+const brRe = /<a:br\b[^>]*?\/>|<a:br\b[^>]*>[\s\S]*?<\/a:br>/
+// The lines of a paragraph (a line break starts a new one), for shrink on overflow.
+const linesOf = (paragraph: string) => paragraph.split(brRe).map(paragraphText)
 // Fills every shape and table cell of a layout slide: the text, shrink on overflow, the Learnings / Struggles fill.
-export function fillSlideXml(slide: string, values: Values, tones?: Tones): string {
-  const fillText = (xml: string) => { let changed = false; const text: string[] = [], names: string[] = []; const out = xml.replace(/<a:p>[\s\S]*?<\/a:p>/g, (paragraph) => { const done = fillParagraph(paragraph, values); if (!done) { text.push(paragraphText(paragraph)); return paragraph } changed = true; text.push(...done.text); names.push(...done.names); return done.xml }); return { out, changed, text, names } }
+// PIR-190: shapes in groups and in mc:AlternateContent too (both branches: PowerPoint shows one); a placeholder without a
+// position of its own is shrunk to its layout's (or master's) box.
+export function fillSlideXml(slide: string, values: Values, tones?: Tones, inherit?: Inherit): string {
+  const fillText = (xml: string) => { let changed = false; const text: string[] = [], names: string[] = []; const out = xml.replace(elementsRe('a:p'), (paragraph) => { const done = fillParagraph(paragraph, values); if (!done) { text.push(...linesOf(paragraph)); return paragraph } changed = true; text.push(...paragraphsOf(done.xml).flatMap(linesOf)); names.push(...done.names); return done.xml }); return { out, changed, text, names } }
   const toneOf = (names: string[]) => tones ? names.includes('Learnings') ? tones.learnings : names.includes('Struggles') ? tones.struggles : '' : ''
-  let xml = slide.replace(/<a:tc\b[^>]*>[\s\S]*?<\/a:tc>/g, (cell) => { const done = fillText(cell); if (!done.changed) return cell; const tone = toneOf(done.names); return tone ? withCellFill(done.out, tone) : done.out })
-  xml = xml.replace(/<p:sp\b[^>]*>[\s\S]*?<\/p:sp>/g, (shape) => {
+  let xml = slide.replace(elementsRe('a:tc'), (cell) => { const done = fillText(cell); if (!done.changed) return cell; const tone = toneOf(done.names); return tone ? withCellFill(done.out, tone) : done.out })
+  xml = xml.replace(elementsRe('p:sp'), (shape) => {
     const done = fillText(shape)
     if (!done.changed) return shape
-    const off = /<a:off x="(-?\d+)" y="(-?\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"\/>/.exec(shape)
-    let out = off ? withAutofit(done.out, fitScale(done.text, Number(off[3]), Number(off[4]), sizeOf(shape))) : done.out
+    const size = shapeSize(shape, inherit)
+    let out = size ? withAutofit(done.out, fitScale(done.text, size.cx, size.cy, textSize(shape, inherit))) : done.out
     const tone = toneOf(done.names)
     if (tone) out = withShapeFill(out, tone)
     return out
@@ -648,6 +758,7 @@ export async function buildMeetingPptx(meeting: Meeting, template: Uint8Array | 
   const org = meetingFooterOrg(meeting), centre = meetingFooter(meeting)
   const sources = { title: read(files, titlePath), group: read(files, groupPath), feature: read(files, featurePath) }
   const relsXml = { title: read(files, relsOf(titlePath)), group: read(files, relsOf(groupPath)), feature: read(files, relsOf(featurePath)) }
+  const inherits = { title: inheritOf(files, titlePath), group: inheritOf(files, groupPath), feature: inheritOf(files, featurePath) }
   const ownFooter = (xml: string) => /\{SlideNo\}|\{OrgName\}|<p:ph\b[^>]*type="sldNum"/.test(xml)
   // Adds the footer to a copied Group / Feature slide that has none of its own.
   const footerShapes = (source: string, xml: string, footer: Footer) => {
@@ -666,10 +777,10 @@ export async function buildMeetingPptx(meeting: Meeting, template: Uint8Array | 
   const made = fullPlan.map((entry, at): { xml: string; rels: string } => {
     const footer: Footer = { slideNo: at + 1, slideCount: total, org, centre }
     const common = commonValues(meeting, at + 1, total)
-    if (entry.from === 'title') return { xml: shown(fillSlideXml(sources.title, common)), rels: keptRels(relsXml.title) }
-    if (entry.from === 'closing') return { xml: shown(fillSlideXml(read(files, entry.path), common)), rels: keptRels(read(files, relsOf(entry.path))) }
-    if (entry.from === 'group') return { xml: shown(footerShapes(sources.group, fillSlideXml(sources.group, { ...common, ...entry.values }), footer)), rels: keptRels(relsXml.group) }
-    if (entry.from === 'feature') return { xml: shown(footerShapes(sources.feature, fillSlideXml(sources.feature, { ...common, ...entry.values }, tones), footer)), rels: keptRels(relsXml.feature) }
+    if (entry.from === 'title') return { xml: shown(fillSlideXml(sources.title, common, undefined, inherits.title)), rels: keptRels(relsXml.title) }
+    if (entry.from === 'closing') return { xml: shown(fillSlideXml(read(files, entry.path), common, undefined, inheritOf(files, entry.path))), rels: keptRels(read(files, relsOf(entry.path))) }
+    if (entry.from === 'group') return { xml: shown(footerShapes(sources.group, fillSlideXml(sources.group, { ...common, ...entry.values }, undefined, inherits.group), footer)), rels: keptRels(relsXml.group) }
+    if (entry.from === 'feature') return { xml: shown(footerShapes(sources.feature, fillSlideXml(sources.feature, { ...common, ...entry.values }, tones, inherits.feature), footer)), rels: keptRels(relsXml.feature) }
     const done = nativeSlideXml(entry.slide, geo, tones, footer)
     if (done.chart) charts += 1
     return { xml: done.xml, rels: pptxParts.rels([['rId1', 'slideLayout', `../${nativeLayout.replace(/^ppt\//, '')}`]]) }
