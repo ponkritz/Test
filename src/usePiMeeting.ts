@@ -23,7 +23,7 @@ import { downloadPptx } from './download'
 import { buildMeetingPptx, meetingPptxName } from './piMeetingPptx'
 import { meetingLook } from './piMeetingHtmlTemplate'
 import { buildMeetingHtml, canConductMeeting, isMeetingHtml, maxMeetingBytes, meetingBytes, meetingFeatures, meetingFileName, meetingFolder, meetingName, meetingPath, meetingPi, meetingSaveBlock, meetingSlides, meetingTitle, type Meeting } from './piMeeting'
-import { arrangementSaveBlock, deckFor, inScope, readSavedArrangement, saveDeckArrangementTo, scopedKinds, type ArrangementSaveState, type MeetingArrangement, type MeetingScope } from './piMeetingArrange'
+import { arrangementSaveBlock, deckFor, gitCopyNotTicked, inScope, readSavedArrangement, saveDeckArrangementTo, scopedKinds, type ArrangementSaveState, type MeetingArrangement, type MeetingScope } from './piMeetingArrange'
 import { reviewStartLabel } from './piReviewStart'
 import type { PiFormSetup } from './piReviewSetup'
 import type { AzureWorkItem } from './domain'
@@ -60,7 +60,7 @@ export interface MeetingContext {
   items: AzureWorkItem[]; iterations: AzureIteration[] | null; capacity: CapacitySettings; absenceEpicId?: number; withStories: boolean; history?: HistoryFile | null
   releaseState: Pick<AppState, 'azureSources' | 'releaseSource'> & Partial<Pick<AppState, 'releaseSourceSettings'>>; profiles: AzureConnectionProfileSummary[]; epicFile: EpicSetupFile | null; team: string
 }
-export interface MeetingInput { pi: string; rows: Row[]; setup: PiFormSetup; start: string; inRange: boolean; config: AzureConfig | null; pat: string; readBlocked: string; viewer: ReviewViewer & { env: { name?: string } | null }; git?: MeetingGit; context?: MeetingContext; scope?: MeetingScope; lists?: boolean }
+export interface MeetingInput { pi: string; rows: Row[]; setup: PiFormSetup; start: string; inRange: boolean; config: AzureConfig | null; pat: string; readBlocked: string; viewer: ReviewViewer & { env: { name?: string } | null }; git?: MeetingGit; context?: MeetingContext; scope: MeetingScope; lists?: boolean }
 type Saved = { state: 'idle' | 'loading' | 'done' | 'error'; paths: string[]; error: string }
 const fileOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 const sizeText = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
@@ -74,8 +74,9 @@ function latestMove(item: AzureWorkItem, setup: PiFormSetup, start: string) {
   return comment ? moveLabel(reviewSplit(comment.text, setup)) || 'Not given' : 'No headed review'
 }
 
-// PIR-181: scope — whose slides Review shows (the whole deck by default).
-export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, readBlocked, viewer, git, context, scope = { full: true }, lists = true }: MeetingInput) {
+// PIR-181 (changed 30 Nov 2026, PM-60): scope — whose slides Review shows; required, so a new caller that forgets it
+// cannot show the whole deck to anyone (no fail-open default).
+export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, readBlocked, viewer, git, context, scope, lists = true }: MeetingInput) {
   const jobs = useSyncExternalStore(subscribeJobs, listJobs)
   const building = jobs.some((job) => job.key === meetingJobKey && job.state === 'running')
   const shown = canConductMeeting(viewer.can)
@@ -199,7 +200,9 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
   // PIR-47, PIR-112, PIR-185: deliver a built meeting — the PowerPoint deck (downloaded only, in the template of Storage)
   // or the HTML file (downloaded, then a copy kept in Git) — in the meeting's arrangement.
   // pi: the PI the meeting was built for (PM-01, KB-179) — its folder in Git, never the PI chosen on the page now.
-  async function deliver(format: 'html' | 'pptx', meeting: Meeting, at: Date, file: string, readNote: string, progress: (text: string) => void, target: MeetingGit | undefined, pi: string) {
+  // copy (CON-151, D5): whether the HTML copy is saved to Git — Conduct's "Also save a copy to Git" tick box; Conduct PI
+  // Meeting on the page always saves it (PIR-47).
+  async function deliver(format: 'html' | 'pptx', meeting: Meeting, at: Date, file: string, readNote: string, progress: (text: string) => void, target: MeetingGit | undefined, pi: string, copy = true) {
     const read = await readTemplate(target, format), template = read.template
     let templateNote = read.templateNote
     if (format === 'pptx') {
@@ -220,6 +223,7 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
     const done = `Downloaded ${file} (${slides} slides${drawn.look ? ', in the team template' : ''}).${templateNote}${readNote}`
     const finish = (tone: 'success' | 'warning' | 'error', text: string, failed = false) => { setNote({ tone, text }, meetingFolder(pi)); return { text, failed } }
     if (saveWhy || !target) return finish('warning', `${done} ${saveWhy}`)
+    if (!copy) return finish(readNote || templateNote ? 'warning' : 'success', `${done} ${gitCopyNotTicked}`)
     const bytes = meetingBytes(html)
     if (bytes > maxMeetingBytes) return finish('error', `${done} Not saved to Git: the file is ${sizeText(bytes)}, more than the ${sizeText(maxMeetingBytes)} kept in Git.`, true)
     progress('Saving a copy to Git…')
@@ -287,10 +291,11 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
   // D1: show the newer arrangement kept in Git (it replaces the person's changes on screen, at their choice).
   const reloadNewer = () => setDeck((now) => now?.newer ? { ...now, arrangement: now.newer.arrangement, savedBy: now.newer.savedBy, base: now.newer.text, newer: null, note: '' } : now)
   // PIR-188: Download HTML / .pptx in Conduct — the same snapshot, in the arrangement shown, for the PI it was built for.
-  function deckDownload(format: 'html' | 'pptx', value: MeetingArrangement) {
+  // CON-151 (D5): copy — the HTML copy goes to Git only when "Also save a copy to Git" is ticked.
+  function deckDownload(format: 'html' | 'pptx', value: MeetingArrangement, copy = false) {
     if (!deck || !deck.full || !shown) return
     const target = git, current = deck
-    runInBackground(meetingJobKey, `${meetingName} · ${current.pi}${format === 'pptx' ? ' · .pptx' : ''}`, async (progress) => deliver(format, { ...current.meeting, arrangement: value }, current.at, current.file, current.readNote, progress, target, current.pi))
+    runInBackground(meetingJobKey, `${meetingName} · ${current.pi}${format === 'pptx' ? ' · .pptx' : ''}`, async (progress) => deliver(format, { ...current.meeting, arrangement: value }, current.at, current.file, current.readNote, progress, target, current.pi, copy))
   }
   // PIR-47: a saved meeting — Open in a new tab (only a file of this app version, isMeetingHtml), or Download.
   async function download(path: string) {
