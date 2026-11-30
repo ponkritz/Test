@@ -298,6 +298,25 @@ test('PIR-183: a PI name cut at 40 characters never ends in "-" or "." — its a
   assert.equal(piSlug('PI 26.4'), '26.4', 'short names keep their folder')
 })
 
+test('PIR-180: an access.json older than permissions 10 gives conduct to every role holding pireview.post or pireview.setup there — not to others, and not in a file of permissions 10 (TC-PIR-209)', () => {
+  // PM-50: the earlier test passed through the starting matrix only, so removing the migration failed nothing.
+  const fileOf = (version, holds) => {
+    const file = JSON.parse(serializeAccess(defaultPolicy('lead@example.com'))); file.permissions = version
+    for (const [role, rights] of Object.entries(file.roles)) rights.actions = [...rights.actions.filter((key) => !['pireview.conduct', 'pireview.post', 'pireview.setup'].includes(key)), ...(holds[role] ?? [])]
+    return parseAccess(JSON.stringify(file))
+  }
+  const conducts = (policy, role) => policy.roles[role].actions.includes('pireview.conduct')
+  const v9 = fileOf(9, { 'Product Owner': ['pireview.post'], 'Team Member': ['pireview.setup'] })
+  assert.equal(conducts(v9, 'Product Owner'), true, 'v9: the Product Owner with pireview.post gains conduct')
+  assert.equal(conducts(v9, 'Team Member'), true, 'v9: the Team Member with pireview.setup gains conduct')
+  const none = fileOf(9, {})
+  assert.equal(conducts(none, 'Product Owner'), false, 'v9: without either right, no conduct')
+  assert.equal(conducts(none, 'Team Member'), false)
+  const v10 = fileOf(10, { 'Product Owner': ['pireview.post'], 'Team Member': ['pireview.setup'] })
+  assert.equal(conducts(v10, 'Product Owner'), false, 'v10: conduct as saved (Not set stays)')
+  assert.equal(conducts(v10, 'Team Member'), false)
+})
+
 test('CON-151 (D5): Download HTML in Conduct asks before the Git copy — "Also save a copy to Git", ticked by default, off and disabled with the reason where the copy cannot be saved (TC-CON-111)', () => {
   assert.equal(gitCopyLabel, 'Also save a copy to Git')
   assert.deepEqual(gitCopyChoice('', true), { available: true, checked: true, reason: '' }, 'ticked by default for Conduct')
