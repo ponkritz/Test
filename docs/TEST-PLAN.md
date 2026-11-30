@@ -2870,6 +2870,24 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-226 Footer readable on the slide's background** — Req PIR-169, PIR-168 — L1 `pi-meeting-html-template.test.mjs` ("PM-28: the footer text without a template placeholder reads on the slide’s background — the theme’s light text on a dark divider, the grey only where it reads (TC-PIR-226)"): a template without footer placeholders and a divider without its own slide number — the footer on the dark divider in the theme's light text, on the cream Feature slide in its dark text, on the deck's own white slides the grey ; browser check: open a meeting built with such a template — the footer of each divider is readable.
 
+**TC-PIR-230 Upload template… with the keyboard; the template texts name every use** — Req PIR-110, PCK-08 — E2E `pi-meeting-pptx.e2e.mjs` ("TC-PIR-119: the Scrum Master uploads the team’s PowerPoint template (an unknown placeholder named) and downloads the PI Review Meeting as .pptx — Title, person divider and Feature slides from the template with the placeholders filled, the other slides as tables, n / N and the Org name": Tab from the panel's ⓘ reaches **Upload template…** in the panel's action slot, Enter opens the file picker and the chosen file is saved to Storage; then **Replace template…** is a button; the summary without a template reads "None: Download .pptx, Conduct PI Meeting (and its copy in Git) and Open PI Meeting use the built-in look" (KB-220, KB-221, KB-227)); inspection: the Monthly pack setup's Upload template… is the same `FileButton`, and in a disabled fieldset it is disabled; browser check: Remove template's confirmation names Download .pptx, Conduct PI Meeting and Open PI Meeting and that saved meetings keep their look; while saving, the reason line says "Saving the template to Git — see Background jobs."
+
+**TC-PIR-231 The meeting's mode with the keyboard** — Req PIR-186 — E2E `pi-meeting-arrange.e2e.mjs` ("TC-PIR-187: the Scrum Master arranges the PI meeting in the output (a section moved, a section and a slide hidden, saved to Git) and downloads it in that order; a Team Member reviews only their own slides": with the focus on **Review**, → chooses **Conduct** and moves the focus to it; Review leaves the Tab order (one Tab stop, KB-225)); browser check: on PI Review as a Team Member the disabled Conduct is greyed, the arrow keys skip it and its reason is the line next to it.
+
+**TC-PIR-232 Arranging with the keyboard** — Req PIR-186 — E2E `pi-meeting-arrange.e2e.mjs` ("TC-PIR-187: the Scrum Master arranges the PI meeting in the output (a section moved, a section and a slide hidden, saved to Git) and downloads it in that order; a Team Member reviews only their own slides": Enter on "Move Assigned To · Rita Gomez up" (↑) moves the section and the focus stays on its ↑ / ↓; each section names its count ("1 slide", "3 slides"); the **Show Summary** tick box unticked hides the Summary; Space on **Show #201 Lab rig upgrade** hides that slide — the saved arrangement and the download follow (KB-223, KB-227)).
+
+**TC-PIR-233 The focus comes back to Open PI Meeting; its reason is always visible** — Req PIR-181 — E2E `pi-meeting-arrange.e2e.mjs` ("TC-PIR-187: the Scrum Master arranges the PI meeting in the output (a section moved, a section and a slide hidden, saved to Git) and downloads it in that order; a Team Member reviews only their own slides": after Close the focus is on **Open PI Meeting** (KB-224)); browser check: on My PI Review, as a holder of "PI Review Meeting: conduct" for a PI without Features in scope, the disabled Open PI Meeting shows its reason as a line next to it, not only as a tooltip (KB-226); on PI Review a conductor sees the reason once (Conduct PI Meeting's line).
+
+**TC-PIR-234 The slide's name is announced; Fit to window / Actual size** — Req PIR-186 — E2E `pi-meeting-arrange.e2e.mjs` ("TC-PIR-187: the Scrum Master arranges the PI meeting in the output (a section moved, a section and a slide hidden, saved to Git) and downloads it in that order; a Team Member reviews only their own slides": the live region reads "Slide n of N: {title}"; **Fit to window** is chosen by default; **Actual size** shows the slide 1280 px wide (with its border, 1282 px) and Fit to window returns (KB-222, KB-225)); browser check: at 200 % browser zoom with Actual size the slide's text is twice as large and the stage scrolls; Fit to window keeps the whole slide in the pop-up.
+
+**TC-PIR-235 Template headings and picture names in the HTML deck** — Req PIR-169, PIR-173 — L1 `pi-meeting-html-template.test.mjs` ("PIR-169, PIR-173: a template picture is named by its alternative text (escaped), else hidden as decoration; title placeholders are headings (TC-PIR-235)": a picture with `descr` is `role="img"` with the text escaped and its e-mail address taken out, one without is `aria-hidden`; the file is still of this version; "PIR-168: theme colours and fonts, the colour map and modifiers, positions scaled to the canvas, text readable on its background (TC-PIR-170)": the Feature slide's title placeholder has `role="heading"` `aria-level="2"` (KB-229)).
+
+**TC-PIR-236 The file's slide overview is modal** — Req PIR-46 — E2E `pi-meeting.e2e.mjs` ("TC-PIR-46: the Scrum Master conducts the PI meeting — the file is downloaded and kept in Git, opens offline and steps through with the keyboard; the saved meeting is listed with Open and Download": with the overview open (O) the slides and the controls are `inert` and Tab never reaches them; Escape closes it and the slides are no longer inert (KB-229)).
+
+**TC-PIR-237 One way to move and show in the meeting's setup** — Req PIR-86, PIR-106, PIR-58 — E2E `pi-meeting-executive.e2e.mjs` ("TC-PIR-108: the Scrum Master sets up the groups with General / Misc and the discussion colours (a low-contrast colour refused) and conducts the meeting — Features per group beside its chart, the slides by Assigned To with the Team and a Story review, Topics without When": the one-group pop-up's main action is **Update group**; "TC-PIR-114: the Scrum Master sets the title page, the footer and the slides (one moved, one hidden) and conducts the meeting — the title page, n / N left and the Org name right, the analytics slides with KPI cards and chart beside table inside 16:9": the Slides list's Move … up / down and Show tick boxes (KB-228)); browser check: the Slides list, the groups table and Arrange slides move rows with ↑ / ↓ named "Move {name} up / down" (UI-STANDARDS §6); Edit meeting presentation… is the panel's action with the reason line under the heading, as Edit groups… (KB-227).
+
+**TC-PIR-238 A meeting saved by an earlier version still opens** — Req PIR-47 — L1 `pi-meeting.test.mjs` ("PIR-47: a meeting saved by an earlier released version still opens from the app; a script of unknown hash is still refused (TC-PIR-238)": the earlier script — today's without the lines of KB-229 — hashes to the one allowed earlier hash; a file with that script and its hash in the policy opens; a file with an unknown script (its own hash) or an unknown hash is refused; an earlier file with a planted link or a changed head is refused (PM-61)) ; browser check: a meeting saved to Git by v14.30.0 opens with Open on PI Review → PI Review Meetings.
+
 **TC-CON-71 "PI Review: set up the review form"** — Req CON-114, PIR-31, CON-94, CON-101 — L1 `pi-review-setup.test.mjs` ("CON-114, PIR-31: who may change the form setup, and why not (TC-CON-71)": Scrum Master and Tool Owner in the starting matrix, not Admin; permissions 8; an older file gets it as the starting matrix does; Not set stays after saving; none without a roles file); `access.test.mjs` (an older file's Scrum Master gets it).
 
 **TC-CON-73 An older access.json with the QE Mapping area is read, not refused** — Req CON-117 — L1 `access.test.mjs` ("CON-117: an older access.json that lists the removed QE Mapping area and its action is read, not refused — the keys are dropped (TC-CON-73)": an area, an action and a denial of `qemapping` are dropped, every other right kept, the file saved again without them, a file whose only split key was `qemapping.edit` still read as split); E2E `shell.e2e.mjs` ("TC-CON-58", "TC-NAV-53": policies that still list `qemapping` open without an error).
@@ -3332,7 +3350,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PCK-04 | TC-PCK-02 |
 | PCK-05 | TC-PCK-03, TC-PCK-04 |
 | PCK-07 | TC-PCK-05 |
-| PCK-08 | TC-PCK-06, TC-PIR-200, TC-PIR-202, TC-PIR-203, TC-PIR-204 |
+| PCK-08 | TC-PCK-06, TC-PIR-200, TC-PIR-202, TC-PIR-203, TC-PIR-204, TC-PIR-230 |
 | PCK-09 | TC-PCK-07 |
 | PCK-10 | TC-PCK-08 |
 | PCK-11 | TC-PCK-09 |
@@ -3820,8 +3838,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-43 | TC-PIR-44, TC-PIR-222 |
 | PIR-44 | TC-PIR-43, TC-PIR-46 |
 | PIR-45 | TC-PIR-42, TC-PIR-43, TC-PIR-64 |
-| PIR-46 | TC-PIR-46, TC-PIR-64 |
-| PIR-47 | TC-PIR-45, TC-PIR-46, TC-PIR-47, TC-PIR-186, TC-PIR-195, TC-PIR-200, TC-PIR-208, TC-CON-111, TC-PIR-225 |
+| PIR-46 | TC-PIR-46, TC-PIR-64, TC-PIR-236 |
+| PIR-47 | TC-PIR-45, TC-PIR-46, TC-PIR-47, TC-PIR-186, TC-PIR-195, TC-PIR-200, TC-PIR-208, TC-CON-111, TC-PIR-225, TC-PIR-238 |
 | PIR-48 | TC-PIR-48, TC-PIR-51 |
 | PIR-49 | TC-PIR-27, TC-PIR-49, TC-PIR-50, TC-PIR-51 |
 | PIR-50 | TC-PIR-50, TC-PIR-51 |
@@ -3832,7 +3850,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-55 | TC-PIR-54, TC-PIR-61 |
 | PIR-56 | TC-PIR-55, TC-PIR-61 |
 | PIR-57 | TC-PIR-58, TC-PIR-61, TC-PIR-85 |
-| PIR-58 | TC-PIR-59, TC-PIR-60, TC-PIR-61, TC-PIR-86, TC-PIR-109, TC-PIR-110, TC-PIR-210, TC-PIR-211, TC-PIR-212 |
+| PIR-58 | TC-PIR-59, TC-PIR-60, TC-PIR-61, TC-PIR-86, TC-PIR-109, TC-PIR-110, TC-PIR-210, TC-PIR-211, TC-PIR-212, TC-PIR-237 |
 | PIR-59 | TC-PIR-59, TC-PIR-60, TC-PIR-61, TC-PIR-214 |
 | PIR-60 | TC-PIR-52, TC-PIR-60, TC-PIR-61 |
 | PIR-61 | TC-PIR-60, TC-PIR-61 |
@@ -3856,7 +3874,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-83 | TC-PIR-83, TC-PIR-84, TC-PIR-142 |
 | PIR-84 | TC-PIR-84 |
 | PIR-85 | TC-PIR-58, TC-PIR-61, TC-PIR-85, TC-PIR-86, TC-PIR-212 |
-| PIR-86 | TC-PIR-87, TC-PIR-89, TC-PIR-90, TC-PIR-91, TC-PIR-92, TC-PIR-168 |
+| PIR-86 | TC-PIR-87, TC-PIR-89, TC-PIR-90, TC-PIR-91, TC-PIR-92, TC-PIR-168, TC-PIR-237 |
 | PIR-87 | TC-PIR-88, TC-PIR-92, TC-SET-25 |
 | PIR-88 | TC-PIR-87, TC-PIR-91, TC-PIR-92, TC-PIR-161 |
 | PIR-89 | TC-PIR-90, TC-PIR-92, TC-SET-25 |
@@ -3876,7 +3894,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-103 | TC-PIR-105, TC-PIR-106, TC-PIR-108 |
 | PIR-104 | TC-PIR-109, TC-PIR-113, TC-PIR-114, TC-PIR-203 |
 | PIR-105 | TC-PIR-64, TC-PIR-110, TC-PIR-114, TC-PIR-172 |
-| PIR-106 | TC-PIR-111, TC-PIR-114, TC-PIR-165, TC-PIR-168, TC-PIR-181 |
+| PIR-106 | TC-PIR-111, TC-PIR-114, TC-PIR-165, TC-PIR-168, TC-PIR-181, TC-PIR-237 |
 | PIR-107 | TC-PIR-111, TC-PIR-114, TC-PIR-168 |
 | PIR-108 | TC-PIR-112, TC-PIR-114 |
 | PIR-109 | TC-PIR-112, TC-PIR-114 |
@@ -3886,7 +3904,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-132 | TC-PIR-142, TC-PIR-83, TC-PIR-84, TC-PIR-145 |
 | PIR-133 | TC-PIR-143, TC-PIR-145 |
 | PIR-134 | TC-PIR-144, TC-PIR-38, TC-PIR-145 |
-| PIR-110 | TC-PIR-115, TC-PIR-119, TC-PIR-200, TC-PIR-201, TC-PIR-202 |
+| PIR-110 | TC-PIR-115, TC-PIR-119, TC-PIR-200, TC-PIR-201, TC-PIR-202, TC-PIR-230 |
 | PIR-111 | TC-PIR-116, TC-PIR-119, TC-PIR-160, TC-PIR-163 |
 | PIR-112 | TC-PIR-117, TC-PIR-119, TC-PIR-163, TC-PIR-168, TC-PIR-171, TC-PIR-175, TC-PIR-184, TC-PIR-186, TC-PIR-201, TC-PIR-203, TC-PIR-204, TC-PIR-206, TC-PIR-207 |
 | PIR-113 | TC-PIR-116, TC-PIR-117, TC-PIR-119, TC-PIR-170, TC-PIR-171, TC-PIR-203, TC-PIR-204 |
@@ -3914,18 +3932,18 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-166 | TC-PIR-168, TC-PIR-46, TC-PIR-61, TC-PIR-214 |
 | PIR-167 | TC-PIR-169, TC-PIR-175 |
 | PIR-168 | TC-PIR-170, TC-PIR-175, TC-PIR-189, TC-PIR-190, TC-PIR-226 |
-| PIR-169 | TC-PIR-172, TC-PIR-175, TC-PIR-226 |
+| PIR-169 | TC-PIR-172, TC-PIR-175, TC-PIR-226, TC-PIR-235 |
 | PIR-170 | TC-PIR-173, TC-PIR-174 |
 | PIR-171 | TC-PIR-171, TC-PIR-175, TC-PIR-186, TC-PIR-189, TC-PIR-206 |
 | PIR-172 | TC-PIR-173, TC-PIR-175, TC-PIR-201 |
-| PIR-173 | TC-PIR-173, TC-PIR-174 |
+| PIR-173 | TC-PIR-173, TC-PIR-174, TC-PIR-235 |
 | PIR-180 | TC-PIR-184, TC-PIR-187, TC-PIR-209, TC-CON-110 |
-| PIR-181 | TC-PIR-185, TC-PIR-187, TC-PIR-191, TC-PIR-213 |
+| PIR-181 | TC-PIR-185, TC-PIR-187, TC-PIR-191, TC-PIR-213, TC-PIR-233 |
 | PIR-182 | TC-PIR-180, TC-PIR-222 |
 | PIR-183 | TC-PIR-181, TC-PIR-183, TC-PIR-187, TC-PIR-194, TC-PIR-195 |
 | PIR-184 | TC-PIR-182 |
 | PIR-185 | TC-PIR-181, TC-PIR-185, TC-PIR-186, TC-PIR-187 |
-| PIR-186 | TC-PIR-181, TC-PIR-187, TC-PIR-191 |
+| PIR-186 | TC-PIR-181, TC-PIR-187, TC-PIR-191, TC-PIR-231, TC-PIR-232, TC-PIR-234 |
 | PIR-187 | TC-PIR-183, TC-PIR-184, TC-PIR-187, TC-PIR-192, TC-PIR-193, TC-PIR-194, TC-PIR-200 |
 | PIR-188 | TC-PIR-186, TC-PIR-187, TC-PIR-192, TC-CON-111 |
 | PIR-189 | TC-PIR-187, TC-PIR-188, TC-PIR-190 |
@@ -4053,7 +4071,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…143, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25, TC-PIR-210…214, TC-PIR-220…226, TC-CON-110, TC-CON-111 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-CON-110, TC-CON-111 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 
 ## 8. Result record

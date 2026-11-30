@@ -108,19 +108,37 @@ test('TC-PIR-187: the Scrum Master arranges the PI meeting in the output (a sect
   const before = await slideLabels(dialog)
   assert.ok(before.some((label) => /: Summary$/.test(label)))
   assert.ok(before.findIndex((label) => /: Ken Ito$/.test(label)) < before.findIndex((label) => /: Rita Gomez$/.test(label)), 'people in name order by default')
-  // Conduct: Rita's section above Ken's, the Summary hidden, the slide of Feature 201 hidden — with the keyboard-reachable buttons.
-  await dialog.getByRole('radio', { name: 'Conduct', exact: true }).click()
+  // TC-PIR-234 (KB-222, KB-225): a slide change announces the slide's name; Actual size shows the slide at 1280 × 720, so
+  // browser zoom enlarges it (the stage scrolls); Fit to window is the default.
+  await dialog.locator('.sr-only[aria-live="polite"]', { hasText: /^Slide \d+ of \d+: \S/ }).waitFor()
+  assert.equal(await dialog.getByRole('radio', { name: 'Fit to window', exact: true }).getAttribute('aria-checked'), 'true')
+  await dialog.getByRole('radio', { name: 'Actual size', exact: true }).click()
+  const actual = dialog.locator('.pir-deck-slide.actual')
+  await actual.waitFor()
+  assert.equal(Math.round((await actual.boundingBox()).width), 1282, 'the 1280 px slide and its border')
+  await dialog.getByRole('radio', { name: 'Fit to window', exact: true }).click()
+  await actual.waitFor({ state: 'detached' })
+  // Conduct: Rita's section above Ken's, the Summary hidden, the slide of Feature 201 hidden — with the keyboard.
+  // TC-PIR-231 (KB-225): the mode is a radio group — one Tab stop, → chooses Conduct.
+  await dialog.getByRole('radio', { name: 'Review', exact: true }).focus()
+  await page.keyboard.press('ArrowRight')
+  await dialog.locator('[role="radio"][aria-checked="true"]:focus', { hasText: 'Conduct' }).waitFor()
+  assert.equal(await dialog.getByRole('radio', { name: 'Review', exact: true }).getAttribute('tabindex'), '-1', 'one Tab stop in the mode group')
   const arrange = dialog.locator('section[aria-label="Arrange slides"]')
   await arrange.waitFor()
   await shot(dialog, 'pi-arrange-1-conduct')
-  await arrange.getByRole('button', { name: 'Move Assigned To · Rita Gomez up', exact: true }).click()
-  await arrange.getByRole('button', { name: 'Hide Summary', exact: true }).click()
-  await arrange.getByRole('button', { name: 'Show Summary', exact: true }).waitFor()
-  await arrange.getByRole('button', { name: 'Expand Assigned To · Rita Gomez', exact: true }).click()
-  const hide201 = arrange.getByRole('button', { name: 'Hide #201 Lab rig upgrade', exact: true })
-  await hide201.focus()
+  // TC-PIR-232 (KB-223): Enter on Up moves Rita's section and the focus stays on its Up / Down; each section counts its slides.
+  await arrange.getByRole('button', { name: 'Move Assigned To · Rita Gomez up', exact: true }).focus()
   await page.keyboard.press('Enter')
-  await arrange.getByRole('button', { name: 'Show #201 Lab rig upgrade', exact: true }).waitFor()
+  await arrange.locator('button:focus[aria-label^="Move Assigned To · Rita Gomez "]').waitFor()
+  await arrange.locator('.pir-deck-row', { hasText: 'Summary' }).getByText(/^\d+ slides?$/).first().waitFor()
+  // Show is a tick box with one name (KB-223): unticked, the section is hidden.
+  await arrange.getByRole('checkbox', { name: 'Show Summary', exact: true }).uncheck()
+  await arrange.locator('input[aria-label="Show Summary"]:not(:checked)').waitFor()
+  await arrange.getByRole('button', { name: 'Expand Assigned To · Rita Gomez', exact: true }).click()
+  await arrange.getByRole('checkbox', { name: 'Show #201 Lab rig upgrade', exact: true }).focus()
+  await page.keyboard.press('Space')
+  await arrange.locator('input[aria-label="Show #201 Lab rig upgrade"]:not(:checked)').waitFor()
   await shot(dialog, 'pi-arrange-2-arranged')
   // Save arrangement to Git: the file of this PI's meeting, names only.
   await dialog.getByRole('button', { name: 'Save arrangement to Git', exact: true }).click()
@@ -154,6 +172,8 @@ test('TC-PIR-187: the Scrum Master arranges the PI meeting in the output (a sect
   await shot(dialog, 'pi-arrange-2b-no-git-copy')
   await dialog.getByRole('button', { name: 'Close', exact: true }).first().click()
   await dialog.waitFor({ state: 'detached' })
+  // TC-PIR-233 (KB-224): the focus is back on Open PI Meeting.
+  await page.locator('button:focus', { hasText: 'Open PI Meeting' }).waitFor()
   // Conduct PI Meeting from the page follows the saved arrangement too.
   const [again] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Conduct PI Meeting', exact: true }).click()])
   assert.ok(![...readFileSync(await again.path(), 'utf8').matchAll(/aria-label="\d+ of \d+: ([^"]*)"/g)].some((found) => found[1] === 'Summary'))
@@ -192,14 +212,14 @@ test('TC-PIR-187: a stale save keeps the newer arrangement someone else saved me
   const arrange = dialog.locator('section[aria-label="Arrange slides"]')
   await arrange.waitFor()
   // Close with a change not saved asks first: Keep editing keeps the meeting and the change.
-  await arrange.getByRole('button', { name: 'Hide Summary', exact: true }).click()
-  await arrange.getByRole('button', { name: 'Show Summary', exact: true }).waitFor()
+  await arrange.getByRole('checkbox', { name: 'Show Summary', exact: true }).uncheck()
+  await arrange.locator('input[aria-label="Show Summary"]:not(:checked)').waitFor()
   await dialog.locator('.modal-actions').getByRole('button', { name: 'Close', exact: true }).click()
   const ask = page.getByRole('dialog', { name: 'Discard the arrangement changes?' })
   await ask.waitFor()
   await ask.getByRole('button', { name: 'Keep editing', exact: true }).click()
   await ask.waitFor({ state: 'detached' })
-  await arrange.getByRole('button', { name: 'Show Summary', exact: true }).waitFor()
+  await arrange.locator('input[aria-label="Show Summary"]:not(:checked)').waitFor()
   // Meanwhile Ken Ito saves another arrangement of PI 2026.4 (newer than the one the meeting was opened with).
   const kens = serializeArrangement('PI 2026.4', { ...emptyArrangement(), hidden: ['kind:agenda'] }, 'Ken Ito')
   gh.put(arrangement, kens)
@@ -209,12 +229,12 @@ test('TC-PIR-187: a stale save keeps the newer arrangement someone else saved me
   await dialog.getByText('Ken Ito saved a newer slide arrangement of PI 2026.4: reload it before you save.').waitFor()
   assert.equal(await save.isDisabled(), true)
   assert.equal(gh.read(arrangement), kens, 'Ken’s arrangement is kept in Git')
-  await arrange.getByRole('button', { name: 'Show Summary', exact: true }).waitFor()
+  await arrange.locator('input[aria-label="Show Summary"]:not(:checked)').waitFor()
   await shot(dialog, 'pi-arrange-4-newer-kept')
   // Reload their arrangement: Ken's is shown and the change is gone; nothing to save, and Close no longer asks.
   await dialog.getByRole('button', { name: 'Reload their arrangement', exact: true }).click()
   await dialog.getByText('Saved arrangement of PI 2026.4 by Ken Ito.').waitFor()
-  await arrange.getByRole('button', { name: 'Hide Summary', exact: true }).waitFor()
+  await arrange.locator('input[aria-label="Show Summary"]:checked').waitFor()
   await dialog.getByText('No change to save.').waitFor()
   await dialog.locator('.modal-actions').getByRole('button', { name: 'Close', exact: true }).click()
   await dialog.waitFor({ state: 'detached' })
