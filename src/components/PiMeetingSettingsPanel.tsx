@@ -1,10 +1,10 @@
 import { useContext, useMemo, useState } from 'react'
 import { Modal, Notice, Panel, SettingsSummary, WriteBlocked } from './ui'
 import { ReleaseSettingsContext } from '../useStreamEpics'
-import { allStreams } from '../streams'
+import { allStreams, sameStream } from '../streams'
 import { meetingStreamEpics } from '../piMeetingSources'
 import { MultiSelect } from './MultiSelect'
-import { colourNotesNote, defaultAccent, defaultLearningsColour, defaultStrugglesColour, colourProblem, contrastRatio, deckText, defaultGeneralName, defaultLongRunning, defaultMeetingSettings, defaultPiTitle, defaultTitleDate, discussionColourProblem, epicOrderLabel, fillPlaceholders, generalProblem, groupLabel, groupNotesNote, groupProblem, isHexColour, maxAgenda, maxFooter, maxGroupName, maxGroups, maxLongRunning, maxShortName, maxSubtitle, maxTeam, maxTitle, meetingPlaceholders, meetingSettingsChanges, meetingSettingsProblems, monthsLabel, oldPiLimitsNote, slideNotesNote, titlePageFields, usesTitlePage, type EpicOrder, type GeneralGroup, type MeetingGroup, type MeetingSettings, type TitlePageKey, type TitleTheme } from '../piMeetingSettings'
+import { colourNotesNote, fieldNotesNote, tickStream, defaultAccent, defaultLearningsColour, defaultStrugglesColour, colourProblem, contrastRatio, deckText, defaultGeneralName, defaultLongRunning, defaultMeetingSettings, defaultPiTitle, defaultTitleDate, discussionColourProblem, epicOrderLabel, fillPlaceholders, generalProblem, groupLabel, groupNotesNote, groupProblem, isHexColour, maxAgenda, maxFooter, maxGroupName, maxGroups, maxLongRunning, maxShortName, maxSubtitle, maxTeam, maxTitle, meetingPlaceholders, meetingSettingsChanges, meetingSettingsProblems, monthsLabel, oldPiLimitsNote, slideNotesNote, titlePageFields, usesTitlePage, type EpicOrder, type GeneralGroup, type MeetingGroup, type MeetingSettings, type TitlePageKey, type TitleTheme } from '../piMeetingSettings'
 import { completeHidden, completeOrder, defaultSlideOrder, moveKind, sameOrder, slideKindLabel, slideKindNote, type SlideKind } from '../piMeetingSlides'
 import type { PiFormStore } from '../usePiFormSetup'
 import type { AzureWorkItem } from '../domain'
@@ -68,6 +68,7 @@ export function PiMeetingSettingsPanel({ store, block, by, items = [], onOpenGro
     {settings.oldPiLimits && <Notice tone="warning">{oldPiLimitsNote}</Notice>}
     {settings.colourNotes?.length ? <Notice tone="warning">{colourNotesNote(settings.colourNotes)}</Notice> : null}
     {settings.slideNotes?.length ? <Notice tone="warning">{slideNotesNote(settings.slideNotes)}</Notice> : null}
+    {settings.fieldNotes?.length ? <Notice tone="warning">{fieldNotesNote(settings.fieldNotes)}</Notice> : null}
     <SettingsSummary rows={[
       ['Release-based streams', settings.streams.length ? settings.streams.join(', ') : 'None ticked (the Releases slide says “No release-based streams chosen”)'],
       ['Long-running after (months)', `${monthsLabel(settings.longRunningMonthsDefault)} by default${own.length ? `; ${own.map(([epic, count]) => `${epicTitle(Number(epic))}: ${monthsLabel(count)}`).join('; ')}` : ''}`],
@@ -120,7 +121,7 @@ function MeetingSettingsEditor({ settings, blocked, streamEpics, epicTitle, onSa
   // PIR-85: the PI-based limits of an older file are dropped at this save (the note says so), so it can be saved as is.
   // PIR-90: so are the groups that could not be used; PIR-100: and the colours of the file that could not be used.
   // PIR-107: so are the slide order and the hidden slides of the file that could not be used (the default is shown).
-  const [draft, setDraft] = useState<MeetingSettings>(() => { const { oldPiLimits: _old, teamNotes: _notes, colourNotes: _colours, slideNotes: _slides, ...rest } = settings; return { ...rest, slideOrder: completeOrder(rest.slideOrder ?? defaultSlideOrder), hiddenSlides: completeHidden(rest.hiddenSlides ?? []) } })
+  const [draft, setDraft] = useState<MeetingSettings>(() => { const { oldPiLimits: _old, teamNotes: _notes, colourNotes: _colours, slideNotes: _slides, fieldNotes: _fields, ...rest } = settings; return { ...rest, slideOrder: completeOrder(rest.slideOrder ?? defaultSlideOrder), hiddenSlides: completeHidden(rest.hiddenSlides ?? []) } })
   const [busy, setBusy] = useState(false)
   const [tried, setTried] = useState(false)
   const [failure, setFailure] = useState('')
@@ -160,7 +161,7 @@ function MeetingSettingsEditor({ settings, blocked, streamEpics, epicTitle, onSa
         <label>Team name (optional)<input aria-label="Team name" maxLength={maxTeam} value={draft.team} onChange={(event) => set({ team: event.target.value })} /><small>{'{team}'}; without it the Azure DevOps project of the Time Writing connection.</small></label>
         <div className="form-row">
           <label>Accent colour<input type="color" className="pir-colour" aria-label="Accent colour" value={pickable(draft.accent, defaultAccent)} onChange={(event) => set({ accent: event.target.value.toLowerCase() })} /><small>Headings, the title and links. {isHexColour(draft.accent) ? `Contrast with white ${contrastRatio(draft.accent, '#ffffff').toFixed(2)}:1 (at least 4.5:1).` : ''}</small></label>
-          <label>Title slide<select aria-label="Title slide" value={draft.titleTheme} onChange={(event) => set({ titleTheme: event.target.value as TitleTheme })}><option value="light">Light (white, the title in the accent colour)</option><option value="dark">Dark (the accent colour, white text)</option></select><small>Printed light either way.</small></label>
+          <label>Title slide<select aria-label="Title slide" value={draft.titleTheme} onChange={(event) => set({ titleTheme: event.target.value as TitleTheme })}><option value="light">Light (white, the title in the accent colour)</option><option value="dark">Dark (the accent colour, white text)</option></select><small>Kept dark in print and PDF.</small></label>
         </div>
         {colour && <Notice tone="error">{colour}</Notice>}
         <h3>Discussion points</h3>
@@ -201,11 +202,11 @@ function MeetingSettingsEditor({ settings, blocked, streamEpics, epicTitle, onSa
             <td><label className="check"><input type="checkbox" aria-label={`Show ${label}`} checked={fixedTitle || !hidden.includes(kind)} disabled={fixedTitle} onChange={(event) => setShown(kind, event.target.checked)} />Show</label></td>
           </tr> })}
         </tbody></table></div>
-        <small>One row per kind of slide, in the order the deck shows them; a hidden kind is left out of the deck. The Title is always first and shown; the group sections move as one block. Every slide shown in this order by default.</small>
+        <small>One row per kind of slide, in the order the deck shows them; a hidden kind is left out of the deck. The Title is always first and shown; the sections per person (a divider and the Feature slides of each Assigned To) move as one block. Every slide shown in this order by default.</small>
         <h3>Order and streams</h3>
         <label>Order Epics by<select aria-label="Order Epics by" value={draft.epicOrder} onChange={(event) => set({ epicOrder: event.target.value as EpicOrder })}>{(Object.keys(epicOrderLabel) as EpicOrder[]).map((key) => <option key={key} value={key}>{epicOrderLabel[key]}</option>)}</select><small>Every per-Epic slide and chart; the tables of the file can be re-sorted while presenting.</small></label>
         <fieldset className="pir-streams"><legend>Release-based streams (optional)</legend>
-          {streams.map((name) => <label key={name} className="check"><input type="checkbox" checked={draft.streams.includes(name)} onChange={(event) => set({ streams: event.target.checked ? streams.filter((entry) => entry === name || draft.streams.includes(entry)) : draft.streams.filter((entry) => entry !== name) })} />{name}</label>)}
+          {streams.map((name) => <label key={name} className="check"><input type="checkbox" checked={draft.streams.some((entry) => sameStream(entry, name))} onChange={(event) => set({ streams: tickStream(draft.streams, name, event.target.checked) })} />{name}</label>)}
           <small>Their releases (Releases in the PI) and their long-running Features are shown; none ticked: “No release-based streams chosen”.</small>
         </fieldset>
         <h3>Long-running after (months)</h3>
@@ -268,7 +269,7 @@ function GroupsEditor({ settings, blocked, knownEpics, epicTitle, onSave, onClos
           <td className="nowrap"><button type="button" className="ghost" aria-label={`Edit ${general.name}`} onClick={() => setTeam({ general: true })}>Edit…</button></td>
         </tr>
       </tbody></table></div>
-      <small>The groups present in this order: the Agenda slide lists them, the Features per group slide counts their Features, then each has a section — a divider with its numbers, then its Features and their reviews by Assigned To. A Feature belongs to the group of its Epic; {general.name} is built in and always last: the Epics ticked for it and every Feature whose Epic is in no group (shown only when it has Features).</small>
+      <small>The groups present in this order: the Agenda slide lists them, the Features per group slide counts their Features, and each Feature slide's eyebrow and the template's {'{GroupName}'} name its group. The sections are per person, not per group: a divider for each Assigned To, then their reviewed Features. A Feature belongs to the group of its Epic; {general.name} is built in and always last: the Epics ticked for it and every Feature whose Epic is in no group (shown only when it has Features).</small>
       <div className="button-row"><button type="button" className="ghost" disabled={Boolean(full)} title={full || undefined} onClick={() => setTeam({ at: -1 })}>＋ Add group…</button><WriteBlocked reason={full} /></div>
     </div>
     {tried && problems.length > 0 && <Notice tone="error">{problems.join(' ')}</Notice>}

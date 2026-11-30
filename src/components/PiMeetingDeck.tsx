@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Modal, Notice, Pill, WriteBlocked } from './ui'
 import { buildMeetingHtml, deckSlides, meetingSlides, meetingStageStyle, meetingTitle, setupHiddenKinds } from '../piMeeting'
-import { arrangeRows, deckModel, isEmptyArrangement, moveItem, moveSection, scopeText, showItem, showSection, unitOf, emptyArrangement, type ArrangeRow, type MeetingArrangement, type Unit } from '../piMeetingArrange'
+import { arrangeRows, deckModel, gitCopyChoice, gitCopyLabel, isEmptyArrangement, moveItem, moveSection, scopeText, showItem, showSection, unitOf, emptyArrangement, type ArrangeRow, type MeetingArrangement, type Unit } from '../piMeetingArrange'
 import type { PiMeeting } from '../usePiMeeting'
 import { arrangedPlan } from '../piMeetingPptx'
 import { meetingLook } from '../piMeetingHtmlTemplate'
@@ -57,6 +57,8 @@ export function MeetingDeck({ meeting, reviewOnly = false }: { meeting: PiMeetin
   const [at, setAt] = useState(0)
   const [open, setOpen] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
+  // CON-151 (D5): "Also save a copy to Git" for Download HTML — ticked by default in Conduct (product owner's choice).
+  const [copyTicked, setCopyTicked] = useState(true)
   // PM-64 (LIM-322): Close, × and Escape with changes not saved ask first (Keep editing / Discard changes, as UI-STANDARDS §4a for drawers).
   const [asking, setAsking] = useState(false)
   const conducting = mode === 'conduct' && canConduct
@@ -95,6 +97,7 @@ export function MeetingDeck({ meeting, reviewOnly = false }: { meeting: PiMeetin
   const newerBy = deck.newer ? deck.newer.savedBy || 'Someone else' : ''
   const saveWhy = meeting.arrangeWhy || deck.blocked || (deck.newer ? `${newerBy} saved a newer slide arrangement of ${deck.pi}: reload it before you save.` : '') || (saving ? 'Saving the slide arrangement — see Background jobs.' : !dirty ? 'No change to save.' : '')
   const close = () => { if (dirty) setAsking(true); else meeting.closeDeck() }
+  const copy = gitCopyChoice(meeting.saveWhy, copyTicked)
   const rowControls = (row: ArrangeRow, index: number) => row.fixed ? <small className="muted">always first and shown</small> : <span className="button-row">
     <button type="button" className="text-button" aria-label={`Move ${row.label} up`} disabled={index <= 1} onClick={() => setDraft(moveSection(model, draft, row.section, -1))}>Up</button>
     <button type="button" className="text-button" aria-label={`Move ${row.label} down`} disabled={index === rows.length - 1} onClick={() => setDraft(moveSection(model, draft, row.section, 1))}>Down</button>
@@ -155,7 +158,9 @@ export function MeetingDeck({ meeting, reviewOnly = false }: { meeting: PiMeetin
         <button type="button" className="ghost" onClick={close}>Close</button>
         {conducting && <>
           <button type="button" className="ghost" disabled={meeting.building} onClick={() => meeting.deckDownload('pptx', draft)}>Download .pptx</button>
-          <button type="button" className="ghost" disabled={meeting.building} onClick={() => meeting.deckDownload('html', draft)}>Download HTML</button>
+          <label className="checkbox-label" title={copy.reason || undefined}><input type="checkbox" checked={copy.checked} disabled={!copy.available} onChange={(event) => setCopyTicked(event.target.checked)} />{gitCopyLabel}</label>
+          <button type="button" className="ghost" disabled={meeting.building} onClick={() => meeting.deckDownload('html', draft, copy.checked)}>Download HTML</button>
+          <WriteBlocked reason={copy.reason} />
           <WriteBlocked reason={saveWhy} />
           <button type="button" className="primary" disabled={Boolean(saveWhy)} onClick={() => void save()}>Save arrangement to Git</button>
         </>}
