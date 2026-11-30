@@ -2,6 +2,19 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v14.31.0 — 2026-11-30
+
+**Added**
+- **Template check** — after uploading the PI Review Meeting template, and for the template in Storage, Admin → Feature & PI setup → PI Review form → Meeting template lists per template slide (Title, person divider, Feature, closing slide, with its number in the file) the shapes, text boxes, table cells, paragraphs with text, the placeholders recognised and the unknown ones, and how the file is written (prefixes, Strict, groups, AlternateContent, placeholders placed by the layout) — never the slides' own text; a slide without text is named in a warning (PIR-190).
+
+**Fixed**
+- **Template slides without text** — the template's text is read whatever program saved it: other namespace prefixes or the default namespace, Strict Open XML, attributes, quotes or spaces in the text tags, placeholders split over runs by the spell check (a bold label before them stays bold), text in groups, AlternateContent and table cells, placeholders placed by the layout — by the upload check, Download .pptx and the HTML deck alike (KB-232; PIR-110, PIR-111, PIR-168, PIR-171, PIR-172 changed).
+- **Title text cut off** — runs of different sizes in one paragraph keep their own sizes in the HTML deck and the .pptx, each line as high as its largest run, and text that does not fit its box is never hidden above it (KB-233; PIR-168).
+
+DF-732, DF-733, SM-443; KB-232, KB-233; TC-PIR-249…TC-PIR-257.
+
+PR #36.
+
 ## v14.30.5 — 2026-11-30
 
 **Fixed**
