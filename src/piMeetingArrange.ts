@@ -145,7 +145,7 @@ export interface ArrangementSaveState { canConduct: boolean; viewingAs: string; 
 // PIR-187: why the arrangement cannot be saved to Git ('' when it can).
 export function arrangementSaveBlock(state: ArrangementSaveState): string {
   if (state.rolesMissing) return 'The roles file is not loaded yet: the slide arrangement cannot be saved.'
-  if (!state.canConduct) return 'Only a holder of “PI Review Meeting: conduct” (Scrum Master, Admin, Tool Owner) can arrange the slides. An Admin can change this in Admin → People & access → Role rights.'
+  if (!state.canConduct) return 'Only people with the “PI Review Meeting: conduct” right (by default Scrum Master, Admin, Tool Owner and People Manager) can arrange the slides. An Admin can change this in Admin → People & access → Role rights.'
   if (state.viewingAs) return `Viewing as ${state.viewingAs}: the slide arrangement is not saved to Git.`
   if (state.isSample) return 'Synthetic sample data is loaded: the slide arrangement is not saved to Git.'
   if (!state.connected) return 'Git storage is not connected (Admin → Data & history): the slide arrangement is shown here only.'
@@ -165,7 +165,7 @@ export async function saveArrangement(target: ArrangementTarget | undefined, sta
 }
 
 // ---- PIR-181: the Review scope ----
-// full — the whole deck (the holders of pireview.conduct or pireview.post: Scrum Master, Admin, Tool Owner and the PI
+// full — the whole deck (the holders of pireview.conduct or pireview.post: Scrum Master, Admin, Tool Owner, People Manager and the PI
 // Review leads, who already read and post every Feature's review); otherwise own — the Features assigned to the person
 // (work email, else display name — the rule of My PI Review) and those under the Epics they are the Product Owner of.
 export type MeetingScope = { full: true } | { full: false; email: string; name: string; epics: number[] }
@@ -181,4 +181,4 @@ export function inScope(scope: MeetingScope, item: { assignedTo: string; assigne
 // scope, their dividers counting only those Features) and Features not reviewed (only those in scope). Every overview and
 // aggregate slide (Agenda, Summary, the executive slides, Releases per Epic, the Themes …) is for the full scope only.
 export const scopedKinds: readonly SlideKind[] = ['title', 'team', 'not-reviewed']
-export const scopeText = (scope: MeetingScope) => scope.full ? 'The whole deck.' : `Your slides only: the Features assigned to you${scope.epics.length ? ' and those of the Epics you are the Product Owner of' : ''}; the overview slides are for the Scrum Master, Admin and Tool Owner.`
+export const scopeText = (scope: MeetingScope) => scope.full ? 'The whole deck.' : `Your slides only: the Features assigned to you${scope.epics.length ? ' and those of the Epics you are the Product Owner of' : ''}; the overview slides are for people with the “PI Review Meeting: conduct” right (by default Scrum Master, Admin, Tool Owner and People Manager) or “PI Review: post the review of a Feature”.`
