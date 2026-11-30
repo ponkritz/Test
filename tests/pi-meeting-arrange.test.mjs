@@ -100,10 +100,10 @@ test('PIR-183, PIR-187: the arrangement in Git — written and read tolerantly; 
   assert.equal(mergeArrangementText(null, 'mine', 'theirs', false), 'theirs')
 })
 
-test('PIR-180, PIR-187: who conducts — pireview.conduct (Tool Owner, Admin, Scrum Master), today’s conductors of an older access.json keep it; the write checks the right itself (TC-PIR-184)', async () => {
+test('PIR-180, PIR-187: who conducts — pireview.conduct (Tool Owner, Admin, Scrum Master, People Manager), today’s conductors of an older access.json keep it; the write checks the right itself (TC-PIR-184)', async () => {
   const policy = defaultPolicy('lead@example.com')
   const holders = Object.entries(policy.roles).filter(([, rights]) => rights.actions.includes('pireview.conduct')).map(([role]) => role)
-  assert.deepEqual(holders, ['Tool Owner', 'Admin', 'Scrum Master'])
+  assert.deepEqual(holders, ['Tool Owner', 'Admin', 'People Manager', 'Scrum Master'])
   // A file written before permissions 10: the starting matrix for the roles it lists, and every role with
   // pireview.post or pireview.setup there (the People Manager of the starting matrix keeps conducting).
   const v9 = JSON.parse(serializeAccess(policy)); v9.permissions = 9

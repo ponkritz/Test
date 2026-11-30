@@ -127,7 +127,7 @@ export function defaultPolicy(adminEmail = ''): AccessPolicy {
       'Admin': { areas: [...allAreas], actions: allActions.filter((action) => action !== 'streams.manage' && action !== 'pages.manage' && action !== 'dashboards.build' && action !== 'pireview.setup') },
       // CON-94: the starting matrix; each cell can be set to Allow, Deny or Not set in Role rights.
       'Product Owner': { areas: ['overview', 'board', 'health', 'release', 'baselines', 'docs', 'ondemand'], actions: [...workActions, 'work.bulk', 'azure.createForOthers', 'baselines.edit', 'data.export', 'pack.text'] },
-      'People Manager': { areas: ['overview', 'insights', ...myWork, 'board', 'release', 'baselines', 'snapshots', 'docs', 'ondemand'], actions: [...workActions, 'work.bulk', 'pireview.post', 'azure.createForOthers', 'baselines.edit', 'data.export', 'pack.text'] },
+      'People Manager': { areas: ['overview', 'insights', ...myWork, 'board', 'release', 'baselines', 'snapshots', 'docs', 'ondemand'], actions: [...workActions, 'work.bulk', 'pireview.post', 'pireview.conduct', 'azure.createForOthers', 'baselines.edit', 'data.export', 'pack.text'] },
       'Scrum Master': { areas: ['overview', ...myWork, 'board', 'health', 'release', 'docs', 'ondemand'], actions: [...workActions, 'azure.createForOthers', 'data.export', 'setup.feature', 'setup.epic', 'pireview.setup', 'lists.manage', 'pireview.conduct'] },
       'Team Member': { areas: ['overview', ...myWork, 'board', 'release', 'docs', 'ondemand'], actions: [...workActions, 'data.export'] },
     },
