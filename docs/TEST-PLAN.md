@@ -2807,6 +2807,14 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-187 The Scrum Master arranges the meeting in the output; a Team Member reviews their own slides** — Req PIR-180, PIR-181, PIR-183, PIR-185, PIR-186, PIR-187, PIR-188, PIR-189 — **UAT** — E2E `pi-meeting-arrange.e2e.mjs` ("TC-PIR-187: the Scrum Master arranges the PI meeting in the output (a section moved, a section and a slide hidden, saved to Git) and downloads it in that order; a Team Member reviews only their own slides"): against a mocked GitHub and a fake dev.azure.com, the Scrum Master on PI Review chooses **Open PI Meeting**: the meeting on screen in **Review** (no Arrange slides), the whole deck, people in name order; **Conduct**: Rita Gomez's section moved above Ken Ito's, the Summary hidden, the slide of Feature 201 hidden with the keyboard (Enter); **Save arrangement to Git** writes `pi-review/meetings/PI-2026.4/arrangement.json` (the PI, the hidden entries, the order, no e-mail) and the panel names who saved it; **Download HTML** gives the file in that order without the Summary and the hidden slide; **Conduct PI Meeting** from the page follows it too; the Team Member sees no Conduct PI Meeting, Conduct disabled with the reason, and in Review only his section, his Feature and Features not reviewed — no overview slide, nobody else's Feature; no console error. Steps for UAT: two people on two browsers — the Scrum Master arranges and saves, the Team Member opens the meeting and sees the arrangement on his own slides.
 
+**TC-PIR-188 The slide on screen takes the file's page rules, not the app's** — Req PIR-189 — L1 `pi-meeting-deck-text.test.mjs` ("PIR-189, KB-173: the slide shown in the app takes the file’s page rules (font, text colour, light colour scheme) on its stage, and nothing inherited from the app (TC-PIR-188)": the stage first drops what it inherits (all: initial); the file's html{…} and body{…} after a line break become the stage's rules; no page rule left that matches nothing in the shadow root).
+
+**TC-PIR-189 Template text readable on what it is drawn on** — Req PIR-168, PIR-171 — L1 `pi-meeting-deck-text.test.mjs` ("PIR-168, KB-174: template text is readable on what it is drawn on — a navy shape beneath a box without fill, a navy table cell, its own colour unless it vanishes there (TC-PIR-189)": a gradient's surface is its average, a picture's unknown; with a synthetic template of navy rectangles, a navy box, a text box without fill on a navy rectangle and a navy table, the text there is the theme's light colour; white text written on the light Learnings box turns dark); ("PIR-168, PM-45: inherited text needs WCAG AA — 4.5:1, 3:1 for large text (TC-PIR-189)"); ("PIR-168, UX-01: inherited white title text on the layout’s navy band stays white — checked against the band beneath it, not the slide’s light background (TC-PIR-189)"); ("PIR-168, CR-02: a colour map that points the text at a theme slot the theme does not have is drawn with the usual mapping, not refused with an error (TC-PIR-189)": the master's map tx1 / bg1 to slots the theme lacks — the deck is built, the text readable); ("PIR-171: template slides with fixed text only (no placeholder) show that text in the HTML file — the slides shown in the app are those of the file (TC-PIR-189)": slides 1–3 without any placeholder — the Title, the divider and the Feature slide keep their fixed text); `pi-meeting-html-template.test.mjs` (TC-PIR-170: a readable colour written on the text kept, an unreadable one replaced).
+
+**TC-PIR-190 Open PI Meeting with the team template shows every slide's text** — Req PIR-189, PIR-168, PIR-172, PIR-186 — E2E `pi-meeting-deck-text.e2e.mjs` ("TC-PIR-190: Open PI Meeting with the team template in Storage shows the text of every slide — template slides on navy fills and in a table, and the deck's own slides — readable (light mode)" and the same "(dark mode)"): with a synthetic template (navy fills, theme colours, a navy table) in the mocked Storage, the Scrum Master opens the meeting on PI Review in the light and in the dark colour scheme; every slide on screen has visible text, each text run reads at WCAG AA on what is painted behind it (4.5:1, 3:1 for large text; the topmost element with a background under it), the Feature slide shows its title, Learnings, Struggles and the template's fixed text (Status board, Next steps, Owner, Due), the Title its fixed subtitle; **Download HTML** in Conduct holds the same text; no console error. Browser check (KB-177): a slide build that fails shows the error with what to do in place of "Building the slides…".
+
+**TC-PIR-191 My PI Review: the meeting in Review only, with its text** — Req PIR-186, PIR-181 — E2E `pi-meeting-deck-text.e2e.mjs` ("TC-PIR-191: Open PI Meeting on My PI Review shows the template slides with their text, and its mode bar offers Review only (no Conduct to choose)"): the mode bar has no Conduct, the Review line names the person's slides (the overview slides for people with the conduct right — by default People Manager too — or the post right, KB-178) and, for the Scrum Master, says the meeting is arranged and downloaded on PI Review; every slide's text visible and readable; no console error.
+
 **TC-CON-71 "PI Review: set up the review form"** — Req CON-114, PIR-31, CON-94, CON-101 — L1 `pi-review-setup.test.mjs` ("CON-114, PIR-31: who may change the form setup, and why not (TC-CON-71)": Scrum Master and Tool Owner in the starting matrix, not Admin; permissions 8; an older file gets it as the starting matrix does; Not set stays after saving; none without a roles file); `access.test.mjs` (an older file's Scrum Master gets it).
 
 **TC-CON-73 An older access.json with the QE Mapping area is read, not refused** — Req CON-117 — L1 `access.test.mjs` ("CON-117: an older access.json that lists the removed QE Mapping area and its action is read, not refused — the keys are dropped (TC-CON-73)": an area, an action and a denial of `qemapping` are dropped, every other right kept, the file saved again without them, a file whose only split key was `qemapping.edit` still read as split); E2E `shell.e2e.mjs` ("TC-CON-58", "TC-NAV-53": policies that still list `qemapping` open without an error).
@@ -3850,22 +3858,22 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-165 | TC-PIR-160, TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175 |
 | PIR-166 | TC-PIR-168, TC-PIR-46, TC-PIR-61 |
 | PIR-167 | TC-PIR-169, TC-PIR-175 |
-| PIR-168 | TC-PIR-170, TC-PIR-175 |
+| PIR-168 | TC-PIR-170, TC-PIR-175, TC-PIR-189, TC-PIR-190 |
 | PIR-169 | TC-PIR-172, TC-PIR-175 |
 | PIR-170 | TC-PIR-173, TC-PIR-174 |
-| PIR-171 | TC-PIR-171, TC-PIR-175, TC-PIR-186 |
+| PIR-171 | TC-PIR-171, TC-PIR-175, TC-PIR-186, TC-PIR-189 |
 | PIR-172 | TC-PIR-173, TC-PIR-175 |
 | PIR-173 | TC-PIR-173, TC-PIR-174 |
 | PIR-180 | TC-PIR-184, TC-PIR-187 |
-| PIR-181 | TC-PIR-185, TC-PIR-187 |
+| PIR-181 | TC-PIR-185, TC-PIR-187, TC-PIR-191 |
 | PIR-182 | TC-PIR-180 |
 | PIR-183 | TC-PIR-181, TC-PIR-183, TC-PIR-187 |
 | PIR-184 | TC-PIR-182 |
 | PIR-185 | TC-PIR-181, TC-PIR-185, TC-PIR-186, TC-PIR-187 |
-| PIR-186 | TC-PIR-181, TC-PIR-187 |
+| PIR-186 | TC-PIR-181, TC-PIR-187, TC-PIR-191 |
 | PIR-187 | TC-PIR-183, TC-PIR-184, TC-PIR-187 |
 | PIR-188 | TC-PIR-186, TC-PIR-187 |
-| PIR-189 | TC-PIR-187 |
+| PIR-189 | TC-PIR-187, TC-PIR-188, TC-PIR-190 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |
@@ -3988,7 +3996,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…143, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…187, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…191, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 
 ## 8. Result record

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Modal, Notice, Pill, WriteBlocked } from './ui'
-import { buildMeetingHtml, deckSlides, meetingSlides, meetingTitle, setupHiddenKinds } from '../piMeeting'
+import { buildMeetingHtml, deckSlides, meetingSlides, meetingStageStyle, meetingTitle, setupHiddenKinds } from '../piMeeting'
 import { arrangeRows, deckModel, isEmptyArrangement, moveItem, moveSection, scopeText, showItem, showSection, unitOf, emptyArrangement, type ArrangeRow, type MeetingArrangement, type Unit } from '../piMeetingArrange'
 import type { PiMeeting } from '../usePiMeeting'
 import { arrangedPlan } from '../piMeetingPptx'
@@ -19,10 +19,9 @@ interface Shown { style: string; slides: { html: string; label: string }[]; unit
 async function shownOf(meeting: Parameters<typeof buildMeetingHtml>[0], template: Uint8Array | null): Promise<Shown> {
   const look = template ? (await meetingLook(meeting, template)).look : undefined
   const html = await buildMeetingHtml(meeting, look), doc = new DOMParser().parseFromString(html, 'text/html')
-  const style = (doc.querySelector('style')?.textContent ?? '').replace(/(^|\})body\{/g, '$1.stage{')
   // PIR-182: the identity of each page shown (the template's closing slide has none), for a click in Arrange slides.
   const units = look ? arrangedPlan(meeting).map((entry) => entry.unit) : meetingSlides(meeting).map(unitOf)
-  return { units, style, slides: [...doc.querySelectorAll('section.slide')].map((section) => ({ html: section.outerHTML, label: section.getAttribute('aria-label') ?? '' })) }
+  return { units, style: meetingStageStyle(doc.querySelector('style')?.textContent ?? ''), slides: [...doc.querySelectorAll('section.slide')].map((section) => ({ html: section.outerHTML, label: section.getAttribute('aria-label') ?? '' })) }
 }
 const frameStyle = ':host{display:block}.stage{position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(var(--deck-scale,.5))}.stage .slide{margin:0}'
 function SlideFrame({ style, html, label }: { style: string; html: string; label: string }) {
@@ -46,9 +45,10 @@ function SlideFrame({ style, html, label }: { style: string; html: string; label
   return <div ref={host} className="pir-deck-slide" role="group" aria-roledescription="slide" aria-label={label} />
 }
 
-export function MeetingDeck({ meeting }: { meeting: PiMeeting }) {
+// reviewOnly (KB-175): My PI Review — the mode bar offers Review only (Conduct is on PI Review), and says where to conduct.
+export function MeetingDeck({ meeting, reviewOnly = false }: { meeting: PiMeeting; reviewOnly?: boolean }) {
   const deck = meeting.deck
-  const canConduct = Boolean(deck?.full && meeting.shown)
+  const canConduct = Boolean(deck?.full && meeting.shown && !reviewOnly)
   const [mode, setMode] = useState<Mode>('review')
   const [draft, setDraft] = useState<MeetingArrangement>(() => deck?.arrangement ?? emptyArrangement())
   const [base, setBase] = useState(deck?.arrangement)
@@ -60,11 +60,13 @@ export function MeetingDeck({ meeting }: { meeting: PiMeeting }) {
   const conducting = mode === 'conduct' && canConduct
   const arranged = useMemo(() => deck ? { ...deck.meeting, arrangement: draft } : null, [deck, draft])
   const [shown, setShown] = useState<Shown | null>(null)
+  // CR-03: a build that fails says why instead of "Building the slides…" for ever.
+  const [failed, setFailed] = useState('')
   const template = deck?.template ?? null
   useEffect(() => {
     if (!arranged) return
     let alive = true
-    void shownOf(arranged, template).then((value) => { if (alive) { setShown(value); setAt((current) => Math.min(current, Math.max(0, value.slides.length - 1))) } })
+    void shownOf(arranged, template).then((value) => { if (alive) { setFailed(''); setShown(value); setAt((current) => Math.min(current, Math.max(0, value.slides.length - 1))) } }, (failure: unknown) => { if (alive) setFailed(failure instanceof Error ? failure.message : String(failure)) })
     return () => { alive = false }
   }, [arranged, template])
   const model = useMemo(() => deck ? deckModel(deckSlides(deck.meeting), unitOf, (slide) => slide.title) : [], [deck])
@@ -83,7 +85,7 @@ export function MeetingDeck({ meeting }: { meeting: PiMeeting }) {
     else return
     event.preventDefault()
   }
-  const conductWhy = !meeting.shown ? 'Conduct is for the holders of “PI Review Meeting: conduct” (Scrum Master, Admin, Tool Owner).' : !deck.full ? 'This deck holds your slides only: open the PI Review Meeting on PI Review to conduct it.' : ''
+  const conductWhy = reviewOnly ? '' : !meeting.shown ? 'Conduct is for people with the “PI Review Meeting: conduct” right (by default Scrum Master, Admin, Tool Owner and People Manager).' : !deck.full ? 'This deck holds your slides only: open the PI Review Meeting on PI Review to conduct it.' : ''
   const toggle = (section: string) => setOpen((list) => list.includes(section) ? list.filter((entry) => entry !== section) : [...list, section])
   const save = async () => { setSaving(true); await meeting.saveDeckArrangement(draft); setSaving(false) }
   const saveWhy = meeting.arrangeWhy || (saving ? 'Saving the slide arrangement — see Background jobs.' : !dirty ? 'No change to save.' : '')
@@ -97,10 +99,11 @@ export function MeetingDeck({ meeting }: { meeting: PiMeeting }) {
     <div className="pir-deck-body">
       <div className="pir-deck-mode" role="group" aria-label="Meeting mode">
         <div className="segmented" role="radiogroup" aria-label="Mode">
-          {([['review', 'Review'], ['conduct', 'Conduct']] as [Mode, string][]).map(([key, label]) => <button key={key} type="button" role="radio" aria-checked={mode === key} className={mode === key ? 'active' : ''} disabled={key === 'conduct' && !canConduct} title={key === 'conduct' && conductWhy ? conductWhy : undefined} onClick={() => setMode(key)}>{label}</button>)}
+          {(reviewOnly ? [['review', 'Review']] as [Mode, string][] : [['review', 'Review'], ['conduct', 'Conduct']] as [Mode, string][]).map(([key, label]) => <button key={key} type="button" role="radio" aria-checked={mode === key} className={mode === key ? 'active' : ''} disabled={key === 'conduct' && !canConduct} title={key === 'conduct' && conductWhy ? conductWhy : undefined} onClick={() => setMode(key)}>{label}</button>)}
         </div>
         <small className="muted">{conducting ? 'Conduct: move and hide sections and single slides for this PI’s meeting; Save arrangement to Git keeps it for everyone presenting or downloading this PI.' : `Review: look only. ${deck.full ? 'The whole deck' : scopeText(meeting.scope)}${deck.full ? ', in this PI’s arrangement.' : ''}`}</small>
         <WriteBlocked reason={conductWhy} />
+        {reviewOnly && meeting.shown && <small className="muted">To arrange or download the meeting, open it on PI Review.</small>}
       </div>
       {deck.note && <Notice tone="warning">{deck.note}</Notice>}
       <div className={`pir-deck${conducting ? ' conducting' : ''}`}>
@@ -132,7 +135,7 @@ export function MeetingDeck({ meeting }: { meeting: PiMeeting }) {
           <div className="button-row"><button type="button" className="ghost" disabled={isEmptyArrangement(draft)} title={isEmptyArrangement(draft) ? 'Already the setup order.' : undefined} onClick={() => setDraft(emptyArrangement())}>Reset to setup order</button></div>
         </section>}
         <div className="pir-deck-stage" tabIndex={0} role="region" aria-label="Slides" onKeyDown={keys}>
-          {!shown ? <p className="muted" role="status">Building the slides…</p> : current ? <SlideFrame key={at} style={shown.style} html={current.html} label={current.label} /> : <p className="muted">Every slide is hidden.</p>}
+          {failed ? <Notice tone="error">The slides could not be built: {failed} Close and open the meeting again; if it fails again, check the team template in Storage (Admin → Feature &amp; PI setup → PI Review form → Meeting template).</Notice> : !shown ? <p className="muted" role="status">Building the slides…</p> : current ? <SlideFrame key={at} style={shown.style} html={current.html} label={current.label} /> : <p className="muted">Every slide is hidden.</p>}
           <div className="button-row pir-deck-nav">
             <button type="button" className="ghost" disabled={at <= 0} onClick={() => go(at - 1)}>Previous</button>
             <span aria-live="polite" className="pir-deck-counter">{total ? `${at + 1} / ${total}` : '0 / 0'}</span>

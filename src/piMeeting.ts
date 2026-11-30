@@ -621,6 +621,14 @@ ${sections}
 `
 }
 
+// PIR-189 (KB-173): the file's style sheet for one slide shown in the app (a shadow root, src/components/PiMeetingDeck.tsx):
+// the page rules (html, body: the file's font, text colour and light colour scheme) apply to the stage that holds the
+// slide. A rule is matched at the start of the sheet, after a rule or after a line break — the sheet has one rule per
+// line (before, a rule after a line break was missed, so the slide's text took the app's text colour: light on the white
+// slide in the dark theme). The stage first drops every value it would inherit from the app (all: initial), so nothing
+// of the page around reaches a slide.
+export const meetingStageStyle = (fileStyle: string) => `.stage{all:initial;display:block}\n${fileStyle.replace(/(^|[{}\s])(?:html|body)\{/g, '$1.stage{')}`
+
 // PIR-47: a file of this app version — it starts with exactly the head written above, and its policy allows only this
 // version's navigation script (by its hash) — so a file changed in Git cannot run code of its own when it is opened from
 // the app. Anything else is only downloaded.

@@ -155,7 +155,7 @@ test('TC-PIR-187: the Scrum Master arranges the PI meeting in the output (a sect
   const mine = member.page.getByRole('dialog', { name: /^PI Review Meeting — PI 2026\.4 · / })
   await mine.locator('.pir-deck-slide').waitFor()
   assert.equal(await mine.getByRole('radio', { name: 'Conduct', exact: true }).isDisabled(), true)
-  await mine.getByText('Conduct is for the holders of “PI Review Meeting: conduct” (Scrum Master, Admin, Tool Owner).').waitFor()
+  await mine.getByText('Conduct is for people with the “PI Review Meeting: conduct” right (by default Scrum Master, Admin, Tool Owner and People Manager).').waitFor()
   const own = await slideLabels(mine)
   await shot(mine, 'pi-arrange-3-member-review')
   assert.ok(own.some((label) => /: Ken Ito$/.test(label)))
