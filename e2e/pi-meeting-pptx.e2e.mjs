@@ -35,8 +35,8 @@ const tree = () => node('', [node('PI 2026.4', [], span(start, end))])
 const review = (id, offset, form, author = rita) => ({ id, text: buildReviewComment({ struggles: 'None', move: 'No', moveReason: '', movePi: 'PI 2027.1', remarks: '', reviewedPi: 'PI 2026.4', ...form }), createdBy: author, createdDate: `${dayFromToday(offset)}T10:00:00Z` })
 const comments = {
   201: [review(11, -5, { learnings: 'Calibrate first', struggles: 'Vendor was late', mode: 'Discuss during Meeting' })],
-  202: [review(21, -4, { learnings: 'Book the rig early', mode: 'Offline Review', move: 'Yes', moveReason: 'Rig late' }, ken)],
-  211: [review(31, -3, { learnings: 'Plan sooner', mode: 'Offline Review' }, ken)],
+  202: [review(21, -4, { learnings: 'Book the rig early', mode: '', move: 'Yes', moveReason: 'Rig late' }, ken)],
+  211: [review(31, -3, { learnings: 'Plan sooner', mode: '' }, ken)],
 }
 function fakeAzure(route) {
   const request = route.request(), url = new URL(request.url()), path = decodeURIComponent(url.pathname)

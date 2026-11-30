@@ -9,7 +9,7 @@ import { syntheticDeckTemplate, tinyPng } from '../e2e/deckTemplate.mjs'
 // PIR-167…PIR-173 (TC-PIR-169…TC-PIR-174): the team's PowerPoint template drawn into the HTML deck — the Title, the person
 // dividers, the Feature slides and the closing slide in the template's format, the footer where the template puts it on
 // every other slide. Synthetic data and generated templates only.
-const review = (move, mode = 'Offline Review') => ({ author: 'Rita Gomez', date: '20 Nov 2026, 10:00 CET', from: 'Headings', learnings: 'Calibrate first\nKeep spares', struggles: 'Vendor late', move, moveValue: move, movePi: '', mode, reviewMode: mode, remarks: '', fields: [], text: '' })
+const review = (move, mode = '') => ({ author: 'Rita Gomez', date: '20 Nov 2026, 10:00 CET', from: 'Headings', learnings: 'Calibrate first\nKeep spares', struggles: 'Vendor late', move, moveValue: move, movePi: '', mode, reviewMode: mode, remarks: '', fields: [], text: '' })
 const features = [
   { id: 201, title: 'Lab rig upgrade', epic: 'Tools', epicId: 100, assignedTo: 'Rita Gomez', state: 'Active', status: 'reviewed', review: review('No', 'Discuss during Meeting') },
   { id: 202, title: 'Fixture <script>alert(1)</script> library', epic: 'Tools', epicId: 100, assignedTo: 'Ken Ito <ken.ito@example.com>', state: 'Active', status: 'reviewed', review: review('Yes') },

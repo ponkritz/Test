@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { FileButton, Modal, Notice, Panel, SaveQueueStatus, SettingsSummary, TablePanel, WriteBlocked } from './ui'
 import { DataTable, type DataColumn } from './DataTable'
 import { recordJob } from '../backgroundJobs'
@@ -29,7 +29,11 @@ const kb = (bytes = 0) => `${Math.max(1, Math.round(bytes / 1024))} KB`
 // PM-12 (KB-221): every place the template's look is used — not the .pptx only (PIR-167…PIR-173).
 const builtInUse = 'Download .pptx, Conduct PI Meeting (and its copy in Git) and Open PI Meeting use the built-in look'
 
-export function PiDeckTemplatePanel({ git, block, accent }: { git?: DeckTemplateGit; block: string; accent?: string }) {
+// PIR-197: fields — the PI Review form's fields, so a {Field:Name} naming none of them is warned about.
+export function PiDeckTemplatePanel({ git, block, accent, fields }: { git?: DeckTemplateGit; block: string; accent?: string; fields?: readonly { id: string; label: string }[] }) {
+  // The fields as one key: the stored template is checked again when the form's labels change, not on every render.
+  const fieldKey = JSON.stringify(fields?.map((field) => [field.id, field.label]) ?? null)
+  const formFields = useMemo(() => (JSON.parse(fieldKey) as [string, string][] | null)?.map(([id, label]) => ({ id, label })), [fieldKey])
   // The template as last read or saved, for the read round it belongs to (a new round: loading).
   const [result, setResult] = useState<Stored & { round: number }>({ state: 'unknown', round: -1 })
   const [busy, setBusy] = useState(false)
@@ -44,11 +48,11 @@ export function PiDeckTemplatePanel({ git, block, accent }: { git?: DeckTemplate
     read().then(async (bytes) => {
       if (!live) return
       if (!bytes) { setResult({ state: 'none', round }); return }
-      const check = await checkDeckTemplate(bytes)
+      const check = await checkDeckTemplate(bytes, undefined, formFields)
       if (live) setResult({ state: 'present', size: bytes.length, warnings: [...check.problems, ...check.warnings], report: check.report, round })
     }, (failure: unknown) => { if (live) setResult({ state: 'error', error: failure instanceof Error ? failure.message : String(failure), round }) })
     return () => { live = false }
-  }, [connected, read, round])
+  }, [connected, read, round, formFields])
   // PIR-110: upload (or replace) — checked first (.pptx only, size cap, the safety checks, three slides); refused with the
   // reason, else saved to Storage; the warnings stay on the panel.
   async function upload(file: File | undefined) {
@@ -57,7 +61,7 @@ export function PiDeckTemplatePanel({ git, block, accent }: { git?: DeckTemplate
     try {
       if (file.size > maxDeckTemplateBytes) throw new Error(`${file.name} is larger than ${maxDeckTemplateBytes / 1024 / 1024} MB.`)
       const bytes = new Uint8Array(await file.arrayBuffer())
-      const check = await checkDeckTemplate(bytes, file.name)
+      const check = await checkDeckTemplate(bytes, file.name, formFields)
       if (check.problems.length) throw new Error(`${file.name} is not saved: ${check.problems.join(' ')}`)
       const result = await git.writeMeetingTemplate(bytes, stored.state === 'present' ? 'Replace PI Review Meeting template' : 'PI Review Meeting template')
       if (result.keptNewer) { recordJob(jobKey, jobLabel, { text: 'Not replaced: a newer template saved by someone else is in Storage and is kept.', failed: true }); setRound((value) => value + 1); return }

@@ -40,7 +40,8 @@ import { zipBytes } from './xlsx.ts'
 import { normalizePackage, resolveAlternateContent, type PartInfo } from './ooxmlNormalize.ts'
 import { endOf, escapeXml, fitScale, maxTemplateBytes, maxTemplateEntries, openPptxSafely, pPrOf, rPrOf, sizeOf, slidesOf, unescapeXml, withAutofit } from './pptxTemplate.ts'
 import { pptxParts } from './pptx.ts'
-import { byPersonOrder, deckKinds, groupOfFeature, setupHiddenKinds, meetingFooter, personSections, meetingFooterOrg, meetingSlideTitle, meetingValues, slideMakers, teamNote, teamText, titleField, type GroupSection, type Meeting, type MeetingFeature, type PersonSection, type Slide } from './piMeeting.ts'
+import { showsLearnings, showsStruggles } from './piReview.ts'
+import { byPersonOrder, reviewedOfflineText, deckKinds, groupOfFeature, setupHiddenKinds, meetingFooter, personSections, meetingFooterOrg, meetingSlideTitle, meetingValues, slideMakers, teamNote, teamText, titleField, type GroupSection, type Meeting, type MeetingFeature, type PersonSection, type Slide } from './piMeeting.ts'
 import { assigneeOf, displayName, lines, scrub } from './piMeetingText.ts'
 import { defaultMeetingSettings, fillPlaceholders, isHexColour, usesTitlePage, type MeetingSettings } from './piMeetingSettings.ts'
 import type { SlideKind } from './piMeetingSlides.ts'
@@ -58,6 +59,10 @@ export { maxTemplateEntries }
 // PIR-159: slide 2 is the person divider ('Person divider', until then the Group divider; its placeholders kept).
 export type DeckLayout = 'Title' | 'Person divider' | 'Feature' | 'Every slide'
 export interface DeckPlaceholder { name: string; layout: DeckLayout; filled: string }
+// PIR-197 (V1, 30 Nov 2026): the built-in form has no such fields — {ReasonForNotCompletingFeature} and
+// {ExpectedStatusAtPIClosure} are the review-form fields of these labels (as {Field:…}), empty until a team adds them.
+export const reasonFieldLabel = 'Reason for not completing the Feature'
+export const expectedFieldLabel = 'Expected status at PI closure'
 export const deckPlaceholders: readonly DeckPlaceholder[] = [
   { name: 'OrgName', layout: 'Every slide', filled: 'Org name of the title page (also the footer’s right corner)' },
   { name: 'PI', layout: 'Every slide', filled: 'The PI, e.g. “PI 26.4”' },
@@ -76,6 +81,7 @@ export const deckPlaceholders: readonly DeckPlaceholder[] = [
   { name: 'Created', layout: 'Person divider', filled: 'The person’s Features created during the PI' },
   { name: 'Closed', layout: 'Person divider', filled: 'The person’s Features closed in the PI' },
   { name: 'CarriedForward', layout: 'Person divider', filled: 'The person’s Features carried forward' },
+  { name: 'ReviewedOffline', layout: 'Person divider', filled: 'The person’s Features reviewed offline, which have no Feature slide: “Reviewed offline (no Feature slide): #id Title · …”; empty without any' },
   { name: 'FeatureId', layout: 'Feature', filled: 'The Feature’s ID' },
   { name: 'FeatureTitle', layout: 'Feature', filled: 'The Feature’s title' },
   { name: 'Epic', layout: 'Feature', filled: 'Its Epic (“No Epic” without one)' },
@@ -83,15 +89,28 @@ export const deckPlaceholders: readonly DeckPlaceholder[] = [
   { name: 'AssignedTo', layout: 'Feature', filled: 'Assigned To (display name); on the person divider (slide 2) the person' },
   { name: 'State', layout: 'Feature', filled: 'Its state (and “Moved to …” for a moved Feature)' },
   { name: 'MoveToNextPI', layout: 'Feature', filled: 'Move to next PI of the review, with the reason' },
-  { name: 'ReviewMode', layout: 'Feature', filled: 'Review meeting: Discuss during Meeting or Offline Review' },
-  { name: 'Learnings', layout: 'Feature', filled: 'The Learnings, one paragraph each; then the members’ Story reviews under their names' },
-  { name: 'Struggles', layout: 'Feature', filled: 'The Struggles, as the Learnings' },
+  { name: 'ReviewMode', layout: 'Feature', filled: 'Review meeting: the advice as chosen, e.g. Discuss during Meeting or Review Offline' },
+  { name: 'Learnings', layout: 'Feature', filled: 'The Learnings, one paragraph each; then the members’ Story reviews under their names. Empty when the advice shows only the Struggles' },
+  { name: 'Struggles', layout: 'Feature', filled: 'The Struggles, as the Learnings. Empty when the advice shows only the Learnings' },
   { name: 'Remarks', layout: 'Feature', filled: 'Additional Remarks and the form’s own fields' },
   { name: 'Team', layout: 'Feature', filled: 'The Team with the hours booked in the PI' },
   { name: 'ReviewedBy', layout: 'Feature', filled: 'Who wrote the review, and when' },
+  // PIR-196, PIR-197 (product owner, 30 Nov 2026): the Feature's own texts and any field of the review form.
+  { name: 'FeatureDescription', layout: 'Feature', filled: 'The Feature’s Description from Azure DevOps, as plain text (line breaks kept, no formatting); without the “Feature DoD: …” paragraph, which is {DefinitionOfDone}' },
+  { name: 'DefinitionOfDone', layout: 'Feature', filled: 'The Feature’s Acceptance Criteria (Feature DoD), as plain text: the Acceptance Criteria field, else “Feature DoD: …” at the start of the Description' },
+  { name: 'ReasonForNotCompletingFeature', layout: 'Feature', filled: `The review-form field “${reasonFieldLabel}” ({Field:${reasonFieldLabel}}); empty while the form has no such field` },
+  { name: 'ExpectedStatusAtPIClosure', layout: 'Feature', filled: `The review-form field “${expectedFieldLabel}” ({Field:${expectedFieldLabel}}); empty while the form has no such field` },
+  { name: 'Field:Name', layout: 'Feature', filled: 'Any field of the PI Review form by its label or id, letter case ignored — e.g. {Field:Customer impact}; a name the form does not have stays empty and is named in a warning after the upload' },
 ]
-const known = new Set(deckPlaceholders.map((entry) => entry.name))
-const placeholderPattern = /\{([A-Za-z][A-Za-z0-9]{0,39})\}/g
+// PIR-197: {Field:Name} — a field of the PI Review form by its label or id (fieldKey: letter case, spaces and a final
+// "?" or ":" ignored).
+const fieldPlaceholder = /^[Ff][Ii][Ee][Ll][Dd]:/
+export const fieldKey = (name: string) => name.replace(fieldPlaceholder, '').trim().replace(/\s+/g, ' ').replace(/\s*[?:]$/, '').toLowerCase()
+const names = new Set(deckPlaceholders.map((entry) => entry.name))
+const known = { has: (name: string) => names.has(name) || fieldPlaceholder.test(name) }
+const placeholderPattern = /\{([Ff][Ii][Ee][Ll][Dd]:[^{}\r\n]{1,80}|[A-Za-z][A-Za-z0-9]{0,39})\}/g
+// PIR-197: a placeholder's value — {Field:Name} by its key, every other by its name.
+const valueOf = (values: Values, name: string) => fieldPlaceholder.test(name) ? values[`Field:${fieldKey(name)}`] ?? '' : values[name] ?? ''
 export const placeholderNames = (text: string) => [...text.matchAll(placeholderPattern)].map((match) => match[1])
 export type Values = Record<string, string>
 
@@ -201,7 +220,9 @@ const countOf = (xml: string, pattern: RegExp) => [...xml.matchAll(pattern)].len
 // A prefix is shown only when it is a plain short name (it is the file's, not the slide's text).
 const prefixLabel = (list: string[]) => list.map((prefix) => prefix === '' ? 'the default namespace' : /^[A-Za-z_][\w.-]{0,15}$/.test(prefix) ? `${prefix}:` : 'another prefix').join(', ')
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
-export function slideReport(raw: string, info: PartInfo | undefined, role: ReportRole, slide: number): SlideReport {
+// PIR-197: has — whether a placeholder is recognised (the upload check passes the form's fields, so an unknown {Field:…}
+// is reported unknown).
+export function slideReport(raw: string, info: PartInfo | undefined, role: ReportRole, slide: number, has: (name: string) => boolean = (name) => known.has(name)): SlideReport {
   const { xml, uses } = resolveAlternateContent(raw)
   const shapes = countOf(xml, /<p:(?:sp|pic|cxnSp|graphicFrame|contentPart)(?=[\s/>])/g)
   const textBoxes = [...xml.matchAll(elementsRe('p:sp'))].filter((match) => paragraphText(match[0]).trim()).length
@@ -222,11 +243,14 @@ export function slideReport(raw: string, info: PartInfo | undefined, role: Repor
   if (spell) notes.push(`${plural(spell, 'run')} marked by the spell check`)
   if (info?.cdata) notes.push(plural(info.cdata, 'CDATA section or character reference', 'CDATA sections or character references'))
   const unique = (list: string[]) => [...new Set(list)]
-  return { role, slide, shapes, textBoxes, tableCells: countOf(xml, /<a:tc(?=[\s/>])/g), paragraphs: paragraphs.length, known: unique(names.filter((name) => known.has(name))), unknown: unique(names.filter((name) => !known.has(name))), notes }
+  return { role, slide, shapes, textBoxes, tableCells: countOf(xml, /<a:tc(?=[\s/>])/g), paragraphs: paragraphs.length, known: unique(names.filter(has)), unknown: unique(names.filter((name) => !has(name))), notes }
 }
 // PIR-110, PIR-111: an uploaded template — refused with the problems, else saved with the warnings (unknown placeholders,
 // a layout slide without any placeholder).
-export async function checkDeckTemplate(bytes: Uint8Array, fileName = 'template.pptx'): Promise<TemplateCheck> {
+// PIR-197: fields — the PI Review form's fields (when given): a {Field:Name} naming none of them is unknown.
+export async function checkDeckTemplate(bytes: Uint8Array, fileName = 'template.pptx', fields?: readonly { id: string; label: string }[]): Promise<TemplateCheck> {
+  const formKeys = fields ? new Set(fields.flatMap((field) => [fieldKey(field.id), fieldKey(field.label)])) : undefined
+  const known = { has: (name: string) => (names.has(name) || fieldPlaceholder.test(name)) && (!formKeys || !fieldPlaceholder.test(name) || formKeys.has(fieldKey(name))) }
   if (!/\.pptx$/i.test(fileName)) return { problems: [/\.(pptm|potm|ppsm)$/i.test(fileName) ? 'A macro-enabled file (.pptm) is refused: save it as a PowerPoint Presentation (.pptx).' : 'Choose a PowerPoint Presentation (.pptx).'], warnings: [], unknown: [], report: [] }
   const opened = await openTemplate(bytes)
   if (!opened.files) return { problems: opened.problems, warnings: [], unknown: [], report: [] }
@@ -235,7 +259,7 @@ export async function checkDeckTemplate(bytes: Uint8Array, fileName = 'template.
   const unknown = new Set<string>(), warnings: string[] = []
   const namesOf = (path: string) => paragraphsOf(resolveAlternateContent(read(opened.files!, path)).xml).flatMap((paragraph) => placeholderNames(paragraphText(paragraph)))
   // PIR-190: the Template check of each slide used (not of a refused file: it is not read further).
-  const report = opened.problems.length ? [] : [...layouts.slides.map((path, at) => slideReport(read(opened.files!, path), opened.parts.get(path), layoutNames[at], at + 1)), ...(layouts.closing ? [slideReport(read(opened.files, layouts.closing), opened.parts.get(layouts.closing), 'Closing', layouts.total)] : [])]
+  const report = opened.problems.length ? [] : [...layouts.slides.map((path, at) => slideReport(read(opened.files!, path), opened.parts.get(path), layoutNames[at], at + 1, known.has)), ...(layouts.closing ? [slideReport(read(opened.files, layouts.closing), opened.parts.get(layouts.closing), 'Closing', layouts.total, known.has)] : [])]
   layouts.slides.forEach((path, at) => {
     const names = namesOf(path)
     for (const name of names) if (!known.has(name)) unknown.add(name)
@@ -266,12 +290,12 @@ function fillParagraph(paragraph: string, values: Values): { xml: string; text: 
   const joined = paragraphText(paragraph)
   const names = placeholderNames(joined)
   if (!names.length) return null
-  const whole = /^\s*\{([A-Za-z][A-Za-z0-9]*)\}\s*$/.exec(joined)
+  const whole = /^\s*\{([Ff][Ii][Ee][Ll][Dd]:[^{}\r\n]{1,80}|[A-Za-z][A-Za-z0-9]*)\}\s*$/.exec(joined)
   if (whole && known.has(whole[1])) {
-    const all = (values[whole[1]] ?? '').split('\n')
+    const all = valueOf(values, whole[1]).split('\n')
     return { xml: all.map((line) => paragraphWith(paragraph, line)).join(''), text: all, names }
   }
-  const fill = (value: string) => value.replace(placeholderPattern, (match, name: string) => known.has(name) ? values[name] ?? '' : match)
+  const fill = (value: string) => value.replace(placeholderPattern, (match, name: string) => known.has(name) ? valueOf(values, name) : match)
   const filled = fill(joined)
   // Each placeholder in the runs — inside one run, or split over several ("{", "FeatureTitle", "}" as the spell check or
   // an edit leaves it, PIR-190): filled in the run where it starts, the rest of it taken out of the runs after, so every
@@ -286,7 +310,7 @@ function fillParagraph(paragraph: string, values: Values): { xml: string; text: 
     for (const match of inRuns.matchAll(placeholderPattern)) {
       const start = match.index
       for (; pos < start; pos += 1) pieces[owner[pos]] += inRuns[pos]
-      if (known.has(match[1])) pieces[owner[start]] += values[match[1]] ?? ''
+      if (known.has(match[1])) pieces[owner[start]] += valueOf(values, match[1])
       else for (let at = start; at < start + match[0].length; at += 1) pieces[owner[at]] += inRuns[at]
       pos = start + match[0].length
     }
@@ -412,21 +436,35 @@ export function groupValues(meeting: Meeting, section: GroupSection): Values {
 export function personValues(meeting: Meeting, section: PersonSection): Values {
   const [inPi, created, closed, carried] = groupTiles(meeting, section.features).map((tile) => tile.value)
   const name = clean(section.name)
-  return { AssignedTo: name, GroupName: name, GroupShort: '', InThePI: inPi, Created: created, Closed: closed, CarriedForward: carried }
+  // PIR-195: {ReviewedOffline} — the person's Features reviewed offline (no Feature slide), '' without any.
+  return { AssignedTo: name, GroupName: name, GroupShort: '', InThePI: inPi, Created: created, Closed: closed, CarriedForward: carried, ReviewedOffline: clean(reviewedOfflineText(section.features)) }
 }
 const point = (list: string[]) => list.join('\n')
 // PIR-113: a Feature's values — its review's Learnings and Struggles, then each member's Story review under the
 // member's name ("Story review · Ken Ito · #301 Title"), the remarks and the form's own fields.
+// PIR-195: the Learnings (and the Story reviews' Learnings) only when the advice shows them, the Struggles likewise.
+// PIR-196: {FeatureDescription}, {DefinitionOfDone} (plain text); PIR-197: each field of the form as "Field:<key>" by its
+// label and its id.
 export function featureValues(meeting: Meeting, feature: MeetingFeature, group = ''): Values {
   const review = feature.review
-  const story = (which: 'learnings' | 'struggles') => (feature.storyReviews ?? []).flatMap((entry) => { const points = lines(entry[which]); return points.length ? [`Story review · ${displayName(entry.author)} · #${entry.storyId} ${entry.storyTitle}`, ...points] : [] })
-  const own = (which: 'learnings' | 'struggles') => review && review.from !== 'None' ? lines(review[which]) : []
+  const shown = (which: 'learnings' | 'struggles') => which === 'learnings' ? showsLearnings(review) : showsStruggles(review)
+  const formValues: Values = {}
+  for (const field of review?.formValues ?? []) {
+    const value = (field.id === 'learnings' || field.id === 'struggles') && !shown(field.id) ? '' : field.text
+    for (const key of [fieldKey(field.label), fieldKey(field.id)]) if (key && !(`Field:${key}` in formValues)) formValues[`Field:${key}`] = value
+  }
+  const field = (label: string) => formValues[`Field:${fieldKey(label)}`] ?? ''
+  const story = (which: 'learnings' | 'struggles') => !shown(which) ? [] : (feature.storyReviews ?? []).flatMap((entry) => { const points = lines(entry[which]); return points.length ? [`Story review · ${displayName(entry.author)} · #${entry.storyId} ${entry.storyTitle}`, ...points] : [] })
+  const own = (which: 'learnings' | 'struggles') => review && review.from !== 'None' && shown(which) ? lines(review[which]) : []
   const remarks = review ? [...(review.from === 'None' ? [`Comment: ${review.text.replace(/\s*\n\s*/g, ' ').trim()}`] : []), ...(review.remarks ? lines(review.remarks) : []), ...review.fields.map((field) => `${field.label}: ${field.text.replace(/\s*\n\s*/g, ' ').trim()}`)] : []
   const values: Values = {
     GroupName: group, FeatureId: String(feature.id), FeatureTitle: feature.title, Epic: feature.epic || 'No Epic', ProductOwner: ownerOfEpic(meeting, feature.epicId),
     AssignedTo: assigneeOf(feature.assignedTo), State: `${feature.state}${feature.movedTo ? ` · ${movedLabel(feature.movedTo)}` : ''}`,
     MoveToNextPI: review?.move ?? '', ReviewMode: review?.mode ?? '', Learnings: point([...own('learnings'), ...story('learnings')]), Struggles: point([...own('struggles'), ...story('struggles')]),
     Remarks: point(remarks), Team: feature.team?.length ? `${teamText(feature.team)}${feature.teamFrom ? ` (${teamNote(feature.teamFrom)})` : ''}` : '', ReviewedBy: review ? `${displayName(review.author)}, ${review.date}` : '',
+    FeatureDescription: feature.description ?? '', DefinitionOfDone: feature.dod ?? '',
+    ReasonForNotCompletingFeature: field(reasonFieldLabel), ExpectedStatusAtPIClosure: field(expectedFieldLabel),
+    ...formValues,
   }
   return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, clean(value)]))
 }
@@ -676,6 +714,8 @@ export function builtInDeckTemplate(options: { accent?: string; present?: Readon
   group.text(padX, padTop - 4, 1184, 24, [{ runs: [{ text: 'ASSIGNED TO', px: 12, bold: true, tone: 'accent' }] }])
   group.text(padX, padTop + 16, 1184, 50, [{ runs: [{ text: '{AssignedTo}', px: 28, bold: true }] }])
   ;[['In the PI', 'InThePI'], ['Created during the PI', 'Created'], ['Closed', 'Closed'], ['Carried forward', 'CarriedForward']].forEach(([label, name], at) => group.text(padX + at * (287 + 12), 170, 287, 112, [{ runs: [{ text: label, px: 13, tone: 'muted' }] }, { runs: [{ text: `{${name}}`, px: 28, bold: true }] }], tile, 'Card'))
+  // PIR-195: the person's Features reviewed offline (no Feature slide of their own), under the cards.
+  group.text(padX, 300, 1184, 90, [{ runs: [{ text: '{ReviewedOffline}', px: 15 }] }])
   footer(group)
   // Slide 3: the Feature — its facts, Team, Learnings | Struggles (their fills from the setup), Move to next PI and Review
   // meeting, Remarks, who reviewed it.

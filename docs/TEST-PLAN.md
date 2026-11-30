@@ -2926,6 +2926,26 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-257 The Scrum Master uploads a template saved with other prefixes and sees the Template check** — Req PIR-190, PIR-110, PIR-111, PIR-168 — **UAT** — E2E `pi-meeting-template-check.e2e.mjs` ("TC-PIR-257: the Scrum Master uploads a template saved with other namespace prefixes — the Template check names the placeholders found on each slide, and Open PI Meeting shows the slides’ text with the Title’s first line in view"): the template (d: / pr: prefixes, the Title's 20 pt and 48 pt runs) uploaded in Admin → Feature & PI setup → PI Review form; the Template check: 4 template slides, slides 1, 2, 3 and 5, the prefixes named, {FeatureTitle} on the Feature slide, {Mystery} unknown on the Title, no "No text was found" warning, none of the slides' own text; Open PI Meeting: both lines of the Title inside the slide, the first smaller; the Feature slide shows its title, facts, Learnings and Struggles; no console error; also at `E2E_CPU_SLOWDOWN=4`. UAT (day 4): the Scrum Master uploads the team's template, shares a screenshot of the Template check and checks the slides' text in Open PI Meeting.
 
+**TC-PIR-260 The four default values of the Review meeting advice and what each means** — Req PIR-194, PIR-15, PIR-13, PIR-84 — L1 `pi-review-advice.test.mjs` ("PIR-194: the four default values of the advice, each with what it shows in the meeting; an old “Offline Review” reads as Review Offline (TC-PIR-260)"): the built-in form offers Review Offline, Discuss Learnings in Review Meeting, Discuss Struggles in Review Meeting and Discuss during Meeting (no default) with none / learnings / struggles / both; the words of earlier answers are read (Offline Review, offline, No → Review Offline; "Discuss during Meeting" unchanged, both); a bulk row whose only difference is "Offline Review" stays Unchanged.
+
+**TC-PIR-261 The values edited with their meanings; the file** — Req PIR-194, PIR-19, PIR-21, PIR-22 — L1 `pi-review-advice.test.mjs` ("PIR-194: the values are edited like any choice — renamed, added, removed, reordered — and each keeps its meaning; the file holds the meanings, an older file still reads (TC-PIR-261)"): a renamed value keeps its meaning, a reordered or removed list keeps the others; a team value with its own meaning is saved, read back and wins over its words (its text shown as written); a value with no meaning must be chosen; the strict reader refuses a meaning on another field, for a value not listed or not one of the four; a file with the two old values and no meanings still reads.
+
+**TC-PIR-262 The Feature slide shows only the part the advice names** — Req PIR-195, PIR-41, PIR-44, PIR-45 — L1 `pi-review-advice.test.mjs` ("PIR-195: the Feature slide shows only the part its advice names — Learnings, Struggles, both; Review Offline has no Feature slide and is listed on the divider (TC-PIR-262)"): Discuss Learnings → only the Learnings, Discuss Struggles → only the Struggles, Discuss during Meeting → both; Review Offline → no Feature slide, "Reviewed offline (no Feature slide): #304 …" on the divider; three counted as discussed, one offline; the eyebrows count the three.
+
+**TC-PIR-263 The template pages, the .pptx and the Topics follow the advice** — Req PIR-195, PIR-60, PIR-111, PIR-112 — L1 `pi-review-advice.test.mjs` ("PIR-195: the template pages and the .pptx follow the same rule — {Learnings} / {Struggles} empty when not shown, no Feature slide for Review Offline; Topics only the part shown (TC-PIR-263)"): the plan of the .pptx and of the HTML deck's template pages has no Feature slide for Review Offline and its divider lists it in {ReviewedOffline}; {Learnings} / {Struggles} empty when not shown, the Story reviews alike; Topics for discussion only with the part shown and the remarks.
+
+**TC-PIR-264 Reviews written before stay as they were** — Req PIR-195, PIR-194 — L1 `pi-review-advice.test.mjs` ("PIR-195: reviews written before stay as they were — “Discuss during Meeting” keeps its slide with both parts; a value without a meaning keeps its slide and is not counted (TC-PIR-264)"): "Discuss during Meeting" keeps its slide, eyebrow and both parts; an advice of no meaning keeps a "REVIEWED" slide with both parts, counted as not given; a team file with the two old values: "Offline Review" has no Feature slide and reads as Review Offline.
+
+**TC-PIR-265 The Description and the Definition of Done as plain text** — Req PIR-196 — L1 `pi-meeting-feature-texts.test.mjs` ("PIR-196: the Description and the Definition of Done as plain text — HTML removed, entities decoded, line breaks kept; the DoD from Acceptance Criteria, else from “Feature DoD:” (TC-PIR-265)"): the Acceptance Criteria field is kept on a Feature only when filled (not on a User Story); tags, scripts and styles removed, entities decoded, one line per paragraph; the DoD from the field, else the "Feature DoD:" paragraph (then left out of the Description); capped at 3,000 characters.
+
+**TC-PIR-266 {FeatureDescription} and {DefinitionOfDone} filled as escaped text** — Req PIR-196, PIR-113, PIR-170 — L1 `pi-meeting-feature-texts.test.mjs` ("PIR-196: {FeatureDescription} and {DefinitionOfDone} are filled as escaped text — no markup of the Description reaches the .pptx or the HTML deck (TC-PIR-266)"): one paragraph per line, every character escaped in the slide XML; in the .pptx and the HTML deck drawn from a template no tag of the Description, no placeholder left.
+
+**TC-PIR-267 {Field:Name}, {ReasonForNotCompletingFeature}, {ExpectedStatusAtPIClosure}** — Req PIR-197, PIR-195 — L1 `pi-meeting-feature-texts.test.mjs` ("PIR-197: {Field:Name} — any field of the review form by its label or id, letter case ignored; {ReasonForNotCompletingFeature} and {ExpectedStatusAtPIClosure} are the fields of those labels (TC-PIR-267)"): the built-in form has neither field (both empty); every field by label or id, any letter case, a final "?" ignored, an unknown name empty; with a form that has the two fields they are filled; a hidden Learnings stays hidden by {Field:Learnings}.
+
+**TC-PIR-268 The new placeholders in the one list and the upload warning** — Req PIR-196, PIR-197, PIR-195, PIR-111 — L1 `pi-meeting-feature-texts.test.mjs` ("PIR-196, PIR-197: the placeholders are in the one list (the setup’s table, the upload check); a {Field:Name} the form does not have is named in the upload warning (TC-PIR-268)"): the six entries ({ReviewedOffline} of PIR-195 too) are in the list once; a template using {Field:Nope} is warned "Unknown placeholders, left as written: {Field:Nope}." with the form's fields, the others known.
+
+**TC-PIR-269 The Scrum Master edits the Review meeting advice values and the meeting follows them** — Req PIR-194, PIR-195, PIR-22, PIR-41, PIR-44 — **UAT** — E2E `pi-review-advice.e2e.mjs` ("TC-PIR-269: the Scrum Master edits the Review meeting advice values with what each shows, and the PI meeting follows — only the Learnings, only the Struggles, no slide for Review Offline"): the summary names each value with its meaning; in Edit form… the four meanings are shown, a renamed value keeps "Learnings only", a new value "Later" starts with nothing chosen and Save to Git is refused until it is chosen; the file in Git holds the meanings; Conduct PI Meeting: the Feature with the renamed value shows only its Learnings, the one with Discuss Struggles only its Struggles, the one reviewed offline has no slide and is listed on Ken Ito's divider; the Summary counts two discussed, one Review Offline.
+
 **TC-CON-71 "PI Review: set up the review form"** — Req CON-114, PIR-31, CON-94, CON-101 — L1 `pi-review-setup.test.mjs` ("CON-114, PIR-31: who may change the form setup, and why not (TC-CON-71)": Scrum Master and Tool Owner in the starting matrix, not Admin; permissions 8; an older file gets it as the starting matrix does; Not set stays after saving; none without a roles file); `access.test.mjs` (an older file's Scrum Master gets it).
 
 **TC-CON-73 An older access.json with the QE Mapping area is read, not refused** — Req CON-117 — L1 `access.test.mjs` ("CON-117: an older access.json that lists the removed QE Mapping area and its action is read, not refused — the keys are dropped (TC-CON-73)": an area, an action and a denial of `qemapping` are dropped, every other right kept, the file saved again without them, a file whose only split key was `qemapping.edit` still read as split); E2E `shell.e2e.mjs` ("TC-CON-58", "TC-NAV-53": policies that still list `qemapping` open without an error).
@@ -3843,16 +3863,16 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-10 | TC-PIR-09, TC-PIR-11, TC-PIR-50 |
 | PIR-11 | TC-PIR-10, TC-PIR-11 |
 | PIR-12 | TC-PIR-12 |
-| PIR-13 | TC-PIR-13, TC-PIR-14, TC-PIR-16, TC-PIR-17, TC-PIR-25, TC-PIR-27, TC-PIR-28, TC-PIR-32, TC-PIR-33, TC-PIR-48 |
+| PIR-13 | TC-PIR-13, TC-PIR-14, TC-PIR-16, TC-PIR-17, TC-PIR-25, TC-PIR-27, TC-PIR-28, TC-PIR-32, TC-PIR-33, TC-PIR-48, TC-PIR-260 |
 | PIR-14 | TC-PIR-13, TC-PIR-16, TC-PIR-28, TC-PIR-29, TC-PIR-48 |
-| PIR-15 | TC-PIR-15, TC-PIR-16 |
+| PIR-15 | TC-PIR-15, TC-PIR-16, TC-PIR-260 |
 | PIR-16 | TC-PIR-16 |
 | PIR-17 | TC-PIR-17, TC-PIR-26, TC-PIR-27, TC-PIR-35, TC-PIR-38, TC-PIR-50, TC-PIR-51, TC-PIR-62 |
 | PIR-18 | TC-PIR-14, TC-PIR-18, TC-PIR-25, TC-PIR-28, TC-PIR-33, TC-PIR-48 |
 | PIR-19 | TC-PIR-19, TC-PIR-22, TC-PIR-23, TC-PIR-30, TC-PIR-34 |
 | PIR-20 | TC-PIR-20, TC-PIR-23, TC-PIR-24, TC-PIR-33 |
 | PIR-21 | TC-PIR-21, TC-PIR-23, TC-PIR-28, TC-PIR-29 |
-| PIR-22 | TC-PIR-21, TC-PIR-23 |
+| PIR-22 | TC-PIR-21, TC-PIR-23, TC-PIR-261, TC-PIR-269 |
 | PIR-23 | TC-PIR-24, TC-CON-71 |
 | PIR-24 | TC-PIR-26, TC-PIR-17, TC-PIR-27 |
 | PIR-25 | TC-PIR-25, TC-PIR-32, TC-PIR-34 |
@@ -3871,11 +3891,11 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-38 | TC-PIR-40 |
 | PIR-39 | TC-PIR-41 |
 | PIR-40 | TC-PIR-42, TC-PIR-46, TC-PIR-47, TC-PIR-184 |
-| PIR-41 | TC-PIR-43, TC-PIR-46, TC-PIR-111, TC-PIR-168 |
+| PIR-41 | TC-PIR-43, TC-PIR-46, TC-PIR-111, TC-PIR-168, TC-PIR-262, TC-PIR-269 |
 | PIR-42 | TC-PIR-42, TC-PIR-46, TC-PIR-50, TC-PIR-240 |
 | PIR-43 | TC-PIR-44, TC-PIR-222 |
-| PIR-44 | TC-PIR-43, TC-PIR-46 |
-| PIR-45 | TC-PIR-42, TC-PIR-43, TC-PIR-64, TC-PIR-240 |
+| PIR-44 | TC-PIR-43, TC-PIR-46, TC-PIR-262, TC-PIR-269 |
+| PIR-45 | TC-PIR-42, TC-PIR-43, TC-PIR-64, TC-PIR-240, TC-PIR-262 |
 | PIR-46 | TC-PIR-46, TC-PIR-64, TC-PIR-236 |
 | PIR-47 | TC-PIR-45, TC-PIR-46, TC-PIR-47, TC-PIR-186, TC-PIR-195, TC-PIR-200, TC-PIR-208, TC-CON-111, TC-PIR-225, TC-PIR-238 |
 | PIR-48 | TC-PIR-48, TC-PIR-51 |
@@ -3890,7 +3910,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-57 | TC-PIR-58, TC-PIR-61, TC-PIR-85, TC-PIR-243 |
 | PIR-58 | TC-PIR-59, TC-PIR-60, TC-PIR-61, TC-PIR-86, TC-PIR-109, TC-PIR-110, TC-PIR-210, TC-PIR-211, TC-PIR-212, TC-PIR-237 |
 | PIR-59 | TC-PIR-59, TC-PIR-60, TC-PIR-61, TC-PIR-214 |
-| PIR-60 | TC-PIR-52, TC-PIR-60, TC-PIR-61 |
+| PIR-60 | TC-PIR-52, TC-PIR-60, TC-PIR-61, TC-PIR-263 |
 | PIR-61 | TC-PIR-60, TC-PIR-61 |
 | PIR-62 | TC-PIR-53, TC-PIR-60, TC-PIR-61 |
 | PIR-63 | TC-PIR-62, TC-PIR-63 |
@@ -3943,8 +3963,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-133 | TC-PIR-143, TC-PIR-145 |
 | PIR-134 | TC-PIR-144, TC-PIR-38, TC-PIR-145 |
 | PIR-110 | TC-PIR-115, TC-PIR-119, TC-PIR-200, TC-PIR-201, TC-PIR-202, TC-PIR-230, TC-PIR-248, TC-PIR-249, TC-PIR-250, TC-PIR-255, TC-PIR-256, TC-PIR-257 |
-| PIR-111 | TC-PIR-116, TC-PIR-119, TC-PIR-160, TC-PIR-163, TC-PIR-249, TC-PIR-250, TC-PIR-251, TC-PIR-252, TC-PIR-253, TC-PIR-256, TC-PIR-257 |
-| PIR-112 | TC-PIR-117, TC-PIR-119, TC-PIR-163, TC-PIR-168, TC-PIR-171, TC-PIR-175, TC-PIR-184, TC-PIR-186, TC-PIR-201, TC-PIR-203, TC-PIR-204, TC-PIR-206, TC-PIR-207 |
+| PIR-111 | TC-PIR-116, TC-PIR-119, TC-PIR-160, TC-PIR-163, TC-PIR-249, TC-PIR-250, TC-PIR-251, TC-PIR-252, TC-PIR-253, TC-PIR-256, TC-PIR-257, TC-PIR-263, TC-PIR-268 |
+| PIR-112 | TC-PIR-117, TC-PIR-119, TC-PIR-163, TC-PIR-168, TC-PIR-171, TC-PIR-175, TC-PIR-184, TC-PIR-186, TC-PIR-201, TC-PIR-203, TC-PIR-204, TC-PIR-206, TC-PIR-207, TC-PIR-263 |
 | PIR-113 | TC-PIR-116, TC-PIR-117, TC-PIR-119, TC-PIR-170, TC-PIR-171, TC-PIR-203, TC-PIR-204 |
 | PIR-114 | TC-PIR-118, TC-PIR-119 |
 | PIR-115 | TC-PIR-117, TC-PIR-119, TC-PIR-172 |
@@ -3986,6 +4006,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-188 | TC-PIR-186, TC-PIR-187, TC-PIR-192, TC-CON-111, TC-PIR-247 |
 | PIR-189 | TC-PIR-187, TC-PIR-188, TC-PIR-190 |
 | PIR-190 | TC-PIR-255, TC-PIR-257 |
+| PIR-194 | TC-PIR-260, TC-PIR-261, TC-PIR-264, TC-PIR-269 |
+| PIR-195 | TC-PIR-262, TC-PIR-263, TC-PIR-264, TC-PIR-267, TC-PIR-268, TC-PIR-269 |
+| PIR-196 | TC-PIR-265, TC-PIR-266, TC-PIR-268 |
+| PIR-197 | TC-PIR-267, TC-PIR-268 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |
@@ -4110,7 +4134,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…143, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…269 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 
 ## 8. Result record
