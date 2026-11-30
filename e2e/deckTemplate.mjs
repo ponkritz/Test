@@ -19,9 +19,21 @@ const ph = (type, idx, x, y, cx, cy, text = '') => `<p:sp><p:nvSpPr><p:cNvPr id=
 const slide = (shapes, bg = '') => `${head}<p:sld ${NS}>${tree(shapes, bg)}<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`
 const table = (cells) => `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${++id}" name="Table ${id}"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="457200" y="5200000"/><a:ext cx="6000000" cy="600000"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblGrid>${cells.map(() => '<a:gridCol w="3000000"/>').join('')}</a:tblGrid><a:tr h="300000">${cells.map((text) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${para(run(text))}</a:txBody><a:tcPr/></a:tc>`).join('')}</a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>`
 
+// navy — the team template's Feature slide as drawn in a real deck: navy rectangles in a column on the left, a navy box of
+// fixed text in the theme's light colour (bg1, through the colour map), a navy rectangle with a separate text box on top
+// that has no fill and no colour of its own ("Next steps"), and a navy table: its first row coloured by the theme
+// ("Owner", {AssignedTo}), its second row without a colour of its own, as a dark table style would show it ("Due", {State}).
+const navyFill = '<a:solidFill><a:schemeClr val="tx2"/></a:solidFill>'
+const lightRun = (text) => `<a:r><a:rPr lang="en-US" sz="1400" b="1" dirty="0"><a:solidFill><a:schemeClr val="bg1"/></a:solidFill></a:rPr><a:t>${text}</a:t></a:r>`
+const navyCell = (content) => `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${para(content)}</a:txBody><a:tcPr>${navyFill}</a:tcPr></a:tc>`
+const navyParts = () => [0, 1, 2].map((at) => box(0, 1300000 + at * 1000000, 300000, 800000, [], navyFill)).join('')
+  + box(9000000, 4700000, 2700000, 900000, [para(lightRun('Status board'))], navyFill)
+  + box(6600000, 4700000, 2200000, 900000, [], navyFill) + box(6700000, 4800000, 2000000, 600000, [para(run('Next steps'))])
+  + `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${++id}" name="Table ${id}"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="6600000" y="5700000"/><a:ext cx="5000000" cy="600000"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1" bandRow="1"/><a:tblGrid><a:gridCol w="2000000"/><a:gridCol w="3000000"/></a:tblGrid><a:tr h="300000">${navyCell(lightRun('Owner'))}${navyCell(lightRun('{AssignedTo}'))}</a:tr><a:tr h="300000">${navyCell(run('Due'))}${navyCell(run('{State}'))}</a:tr></a:tbl></a:graphicData></a:graphic></p:graphicFrame>`
+
 // options: slides — how many slides (default 5; 4: the extra slide is the closing slide); macro — a vbaProject.bin; chart — a chart on the Feature slide;
 // doctype — a DOCTYPE in a part; unsafe — an entry named "../evil.xml"; unknown — an unknown placeholder on the Title;
-// look — PIR-167…PIR-170: a theme (colours, Georgia / Verdana), the master's own background colour, accent bar and text
+// navy — see navyParts; look — PIR-167…PIR-170: a theme (colours, Georgia / Verdana), the master's own background colour, accent bar and text
 // styles, a picture background on slide 1, a gradient on slide 2 (slide 3 inherits the master's), a solid closing
 // background, real PNG pictures and a footer box styled by the master.
 // A 1 × 1 PNG and a theme of synthetic colours and fonts (PIR-167…PIR-170).
@@ -44,7 +56,8 @@ export function syntheticDeckTemplate(options = {}) {
     + box(457200, 1900000, 5500000, 2000000, [para(run('{Learn'), run('ings}'))])
     + box(6200000, 1900000, 5500000, 2000000, [para(run('{Struggles}'))], '<a:solidFill><a:srgbClr val="FFEE00"/></a:solidFill>')
     + box(457200, 4000000, 11277600, 500000, [para(run('Move: {MoveToNextPI} · {ReviewMode} · {Remarks} · {Team} · {ReviewedBy} · {GroupName}'))])
-    + table(['Learnings', '{Learnings}']))
+    + table(['Learnings', '{Learnings}'])
+    + (options.navy ? navyParts() : ''))
   const extraSlide = slide(box(457200, 1500000, 11277600, 900000, [para(run('Ignored extra slide'))]))
   const closingSlide = slide(box(457200, 1500000, 11277600, 900000, [para(run('Thank you · {OrgName} · {PI}'))]), look ? '<p:bg><p:bgPr><a:solidFill><a:schemeClr val="tx2"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>' : '')
   const slides = [titleSlide, groupSlide, featureSlide, extraSlide, closingSlide].slice(0, count)

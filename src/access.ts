@@ -62,7 +62,7 @@ export const actions = [
   { key: 'pireview.setup', group: 'Setup', label: 'PI Review: set up the review form (fields, headings, choices)', legacy: 'pireview.setup', since: 8 },
   // PIR-180 (permissions 10): conduct the PI Review Meeting — Conduct PI Meeting, Download .pptx and the Conduct mode of the
   // meeting on screen (arrange and hide its sections and slides, saved with the PI's meeting in Git). The starting matrix:
-  // Tool Owner, Admin and Scrum Master. A file older than permissions 10 gives it as the starting matrix does to the roles
+  // Tool Owner, Admin, Scrum Master and People Manager. A file older than permissions 10 gives it as the starting matrix does to the roles
   // it lists and also to every role that holds "PI Review: post the review of a Feature" or "PI Review: set up the review
   // form" there (who could conduct before keeps it).
   { key: 'pireview.conduct', group: 'Reports and sharing', label: 'PI Review Meeting: conduct (build, download, arrange and hide slides)', legacy: 'pireview.conduct', since: 10 },

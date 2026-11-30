@@ -86,10 +86,12 @@ test('PIR-168: theme colours and fonts, the colour map and modifiers, positions 
   // The divider's text inherits a dark colour that does not read on the dark gradient: the theme's light text instead.
   const divider = sections.find((entry) => entry.template === 'divider')
   assert.match(rules(style, /<span class="([^"]+)">Group Ken Ito \(\)<\/span>/.exec(divider.html)[1]), /color:#ffffff/)
-  // A colour written on the text itself is kept.
-  const own = await changed(syntheticDeckTemplate({ look: true }), { 'ppt/slides/slide2.xml': (xml) => xml.replace('<a:rPr lang="en-US" sz="1400"/><a:t>Group', '<a:rPr lang="en-US" sz="1400"><a:solidFill><a:srgbClr val="102030"/></a:solidFill></a:rPr><a:t>Group') })
-  const kept = await build(meetingOf(), own)
-  assert.match(rules(styleOf(kept.html), /<span class="([^"]+)">Group Ken Ito \(\)<\/span>/.exec(kept.html)[1]), /color:#102030/)
+  // A colour written on the text itself is kept (KB-174: unless it cannot be read at all there — below 1.5:1).
+  const ownColour = (hex) => changed(syntheticDeckTemplate({ look: true }), { 'ppt/slides/slide2.xml': (xml) => xml.replace('<a:rPr lang="en-US" sz="1400"/><a:t>Group', `<a:rPr lang="en-US" sz="1400"><a:solidFill><a:srgbClr val="${hex}"/></a:solidFill></a:rPr><a:t>Group`) })
+  const kept = await build(meetingOf(), await ownColour('F0E0C0'))
+  assert.match(rules(styleOf(kept.html), /<span class="([^"]+)">Group Ken Ito \(\)<\/span>/.exec(kept.html)[1]), /color:#f0e0c0/)
+  const lost = await build(meetingOf(), await ownColour('102030'))
+  assert.match(rules(styleOf(lost.html), /<span class="([^"]+)">Group Ken Ito \(\)<\/span>/.exec(lost.html)[1]), /color:#ffffff/, 'a dark colour on the dark gradient: the theme’s light text')
   // Groups, picture placement and connectors parse as top-level elements.
   assert.equal(topElements('<p:sp>a</p:sp><p:grpSp><p:sp>b</p:sp><p:pic>c</p:pic></p:grpSp><p:cxnSp/>').length, 3)
 })

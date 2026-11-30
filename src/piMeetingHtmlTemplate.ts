@@ -118,6 +118,13 @@ export function colourOf(xml: string | undefined, theme: Theme, map: ColourMap, 
   }
   return colour
 }
+// CR-02: a colour of the theme by its scheme name, never missing — through the colour map, else the usual mapping
+// (tx1 → dk1, bg1 → lt1 …), else black or white: a template whose colour map points at a slot its theme does not have
+// is drawn, not refused with an error.
+export function themeColour(name: string, theme: Theme, map: ColourMap): Rgba {
+  const tag = `<a:schemeClr val="${name}"/>`
+  return colourOf(tag, theme, map) ?? colourOf(tag, theme, defaultMap) ?? rgbOf(/^(bg|lt)/.test(name) ? 'FFFFFF' : '000000')
+}
 const clamp255 = (value: number) => Math.max(0, Math.min(255, Math.round(value)))
 // A colour as CSS: #rrggbb, or rgba() when it is see-through — only numbers.
 export const css = (colour: Rgba) => colour.a < 1 ? `rgba(${clamp255(colour.r)},${clamp255(colour.g)},${clamp255(colour.b)},${Math.round(colour.a * 100) / 100})` : `#${[colour.r, colour.g, colour.b].map((part) => clamp255(part).toString(16).padStart(2, '0')).join('')}`
@@ -211,7 +218,25 @@ interface Part { path: string; xml: string; rels: ReturnType<typeof relations> }
 const partOf = (files: Files, path: string): Part => ({ path, xml: read(files, path), rels: relations(read(files, relsOf(path))) })
 const target = (part: Part, id: string | undefined) => { const rel = part.rels.find((entry) => entry.id === id); return rel && !rel.external ? resolve(part.path, rel.target) : undefined }
 // surface: the slide's background colour (a fill or the average of a gradient; none for a picture), for the contrast rule.
-interface Context { files: Files; sheet: Sheet; theme: Theme; map: ColourMap; sx: number; sy: number; pt: number; layout?: Part; master?: Part; defaults: string; slideNo: number; surface?: Rgba }
+// painted (KB-174): the boxes drawn so far on this slide (master, layout, then the slide's own) with the colour each paints
+// (undefined: a picture or a fill of unknown colour), so the text of a box without a fill is checked against what is
+// drawn beneath it.
+interface Painted { left: number; top: number; width: number; height: number; colour?: Rgba }
+interface Context { files: Files; sheet: Sheet; theme: Theme; map: ColourMap; sx: number; sy: number; pt: number; layout?: Part; master?: Part; defaults: string; slideNo: number; surface?: Rgba; painted: Painted[] }
+// The colour a fill declaration paints: a colour, or the average of a gradient's colours; undefined for a picture or none.
+export function surfaceOf(declaration: string | undefined): Rgba | undefined {
+  if (!declaration || declaration.startsWith('@')) return undefined
+  const colours = [...declaration.matchAll(/#([0-9a-f]{6})\b|rgba\((\d+),(\d+),(\d+),[\d.]+\)/gi)].map((found) => found[1] ? rgbOf(found[1]) : { r: Number(found[2]), g: Number(found[3]), b: Number(found[4]), a: 1 })
+  if (!colours.length) return undefined
+  const mean = (key: 'r' | 'g' | 'b') => Math.round(colours.reduce((sum, colour) => sum + colour[key], 0) / colours.length)
+  return { r: mean('r'), g: mean('g'), b: mean('b'), a: 1 }
+}
+// What is painted beneath the middle of a box: the last box drawn that holds it ('unknown' for a picture), else nothing.
+function beneath(ctx: Context, box: Omit<Painted, 'colour'>): Rgba | 'unknown' | undefined {
+  const x = box.left + box.width / 2, y = box.top + box.height / 2
+  const found = [...ctx.painted].reverse().find((entry) => x >= entry.left && x <= entry.left + entry.width && y >= entry.top && y <= entry.top + entry.height)
+  return found ? found.colour ?? 'unknown' : undefined
+}
 
 // A fill as CSS (background), or '' (none) — undefined when the fragment has no fill.
 function fillCss(fill: string | undefined, ctx: Context, part: Part, phClr?: Rgba): string | undefined {
@@ -328,6 +353,7 @@ const xfrmOf = (xml: string | undefined) => {
 }
 // A box on the canvas: px from the template's EMU through the group transforms.
 interface Transform { ox: number; oy: number; kx: number; ky: number }
+const rectOf = (t: Transform, box: { x: number; y: number; cx: number; cy: number }) => ({ left: t.ox + box.x * t.kx, top: t.oy + box.y * t.ky, width: Math.max(0, box.cx * t.kx), height: Math.max(0, box.cy * t.ky) })
 const boxClass = (ctx: Context, t: Transform, box: { x: number; y: number; cx: number; cy: number; rot?: number; flipH?: boolean; flipV?: boolean }, flips = false) => {
   const left = t.ox + box.x * t.kx, top = t.oy + box.y * t.ky, width = box.cx * t.kx, height = box.cy * t.ky
   const turns = [box.rot ? `rotate(${Math.round(box.rot * 10) / 10}deg)` : '', flips && box.flipH ? 'scaleX(-1)' : '', flips && box.flipV ? 'scaleY(-1)' : ''].filter(Boolean).join(' ')
@@ -337,8 +363,13 @@ const boxClass = (ctx: Context, t: Transform, box: { x: number; y: number; cx: n
 // The text of a shape (txBody) as paragraphs of spans — every text through text(); the look from the run, then the
 // paragraph's default, the shape's list style, the layout's and master's placeholder, the master's text styles.
 // PIR-168: text without a colour of its own (inherited from the layout, master or theme) that reads badly on what is behind
-// it (contrast below 3:1 with the shape's fill or the slide's background) takes the theme's dark or light text colour,
-// whichever reads better; a colour set on the text itself is kept as written.
+// it (below WCAG AA — 4.5:1, or 3:1 for large text: 24 px, or 18.66 px bold, on the 1280 × 720 slide, PM-45 — against the
+// surface it is drawn on, KB-174) takes the theme's dark or light text colour,
+// whichever reads better; a colour set on the text itself is kept as written — unless it cannot be read at all there
+// (contrast below 1.5:1, e.g. white text on a light Learnings box or the colour of its own fill, KB-174).
+export const unreadable = 1.5
+// PM-45: the contrast text with an inherited colour needs — WCAG AA, 3:1 for large text.
+export const neededContrast = (px: number, bold: boolean) => px >= 24 || (bold && px >= 18.66) ? 3 : 4.5
 export function readableOn(surface: Rgba, theme: Theme): Rgba { return [theme.colours.dk1 ?? '000000', theme.colours.lt1 ?? 'FFFFFF'].map((value) => rgbOf(hex6(value) ?? '000000')).sort((a, b) => contrast(b, surface) - contrast(a, surface))[0] }
 function textHtml(body: string, inherited: Inherited, ctx: Context, base: { title: boolean; colour?: Rgba; surface?: Rgba }): string {
   const bodyPr = openTag(body, 'a:bodyPr') ?? ''
@@ -362,8 +393,8 @@ function textHtml(body: string, inherited: Inherited, ctx: Context, base: { titl
       const ownColour = runProps(rPr, ctx).colour, value = merge(runProps(rPr, ctx), defaults)
       const size = (value.sz ?? 18) * ctx.pt * scale
       const font = value.font === '' || value.font === undefined ? (base.title ? ctx.theme.major : ctx.theme.minor) : value.font
-      let colour = value.colour ?? base.colour ?? colourOf('<a:schemeClr val="tx1"/>', ctx.theme, ctx.map)!
-      if (!ownColour && base.surface && contrast(colour, base.surface) < 3) colour = readableOn(base.surface, ctx.theme)
+      let colour = value.colour ?? base.colour ?? themeColour('tx1', ctx.theme, ctx.map)
+      if (base.surface && contrast(colour, base.surface) < (ownColour ? unreadable : neededContrast(size, Boolean(value.b)))) colour = readableOn(base.surface, ctx.theme)
       return ctx.sheet.cls(`font-family:${fontStack(font)};font-size:${px(size)};color:${css(colour)}${value.b ? ';font-weight:700' : ''}${value.i ? ';font-style:italic' : ''}${value.u ? ';text-decoration:underline' : ''}`)
     }
     const parts: string[] = []
@@ -444,6 +475,7 @@ function drawingHtml(xml: string, ctx: Context, part: Part, t: Transform, placeh
     const path = target(part, attr(blip ?? '', 'r:embed'))
     if (!path) { ctx.sheet.notes.add('A picture of the template is linked on the web or missing: it is left out of the HTML deck.'); return '' }
     const picture = pictureClass(ctx.sheet, ctx.files, path, 'stretch')
+    if (picture) ctx.painted.push(rectOf(t, box))
     return picture ? `<div class="pic ${boxClass(ctx, t, box, true)} ${picture}"></div>` : ''
   }
   const style = element(xml, 'p:style')
@@ -461,19 +493,23 @@ function drawingHtml(xml: string, ctx: Context, part: Part, t: Transform, placeh
   const body = element(xml, 'p:txBody')
   const hasText = body && /<a:t(?:\s[^>]*)?>[^<]+<\/a:t>|<a:fld\b/.test(body)
   if (!hasText && !fill && !line) return ''
-  // Text on a fill without a colour of its own: the theme's dark or light text, whichever reads better on it.
-  const fillColour = fill && !fill.startsWith('@') ? /background:(#[0-9a-f]{6})/.exec(fill)?.[1] : undefined
+  // Text on a fill without a colour of its own: the theme's dark or light text, whichever reads better on it. KB-174: the
+  // surface is the shape's own fill (a colour, or a gradient's average), else what is drawn beneath the box (a navy
+  // rectangle of the layout, say), else the slide's background; none on a picture.
+  const rect = rectOf(t, box), below = fill ? undefined : beneath(ctx, rect)
   const fontRef = style && element(style, 'a:fontRef')
   const baseColour = colourOf(fontRef, ctx.theme, ctx.map)
-  const surface = fillColour ? rgbOf(fillColour.slice(1)) : fill === undefined || fill === '' ? ctx.surface : undefined
+  const surface = fill ? surfaceOf(fill) : below === 'unknown' ? undefined : below ?? ctx.surface
+  if (fill) ctx.painted.push({ ...rect, ...(surface ? { colour: surface } : {}) })
   const isTitle = Boolean(ph && masterType(ph.type) === 'title')
   return `<div class="sh ${shapeCls}">${hasText ? textHtml(body!, inherited, ctx, { title: isTitle, ...(baseColour ? { colour: baseColour } : {}), ...(surface ? { surface } : {}) }) : ''}</div>`
 }
 function tableHtml(tbl: string, ctx: Context, part: Part, t: Transform, box: { x: number; y: number; cx: number; cy: number }): string {
   const tblPr = openTag(tbl, 'a:tblPr') ?? '', styled = /<a:tableStyleId>/.test(tbl), firstRow = attr(tblPr, 'firstRow') === '1', banded = attr(tblPr, 'bandRow') === '1'
-  const accent = colourOf('<a:schemeClr val="accent1"/>', ctx.theme, ctx.map)!, light = colourOf('<a:schemeClr val="lt1"/>', ctx.theme, ctx.map)!, dark = colourOf('<a:schemeClr val="dk1"/>', ctx.theme, ctx.map)!
+  const accent = themeColour('accent1', ctx.theme, ctx.map), light = themeColour('lt1', ctx.theme, ctx.map), dark = themeColour('dk1', ctx.theme, ctx.map)
   const cols = [...(element(tbl, 'a:tblGrid') ?? '').matchAll(/<a:gridCol\b[^>]*\bw="(\d+)"/g)].map((match) => Number(match[1]) * t.kx)
   const rows = [...tbl.matchAll(/<a:tr\b[^>]*>[\s\S]*?<\/a:tr>/g)].map((match) => match[0])
+  const below = beneath(ctx, rectOf(t, box)), under = below === 'unknown' ? undefined : below ?? ctx.surface
   const tint = (colour: Rgba, share: number): Rgba => ({ r: colour.r + (255 - colour.r) * share, g: colour.g + (255 - colour.g) * share, b: colour.b + (255 - colour.b) * share, a: 1 })
   const html = rows.map((row, at) => {
     const head = styled && firstRow && at === 0
@@ -486,9 +522,12 @@ function tableHtml(tbl: string, ctx: Context, part: Part, t: Transform, box: { x
       const back = own !== undefined ? own : styled ? `background:${css(head ? accent : tint(accent, banded && at % 2 === 0 ? 0.6 : 0.8))}` : ''
       const span = num(attr(tag, 'gridSpan'), 1), rowSpan = num(attr(tag, 'rowSpan'), 1)
       const colour = head ? light : dark
+      // KB-174: the cell's text against the cell's own fill (or the slide beneath it) — the table style's text colour is
+      // not read, so a dark cell gets the theme's light text, as the contrast rule does for shapes.
+      const surface = back ? surfaceOf(back) : under
       const body = element(cell, 'a:txBody') ?? ''
       const cls = [ctx.sheet.cls(`border:1px solid ${styled ? css(light) : '#bfbfbf'};vertical-align:top;padding:0`), fillClass(back, ctx)].filter(Boolean).join(' ')
-      return `<td class="${cls}"${span > 1 ? ` colspan="${Math.min(span, 63)}"` : ''}${rowSpan > 1 ? ` rowspan="${Math.min(rowSpan, 999)}"` : ''}>${body ? textHtml(body, {}, ctx, { title: false, colour }).replace(/^<div class="tb /, '<div class="tc ') : ''}</td>`
+      return `<td class="${cls}"${span > 1 ? ` colspan="${Math.min(span, 63)}"` : ''}${rowSpan > 1 ? ` rowspan="${Math.min(rowSpan, 999)}"` : ''}>${body ? textHtml(body, {}, ctx, { title: false, colour, ...(surface ? { surface } : {}) }).replace(/^<div class="tb /, '<div class="tc ') : ''}</td>`
     }).join('')
     return `<tr${height ? ` class="${ctx.sheet.cls(`height:${px(height)}`)}"` : ''}>${cells}</tr>`
   }).join('')
@@ -507,7 +546,7 @@ function contextFor(file: TemplateFile, slidePath: string, sheet: Sheet, slideNo
   const themePath = master?.rels.filter((rel) => typeIs(rel, 'theme')).map((rel) => resolve(master.path, rel.target))[0]
   const theme = themeOf(themePath ? read(file.files, themePath) : '')
   const sx = slideWidth / file.size.cx, sy = slideHeight / file.size.cy
-  return { slide, ctx: { files: file.files, sheet, theme, map: colourMapOf(master?.xml ?? '', layout?.xml ?? '', slide.xml), sx, sy, pt: 12700 * Math.min(sx, sy), ...(layout ? { layout } : {}), ...(master ? { master } : {}), defaults: file.presentation, slideNo } }
+  return { slide, ctx: { files: file.files, sheet, theme, map: colourMapOf(master?.xml ?? '', layout?.xml ?? '', slide.xml), sx, sy, pt: 12700 * Math.min(sx, sy), ...(layout ? { layout } : {}), ...(master ? { master } : {}), defaults: file.presentation, slideNo, painted: [] } }
 }
 // PIR-167: the background — the slide's own, else its layout's, else its master's; white without any.
 function backgroundClass(ctx: Context, slide: Part): { cls: string; surface?: Rgba } {
@@ -552,7 +591,7 @@ function footerPlaces(file: TemplateFile, slidePath: string, sheet: Sheet): Foot
     const run = merge(runProps(element(element(shape, 'p:txBody') ?? '', 'a:rPr'), ctx), ...props.map((level) => runProps(level.rPr, ctx)))
     const algn = props.map((level) => level.algn).find(Boolean) ?? align
     const anchor = attr(openTag(element(shape, 'p:txBody') ?? '', 'a:bodyPr') ?? '', 'anchor') ?? 'ctr'
-    return [boxClass(ctx, root, box), sheet.cls(`display:flex;flex-direction:column;justify-content:${anchor === 't' ? 'flex-start' : anchor === 'b' ? 'flex-end' : 'center'};padding:0 ${px(91440 * ctx.sx)};text-align:${algn === 'ctr' ? 'center' : algn === 'r' ? 'right' : 'left'};font-family:${fontStack(run.font || ctx.theme.minor)};font-size:${px((run.sz ?? 12) * ctx.pt)};color:${css(run.colour ?? colourOf('<a:schemeClr val="tx1"/>', ctx.theme, ctx.map)!)}${run.b ? ';font-weight:700' : ''}`)].join(' ')
+    return [boxClass(ctx, root, box), sheet.cls(`display:flex;flex-direction:column;justify-content:${anchor === 't' ? 'flex-start' : anchor === 'b' ? 'flex-end' : 'center'};padding:0 ${px(91440 * ctx.sx)};text-align:${algn === 'ctr' ? 'center' : algn === 'r' ? 'right' : 'left'};font-family:${fontStack(run.font || ctx.theme.minor)};font-size:${px((run.sz ?? 12) * ctx.pt)};color:${css(run.colour ?? themeColour('tx1', ctx.theme, ctx.map))}${run.b ? ';font-weight:700' : ''}`)].join(' ')
   }
   const y = slideHeight - padBottom - 32
   const corner = (left: number, width: number, align: string) => [sheet.cls(`left:${px(left)};top:${px(y)};width:${px(width)};height:28px`), sheet.cls(`display:flex;flex-direction:column;justify-content:center;text-align:${align};font-size:12px;color:#6b778a`)].join(' ')
