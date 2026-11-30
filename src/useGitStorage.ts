@@ -100,11 +100,13 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
   const [queueStates, setQueueStates] = useState<Record<string, QueueState>>({})
   const queued = useRef(new Set<string>())
   useEffect(() => queue.current.subscribe(() => setQueueStates(Object.fromEntries([...queued.current].map((path) => [path, queue.current.state(path)])))), [])
-  function queueText(target: GitConfig, key: string, text: string, commitMessage: string, merge: Merge, at = saveStamp()) {
+  function queueText(target: GitConfig, key: string, text: string, commitMessage: string, merge: Merge, at = saveStamp(), from?: string | null) {
     queued.current.add(target.path)
     // KB-80: the base is the version the change was made from — the one read or written here when it is queued — so
     // a save queued behind another save of this browser, or retried after later saves, is merged, never written over them.
-    const base = seenText.current[target.path] ?? null
+    // from (PIR-187, KB-180): the version the caller made the change from when it knows it (the arrangement a deck was
+    // opened with) — a later read of the file here does not make an older copy look current.
+    const base = from !== undefined ? from : seenText.current[target.path] ?? null
     return saving(target.path, () => queue.current.enqueue(target.path, at, () => saving(target.path, async () => {
       const result = await writeQueuedText(target, key, { text, base, at, message: commitMessage, merge })
       rememberSaved(target.path, result.sha, result.replaced); seenText.current[target.path] = result.text
@@ -969,8 +971,8 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     return writeTextFile(siblingConfig(config, path), token, html, null, commitMessage)
   }
   // PIR-183, PIR-187: this PI's slide arrangement (pi-review/meetings/PI-<pi>/arrangement.json) — read by everyone who
-  // opens the meeting; written through the queue (GIT-17: a newer arrangement saved by someone else in between is kept,
-  // mergeArrangementText). Only that path; never with the synthetic sample or a read-only token, never in View as
+  // opens the meeting; written through the queue (GIT-17: an arrangement saved by someone else since the deck was opened
+  // is kept, mergeArrangementText). Only that path; never with the synthetic sample or a read-only token, never in View as
   // (writeTextFile refuses). Who may save it is checked by saveArrangement (piMeetingArrange.ts) before this is called.
   async function readMeetingArrangement(pi: string) {
     if (!config || !token) throw new Error('Connect Git storage first.')
@@ -978,13 +980,14 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     if (!isArrangementPath(path)) throw new Error('Not a PI Review Meeting arrangement file.')
     return (await trackRead(siblingConfig(config, path), token)).text
   }
-  async function writeMeetingArrangement(pi: string, text: string, commitMessage: string) {
+  // base (PIR-187, KB-180): the arrangement the deck was opened with (null: none was saved then).
+  async function writeMeetingArrangement(pi: string, text: string, commitMessage: string, base?: string | null) {
     if (!config || !token) throw new Error('Connect Git storage first.')
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
     if (readOnly) throw new Error('Your Git token is read-only: it cannot save files.')
     const path = arrangementPath(pi)
     if (!isArrangementPath(path)) throw new Error('Not a PI Review Meeting arrangement file.')
-    return queueText(siblingConfig(config, path), token, text, commitMessage, mergeArrangementText)
+    return queueText(siblingConfig(config, path), token, text, commitMessage, mergeArrangementText, undefined, base)
   }
   // The PowerPoint templates — the Monthly pack's (monthly-pack-template.pptx, PCK-08) and the PI Review Meeting's
   // (pi-meeting-template.pptx, PIR-110): kept only in this private data repository, never in the app's source; read when

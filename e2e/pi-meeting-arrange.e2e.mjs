@@ -6,6 +6,7 @@ import { fakeGitHub } from './fakeGitHub.mjs'
 import { defaultPolicy, serializeAccess } from '../src/access.ts'
 import { buildReviewComment } from '../src/piReviewPost.ts'
 import { builtInFormSetup, serializePiFormSetup } from '../src/piReviewSetup.ts'
+import { emptyArrangement, serializeArrangement } from '../src/piMeetingArrange.ts'
 
 // The PI Review Meeting on screen in two modes (PIR-180…PIR-189; TC-PIR-187 UAT) against a mocked GitHub (access.json,
 // pi-review-form.json with the start date, the arrangement and the meeting written) and a fake dev.azure.com dated around
@@ -163,4 +164,47 @@ test('TC-PIR-187: the Scrum Master arranges the PI meeting in the output (a sect
   assert.ok(!own.some((label) => /Rita Gomez|#201|#203|: Summary$|Executive summary/.test(label)), own.join(' | '))
   assert.deepEqual(member.errors, [])
   await member.context.close()
+})
+
+test('TC-PIR-187: a stale save keeps the newer arrangement someone else saved meanwhile, says who and offers to reload it; Close with changes not saved asks first', async () => {
+  const gh = fakeGitHub({ files: { 'access.json': policy(), 'pi-review-form.json': serializePiFormSetup({ ...builtInFormSetup(), reviewStart: start }) } })
+  const { page, context, errors } = await open(gh, 'rita.gomez@example.com')
+  await navigate(page, 'PI Review')
+  await page.locator('.pir-table tr[data-row-key="example/project/203"]').waitFor()
+  await page.getByRole('button', { name: 'Open PI Meeting', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: /^PI Review Meeting — PI 2026\.4 · / })
+  await dialog.locator('.pir-deck-slide').waitFor()
+  await dialog.getByRole('radio', { name: 'Conduct', exact: true }).click()
+  const arrange = dialog.locator('section[aria-label="Arrange slides"]')
+  await arrange.waitFor()
+  // Close with a change not saved asks first: Keep editing keeps the meeting and the change.
+  await arrange.getByRole('button', { name: 'Hide Summary', exact: true }).click()
+  await arrange.getByRole('button', { name: 'Show Summary', exact: true }).waitFor()
+  await dialog.locator('.modal-actions').getByRole('button', { name: 'Close', exact: true }).click()
+  const ask = page.getByRole('dialog', { name: 'Discard the arrangement changes?' })
+  await ask.waitFor()
+  await ask.getByRole('button', { name: 'Keep editing', exact: true }).click()
+  await ask.waitFor({ state: 'detached' })
+  await arrange.getByRole('button', { name: 'Show Summary', exact: true }).waitFor()
+  // Meanwhile Ken Ito saves another arrangement of PI 2026.4 (newer than the one the meeting was opened with).
+  const kens = serializeArrangement('PI 2026.4', { ...emptyArrangement(), hidden: ['kind:agenda'] }, 'Ken Ito')
+  gh.put(arrangement, kens)
+  const save = dialog.getByRole('button', { name: 'Save arrangement to Git', exact: true })
+  await save.click()
+  await dialog.getByText('Ken Ito saved a newer slide arrangement of PI 2026.4 after you opened the meeting.', { exact: false }).waitFor()
+  await dialog.getByText('Ken Ito saved a newer slide arrangement of PI 2026.4: reload it before you save.').waitFor()
+  assert.equal(await save.isDisabled(), true)
+  assert.equal(gh.read(arrangement), kens, 'Ken’s arrangement is kept in Git')
+  await arrange.getByRole('button', { name: 'Show Summary', exact: true }).waitFor()
+  await shot(dialog, 'pi-arrange-4-newer-kept')
+  // Reload their arrangement: Ken's is shown and the change is gone; nothing to save, and Close no longer asks.
+  await dialog.getByRole('button', { name: 'Reload their arrangement', exact: true }).click()
+  await dialog.getByText('Saved arrangement of PI 2026.4 by Ken Ito.').waitFor()
+  await arrange.getByRole('button', { name: 'Hide Summary', exact: true }).waitFor()
+  await dialog.getByText('No change to save.').waitFor()
+  await dialog.locator('.modal-actions').getByRole('button', { name: 'Close', exact: true }).click()
+  await dialog.waitFor({ state: 'detached' })
+  assert.equal(gh.read(arrangement), kens)
+  assert.deepEqual(errors, [])
+  await context.close()
 })

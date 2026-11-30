@@ -6,7 +6,9 @@
 export const meetingsFolder = 'pi-review/meetings'
 // PIR-110: the meeting's PowerPoint template, kept only in Storage next to the data file (piMeetingPptx.ts).
 export const meetingTemplateFile = 'pi-meeting-template.pptx'
-export const piSlug = (pi: string) => (pi.replace(/^PI[\s._-]*/i, '').replace(/[^A-Za-z0-9.]+/g, '-').replace(/\.{2,}/g, '.').replace(/^[-.]+|[-.]+$/g, '').slice(0, 40)) || 'PI'
+// PM-16 (KB-182): trimmed after cutting to 40 characters, so a long name never ends in "-" or "." (a path every save and
+// read refused). Different names whose letters are replaced alike still share a folder (LIM-324).
+export const piSlug = (pi: string) => (pi.replace(/^PI[\s._-]*/i, '').replace(/[^A-Za-z0-9.]+/g, '-').replace(/\.{2,}/g, '.').replace(/^[-.]+/, '').slice(0, 40).replace(/[-.]+$/, '')) || 'PI'
 export const meetingFolder = (pi: string) => `${meetingsFolder}/PI-${piSlug(pi)}`
 const two = (value: number) => String(value).padStart(2, '0')
 export const meetingStamp = (at: Date) => `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}`
