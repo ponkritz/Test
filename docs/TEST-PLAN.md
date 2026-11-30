@@ -1885,6 +1885,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-ACT-23 Capacity tile names what was taken off** — Req ACT-28, ACT-11, CAP-64 — L1 `leave-capacity.test.mjs` (`capacityText`: "168h contractual − 88h leave − 16h holiday", only non-zero parts); E2E `leave-capacity.e2e.mjs` ("TC-CAP-35, TC-ACT-23: planned leave comes off the capacity at once and stays out of Planned hours on Time Writing and My dashboard": Capacity = working days × 8 h − 40 h, hint "… contractual − 40h leave · leave and holidays: actual if recorded, else planned", Planned hours 48 (work + training, no leave) with its share of the capacity; My dashboard Planned 48h, Capacity the same); browser check: My dashboard → My hours ⓘ shows the same line.
 
+**TC-ACT-24 User Story ID and Task ID on Time Writing, hidden with Columns** — Req ACT-29, ACT-02 — L1 `my-work.test.mjs` ("TC-ACT-24: a Time Writing row shows the Task ID and its parent User Story ID, the Feature shown is the one above that story (ACT-29)": a story moved under another Feature shows that Feature, not the one in the Task's title; a Task directly under a Feature has no User Story; a suggestion has neither); E2E `shell.e2e.mjs` ("TC-ACT-02: Time Writing shows the person's KPI cards, month tasks, hours and deadline": columns Epic, Activity, User Story ID, Task ID, Planned (h), Actual (h); the IDs are links; User Story ID hidden with Columns and shown again); browser check with the Time Writing connection: each month Task's User Story ID and Task ID open the items in Azure DevOps, the Feature in Activity is the parent of that User Story there; hide Task ID with Columns, reload — it stays hidden; Export → CSV has the User Story ID and Task ID columns of the columns shown.
+
 **TC-ACT-05 Suggestions by state, Add all** — Req ACT-09, ACT-10 — E2E `shell.e2e.mjs` ("TC-ACT-05: suggestions filter by Active / New / Both and Add all moves them into Your activities"); browser check with the Time Writing connection: with a New and an Active Feature of yours without a task, Active / New / Both narrow the suggestions; Add all puts the shown ones in Your activities and Save creates their tasks; the Features keep their state (ATM-28: a New Feature becomes Active only through an Active User Story).
 
 ### 6.26 Planning Overview
@@ -3324,7 +3326,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | HIS-15 | TC-HIS-10 |
 | HIS-16 | TC-HIS-11 |
 | ACT-01 | TC-ACT-01 |
-| ACT-02 | TC-ACT-01, TC-ACT-09 |
+| ACT-02 | TC-ACT-01, TC-ACT-09, TC-ACT-24 |
 | ACT-03 | TC-ACT-02 |
 | ACT-04 | TC-ACT-03, TC-ACT-09 |
 | ACT-05 | TC-ACT-02, TC-ACT-06, TC-ACT-09 |
@@ -3351,6 +3353,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-26 | TC-ACT-20, TC-ACT-22 |
 | ACT-27 | TC-ACT-21 |
 | ACT-28 | TC-ACT-23 |
+| ACT-29 | TC-ACT-24 |
 | OVW-01 | TC-OVW-01, TC-OVW-02, TC-OVW-03 |
 | OVW-02 | TC-OVW-02 |
 | OVW-03 | TC-OVW-01 |
@@ -3973,7 +3976,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-25 | TC-WSP-01…07 |
 | UC-26 | TC-MYD-01…05, TC-QV-31, TC-QV-47, TC-QV-48, TC-QV-32, TC-QV-33, TC-QV-34, TC-QV-35, TC-QV-36, TC-QV-37, TC-MYD-06, TC-UI-17, TC-MYD-07, TC-MYD-08, TC-MYD-09, TC-QV-49, TC-MYD-10, TC-MYD-11, TC-MYD-15, TC-CON-102 |
 | UC-27 | TC-HIS-01…11, TC-PIR-158 |
-| UC-28 | TC-ACT-01…12, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-ATM-21 |
+| UC-28 | TC-ACT-01…12, TC-ACT-24, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-ATM-21 |
 | UC-29 | TC-OVW-01…03 |
 | UC-30 | TC-CVA-01…03 |
 | UC-31 | TC-KPT-01…03 |
