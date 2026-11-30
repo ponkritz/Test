@@ -548,13 +548,19 @@ section.tone{padding:8px 12px;border-radius:6px}
 }
 // PIR-43: the whole file. One self-contained HTML file: the slides (every value through text()), the navigation script
 // and the styles inline, the Content-Security-Policy of the interactive HTML file (no request of any kind).
-export async function buildMeetingHtml(meeting: Meeting): Promise<string> {
-  const slides = meetingSlides(meeting), title = meetingTitle(meeting.pi), total = slides.length
+// PIR-167…PIR-173: look — the team's PowerPoint template drawn into the deck (piMeetingHtmlTemplate.ts): its slides (the
+// Title, the person dividers, the Feature slides and the closing slide as template pages, every other slide the deck's
+// own), its style sheet (classes only) and the footer where the template puts it. Without it the deck is as before.
+export interface TemplatePage { template: 'title' | 'divider' | 'feature' | 'closing'; kind: SlideKind | 'closing'; label: string; html: string; footer: boolean }
+export interface MeetingLook { style: string; pages: (Slide | TemplatePage)[]; footer: (slideNo: number) => string }
+const isTemplatePage = (page: Slide | TemplatePage): page is TemplatePage => 'template' in page
+export async function buildMeetingHtml(meeting: Meeting, look?: MeetingLook): Promise<string> {
+  const pages = look?.pages ?? meetingSlides(meeting), title = meetingTitle(meeting.pi), total = pages.length
   // PIR-59: the accent colour (validated) in place of the built-in blue; a dark title slide when chosen.
   const accent = accentOf(meeting.settings), dark = settingsOf(meeting).titleTheme === 'dark'
   // PIR-100: the discussion colours — only validated #rrggbb values reach the styles (never the text of the file).
   const tones = toneStyle(settingsOf(meeting))
-  const script = inlineScript(meetingScript), style = inlineStyle(`${meetingStyle.replaceAll('#0b5394', accent)}${execStyle(accent)}${tones}`)
+  const script = inlineScript(meetingScript), style = inlineStyle(`${meetingStyle.replaceAll('#0b5394', accent)}${execStyle(accent)}${tones}${look?.style ?? ''}`)
   // PIR-58: the footer text of the template on every slide, with the slide number n / N.
   const footer = meetingFooter(meeting)
   const [scriptHash, styleHash] = await Promise.all([sha256Base64(script), sha256Base64(style)])
@@ -566,10 +572,18 @@ export async function buildMeetingHtml(meeting: Meeting): Promise<string> {
   // PIR-105: no footer on the title slide; on every other slide the slide number n / N at the left corner, the optional
   // centre text and the Org name at the right corner (empty: nothing there).
   const org = meetingFooterOrg(meeting)
-  const sections = slides.map((slide, at) => `<section class="slide slide-${slide.kind}${slide.titlePage ? ' title-page' : ''}${slide.kind === 'title' && dark ? ' dark' : ''}" id="slide-${at + 1}" aria-roledescription="slide" aria-label="${at + 1} of ${total}: ${text(slide.title)}">
+  const footerOf = (at: number) => look ? look.footer(at + 1) : `<footer><span class="slide-number">${at + 1} / ${total}</span><span class="footer-text">${text(footer)}</span><span class="footer-org">${text(org)}</span></footer>`
+  const labelOf = (page: Slide | TemplatePage) => isTemplatePage(page) ? page.label : page.title
+  // PIR-167: a template page — its parts built from the template's parsed values (never its markup), the footer where
+  // the template has none of its own.
+  const templateSection = (page: TemplatePage, at: number) => `<section class="slide slide-${page.kind} tpl tpl-${page.template}" id="slide-${at + 1}" aria-roledescription="slide" aria-label="${at + 1} of ${total}: ${text(page.label)}">
+${page.html}
+${page.footer ? `${footerOf(at)}\n` : ''}</section>`
+  const slideSection = (slide: Slide, at: number) => `<section class="slide slide-${slide.kind}${slide.titlePage ? ' title-page' : ''}${slide.kind === 'title' && dark ? ' dark' : ''}" id="slide-${at + 1}" aria-roledescription="slide" aria-label="${at + 1} of ${total}: ${text(slide.title)}">
 <header class="t${slide.kind === 'title' ? 3 : titleLines(slide.title)}"${titleAttr(slide.titlePage?.name ?? slide.title, cutOf(slide))}>${headOf(slide)}</header>
 <div class="body">${slide.body}</div>
-${slide.kind === 'title' ? '' : `<footer><span class="slide-number">${at + 1} / ${total}</span><span class="footer-text">${text(footer)}</span><span class="footer-org">${text(org)}</span></footer>\n`}</section>`).join('\n')
+${slide.kind === 'title' ? '' : `${footerOf(at)}\n`}</section>`
+  const sections = pages.map((page, at) => isTemplatePage(page) ? templateSection(page, at) : slideSection(page, at)).join('\n')
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -585,7 +599,7 @@ ${slide.kind === 'title' ? '' : `<footer><span class="slide-number">${at + 1} / 
 <main>
 ${sections}
 </main>
-<nav id="overview" hidden aria-label="Slide overview"><h2>Slides</h2><ol>${slides.map((slide, at) => `<li><button type="button" data-slide="${at}"><span class="n">${at + 1}</span><span class="t">${text(slide.title)}</span></button></li>`).join('')}</ol></nav>
+<nav id="overview" hidden aria-label="Slide overview"><h2>Slides</h2><ol>${pages.map((page, at) => `<li><button type="button" data-slide="${at}"><span class="n">${at + 1}</span><span class="t">${text(labelOf(page))}</span></button></li>`).join('')}</ol></nav>
 <div class="controls" role="toolbar" aria-label="Slides"><button type="button" id="prev" aria-label="Previous slide">‹</button><span id="counter" aria-live="polite">1 / ${total}</span><button type="button" id="next" aria-label="Next slide">›</button><button type="button" id="toggle" aria-expanded="false" aria-controls="overview">Overview</button><button type="button" id="print">Print</button></div>
 <script>${script}</script>
 </body>
