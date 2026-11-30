@@ -2,6 +2,18 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v14.26.0 — 2026-11-30
+
+**Changed**
+- **Time Writing: User Story ID and Task ID** — Your activities is now the shared table and shows, after Activity, the month Task's parent **User Story ID** and its **Task ID**, each opening the item in Azure DevOps and sortable; both are shown at first and can be hidden (and shown again) with **Columns**, kept in your browser, and Export (Excel / CSV) writes them. The Feature in Activity is the one above that User Story, so a Task tagged to the wrong Feature shows where it sits; a Task without a parent User Story shows "—" (ACT-29, ACT-02). Planned and Actual carry their unit in the heading (Planned (h), Actual (h)).
+
+**Known issues**
+- KB-167 opened: a Task reported under the wrong Feature — not reproduced; to be checked with the new columns.
+
+TC-ACT-24.
+
+PR #24.
+
 ## v14.25.0 — 2026-11-30
 
 **Added**
