@@ -83,6 +83,7 @@ Run this on your diff before every push.
 - [ ] Only the symbols ＋ ↻ ✕ → ⋯ ▸ ▾ ⚙; icon-only buttons have an `aria-label`.
 - [ ] No hard-coded colour, no font size outside the scale, no inline `style` for layout.
 - [ ] Nothing that writes for or shares with others is pre-ticked.
+- [ ] Every Epic choice is the Epic picker (§3): several → `MultiSelect` with search, one → a searchable select, options "#id title".
 - [ ] Quick scan of the diff (each should print nothing new):
   ```
   git diff origin/main -U0 -- src | grep -E '^\+' | grep -nE 'window\.confirm|#[0-9a-fA-F]{3,8}\b|<h4|font-size:\s*[0-9]+px|style=\{\{' 
