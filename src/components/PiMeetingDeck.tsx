@@ -57,6 +57,8 @@ export function MeetingDeck({ meeting, reviewOnly = false }: { meeting: PiMeetin
   const [at, setAt] = useState(0)
   const [open, setOpen] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
+  // PM-64 (LIM-322): Close, × and Escape with changes not saved ask first (Keep editing / Discard changes, as UI-STANDARDS §4a for drawers).
+  const [asking, setAsking] = useState(false)
   const conducting = mode === 'conduct' && canConduct
   const arranged = useMemo(() => deck ? { ...deck.meeting, arrangement: draft } : null, [deck, draft])
   const [shown, setShown] = useState<Shown | null>(null)
@@ -88,14 +90,18 @@ export function MeetingDeck({ meeting, reviewOnly = false }: { meeting: PiMeetin
   const conductWhy = reviewOnly ? '' : !meeting.shown ? 'Conduct is for people with the “PI Review Meeting: conduct” right (by default Scrum Master, Admin, Tool Owner and People Manager).' : !deck.full ? 'This deck holds your slides only: open the PI Review Meeting on PI Review to conduct it.' : ''
   const toggle = (section: string) => setOpen((list) => list.includes(section) ? list.filter((entry) => entry !== section) : [...list, section])
   const save = async () => { setSaving(true); await meeting.saveDeckArrangement(draft); setSaving(false) }
-  const saveWhy = meeting.arrangeWhy || (saving ? 'Saving the slide arrangement — see Background jobs.' : !dirty ? 'No change to save.' : '')
+  // PIR-187 (changed 30 Nov 2026, decision D1): no Save after a failed or unusable read (deck.blocked), nor over a newer
+  // arrangement someone else saved since the meeting was opened until it is reloaded (KB-180, KB-181).
+  const newerBy = deck.newer ? deck.newer.savedBy || 'Someone else' : ''
+  const saveWhy = meeting.arrangeWhy || deck.blocked || (deck.newer ? `${newerBy} saved a newer slide arrangement of ${deck.pi}: reload it before you save.` : '') || (saving ? 'Saving the slide arrangement — see Background jobs.' : !dirty ? 'No change to save.' : '')
+  const close = () => { if (dirty) setAsking(true); else meeting.closeDeck() }
   const rowControls = (row: ArrangeRow, index: number) => row.fixed ? <small className="muted">always first and shown</small> : <span className="button-row">
     <button type="button" className="text-button" aria-label={`Move ${row.label} up`} disabled={index <= 1} onClick={() => setDraft(moveSection(model, draft, row.section, -1))}>Up</button>
     <button type="button" className="text-button" aria-label={`Move ${row.label} down`} disabled={index === rows.length - 1} onClick={() => setDraft(moveSection(model, draft, row.section, 1))}>Down</button>
     <button type="button" className="text-button" aria-label={`${row.hidden ? 'Show' : 'Hide'} ${row.label}`} aria-pressed={row.hidden} onClick={() => setDraft(showSection(draft, row.section, row.hidden, row.bySetup))}>{row.hidden ? 'Show' : 'Hide'}</button>
   </span>
 
-  return <Modal eyebrow={`PI REVIEW MEETING · ${conducting ? 'CONDUCT' : 'REVIEW'}`} title={`${meetingTitle(deck.meeting.pi)} · ${deck.meeting.builtAt}`} full onClose={meeting.closeDeck}>
+  return <Modal eyebrow={`PI REVIEW MEETING · ${conducting ? 'CONDUCT' : 'REVIEW'}`} title={`${meetingTitle(deck.meeting.pi)} · ${deck.meeting.builtAt}`} full onClose={close}>
     <div className="pir-deck-body">
       <div className="pir-deck-mode" role="group" aria-label="Meeting mode">
         <div className="segmented" role="radiogroup" aria-label="Mode">
@@ -106,6 +112,7 @@ export function MeetingDeck({ meeting, reviewOnly = false }: { meeting: PiMeetin
         {reviewOnly && meeting.shown && <small className="muted">To arrange or download the meeting, open it on PI Review.</small>}
       </div>
       {deck.note && <Notice tone="warning">{deck.note}</Notice>}
+      {deck.newer && <Notice tone="warning">{newerBy} saved a newer slide arrangement of {deck.pi} after you opened the meeting. It is kept in Git and your changes are not saved; they are still shown here. <button type="button" className="text-button" onClick={meeting.reloadNewer}>Reload their arrangement</button></Notice>}
       <div className={`pir-deck${conducting ? ' conducting' : ''}`}>
         {conducting && <section className="pir-deck-arrange" aria-label="Arrange slides">
           <h3>Arrange slides</h3>
@@ -145,7 +152,7 @@ export function MeetingDeck({ meeting, reviewOnly = false }: { meeting: PiMeetin
         </div>
       </div>
       <div className="modal-actions">
-        <button type="button" className="ghost" onClick={meeting.closeDeck}>Close</button>
+        <button type="button" className="ghost" onClick={close}>Close</button>
         {conducting && <>
           <button type="button" className="ghost" disabled={meeting.building} onClick={() => meeting.deckDownload('pptx', draft)}>Download .pptx</button>
           <button type="button" className="ghost" disabled={meeting.building} onClick={() => meeting.deckDownload('html', draft)}>Download HTML</button>
@@ -154,5 +161,12 @@ export function MeetingDeck({ meeting, reviewOnly = false }: { meeting: PiMeetin
         </>}
       </div>
     </div>
+    {asking && <Modal eyebrow="PI REVIEW MEETING · CONDUCT" title="Discard the arrangement changes?" onClose={() => setAsking(false)} form={false}>
+      <p>The changes to the slide arrangement of {deck.pi} are not saved to Git. Closing the meeting discards them.</p>
+      <div className="modal-actions">
+        <button type="button" className="ghost" onClick={() => setAsking(false)}>Keep editing</button>
+        <button type="button" className="danger-button" onClick={() => { setAsking(false); meeting.closeDeck() }}>Discard changes</button>
+      </div>
+    </Modal>}
   </Modal>
 }

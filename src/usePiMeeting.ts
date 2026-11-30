@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { listJobs, recordJob, runInBackground, subscribeJobs } from './backgroundJobs'
 import { rateLimitWait, type AzureConfig } from './azureDevOps'
 import { commentsFrom, discussionOf, epicOf, latestComment, moveLabel, piFeatures, piOptions, readDiscussions, reviewComments, reviewSplit } from './piReview'
@@ -23,7 +23,7 @@ import { downloadPptx } from './download'
 import { buildMeetingPptx, meetingPptxName } from './piMeetingPptx'
 import { meetingLook } from './piMeetingHtmlTemplate'
 import { buildMeetingHtml, canConductMeeting, isMeetingHtml, maxMeetingBytes, meetingBytes, meetingFeatures, meetingFileName, meetingFolder, meetingName, meetingPath, meetingPi, meetingSaveBlock, meetingSlides, meetingTitle, type Meeting } from './piMeeting'
-import { arrangementSaveBlock, emptyArrangement, inScope, readArrangement, saveArrangement, scopedKinds, type ArrangementSaveState, type MeetingArrangement, type MeetingScope } from './piMeetingArrange'
+import { arrangementSaveBlock, deckFor, inScope, readSavedArrangement, saveDeckArrangementTo, scopedKinds, type ArrangementSaveState, type MeetingArrangement, type MeetingScope } from './piMeetingArrange'
 import { reviewStartLabel } from './piReviewStart'
 import type { PiFormSetup } from './piReviewSetup'
 import type { AzureWorkItem } from './domain'
@@ -41,12 +41,16 @@ export interface MeetingGit {
   // PIR-110: the PowerPoint template kept in Storage (null: none).
   readMeetingTemplate?: () => Promise<Uint8Array | null>
   // PIR-183, PIR-187: this PI's slide arrangement (arrangement.json next to its meetings; null: none saved).
-  readMeetingArrangement?: (pi: string) => Promise<string | null>; writeMeetingArrangement?: (pi: string, text: string, commitMessage: string) => Promise<{ text: string }>
+  readMeetingArrangement?: (pi: string) => Promise<string | null>; writeMeetingArrangement?: (pi: string, text: string, commitMessage: string, base?: string | null) => Promise<{ text: string }>
 }
 // PIR-180…PIR-189: the meeting on screen — the snapshot built (scoped or the whole deck: full), its file name and time,
 // what was not read, and this PI's arrangement in Git (who saved it, why none could be read).
 // PIR-172: template — the team's PowerPoint template from Storage (null: none), so the slides on screen have its look.
-export interface MeetingDeck { meeting: Meeting; at: Date; file: string; readNote: string; full: boolean; arrangement: MeetingArrangement; savedBy: string; note: string; template: Uint8Array | null }
+// PIR-187 (changed 30 Nov 2026; KB-179…KB-181): pi — the PI the deck was built for, which Save and Download use whatever
+// PI is chosen on the page now; base — the arrangement text read when it was built (null: none saved), what a save is
+// compared with; blocked — why this deck must not save (the arrangement could not be read or used); newer — an
+// arrangement someone else saved since, kept in Git, until the person reloads it.
+export interface MeetingDeck { pi: string; meeting: Meeting; at: Date; file: string; readNote: string; full: boolean; arrangement: MeetingArrangement; savedBy: string; note: string; template: Uint8Array | null; base: string | null; blocked: string; newer: { arrangement: MeetingArrangement; savedBy: string; text: string } | null }
 type Row = { item: AzureWorkItem; epic?: AzureWorkItem; movedTo?: string; wasIn?: string[] }
 // PIR-51…PIR-57: what the executive slides are worked out from — every fetched item (hours, utilization, the previous PI,
 // long-running Features), the iteration tree (the PI's dates), the capacity settings, the Release Details data and the
@@ -179,14 +183,11 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
       return { meeting, readNote }
     } }
   }
-  // PIR-183: this PI's saved slide arrangement (none without Git storage, with sample data or when it cannot be read —
-  // the setup order is then used, with the reason).
+  // PIR-183: a PI's saved slide arrangement (none without Git storage, with sample data or when it cannot be read —
+  // the setup order is then used, with the reason; PM-46: on the deck also when none is read at all).
   const readsArrangement = Boolean(git?.readMeetingArrangement && git.connected && !git.isSample && !viewer.isSample)
-  async function readSaved(): Promise<{ arrangement: MeetingArrangement; savedBy: string; note: string }> {
-    if (!readsArrangement || !git?.readMeetingArrangement) return { arrangement: emptyArrangement(), savedBy: '', note: '' }
-    try { return readArrangement(await git.readMeetingArrangement(name), name) }
-    catch (failure) { return { arrangement: emptyArrangement(), savedBy: '', note: ` The slide arrangement could not be read from Git (${failure instanceof Error ? failure.message : String(failure)}): the setup order is used.` } }
-  }
+  const unreadWhy = viewer.isSample || git?.isSample ? 'Synthetic sample data is loaded: the setup order is used; a saved slide arrangement is not read.' : 'Git storage is not connected (Admin → Data & history): the setup order is used; a saved slide arrangement is not read.'
+  const readSaved = (at: string, onDeck = false) => readSavedArrangement(readsArrangement && git?.readMeetingArrangement ? git.readMeetingArrangement : null, at, onDeck ? unreadWhy : '')
   // PIR-112, PIR-118, PIR-172: the team template from Storage when there is one (else the built-in layout / look).
   async function readTemplate(target: MeetingGit | undefined, format: 'html' | 'pptx') {
     let template: Uint8Array | null = null, templateNote = ''
@@ -197,7 +198,8 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
   }
   // PIR-47, PIR-112, PIR-185: deliver a built meeting — the PowerPoint deck (downloaded only, in the template of Storage)
   // or the HTML file (downloaded, then a copy kept in Git) — in the meeting's arrangement.
-  async function deliver(format: 'html' | 'pptx', meeting: Meeting, at: Date, file: string, readNote: string, progress: (text: string) => void, target: MeetingGit | undefined) {
+  // pi: the PI the meeting was built for (PM-01, KB-179) — its folder in Git, never the PI chosen on the page now.
+  async function deliver(format: 'html' | 'pptx', meeting: Meeting, at: Date, file: string, readNote: string, progress: (text: string) => void, target: MeetingGit | undefined, pi: string) {
     const read = await readTemplate(target, format), template = read.template
     let templateNote = read.templateNote
     if (format === 'pptx') {
@@ -206,7 +208,7 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
       const deck = await buildMeetingPptx(meeting, template, at), pptxFile = meetingPptxName(file)
       downloadPptx(deck.bytes, pptxFile)
       const text = `Downloaded ${pptxFile} (${deck.slides} slides, ${deck.builtIn ? 'the built-in layout' : 'the team template'}).${deck.charts ? ` The charts of ${deck.charts} slide${deck.charts === 1 ? '' : 's'} are shown as their tables.` : ''}${templateNote}${readNote}`
-      setNote({ tone: templateNote || readNote ? 'warning' : 'success', text }, meetingFolder(name))
+      setNote({ tone: templateNote || readNote ? 'warning' : 'success', text }, meetingFolder(pi))
       return { text }
     }
     // PIR-167…PIR-173: the HTML deck in the template's look (its Title, dividers, Feature slides, closing slide and
@@ -216,15 +218,15 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
     const html = await buildMeetingHtml(meeting, drawn.look), slides = drawn.look?.pages.length ?? meetingSlides(meeting).length
     downloadHtml(html, file.replace(/\.html$/, ''))
     const done = `Downloaded ${file} (${slides} slides${drawn.look ? ', in the team template' : ''}).${templateNote}${readNote}`
-    const finish = (tone: 'success' | 'warning' | 'error', text: string, failed = false) => { setNote({ tone, text }, meetingFolder(name)); return { text, failed } }
+    const finish = (tone: 'success' | 'warning' | 'error', text: string, failed = false) => { setNote({ tone, text }, meetingFolder(pi)); return { text, failed } }
     if (saveWhy || !target) return finish('warning', `${done} ${saveWhy}`)
     const bytes = meetingBytes(html)
     if (bytes > maxMeetingBytes) return finish('error', `${done} Not saved to Git: the file is ${sizeText(bytes)}, more than the ${sizeText(maxMeetingBytes)} kept in Git.`, true)
     progress('Saving a copy to Git…')
     try {
-      const taken = (await target.listMeetings(meetingFolder(name)).catch(() => [] as string[])).map(fileOf)
-      const path = meetingPath(name, at, taken)
-      await target.writeMeeting(path, html, `${meetingTitle(name)} (built ${exportStamp(at)})`)
+      const taken = (await target.listMeetings(meetingFolder(pi)).catch(() => [] as string[])).map(fileOf)
+      const path = meetingPath(pi, at, taken)
+      await target.writeMeeting(path, html, `${meetingTitle(pi)} (built ${exportStamp(at)})`)
       refresh()
       return finish(readNote || templateNote ? 'warning' : 'success', `${done} Saved to Git as ${path}.`)
     } catch (failure) {
@@ -234,53 +236,61 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
   // PIR-40, PIR-112: Conduct PI Meeting and Download .pptx — the whole deck, in this PI's arrangement (PIR-185).
   function run(format: 'html' | 'pptx') {
     if (why || !shown) return
-    const { at, file, prepare } = prepareAt(false), target = git
+    const { at, file, prepare } = prepareAt(false), target = git, pi = name
     setNote(null)
     runInBackground(meetingJobKey, `${meetingName} · ${name}${format === 'pptx' ? ' · .pptx' : ''}`, async (progress) => {
       const { meeting, readNote } = await prepare(progress)
-      const saved = await readSaved()
-      return deliver(format, { ...meeting, arrangement: saved.arrangement }, at, file, readNote + saved.note, progress, target)
+      const saved = await readSaved(pi)
+      return deliver(format, { ...meeting, arrangement: saved.arrangement }, at, file, readNote + (saved.note ? ` ${saved.note}` : ''), progress, target, pi)
     })
   }
 
   // PIR-180…PIR-189: the meeting on screen — Review (everyone: look only, the slides in the person's scope) and Conduct
   // (pireview.conduct: the whole deck, arranged and hidden for this PI's meeting, saved in Git, downloaded as HTML or .pptx).
   const [deck, setDeck] = useState<MeetingDeck | null>(null)
+  // PM-01 (KB-179): the PI chosen now — a deck built for another PI is not opened, and an open one is closed when the PI
+  // changes, so nothing of one PI is shown, saved or downloaded on another PI's page.
+  const chosen = useRef(name)
+  useEffect(() => { chosen.current = name }, [name])
+  if (deck && !deckFor(deck, name)) setDeck(null)
   const scoped = !scope.full
   const reviewWhy = why || (scoped && !rows.some((row) => inScope(scope, row.item, row.epic?.id)) ? `None of the Features of ${name} is assigned to you or under an Epic you are the Product Owner of.` : '')
   function openDeck() {
     if (reviewWhy) return
-    const { at, file, prepare } = prepareAt(scoped)
-    runInBackground(meetingJobKey, `${meetingName} · ${name} · on screen`, async (progress) => {
+    const { at, file, prepare } = prepareAt(scoped), pi = name
+    runInBackground(meetingJobKey, `${meetingName} · ${pi} · on screen`, async (progress) => {
       const { meeting, readNote } = await prepare(progress)
       progress('Reading the slide arrangement…')
-      const saved = await readSaved(), { template } = await readTemplate(git, 'html')
-      setDeck({ meeting, at, file, readNote, full: !scoped, arrangement: saved.arrangement, savedBy: saved.savedBy, note: saved.note.trim(), template })
-      return { text: `Opened ${meetingTitle(name)} on screen (${meetingSlides({ ...meeting, arrangement: saved.arrangement }).length} slides${scoped ? ', your slides only' : ''}).${readNote}${saved.note}` }
+      const saved = await readSaved(pi, true), { template } = await readTemplate(git, 'html')
+      if (!deckFor({ pi }, chosen.current)) return { text: `${meetingTitle(pi)} was built but not opened: ${chosen.current || 'another PI'} is chosen on the page now. Choose ${pi} and open the meeting again.`, failed: true }
+      setDeck({ pi, meeting, at, file, readNote, full: !scoped, arrangement: saved.arrangement, savedBy: saved.savedBy, note: saved.note, template, base: saved.base, blocked: saved.blocked, newer: null })
+      return { text: `Opened ${meetingTitle(pi)} on screen (${meetingSlides({ ...meeting, arrangement: saved.arrangement }).length} slides${scoped ? ', your slides only' : ''}).${readNote}${saved.note ? ` ${saved.note}` : ''}` }
     })
   }
   // PIR-187: the save state of the arrangement (the rights are checked again in saveArrangement itself).
   const arrangeState: ArrangementSaveState = { canConduct: shown, viewingAs: viewer.viewingAs, rolesMissing: viewer.readOnly, isSample: viewer.isSample || Boolean(git?.isSample), connected: Boolean(git?.connected && git.writeMeetingArrangement), readOnly: Boolean(git?.readOnly) }
   const arrangeWhy = arrangementSaveBlock(arrangeState)
+  // PIR-187 (changed 30 Nov 2026, decision D1): for the PI the deck was built for (KB-179), from the arrangement it read
+  // (KB-180, KB-181): when someone else saved one since, theirs is kept, the person is told and may reload it; the
+  // person's changes stay on screen (they are not replaced unasked, PM-64).
   async function saveDeckArrangement(value: MeetingArrangement) {
-    if (!deck) return
+    if (!deck) return false
+    const current = deck
     const target = git?.writeMeetingArrangement ? { writeMeetingArrangement: git.writeMeetingArrangement } : undefined
-    const label = `${meetingName} · ${name} · slide arrangement`
-    try {
-      const result = await saveArrangement(target, arrangeState, name, value, viewer.env?.name?.trim() || 'Unknown')
-      setDeck((current) => current && { ...current, arrangement: result.arrangement, savedBy: result.savedBy, note: '' })
-      recordJob('pireview:arrangement', label, { text: result.keptNewer ? `A newer slide arrangement of ${name} saved by ${result.savedBy || 'someone else'} is kept: it is shown now.` : `Saved the slide arrangement of ${name} to Git: everyone presenting or downloading ${name} gets it.` })
-      return true
-    } catch (failure) {
-      recordJob('pireview:arrangement', label, { text: `The slide arrangement of ${name} was not saved: ${failure instanceof Error ? failure.message : String(failure)}`, failed: true })
-      return false
-    }
+    const same = (now: MeetingDeck | null): now is MeetingDeck => Boolean(now && now.pi === current.pi && now.at === current.at)
+    const result = await saveDeckArrangementTo(target, arrangeState, current, value, viewer.env?.name?.trim() || 'Unknown')
+    if (result.outcome === 'kept') setDeck((now) => same(now) ? { ...now, newer: { arrangement: result.arrangement, savedBy: result.savedBy, text: result.base } } : now)
+    if (result.outcome === 'saved') setDeck((now) => same(now) ? { ...now, arrangement: result.arrangement, savedBy: result.savedBy, note: '', base: result.base, newer: null } : now)
+    recordJob('pireview:arrangement', `${meetingName} · ${current.pi} · slide arrangement`, { text: result.text, failed: result.outcome !== 'saved' })
+    return result.outcome === 'saved'
   }
-  // PIR-188: Download HTML / .pptx in Conduct — the same snapshot, in the arrangement shown.
+  // D1: show the newer arrangement kept in Git (it replaces the person's changes on screen, at their choice).
+  const reloadNewer = () => setDeck((now) => now?.newer ? { ...now, arrangement: now.newer.arrangement, savedBy: now.newer.savedBy, base: now.newer.text, newer: null, note: '' } : now)
+  // PIR-188: Download HTML / .pptx in Conduct — the same snapshot, in the arrangement shown, for the PI it was built for.
   function deckDownload(format: 'html' | 'pptx', value: MeetingArrangement) {
     if (!deck || !deck.full || !shown) return
     const target = git, current = deck
-    runInBackground(meetingJobKey, `${meetingName} · ${name}${format === 'pptx' ? ' · .pptx' : ''}`, async (progress) => deliver(format, { ...current.meeting, arrangement: value }, current.at, current.file, current.readNote, progress, target))
+    runInBackground(meetingJobKey, `${meetingName} · ${current.pi}${format === 'pptx' ? ' · .pptx' : ''}`, async (progress) => deliver(format, { ...current.meeting, arrangement: value }, current.at, current.file, current.readNote, progress, target, current.pi))
   }
   // PIR-47: a saved meeting — Open in a new tab (only a file of this app version, isMeetingHtml), or Download.
   async function download(path: string) {
@@ -308,7 +318,7 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
     }
   }
   const build = () => run('html'), buildPptx = () => run('pptx')
-  return { shown, why, saveWhy, building, build, buildPptx, saved, refresh, listable, note, open, download, name, deck, openDeck, closeDeck: () => setDeck(null), reviewWhy, scope, arrangeWhy, saveDeckArrangement, deckDownload }
+  return { shown, why, saveWhy, building, build, buildPptx, saved, refresh, listable, note, open, download, name, deck, openDeck, closeDeck: () => setDeck(null), reviewWhy, scope, arrangeWhy, saveDeckArrangement, reloadNewer, deckDownload }
 }
 export type PiMeeting = ReturnType<typeof usePiMeeting>
 
