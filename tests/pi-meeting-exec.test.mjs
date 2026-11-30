@@ -34,7 +34,7 @@ const pi = [
   feature(208, audits), feature(209, audits),
 ]
 const rows = pi.map((item) => ({ item, epic: item.parentId === 100 ? tools : audits }))
-const headed = (forPi, move, extra = '') => `Feature Review for ${forPi}\nLearnings of ${forPi}:\n- calibrate first\nStruggles of ${forPi}:\n- vendor late\nWhether the feature needs to be shifted to PI 27.1 : ${move}\nAdvise to discuss the Feature during the Review meeting: ${extra || 'Offline Review'}`
+const headed = (forPi, move, extra = '') => `Feature Review for ${forPi}\nLearnings of ${forPi}:\n- calibrate first\nStruggles of ${forPi}:\n- vendor late\nWhether the feature needs to be shifted to PI 27.1 : ${move}\nAdvise to discuss the Feature during the Review meeting: ${extra}`
 const comment = (id, date, text, author = 'Rita Gomez <rita.gomez@example.com>') => ({ id, date, text, author })
 const done = (comments) => ({ state: 'done', comments, capped: false, readAt: '2026-11-26T10:00:00Z' })
 const discussions = {

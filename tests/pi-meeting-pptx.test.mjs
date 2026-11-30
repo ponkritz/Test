@@ -12,7 +12,7 @@ import { syntheticDeckTemplate } from '../e2e/deckTemplate.mjs'
 // PIR-110…PIR-118 (TC-PIR-115…TC-PIR-120): the PI Review Meeting as a PowerPoint deck in the team's template. Synthetic
 // data only: a quality organisation "Example Quality Org", Features of two synthetic Epics, generated templates.
 const decoder = new TextDecoder()
-const review = (move, mode = 'Offline Review', extra = {}) => ({ author: 'Rita Gomez', date: '20 Nov 2026, 10:00 CET', from: 'Headings', learnings: 'Calibrate first\nKeep spares', struggles: 'Vendor late', move, moveValue: move, movePi: '', mode, reviewMode: mode, remarks: '', fields: [], text: '', ...extra })
+const review = (move, mode = '', extra = {}) => ({ author: 'Rita Gomez', date: '20 Nov 2026, 10:00 CET', from: 'Headings', learnings: 'Calibrate first\nKeep spares', struggles: 'Vendor late', move, moveValue: move, movePi: '', mode, reviewMode: mode, remarks: '', fields: [], text: '', ...extra })
 const features = [
   { id: 201, title: 'Lab rig upgrade', epic: 'Tools', epicId: 100, assignedTo: 'Rita Gomez', state: 'Active', status: 'reviewed', review: review('No', 'Discuss during Meeting'), team: [{ name: 'Rita Gomez', hours: 40, owner: true }, { name: 'Ken Ito', hours: 12 }], storyReviews: [{ storyId: 301, storyTitle: 'Rig drivers', author: 'Ken Ito', date: '21 Nov 2026', from: 'Headings', learnings: 'Driver docs help', struggles: 'Firmware late', remarks: '' }] },
   { id: 202, title: 'Fixture library', epic: 'Tools', epicId: 100, assignedTo: 'Ken Ito', state: 'Active', status: 'reviewed', review: review('Yes') },
@@ -83,7 +83,7 @@ test('PIR-111: the placeholders are one list, each named once, shown in the setu
   const own = fillSlideXml(shape('<a:p><a:r><a:rPr lang="en-US"/><a:t>{Struggles}</a:t></a:r></a:p>', '<a:solidFill><a:srgbClr val="FFEE00"/></a:solidFill>'), { Struggles: 'Late' }, { learnings: '#e8f5e9', struggles: '#fdecea' })
   assert.doesNotMatch(own, /FDECEA/, 'a fill of the template is kept')
   // Feature values: e-mails and identity ids taken out; the members' Story reviews under their names.
-  const values = featureValues(meetingOf(), { ...features[0], review: review('No', 'Offline Review', { remarks: 'Ask ken@example.com', fields: [{ label: 'Risk', text: 'Low' }] }) }, 'Tools team')
+  const values = featureValues(meetingOf(), { ...features[0], review: review('No', '', { remarks: 'Ask ken@example.com', fields: [{ label: 'Risk', text: 'Low' }] }) }, 'Tools team')
   assert.equal(values.Learnings, 'Calibrate first\nKeep spares\nStory review · Ken Ito · #301 Rig drivers\nDriver docs help')
   assert.equal(values.Struggles, 'Vendor late\nStory review · Ken Ito · #301 Rig drivers\nFirmware late')
   assert.equal(values.Remarks, 'Ask [email]\nRisk: Low')
@@ -176,7 +176,7 @@ test('PIR-114, PIR-116: every other slide in the template’s look — its layou
   assert.match(summaryEpics, /<p:ph type="title"\/>[\s\S]*<a:t>Summary by Epic<\/a:t>/, 'the title in the layout’s title placeholder')
   assert.match(summaryEpics, /<a:tbl>/, 'a native table')
   assert.deepEqual(texts(summaryEpics).slice(0, 2), ['Summary by Epic', 'SUMMARY'])
-  assert.match(texts(summaryEpics).join('|'), /Epic\|Features\|Reviewed\|Not reviewed\|Move: Yes\|Move: No\|Discuss\|Offline\|Tools\|2\|2\|0\|1\|1\|1\|1\|Audits\|2\|1\|1\|0\|1\|0\|1/)
+  assert.match(texts(summaryEpics).join('|'), /Epic\|Features\|Reviewed\|Not reviewed\|Move: Yes\|Move: No\|Discuss\|Offline\|Tools\|2\|2\|0\|1\|1\|1\|0\|Audits\|2\|1\|1\|0\|1\|0\|0/)
   const groupsSlide = text(`ppt/slides/slide${at('groups')}.xml`)
   assert.match(groupsSlide, /<a:tbl>/, 'Features per group: its table')
   assert.ok(texts(groupsSlide).includes(chartNote), 'PIR-116: the chart is not drawn; the note says its figures are in the table')

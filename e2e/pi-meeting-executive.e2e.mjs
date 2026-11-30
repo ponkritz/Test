@@ -56,8 +56,8 @@ const tree = () => node('', [
 const review = (id, offset, form, author = rita, forPi = 'PI 2026.4') => ({ id, text: buildReviewComment({ struggles: 'None', move: 'No', moveReason: '', movePi: 'PI 2027.1', remarks: '', reviewedPi: forPi, ...form }), createdBy: author, createdDate: `${dayFromToday(offset)}T10:00:00Z` })
 const comments = () => ({
   201: [review(11, -5, { learnings: 'Calibrate first', struggles: 'Vendor was late', mode: 'Discuss during Meeting' }, ken)],
-  202: [review(21, -60, { learnings: 'Book early', mode: 'Offline Review', move: 'Yes', moveReason: 'Rig late' }, rita, 'PI 2026.3'), review(22, -4, { learnings: 'Book the rig', mode: 'Offline Review', move: 'Yes', moveReason: 'Rig late again' })],
-  212: [review(31, -3, { learnings: 'Plan sooner', mode: 'Offline Review', move: 'Yes', moveReason: 'Waiting for the lab' })],
+  202: [review(21, -60, { learnings: 'Book early', mode: '', move: 'Yes', moveReason: 'Rig late' }, rita, 'PI 2026.3'), review(22, -4, { learnings: 'Book the rig', mode: '', move: 'Yes', moveReason: 'Rig late again' })],
+  212: [review(31, -3, { learnings: 'Plan sooner', mode: '', move: 'Yes', moveReason: 'Waiting for the lab' })],
 })
 function fakeAzure(state) {
   return (route) => {
@@ -385,7 +385,7 @@ test('TC-PIR-98: the Scrum Master conducts the meeting with Features moved to a 
   const gh = fakeGitHub({ files: { 'access.json': policy(), 'pi-review-form.json': serializePiFormSetup({ ...builtInFormSetup(), reviewStart: start }) } })
   const later = 'Project\\PI 2027.1'
   const more = [raw(214, 'Feature', 'Audit trail export', later, 110), raw(215, 'Feature', 'Gauge database', later, 100), raw(216, 'Feature', 'Rig booking tool', later, 100), raw(217, 'Feature', 'Next year plan', later, 110)]
-  const comments214 = { 214: [review(41, -20, { learnings: 'Scope grew', mode: 'Offline Review', move: 'No' })] }
+  const comments214 = { 214: [review(41, -20, { learnings: 'Scope grew', mode: '', move: 'No' })] }
   const { page, context, errors, state } = await open(gh, more, { updates: updates(), reads: [] })
   Object.assign(state.comments, comments214)
   await navigate(page, 'PI Review')

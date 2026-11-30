@@ -23,7 +23,7 @@ const items = [wi(201, 'Feature', 'Calibrate rig', { parentId: 100 }), wi(202, '
 const rows = items.map((item) => ({ item, epic: item.parentId === 100 ? tools : audits }))
 const review = (mode) => ({ text: `Feature Review for PI 26.4\nLearnings of PI 26.4:\n- book the rig early\nStruggles of PI 26.4:\n- vendor late\nWhether the feature needs to be shifted to PI 27.1:\nNo\nReview meeting:\n${mode}`, author: 'Rita Gomez' })
 const done = (comment) => ({ state: 'done', comments: [{ id: 1, date: '2026-11-02T09:00:00Z', ...comment }], capped: false, readAt: '2026-11-26T10:00:00Z' })
-const discussions = { 'o/p/201': done(review('Discuss during Meeting')), 'o/p/202': done(review('Offline Review')), 'o/p/203': done(review('Offline Review')), 'o/p/204': done(review('Discuss during Meeting')) }
+const discussions = { 'o/p/201': done(review('Discuss during Meeting')), 'o/p/202': done(review('')), 'o/p/203': done(review('')), 'o/p/204': done(review('Discuss during Meeting')) }
 const setup = builtInFormSetup(), start = '2026-09-01'
 const meetingOf = (settings = {}, extra = {}, list = rows) => ({ pi: 'PI 26.4', builtAt: '30 Nov 2026, 10:00 CET', builtBy: 'Rita Gomez', start, features: meetingFeatures(list, (key) => discussions[key], setup, start, 'PI 26.4'), settings: { ...defaultMeetingSettings(), ...settings }, ...extra })
 const sections = (slides) => [...new Set(slides.map((slide) => unitOf(slide).section))]

@@ -13,7 +13,7 @@ import { syntheticDeckTemplate } from '../e2e/deckTemplate.mjs'
 // attributes and spaces in the tags, placeholders split over runs, groups, mc:AlternateContent, placeholders placed by the
 // layout, slide files named out of order — by the upload check, the HTML deck and the .pptx alike; runs of different
 // sizes in one paragraph; the Template check report. Synthetic templates only (e2e/deckTemplate.mjs, option variant).
-const review = { author: 'Rita Gomez', date: '20 Nov 2026, 10:00 CET', from: 'Headings', learnings: 'Calibrate first', struggles: 'Vendor late', move: 'No', moveValue: 'No', movePi: '', mode: 'Offline Review', reviewMode: 'Offline Review', remarks: '', fields: [], text: '' }
+const review = { author: 'Rita Gomez', date: '20 Nov 2026, 10:00 CET', from: 'Headings', learnings: 'Calibrate first', struggles: 'Vendor late', move: 'No', moveValue: 'No', movePi: '', mode: 'Discuss during Meeting', reviewMode: 'Discuss during Meeting', remarks: '', fields: [], text: '' }
 const meeting = { pi: 'PI 26.4', builtAt: '30 Nov 2026, 10:00 CET', builtBy: 'Rita Gomez', start: '2026-09-01', features: [{ id: 201, title: 'Lab rig upgrade', epic: 'Tools', epicId: 100, assignedTo: 'Rita Gomez', state: 'Active', status: 'reviewed', review }], settings: { ...defaultMeetingSettings(), orgName: 'Example Quality Org', piTitle: 'PI {PI} Review', author: 'Rita Gomez' } }
 const sectionsOf = (html) => [...html.matchAll(/<section class="slide slide-([\w-]+)( tpl tpl-(\w+))?"[^>]*aria-label="\d+ of \d+: ([^"]*)">([\s\S]*?)<\/section>/g)].map((found) => ({ template: found[3] ?? '', html: found[5] }))
 const visible = (html) => html.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'")
@@ -82,7 +82,7 @@ test('PIR-168: text in groups (with their transforms), in mc:AlternateContent an
   assert.equal(pptxText(altSlide).split('Tools · Rita Gomez').length, 3, 'both branches filled in the .pptx (PowerPoint shows one)')
   const inherited = await deckOf('inherited')
   assertRead(inherited, 'inherited')
-  assert.match(boxOf(inherited.html, inherited.feature, 'Placed by the layout: Offline Review'), /^left:48px;top:482\.9px;width:1184px;height:52\.5px/, 'the layout’s position')
+  assert.match(boxOf(inherited.html, inherited.feature, 'Placed by the layout: Discuss during Meeting'), /^left:48px;top:482\.9px;width:1184px;height:52\.5px/, 'the layout’s position')
   const body = /<p:sp>(?:(?!<p:sp>)[\s\S])*?Placed by the layout[\s\S]*?<\/p:sp>/.exec(inherited.slides.join(''))[0]
   assert.match(body, /<a:bodyPr><a:normAutofit(?: fontScale="\d+" lnSpcReduction="\d+")?\/><\/a:bodyPr>/, 'shrink on overflow from the layout’s box')
 })

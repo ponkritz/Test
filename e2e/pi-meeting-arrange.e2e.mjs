@@ -34,10 +34,10 @@ const tree = () => node('', [
 const review = (id, offset, form, author = rita) => ({ id, text: buildReviewComment({ struggles: 'None', move: 'No', moveReason: '', movePi: 'PI 2027.1', remarks: '', reviewedPi: 'PI 2026.4', ...form }), createdBy: author, createdDate: `${dayFromToday(offset)}T10:00:00Z` })
 const comments = () => ({
   201: [review(12, -5, { learnings: 'Calibrate first', mode: 'Discuss during Meeting' })],
-  202: [review(21, -4, { learnings: 'Book the auditor early', mode: 'Offline Review' }, ken)],
-  203: [review(31, -3, { learnings: 'Refresh the library monthly', mode: 'Offline Review' })],
+  202: [review(21, -4, { learnings: 'Book the auditor early', mode: '' }, ken)],
+  203: [review(31, -3, { learnings: 'Refresh the library monthly', mode: '' })],
   // TC-PIR-241's Features (in its world only).
-  204: [review(41, -2, { learnings: 'List the gauges first', mode: 'Offline Review' }, { displayName: 'Lee Park', uniqueName: 'lee.park@example.com' })],
+  204: [review(41, -2, { learnings: 'List the gauges first', mode: '' }, { displayName: 'Lee Park', uniqueName: 'lee.park@example.com' })],
   205: [review(51, -2, { learnings: 'Book the rig online', mode: 'Discuss during Meeting' }, { displayName: 'Ana Silva', uniqueName: 'ana.silva@example.com' })],
 })
 function fakeAzure(state) {
