@@ -25,6 +25,7 @@ import type { MyWork } from '../useMyWork'
 import { useNow } from '../useNow'
 import type { PageProps } from './types'
 import { usePageSettingsGear } from '../usePageSettingsGear'
+import { useTimeWritingTitleCheck } from '../useTimeWritingTitleCheck'
 
 // Time Writing (ACT-02…ACT-07): one page for a person's month — this month's activities with their planned and actual
 // hours (the ones still to add ticked, like copying last month's), a new activity under a stream and Feature, and the
@@ -164,6 +165,8 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
   // Only the person's own Features (ACT-04): assigned to them, or holding a User Story or Task of theirs; typed text
   // narrows them by ID, title or Epic.
   const ownFeatureIds = new Set(my.known ? azure.items.flatMap((item) => isMine(item, my.me) ? [featureOf(item)?.id].filter((id): id is number => id != null) : []) : [])
+  // BKL-54: their Time Writing titles follow the Feature names, also after a rename in Azure DevOps (silently).
+  useTimeWritingTitleCheck(azure, ownFeatureIds, absenceEpicId)
   const features = azure.items.filter((item) => item.workItemType === 'Feature' && ownFeatureIds.has(item.id) && ['active', 'new'].includes(item.state.trim().toLowerCase()) && epicIds.has(epicOf(item)?.id ?? -1) && (!stream || epicOf(item)?.id === Number(stream))).sort((a, b) => a.title.localeCompare(b.title))
   const chosenFeature = azure.items.find((item) => item.workItemType === 'Feature' && item.id === Number(featureId) && ownFeatureIds.has(item.id))
   // My month Task already under the chosen Feature: its hours are shown and what is entered replaces them.

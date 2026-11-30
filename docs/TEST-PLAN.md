@@ -458,6 +458,8 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-CON-104 Stream mapping results in Background jobs** — Req CON-143 — L1 `view-definitions.test.mjs` ("CON-143: a Stream mapping write reports its result — saved to Git, kept here only, or not saved — as a Background jobs result (TC-CON-104)"); browser check as Tool Owner without Git storage: Admin → Streams → Stream mapping → Set up a stream — Background jobs lists "Stream mapping · <name>" as failed with "saved here only: connect Git storage …"; with Git storage, "saved to the shared setup in Git"; nothing new appears under Other views.
 
+**TC-CON-105 Fix Time Writing titles on Backlog Health** — Req CON-144, BKL-36 — **UAT** — L1 `time-writing-titles.test.mjs` ("CON-144: Fix Time Writing titles scans the loaded backlog — proven renames ticked, unproven listed unticked, the absence Epic left out, the title history read for at most the limit (TC-CON-105)"); E2E `time-writing-titles.e2e.mjs` ("TC-CON-105: Backlog Health → Fix Time Writing titles… previews the stale titles (proven ticked, unproven not) and renames the ticked ones, keeping the separator and spelling"; "TC-CON-105: with the synthetic sample, Fix Time Writing titles… is disabled and says why"); **UAT**: on Backlog Health choose **Fix Time Writing titles…** — the pop-up lists each stale Time Writing story and month Task with its Feature, ID, type and from → to; the proven ones are ticked, a story named after something else is not; **Rename n items** closes the pop-up and Background jobs reports the renames; the items show the new titles in Azure DevOps with your separator kept; as a person without "Edit the fields of a work item" the button is disabled and says why.
+
 ### 6.3 Fetch and auto-save
 
 **TC-FET-01 Query fetch with parents** — Req FET-02, FET-03
@@ -804,7 +806,7 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-BKL-24 ＋ Time Writing Task: Assigned to and a month that already has a Task** — Req BKL-35 — L1 `feature-months.test.mjs` ("BKL-35: Time Writing Tasks for the chosen person — an unassigned story is assigned to them; a month they already have is warned about, never duplicated (TC-BKL-24)"); E2E `backlog.e2e.mjs` ("TC-BKL-23: ＋ Time Writing Task asks for the months — the header month first, ＋ Add month, any month changeable — and the hours of each; Assigned to is the person creating (TC-BKL-24); Add runs as a background job (TC-BKL-26)"); browser check with live data: open ＋ Time Writing Task on a Feature where you already have this month's Task — the row says there is already a Time Writing Task for the month with its hours, and Add asks to confirm before overriding the hours; with the right "Assign new work to other people" choose another person and check in Azure DevOps that the Task and its Time Writing story are assigned to them.
 
-**TC-BKL-25 Time Writing titles follow the Feature name** — Req BKL-36 — L1 `feature-months.test.mjs` ("BKL-36: a renamed Feature’s Time Writing story and month Tasks take its new name — everyone’s; leave, holidays and own titles are left alone (TC-BKL-25)"); browser check with live data: rename a Feature in Edit and save — its "… - Time Writing" story and "{Month} | …" Tasks show the new name and the message says how many titles were updated; rename a Feature in Azure DevOps, then save the hours of one of its month Tasks in the app — the titles follow; a leave Feature's story and Tasks keep their titles.
+**TC-BKL-25 Time Writing titles follow the Feature name** — Req BKL-36 — L1 `feature-months.test.mjs` ("BKL-36: a renamed Feature’s Time Writing story and month Tasks take its new name — everyone’s; leave, holidays and own titles are left alone (TC-BKL-25)"); `time-writing-titles.test.mjs` ("BKL-36: any separator between the old Feature title and “Time Writing” is recognised; the separator and the casing of “Time Writing” are kept (TC-BKL-25)"; "BKL-36: leave kinds, holidays and stories titled after something else are left alone, whatever the separator (TC-BKL-25)"; "BKL-36: a story without month Tasks is renamed only when its name is an earlier title of the Feature (title history) (TC-BKL-25)"; "BKL-36: titles over 255 characters and removed items are skipped (TC-BKL-25)"; "BKL-36: the title history is read only when the Tasks do not prove the old name; a rename is sent only while the title is unchanged (TC-BKL-25)"); browser check with live data: rename a Feature in Edit and save — its "… - Time Writing" and a hand-made "… | Time Writing" story and their "{Month} | …" Tasks show the new name with the separator kept and the message says how many titles were updated; a story "{Old} | Time Writing" without Tasks follows only when {Old} was the Feature's title; rename a Feature in Azure DevOps, then save the hours of one of its month Tasks in the app — the titles follow; a leave Feature's story and Tasks keep their titles.
 
 **TC-BKL-26 ＋ Time Writing Task as a background job** — Req BKL-37, NAV-36 — L1 `feature-months.test.mjs` ("BKL-37: ＋ Time Writing Task runs as a background job — progress and result in the top bar; one at a time per Feature and person; Tasks made before a failure are kept (TC-BKL-26)"); E2E `backlog.e2e.mjs` ("TC-BKL-23: ＋ Time Writing Task asks for the months — the header month first, ＋ Add month, any month changeable — and the hours of each; Assigned to is the person creating (TC-BKL-24); Add runs as a background job (TC-BKL-26)"); browser check with live data: Add 2 months — the pop-up closes, the top bar shows “⟳ 1 running” with “Adding the … Task…”, then the result, and the rows show the new Tasks.
 
@@ -839,6 +841,8 @@ Cases marked **UAT** are also run in acceptance testing.
 **TC-BKL-41 Priority in New Feature** — Req BKL-52 — L1 `azure-devops.test.mjs` ("BKL-52: New Feature sends its Priority to Microsoft.VSTS.Common.Priority and verifies it after creation; only 1–4, Feature create only (TC-BKL-41)"), `my-work.test.mjs` ("BKL-52: the web transport takes a Priority (1–4) on a new Feature only, before anything is fetched (TC-BKL-41)"); E2E `dp-single-create.e2e.mjs` ("TC-DPF-18: Create Feature on a DP release row starts like DP Create Features …": Priority 2 by default with the options 1–4; 1 chosen is sent as Microsoft.VSTS.Common.Priority = 1 in the Feature's create body to the mocked dev.azure.com; the bulk Feature and the children carry none); browser check: ＋ New Feature on QMS-0025 with Priority 3, Save, the Feature shows Priority 3 in Azure DevOps.
 
 **TC-BKL-42 One acceptance field in New Feature** — Req BKL-53, BKL-13, BKL-51 — L1 `azure-devops.test.mjs` ("BKL-53: a new Feature has one acceptance field, its DoD in the Description; the Acceptance Criteria field is refused on a Feature create by both transports, kept on a new User Story (TC-BKL-42)": the Feature create body has no Microsoft.VSTS.Common.AcceptanceCriteria and its Description starts "Feature DoD: "; a Feature create with acceptance-criteria text is refused by the desktop proxy and by the web transport before anything is fetched; a new User Story still writes its Acceptance criteria); E2E `backlog.e2e.mjs` ("TC-BKL-15: New Feature offers your own User Story (title and description) under the new Feature": section 2 holds the DoD and, folded under "Description (optional)", the Description only; no "Acceptance criteria" field), `dp-single-create.e2e.mjs` ("TC-DPF-18: Create Feature on a DP release row starts like DP Create Features …": the DP form has no "Acceptance criteria" field; the Feature create bodies sent to the mocked dev.azure.com (single and bulk) carry no AcceptanceCriteria field and the Description starts "Feature DoD: "); browser check: ＋ New Feature on QMS-0025 shows one Acceptance Criteria (Feature DoD) field and the fold "Description (optional)"; after Save the Feature's Description starts "Feature DoD: …" and its Acceptance Criteria field in Azure DevOps is empty; ＋ User Story still offers Acceptance criteria.
+
+**TC-BKL-43 Time Writing titles checked when Time Writing loads** — Req BKL-54, BKL-36 — L1 `time-writing-titles.test.mjs` ("BKL-54: when Time Writing loads, only the person’s own Features that look out of line are checked — at most the limit, once while the app is open (TC-BKL-43)"); E2E `time-writing-titles.e2e.mjs` ("TC-BKL-43: when Time Writing loads, the person’s own Features renamed in Azure DevOps get their Time Writing titles renamed silently"); browser check with live data: rename one of your Features in Azure DevOps, fetch, open Time Writing — its Time Writing story and month Tasks take the new name without a message; another person's renamed Feature is not touched.
 
 **TC-BKL-14 Release number without "v" in Feature titles** — Req BKL-24 — L1 `release-source.test.mjs` ("Create Feature title from a release: \"Stream | Name | Release\" without a \"v\", mapping back to the release (BKL-24)"), `dp-board-match.test.mjs`, `cp-reporting.test.mjs`; browser check: Create Feature on a DP, CP and Windchill row pre-fills the title with the number and no "v".
 
@@ -3032,7 +3036,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | BKL-33 | TC-BKL-22 |
 | BKL-34 | TC-BKL-23 |
 | BKL-35 | TC-BKL-24 |
-| BKL-36 | TC-BKL-25 |
+| BKL-36 | TC-BKL-25, TC-BKL-43, TC-CON-105 |
 | BKL-37 | TC-BKL-26 |
 | BKL-38 | TC-BKL-27 |
 | BKL-39 | TC-BKL-28, TC-PIR-18 |
@@ -3050,6 +3054,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | BKL-51 | TC-BKL-40 |
 | BKL-52 | TC-BKL-41 |
 | BKL-53 | TC-BKL-42 |
+| BKL-54 | TC-BKL-43 |
 | QV-01, QV-02 | TC-QV-01 |
 | QV-03, QV-05 | TC-QV-02 |
 | QV-04 | TC-FET-07 |
@@ -3889,6 +3894,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CON-141 | TC-CON-100, TC-CON-103 |
 | CON-142 | TC-CON-101 |
 | CON-143 | TC-CON-104 |
+| CON-144 | TC-CON-105 |
 | GIT-29 | TC-GIT-24 |
 | GIT-30 | TC-GIT-25, TC-CON-79 |
 | GIT-31 | TC-GIT-26 |
@@ -3957,7 +3963,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-30, TC-BKL-31, TC-BKL-33, TC-NAV-51 |
 | UC-05 | TC-MON-07, TC-FET-11 |
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32 |
-| UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35 |
+| UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43 |
 | UC-08 | TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19 |, TC-UI-20…25, TC-CON-72, TC-CON-74 |
 | UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19 |
 | UC-10 | TC-OV-11 (Months, Streams), TC-OV-13 |
@@ -3971,7 +3977,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-18 | TC-SMP-01, TC-ATM-06, TC-GIT-04, TC-SMP-02 |
 | UC-19 | TC-INS-04, TC-CI-01, TC-CI-02, TC-CI-03, TC-CI-07, TC-CI-08, TC-DOC-03 |
 | UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04 |
-| UC-21 | TC-SCR-01, TC-NAV-53, TC-NAV-54, TC-NAV-55 |
+| UC-21 | TC-SCR-01, TC-NAV-53, TC-NAV-54, TC-NAV-55, TC-CON-105 |
 | UC-22 | TC-ACC-01, TC-ACC-02, TC-CON-57, TC-CON-58, TC-CON-63, TC-CON-64, TC-CON-65, TC-CON-66, TC-PGB-06, TC-GIT-15, TC-MYD-07, TC-CON-70, TC-CON-71, TC-LST-07, TC-CON-73, TC-CON-90, TC-CON-91, TC-CON-92, TC-CON-93, TC-CON-94, TC-CON-95 |
 | UC-23 | *(Retired — QE Mapping removed, see TC-NAV-54)* TC-QEM-01…10 |
 | UC-24 | TC-PCK-01…10 |
