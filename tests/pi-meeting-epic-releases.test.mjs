@@ -100,7 +100,7 @@ test('PIR-162, PIR-163: Releases per Epic — by group (General / Misc last) the
   assert.deepEqual(noHours.map((epic) => [epic.epicHours, epic.average, epic.averageWhy]).slice(0, 1), [[null, null, 'No Time Writing data for Sep 2026.']])
 
   // The slides: after the Feature slides (before Features not reviewed), one per Epic in that order.
-  assert.equal(defaultSlideOrder.indexOf('epic-releases'), defaultSlideOrder.indexOf('reviewed') + 1)
+  assert.equal(defaultSlideOrder.indexOf('epic-releases'), defaultSlideOrder.indexOf('team') + 1)
   assert.equal(slideKindLabel['epic-releases'], 'Releases per Epic')
   const slides = meetingSlides(meeting)
   const epics = slides.filter((slide) => slide.kind === 'epic-releases')

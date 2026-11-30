@@ -148,7 +148,6 @@ test('PIR-158, PIR-99: with groups the Feature slides are grouped per Assigned T
   assert.deepEqual(personSections(meetingOf()).map((section) => [section.name, section.features.map((entry) => entry.id)]), [
     ['Ana Silva', [205, 208, 209]], ['Ken Ito', [202, 204]], ['Lee Park', [206]], ['Rita Gomez', [201, 207]], ['Unassigned', [203]],
   ])
-  assert.deepEqual(personSections(meetingOf(defaultMeetingSettings())), [], 'no groups: no sections (the deck as before)')
   const slides = meetingSlides(meetingOf())
   const team = slides.filter((slide) => ['team', 'discuss', 'reviewed'].includes(slide.kind))
   assert.deepEqual(team.map((slide) => `${slide.title} · ${slide.eyebrow}`), [
@@ -163,10 +162,45 @@ test('PIR-158, PIR-99: with groups the Feature slides are grouped per Assigned T
   assert.match(plain(slideOf(slides, 'Ana Silva').body), /Groups: Quality Tools \(QTL\), General \/ Misc/)
   // Within a person: Discuss during Meeting first, then the reviewed ones by Epic.
   assert.deepEqual(byPersonOrder({ ...meetingOf(), features: features.filter((entry) => [204, 202].includes(entry.id)).map((entry) => ({ ...entry, assignedTo: 'Ken Ito' })) }).map((entry) => entry.id), [204, 202])
-  // Without groups the PI-wide slides keep their order (no person heading).
-  const flat = meetingSlides(meetingOf(defaultMeetingSettings()))
-  assert.equal(flat.some((slide) => /class="person/.test(slide.body)), false)
-  assert.deepEqual(flat.filter((slide) => slide.kind === 'discuss').map((slide) => slide.title), ['#204 Feature 204', '#205 Feature 205', '#209 Feature 209', '#201 Feature 201'])
+})
+
+test('PIR-166: without groups the Feature slides are grouped per Assigned To too — the same people and order as with groups, no group names, each Feature slide once; the Slides order works the same (TC-PIR-168)', async () => {
+  const flat = meetingOf(defaultMeetingSettings())
+  // The same sections as with groups: people by name, Unassigned last, every Feature of the PI in its person's section.
+  assert.deepEqual(personSections(flat), personSections(meetingOf()))
+  const slides = meetingSlides(flat)
+  assert.equal(slides.some((slide) => ['agenda', 'groups'].includes(slide.kind)), false, 'no Agenda, no Features per group')
+  const team = slides.filter((slide) => ['team', 'discuss', 'reviewed'].includes(slide.kind))
+  assert.deepEqual(team.map((slide) => `${slide.title} · ${slide.eyebrow}`), [
+    'Ana Silva · ASSIGNED TO · 1 OF 5', '#205 Feature 205 · DISCUSS DURING MEETING · 1 OF 2', '#209 Feature 209 · DISCUSS DURING MEETING · 2 OF 2', '#208 Feature 208 · REVIEWED · NO EPIC · 1 OF 1',
+    'Ken Ito · ASSIGNED TO · 2 OF 5', '#204 Feature 204 · DISCUSS DURING MEETING · 1 OF 1', '#202 Feature 202 · REVIEWED · AUDITS · 1 OF 1',
+    'Lee Park · ASSIGNED TO · 3 OF 5', '#206 Feature 206 · REVIEWED · BUSINESS MANAGEMENT · 1 OF 1',
+    'Rita Gomez · ASSIGNED TO · 4 OF 5', '#201 Feature 201 · DISCUSS DURING MEETING · 1 OF 1',
+    'Unassigned · ASSIGNED TO · 5 OF 5', '#203 Feature 203 · REVIEWED · AUDITS · 1 OF 1',
+  ])
+  // Each Feature slide once (the same Features as with groups); the sections one block after the executive slides.
+  const titles = (list) => list.filter((slide) => slide.kind === 'discuss' || slide.kind === 'reviewed').map((slide) => slide.title)
+  assert.equal(new Set(titles(slides)).size, titles(slides).length, 'no Feature slide twice')
+  assert.deepEqual(titles(slides).sort(), titles(meetingSlides(meetingOf())).sort())
+  const kinds = slides.map((slide) => slide.kind), first = kinds.indexOf('team'), after = kinds.findIndex((kind, at) => at > first && !['team', 'discuss', 'reviewed'].includes(kind))
+  assert.ok(kinds.lastIndexOf('long-running') < first, 'after the executive slides')
+  assert.equal(kinds[after], 'epic-releases')
+  assert.equal(kinds.slice(after).some((kind) => ['team', 'discuss', 'reviewed'].includes(kind)), false, 'one block')
+  // The divider names the person's Epics instead of groups; the not-reviewed Features stay on their one list.
+  const ana = plain(slideOf(slides, 'Ana Silva').body)
+  assert.match(ana, /Epics: Tools, No Epic/)
+  assert.doesNotMatch(ana, /Groups:/)
+  assert.ok(slides.some((slide) => slide.kind === 'not-reviewed' && /207/.test(slide.body)))
+  assert.equal(slides.some((slide) => /class="person/.test(slide.body)), false, 'no person heading: the divider names the person')
+  // PIR-106: the Slides order and Show work the same without groups — moved up as one block, hidden as one block.
+  const moved = meetingSlides(meetingOf({ ...defaultMeetingSettings(), slideOrder: ['title', 'team', ...slideOrder.filter((kind) => kind !== 'title' && kind !== 'team')] }))
+  assert.deepEqual(moved.slice(0, 2).map((slide) => `${slide.kind}: ${slide.title}`), ['title: PI Review Meeting — PI 26.4', 'team: Ana Silva'])
+  assert.equal(meetingSlides(meetingOf({ ...defaultMeetingSettings(), hiddenSlides: ['team'] })).some((slide) => ['team', 'discuss', 'reviewed'].includes(slide.kind)), false)
+  // A saved order or hidden list naming the retired kinds Discuss during Meeting / Reviewed Features is read without them.
+  const older = parseMeetingSettings({ slideOrder: ['title', 'discuss', 'reviewed', 'summary'], hiddenSlides: ['discuss', 'reviewed'] })
+  assert.equal(older.slideOrder.includes('discuss') || older.slideOrder.includes('reviewed') || older.hiddenSlides.length > 0, false)
+  assert.deepEqual(titles(meetingSlides(meetingOf(older))).sort(), titles(slides).sort(), 'their Features still shown, once')
+  assert.match(await buildMeetingHtml(flat), /Ana Silva/)
 })
 
 test('PIR-99: Topics for discussion grouped by Assigned To, without When; Raised by only when someone else wrote the review (TC-PIR-102)', () => {
@@ -285,10 +319,11 @@ test('PIR-101, PIR-103: Story reviews — headed "Story Review for PI …" on th
   assert.equal(meetingSlides(meeting).find((entry) => entry.kind === 'completion').body, meetingSlides(meetingOf()).find((entry) => entry.kind === 'completion').body)
 })
 
-test('PIR-96, PIR-98: a deck without groups is still valid — no Agenda, no Features per group, no sections; the PI-wide slides as before (TC-PIR-107)', async () => {
+test('PIR-96, PIR-98, PIR-166: a deck without groups is still valid — no Agenda, no Features per group; the sections per person (TC-PIR-107)', async () => {
   const flat = meetingOf(defaultMeetingSettings())
   const slides = meetingSlides(flat)
-  assert.equal(slides.some((slide) => ['agenda', 'groups', 'team'].includes(slide.kind)), false)
+  assert.equal(slides.some((slide) => ['agenda', 'groups'].includes(slide.kind)), false)
+  assert.ok(slides.some((slide) => slide.kind === 'team'))
   assert.ok(slides.some((slide) => slide.kind === 'discuss') && slides.some((slide) => slide.kind === 'reviewed'))
   // General / Misc set without any group: still the deck without groups.
   assert.deepEqual(meetingSlides(meetingOf({ ...defaultMeetingSettings(), general: { name: 'Misc', epics: [130] } })).map((slide) => slide.title), slides.map((slide) => slide.title))

@@ -178,7 +178,10 @@ test('TC-PIR-61: the Scrum Master sets up the meeting presentation (a low-contra
     'Repeat carry-overs', 'Topics for discussion', 'Releases in the PI', 'Hours per Epic', 'Utilization',
     'Actual hours (team, by month)', 'Features closed (by sprint)', 'Ad-hoc Features added (by sprint)', 'Long-running Features',
   ])
-  assert.equal(titles[15], '#201 Lab rig upgrade', 'then Discuss during Meeting')
+  // PIR-166: no groups — then the sections per person (each divider, then that person's Features, each once).
+  assert.equal(await file.locator('.slide').nth(15).locator('.eyebrow').innerText(), 'ASSIGNED TO · 1 OF 2')
+  assert.equal(titles.filter((title) => title === '#201 Lab rig upgrade').length, 1)
+  assert.ok(titles.indexOf('#201 Lab rig upgrade') > 15, 'in a person’s section')
   // The title slide: dark, the accent colour, no footer (PIR-105); the footer text and n / N on every other slide.
   assert.match(await current(file).getAttribute('class'), /slide-title dark/)
   assert.equal(await file.locator('.slide').first().locator('footer').count(), 0)
@@ -274,7 +277,7 @@ test('TC-PIR-92: the Scrum Master sets up the groups (an Epic of another group c
   const panel = page.locator('article.pir-groups-setup')
   await panel.locator('.notice', { hasText: 'Group 1: Lab Systems: choose at least one Epic — left out.' }).waitFor()
   await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Groups', selected: true }).waitFor()
-  await panel.getByText('None (no Agenda slide; the Features by Epic, as before)').waitFor()
+  await panel.getByText('None (no Agenda slide; the sections per person without group names)').waitFor()
   await panel.getByRole('button', { name: 'Edit groups…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Edit the groups' })
   await dialog.getByText('No groups: the meeting has no Agenda slide').waitFor()

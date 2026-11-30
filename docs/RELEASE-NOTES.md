@@ -2,6 +2,15 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v14.23.0 — 2026-11-30
+
+**Changed**
+- **PI Review Meeting: Feature slides always per Assigned To** — product owner decision of 30 Nov 2026: without meeting groups too, the HTML deck and the .pptx show the Feature slides in **Sections per person** — a divider per Assigned To (people by name, "Unassigned" last; the person's figures and, without groups, their Epics), then that person's reviewed Features: Discuss during Meeting first, then the others by Epic, then ID (PIR-166; PIR-41, PIR-44, PIR-86, PIR-89, PIR-99, PIR-112, PIR-158 changed). The PI-wide "Discuss during Meeting" and "Reviewed Features" slide kinds are retired, so every Feature slide is shown once; the Summary, the executive slides, Releases per Epic and the Features not reviewed list stay; without groups there is still no Agenda and no Features per group. The Slides list (PIR-106, PIR-107) drops those two rows — a saved order or hidden list naming them is read without them, so check the Slides list if the team had hidden them or had hidden "Sections per person". LIM-309 fixed.
+
+DF-686, DF-691; LIM-309; TC-PIR-43, TC-PIR-46, TC-PIR-61, TC-PIR-91, TC-PIR-107, TC-PIR-111, TC-PIR-117, TC-PIR-161, TC-PIR-165, TC-PIR-168.
+
+PR #20.
+
 ## v14.22.1 — 2026-11-30
 
 **Changed**
