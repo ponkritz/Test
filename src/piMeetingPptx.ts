@@ -6,17 +6,21 @@
 // the private Storage repository (pi-meeting-template.pptx), never in the app — like the Monthly pack's template (PCK-08),
 // with the same zip reader and writer (xlsx.ts), the same size cap and the same shrink on overflow (pptxTemplate.ts).
 // Its FIRST THREE SLIDES are the three layouts (simpler than slide layout names, which PowerPoint users rarely see):
-// slide 1 the Title, slide 2 the Group divider, slide 3 the Feature slide; any further slides are ignored. Their text
+// slide 1 the Title, slide 2 the person divider (until PIR-159 the Group divider), slide 3 the Feature slide; PIR-160: a
+// template of more than three slides gives its LAST slide as the deck's closing slide (copied as it is, the placeholders
+// filled); the slides between are ignored. Their text
 // holds placeholders such as {OrgName} or {FeatureTitle} (`deckPlaceholders`, the one list); a placeholder this app does
 // not know is left as written and named in a warning after the upload.
 //
-// The deck: the Title from slide 1, each group's divider from slide 2, one Feature slide from slide 3 per reviewed
-// Feature in the deck's order (by Assigned To within a group, PIR-99; the members' Story reviews in {Learnings} and
+// The deck: the Title from slide 1, each person's divider from slide 2 (PIR-158, PIR-159: the sections per Assigned To),
+// one Feature slide from slide 3 per reviewed Feature in the deck's order (the person's own, PIR-99; the members' Story
+// reviews in {Learnings} and
 // {Struggles} under the member's name, PIR-103), in the Slides order of the setup with the hidden kinds left out
 // (PIR-106). Every other slide (Agenda, Summary, the executive and analytics slides, Topics, Themes, Not reviewed …) is
 // made from the HTML deck's own blocks (piMeeting.ts) as native PowerPoint text boxes and tables on the layout of slide 3
 // (its master and background), with the template's title placeholder when the layout has one. Charts are not drawn in
-// PowerPoint: their table carries the figures and the slide says so (PIR-116). Every slide but the title has a footer —
+// PowerPoint: their table carries the figures and the slide says so (PIR-116); the closing slide last (PIR-160). Every
+// slide but the title and the closing slide has a footer —
 // the slide number left, the Org name right: the template's own ({SlideNo} / {OrgName} or its slide-number placeholder),
 // else the layout's footer placeholders, else two text boxes in the corners.
 //
@@ -32,7 +36,7 @@
 import { unzip, zipBytes } from './xlsx.ts'
 import { endOf, escapeXml, fitScale, maxTemplateBytes, pPrOf, rPrOf, sizeOf, slidesOf, unescapeXml, withAutofit } from './pptxTemplate.ts'
 import { pptxParts } from './pptx.ts'
-import { byPersonOrder, discussFeatures, groupSections, meetingFooter, meetingFooterOrg, meetingSlideTitle, meetingValues, reviewedFeatures, slideMakers, teamNote, teamText, titleField, type GroupSection, type Meeting, type MeetingFeature, type Slide } from './piMeeting.ts'
+import { byPersonOrder, discussFeatures, groupOfFeature, meetingFooter, personSections, meetingFooterOrg, meetingSlideTitle, meetingValues, reviewedFeatures, slideMakers, teamNote, teamText, titleField, type GroupSection, type Meeting, type MeetingFeature, type PersonSection, type Slide } from './piMeeting.ts'
 import { assigneeOf, displayName, lines, scrub } from './piMeetingText.ts'
 import { defaultMeetingSettings, fillPlaceholders, usesTitlePage, type MeetingSettings } from './piMeetingSettings.ts'
 import { shownKinds } from './piMeetingSlides.ts'
@@ -46,7 +50,8 @@ export const maxDeckTemplateBytes = maxTemplateBytes
 export const maxTemplateEntries = 2000
 
 // ---- the placeholders (PIR-111): the one list, shown in the setup as a reference table ----
-export type DeckLayout = 'Title' | 'Group' | 'Feature' | 'Every slide'
+// PIR-159: slide 2 is the person divider ('Person divider', until then the Group divider; its placeholders kept).
+export type DeckLayout = 'Title' | 'Person divider' | 'Feature' | 'Every slide'
 export interface DeckPlaceholder { name: string; layout: DeckLayout; filled: string }
 export const deckPlaceholders: readonly DeckPlaceholder[] = [
   { name: 'OrgName', layout: 'Every slide', filled: 'Org name of the title page (also the footer’s right corner)' },
@@ -55,21 +60,22 @@ export const deckPlaceholders: readonly DeckPlaceholder[] = [
   { name: 'Subtitle', layout: 'Title', filled: 'The Subtitle of the setup, while the title page is not in use' },
   { name: 'QMS', layout: 'Title', filled: 'QMS of the title page' },
   { name: 'Author', layout: 'Title', filled: 'Author of the title page' },
+  { name: 'ScrumMaster', layout: 'Title', filled: 'Another name for {Author}: the Author of the title page' },
   { name: 'Dept', layout: 'Title', filled: 'Dept of the title page' },
   { name: 'Date', layout: 'Title', filled: 'Date of the title page (default the build’s date)' },
   { name: 'SlideNo', layout: 'Every slide', filled: 'The number of the slide in the deck' },
   { name: 'SlideCount', layout: 'Every slide', filled: 'The number of slides in the deck' },
-  { name: 'GroupName', layout: 'Group', filled: 'The group’s name (General / Misc for the rest); on a Feature slide its group' },
-  { name: 'GroupShort', layout: 'Group', filled: 'The group’s short name' },
-  { name: 'InThePI', layout: 'Group', filled: 'Features of the group in the PI' },
-  { name: 'Created', layout: 'Group', filled: 'Features created during the PI' },
-  { name: 'Closed', layout: 'Group', filled: 'Features closed in the PI' },
-  { name: 'CarriedForward', layout: 'Group', filled: 'Features carried forward' },
+  { name: 'GroupName', layout: 'Person divider', filled: 'The person’s name (as {AssignedTo}, for templates made for the Group divider); on a Feature slide the Feature’s group (General / Misc for the rest)' },
+  { name: 'GroupShort', layout: 'Person divider', filled: 'Empty on the person divider (the sections are per person)' },
+  { name: 'InThePI', layout: 'Person divider', filled: 'The person’s Features in the PI' },
+  { name: 'Created', layout: 'Person divider', filled: 'The person’s Features created during the PI' },
+  { name: 'Closed', layout: 'Person divider', filled: 'The person’s Features closed in the PI' },
+  { name: 'CarriedForward', layout: 'Person divider', filled: 'The person’s Features carried forward' },
   { name: 'FeatureId', layout: 'Feature', filled: 'The Feature’s ID' },
   { name: 'FeatureTitle', layout: 'Feature', filled: 'The Feature’s title' },
   { name: 'Epic', layout: 'Feature', filled: 'Its Epic (“No Epic” without one)' },
   { name: 'ProductOwner', layout: 'Feature', filled: 'The Epic’s Product Owner' },
-  { name: 'AssignedTo', layout: 'Feature', filled: 'Assigned To (display name)' },
+  { name: 'AssignedTo', layout: 'Feature', filled: 'Assigned To (display name); on the person divider (slide 2) the person' },
   { name: 'State', layout: 'Feature', filled: 'Its state (and “Moved to …” for a moved Feature)' },
   { name: 'MoveToNextPI', layout: 'Feature', filled: 'Move to next PI of the review, with the reason' },
   { name: 'ReviewMode', layout: 'Feature', filled: 'Review meeting: Discuss during Meeting or Offline Review' },
@@ -95,7 +101,7 @@ const relations = (xml: string): Rel[] => [...xml.matchAll(/<Relationship\b[^>]*
 const typeIs = (rel: Rel, name: string) => rel.type.endsWith(`/${name}`)
 // The parts a slide cannot share with its copies (or that need another slide of the template).
 const unrepeatable = ['chart', 'chartUserShapes', 'diagramData', 'diagramLayout', 'diagramQuickStyle', 'diagramColors', 'diagramDrawing', 'oleObject', 'package', 'slide', 'control', 'activeXControlBinary']
-export const layoutNames = ['Title', 'Group', 'Feature'] as const
+export const layoutNames = ['Title', 'Person divider', 'Feature'] as const
 
 export interface TemplateCheck { problems: string[]; warnings: string[]; unknown: string[] }
 async function openTemplate(bytes: Uint8Array): Promise<{ files?: Map<string, Uint8Array>; problems: string[] }> {
@@ -116,16 +122,26 @@ async function openTemplate(bytes: Uint8Array): Promise<{ files?: Map<string, Ui
   return { files, problems }
 }
 // The three layout slides (paths) and their own problems.
+// PIR-160: closing — the template's last slide when it has more than three (none when it holds a part that cannot be
+// copied: then a warning, and the deck has no closing slide).
 async function layoutSlides(files: Map<string, Uint8Array>) {
   const slides = await slidesOf(files)
-  const problems: string[] = []
-  if (slides.length < 3) problems.push(`The template has ${slides.length} slide${slides.length === 1 ? '' : 's'}: it needs three — slide 1 the Title, slide 2 the Group divider, slide 3 the Feature slide.`)
+  const problems: string[] = [], warnings: string[] = []
+  if (slides.length < 3) problems.push(`The template has ${slides.length} slide${slides.length === 1 ? '' : 's'}: it needs three — slide 1 the Title, slide 2 the person divider, slide 3 the Feature slide.`)
+  const cannot = (path: string) => { const rels = relations(read(files, relsOf(path))); return { parts: rels.some((rel) => !rel.external && unrepeatable.some((name) => typeIs(rel, name))), web: rels.some((rel) => rel.external && typeIs(rel, 'image')) } }
   slides.slice(0, 3).forEach((path, at) => {
-    const rels = relations(read(files, relsOf(path)))
-    if (rels.some((rel) => !rel.external && unrepeatable.some((name) => typeIs(rel, name)))) problems.push(`The ${layoutNames[at]} slide (slide ${at + 1}) holds a chart, SmartArt, an embedded object or a link to another slide, which cannot be repeated: use text, shapes, tables and pictures.`)
-    if (rels.some((rel) => rel.external && typeIs(rel, 'image'))) problems.push(`The ${layoutNames[at]} slide (slide ${at + 1}) links a picture on the web: insert the picture into the file instead.`)
+    const found = cannot(path)
+    if (found.parts) problems.push(`The ${layoutNames[at]} slide (slide ${at + 1}) holds a chart, SmartArt, an embedded object or a link to another slide, which cannot be repeated: use text, shapes, tables and pictures.`)
+    if (found.web) problems.push(`The ${layoutNames[at]} slide (slide ${at + 1}) links a picture on the web: insert the picture into the file instead.`)
   })
-  return { slides: slides.slice(0, 3), problems }
+  let closing: string | undefined
+  if (slides.length > 3) {
+    const path = slides[slides.length - 1], found = cannot(path)
+    if (found.parts || found.web) warnings.push(`The closing slide (slide ${slides.length}) ${found.parts ? 'holds a chart, SmartArt, an embedded object or a link to another slide' : 'links a picture on the web'}: it is left out of the deck.`)
+    else closing = path
+    if (slides.length > 4) warnings.push(`${slides.length === 5 ? 'Slide 4 is' : `Slides 4–${slides.length - 1} are`} ignored; slide ${slides.length} is the closing slide.`)
+  }
+  return { slides: slides.slice(0, 3), closing, problems, warnings }
 }
 const paragraphText = (paragraph: string) => [...paragraph.matchAll(/<a:t(?:\s[^>]*)?>([^<]*)<\/a:t>/g)].map((match) => unescapeXml(match[1])).join('')
 const paragraphsOf = (xml: string) => [...xml.matchAll(/<a:p>[\s\S]*?<\/a:p>|<a:p\/>/g)].map((match) => match[0])
@@ -138,11 +154,15 @@ export async function checkDeckTemplate(bytes: Uint8Array, fileName = 'template.
   const layouts = await layoutSlides(opened.files)
   const problems = [...opened.problems, ...layouts.problems]
   const unknown = new Set<string>(), warnings: string[] = []
+  const namesOf = (path: string) => paragraphsOf(read(opened.files!, path)).flatMap((paragraph) => placeholderNames(paragraphText(paragraph)))
   layouts.slides.forEach((path, at) => {
-    const names = paragraphsOf(read(opened.files!, path)).flatMap((paragraph) => placeholderNames(paragraphText(paragraph)))
+    const names = namesOf(path)
     for (const name of names) if (!known.has(name)) unknown.add(name)
     if (!names.some((name) => known.has(name))) warnings.push(`The ${layoutNames[at]} slide (slide ${at + 1}) has no placeholder: it is copied as it is.`)
   })
+  // PIR-160: the closing slide's own placeholders count too (it may have none: it is copied as it is).
+  if (layouts.closing) for (const name of namesOf(layouts.closing)) if (!known.has(name)) unknown.add(name)
+  warnings.push(...layouts.warnings)
   if (unknown.size) warnings.unshift(`Unknown placeholders, left as written: ${[...unknown].map((name) => `{${name}}`).join(' ')}.`)
   return { problems, warnings, unknown: [...unknown] }
 }
@@ -229,13 +249,21 @@ export function commonValues(meeting: Meeting, slideNo: number, slideCount: numb
   const page = usesTitlePage(settingsOf(meeting))
   return {
     OrgName: meetingFooterOrg(meeting), PI: meeting.pi, PITitle: meetingSlideTitle(meeting), Subtitle: page ? '' : fillPlaceholders(settingsOf(meeting).subtitle, meetingValues(meeting)).trim(),
-    QMS: titleField(meeting, 'qms'), Author: titleField(meeting, 'author'), Dept: titleField(meeting, 'dept'), Date: titleField(meeting, 'titleDate'),
+    // PIR-165: {ScrumMaster} is another name for {Author}.
+    QMS: titleField(meeting, 'qms'), Author: titleField(meeting, 'author'), ScrumMaster: titleField(meeting, 'author'), Dept: titleField(meeting, 'dept'), Date: titleField(meeting, 'titleDate'),
     SlideNo: String(slideNo), SlideCount: String(slideCount),
   }
 }
 export function groupValues(meeting: Meeting, section: GroupSection): Values {
   const [inPi, created, closed, carried] = groupTiles(meeting, section.features).map((tile) => tile.value)
   return { GroupName: section.team?.name ?? section.label, GroupShort: section.team?.short ?? '', InThePI: inPi, Created: created, Closed: closed, CarriedForward: carried }
+}
+// PIR-159: a person's divider (slide 2) — {AssignedTo} and {GroupName} the person's name ({GroupShort} empty), the four
+// numbers of their Features in the PI.
+export function personValues(meeting: Meeting, section: PersonSection): Values {
+  const [inPi, created, closed, carried] = groupTiles(meeting, section.features).map((tile) => tile.value)
+  const name = clean(section.name)
+  return { AssignedTo: name, GroupName: name, GroupShort: '', InThePI: inPi, Created: created, Closed: closed, CarriedForward: carried }
 }
 const point = (list: string[]) => list.join('\n')
 // PIR-113: a Feature's values — its review's Learnings and Struggles, then each member's Story review under the
@@ -262,10 +290,11 @@ export function deckPlan(meeting: Meeting): DeckSlide[] {
   for (const kind of shownKinds(settings)) {
     if (kind === 'title') plan.push({ from: 'title' })
     else if (kind === 'team') {
-      for (const section of groupSections(meeting)) {
-        const group = groupValues(meeting, section)
-        plan.push({ from: 'group', values: group })
-        for (const feature of byPersonOrder({ ...meeting, features: section.features })) plan.push({ from: 'feature', values: featureValues(meeting, feature, group.GroupName) })
+      // PIR-158, PIR-159: one section per person — the divider from slide 2, then the person's reviewed Features from slide 3.
+      const groups = groupOfFeature(meeting)
+      for (const section of personSections(meeting)) {
+        plan.push({ from: 'group', values: personValues(meeting, section) })
+        for (const feature of byPersonOrder({ ...meeting, features: section.features })) { const group = groups.get(feature.id); plan.push({ from: 'feature', values: featureValues(meeting, feature, group ? group.team?.name ?? group.label : '') }) }
       }
     } else if (kind === 'discuss' || kind === 'reviewed') {
       if (settings.teams.length) continue
@@ -490,11 +519,10 @@ export function builtInDeckTemplate(options: { accent?: string; present?: Readon
   if (present.has('Subtitle')) { title.text(96, y, 1088, 36, [{ runs: [{ text: '{Subtitle}', px: 20 }] }]); y += 44 }
   if (present.has('QMS')) { title.text(96, y, 1088, 36, [{ runs: [{ text: '{QMS}', px: 18 }] }]); y += 44 }
   for (const [label, name] of [['Author', 'Author'], ['Dept', 'Dept'], ['Date', 'Date']] as const) if (present.has(name)) { title.text(96, y, 1088, 30, [{ runs: [{ text: `${label}  `, px: 15, bold: true, tone: 'muted' }, { text: `{${name}}`, px: 15 }] }]); y += 32 }
-  // Slide 2: the Group divider — its name and short name, the four figures as cards.
+  // Slide 2: the person divider (PIR-159) — the person's name, the four figures of their Features as cards.
   const group = new SlideWriter(geo)
-  group.text(padX, padTop - 4, 1184, 24, [{ runs: [{ text: 'GROUP', px: 12, bold: true, tone: 'accent' }] }])
-  group.text(padX, padTop + 16, 1184, 50, [{ runs: [{ text: '{GroupName}', px: 28, bold: true }] }])
-  group.text(padX, 110, 1184, 36, [{ runs: [{ text: '{GroupShort}', px: 20 }] }])
+  group.text(padX, padTop - 4, 1184, 24, [{ runs: [{ text: 'ASSIGNED TO', px: 12, bold: true, tone: 'accent' }] }])
+  group.text(padX, padTop + 16, 1184, 50, [{ runs: [{ text: '{AssignedTo}', px: 28, bold: true }] }])
   ;[['In the PI', 'InThePI'], ['Created during the PI', 'Created'], ['Closed', 'Closed'], ['Carried forward', 'CarriedForward']].forEach(([label, name], at) => group.text(padX + at * (287 + 12), 170, 287, 112, [{ runs: [{ text: label, px: 13, tone: 'muted' }] }, { runs: [{ text: `{${name}}`, px: 28, bold: true }] }], tile, 'Card'))
   footer(group)
   // Slide 3: the Feature — its facts, Team, Learnings | Struggles (their fills from the setup), Move to next PI and Review
@@ -569,6 +597,8 @@ export async function buildMeetingPptx(meeting: Meeting, template: Uint8Array | 
   const layouts = await layoutSlides(files)
   if (layouts.problems.length) throw new Error(`The PowerPoint template cannot be used: ${layouts.problems.join(' ')}`)
   const [titlePath, groupPath, featurePath] = layouts.slides
+  // PIR-160: the template's last slide (more than three) as the closing slide, after every other slide.
+  const fullPlan: (DeckSlide | { from: 'closing'; path: string })[] = layouts.closing ? [...plan, { from: 'closing', path: layouts.closing }] : plan
   const layoutOf = (slidePath: string) => relations(read(files, relsOf(slidePath))).filter((rel) => typeIs(rel, 'slideLayout')).map((rel) => resolve(slidePath, rel.target))[0] ?? ''
   const nativeLayout = layoutOf(featurePath)
   const geo = geometryOf(files, nativeLayout)
@@ -586,12 +616,13 @@ export async function buildMeetingPptx(meeting: Meeting, template: Uint8Array | 
     return xml.replace(/<\/p:spTree>/, `${out.shapes.join('')}</p:spTree>`)
   }
   const keptRels = (xml: string) => xml.replace(/<Relationship\b[^>]*>/g, (tag) => /\/(?:notesSlide|comments)"/.test(tag) ? '' : tag)
-  const total = plan.length
+  const total = fullPlan.length
   let charts = 0
-  const made = plan.map((entry, at): { xml: string; rels: string } => {
+  const made = fullPlan.map((entry, at): { xml: string; rels: string } => {
     const footer: Footer = { slideNo: at + 1, slideCount: total, org, centre }
     const common = commonValues(meeting, at + 1, total)
     if (entry.from === 'title') return { xml: fillSlideXml(sources.title, common), rels: keptRels(relsXml.title) }
+    if (entry.from === 'closing') return { xml: fillSlideXml(read(files, entry.path), common), rels: keptRels(read(files, relsOf(entry.path))) }
     if (entry.from === 'group') return { xml: footerShapes(sources.group, fillSlideXml(sources.group, { ...common, ...entry.values }), footer), rels: keptRels(relsXml.group) }
     if (entry.from === 'feature') return { xml: footerShapes(sources.feature, fillSlideXml(sources.feature, { ...common, ...entry.values }, tones), footer), rels: keptRels(relsXml.feature) }
     const done = nativeSlideXml(entry.slide, geo, tones, footer)
