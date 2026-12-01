@@ -2,6 +2,22 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v14.33.1 — 2026-12-01
+
+**Fixed**
+- **Joiners counted from the default because their dates are saved under another name** — Team Capacity shows **Counted from** for each member (their own Time tracking started, the name it is saved under, or "(default)"; in the export and the member detail too), warns about dates saved in People under a name no Azure DevOps name finds, and **Same person as…** (also in the drawer of a person "Not in Azure DevOps" in Admin → People) moves that profile to the person's Azure DevOps name with one History entry, keeping the person's own fields; only with *Edit people*. Names are still never matched by guessing (CAP-69, CAP-70; KB-236).
+
+DF-754, SM-452; TC-CAP-37, TC-CAP-39.
+
+PR #40.
+
+**Changed**
+- **Time Writing: one percentage, of the capacity** — the Actual hours tile no longer adds "· n% of plan" next to its share of the capacity; its hint reads "Completed Work without leave and holidays · % of capacity", like Planned hours (ACT-11).
+
+TC-ACT-06, TC-CAP-35.
+
+PR #40.
+
 ## v14.33.0 — 2026-12-01
 
 **Fixed**
