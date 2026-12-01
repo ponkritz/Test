@@ -44,6 +44,8 @@ export { isMeetingPath, maxMeetingBytes, meetingBuiltOf, meetingBytes, meetingFi
 export type MeetingStatus = 'reviewed' | 'none' | 'unread' | 'error'
 export interface MeetingReview {
   author: string; date: string; from: SplitFrom; learnings: string; struggles: string; move: string; moveValue?: MoveValue; movePi: string
+  // PIR-197 (changed 1 Dec 2026): moveReason — the optional reason given with Move to next PI = Yes in this review.
+  moveReason?: string
   mode: string; reviewMode?: ReviewMode; remarks: string; fields: { label: string; text: string }[]; text: string
   // PIR-195: show — what the advice means for the meeting (showOf reads it from the mode when not set). PIR-197:
   // formValues — every field of the form in use with its answer (id, label, text), for {Field:Name}.
@@ -57,8 +59,9 @@ export { discussed, offline, showOf, showsLearnings, showsStruggles } from './pi
 // PIR-152, PIR-157: teamFrom — the cut-off month of the Historical hours when the PI starts before it: before it the Team's
 // hours are the historical rows mapped to the Feature (Feature ID), from it on Azure DevOps.
 // PIR-196: description and dod — the Feature's Description and its Acceptance Criteria (Feature DoD) from Azure DevOps as
-// plain text (featureTexts), for {FeatureDescription} and {DefinitionOfDone}.
-export interface MeetingFeature { description?: string; dod?: string; id: number; title: string; epic: string; epicId?: number; assignedTo: string; state: string; closedDate?: string; createdDate?: string; adhoc?: boolean; status: MeetingStatus; error?: string; review?: MeetingReview; movedTo?: string; wasIn?: string[]; team?: TeamMember[]; teamFrom?: string; storyReviews?: StoryReview[] }
+// plain text (featureTexts), for {FeatureDescription} and {DefinitionOfDone}. PIR-197 (changed 1 Dec 2026): onHold — a
+// whole tag "On Hold" (any letter case), for {ExpectedStatusAtPIClosure}.
+export interface MeetingFeature { description?: string; dod?: string; onHold?: boolean; id: number; title: string; epic: string; epicId?: number; assignedTo: string; state: string; closedDate?: string; createdDate?: string; adhoc?: boolean; status: MeetingStatus; error?: string; review?: MeetingReview; movedTo?: string; wasIn?: string[]; team?: TeamMember[]; teamFrom?: string; storyReviews?: StoryReview[] }
 // pi: "PI 26.4"; builtAt: the build's date and time as shown (the builder's clock and time zone); builtBy: a display name;
 // start: "PI Review starts from" (YYYY-MM-DD).
 // PIR-51…PIR-62: exec — the executive figures worked out at build time (piMeetingData.ts); settings — the Meeting
@@ -67,8 +70,9 @@ export interface MeetingFeature { description?: string; dod?: string; id: number
 // PIR-68: owners — the display name of each Epic's Product Owner (Setup per Epic, EPS-11) by Epic ID, never an email;
 // streamOwners — per release stream, the Product Owners of its Epics. Without them (none set) no Product Owner column.
 // PIR-183, PIR-185: arrangement — this PI's slide arrangement (Conduct), applied to the HTML deck and the .pptx; only — the
-// kinds a scoped Review shows (PIR-181; every kind without it).
-export interface Meeting { pi: string; builtAt: string; builtBy: string; start: string; features: MeetingFeature[]; exec?: MeetingExec; settings?: MeetingSettings; team?: string; owners?: Record<string, string>; streamOwners?: Record<string, string>; arrangement?: MeetingArrangement; only?: readonly SlideKind[] }
+// kinds a scoped Review shows (PIR-181; every kind without it). PIR-198: scrumMasters — the active people with the Scrum
+// Master role, by display name (piMeetingData.ts scrumMastersForMeeting), for {ScrumMaster}.
+export interface Meeting { pi: string; builtAt: string; builtBy: string; start: string; features: MeetingFeature[]; exec?: MeetingExec; settings?: MeetingSettings; team?: string; owners?: Record<string, string>; streamOwners?: Record<string, string>; arrangement?: MeetingArrangement; only?: readonly SlideKind[]; scrumMasters?: string[] }
 
 
 export const meetingName = 'PI Review Meeting'
@@ -94,7 +98,8 @@ export function featureTexts(item: Pick<AzureWorkItem, 'description' | 'acceptan
 export function meetingFeatures(rows: readonly { item: AzureWorkItem; epic?: AzureWorkItem; movedTo?: string; wasIn?: string[] }[], discussionOf: (key: string) => Discussion | undefined, setup: PiFormSetup, start: string, pi: string): MeetingFeature[] {
   return rows.map(({ item, epic, movedTo, wasIn }) => {
     const texts = featureTexts(item)
-    const base = { ...(texts.description ? { description: texts.description } : {}), ...(texts.dod ? { dod: texts.dod } : {}), id: item.id, title: item.title, epic: epic ? epic.title || `#${epic.id}` : '', ...(epic ? { epicId: epic.id } : {}), assignedTo: item.assignedTo, state: item.state, ...(item.closedDate ? { closedDate: item.closedDate } : {}), ...(item.createdDate ? { createdDate: item.createdDate } : {}), ...(isAdhocTask(item.tags ?? '') ? { adhoc: true } : {}), ...(movedTo ? { movedTo, wasIn: [...(wasIn ?? [])] } : {}) }
+    const onHold = (item.tags ?? '').split(';').some((tag) => tag.trim().toLowerCase() === 'on hold')
+    const base = { ...(texts.description ? { description: texts.description } : {}), ...(texts.dod ? { dod: texts.dod } : {}), ...(onHold ? { onHold } : {}), id: item.id, title: item.title, epic: epic ? epic.title || `#${epic.id}` : '', ...(epic ? { epicId: epic.id } : {}), assignedTo: item.assignedTo, state: item.state, ...(item.closedDate ? { closedDate: item.closedDate } : {}), ...(item.createdDate ? { createdDate: item.createdDate } : {}), ...(isAdhocTask(item.tags ?? '') ? { adhoc: true } : {}), ...(movedTo ? { movedTo, wasIn: [...(wasIn ?? [])] } : {}) }
     const entry = discussionOf(item.key)
     if (entry?.state === 'error') return { ...base, status: 'error', error: entry.error }
     if (entry?.state !== 'done') return { ...base, status: 'unread' }
@@ -104,6 +109,7 @@ export function meetingFeatures(rows: readonly { item: AzureWorkItem; epic?: Azu
     const review: MeetingReview = {
       author: comment.author, date: formatDateTime(shownDateOf(comment)), from: split.from,
       learnings: split.learnings ?? '', struggles: split.struggles ?? '', move: moveLabel(split), ...(split.moveValue ? { moveValue: split.moveValue } : {}), movePi: split.movePi ?? '',
+      ...(split.from === 'Headings' && split.moveValue === 'Yes' && split.moveRest ? { moveReason: split.moveRest } : {}),
       mode: reviewModeLabel(split), ...(split.reviewMode ? { reviewMode: split.reviewMode } : {}), remarks: split.remarks ?? '',
       fields: customFields(setup).map((field) => ({ label: field.label, text: split.extra?.[field.id] ?? '' })).filter((field) => field.text), text: comment.text,
       ...(split.reviewShow ? { show: split.reviewShow } : {}),

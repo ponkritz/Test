@@ -6,7 +6,7 @@
 import { rateLimitWait } from './azureDevOps.ts'
 import { requestAzure, type AzureConfig } from './azureClient.ts'
 import { commentsFrom, discussionOf, epicOf, latestComment, moveLabel, piFeatures, piOptions, readDiscussions, reviewComments, reviewSplit } from './piReview.ts'
-import { longRunning, meetingExec, piMonths, piSpanOf, teamInputs, type ExecFeature } from './piMeetingData.ts'
+import { longRunning, meetingExec, piMonths, piSpanOf, scrumMastersForMeeting, teamInputs, type ExecFeature } from './piMeetingData.ts'
 import { featureTeams, storiesToRead, storyReadNote, storyReviews } from './piMeetingTeam.ts'
 import { defaultMeetingSettings } from './piMeetingSettings.ts'
 import { meetingReleaseInputs, meetingStreamEpics, monthsTouching } from './piMeetingSources.ts'
@@ -24,20 +24,22 @@ import type { AzureConnectionProfileSummary } from './azureCredentials.ts'
 import type { EpicSetupFile } from './epicSetup.ts'
 import type { PiFormSetup } from './piReviewSetup.ts'
 import type { HistoryFile } from './history.ts'
+import type { KnownPerson } from './ownerPeople.ts'
 
 export type MeetingRow = { item: AzureWorkItem; epic?: AzureWorkItem; movedTo?: string; wasIn?: string[] }
 // PIR-51…PIR-57: what the executive slides are worked out from — every fetched item (hours, utilization, the previous PI,
 // long-running Features), the iteration tree (the PI's dates), the capacity settings, the Release Details data and the
 // Epic setup (releases and their Release Classification). PIR-150: history — the imported Historical hours (Admin → Data
 // & history; null without Git storage or an import): the hours of the PI's months before its cut-off come from it.
+// PIR-198: people — the known people (name and work e-mail) that resolve the Scrum Master assignments for {ScrumMaster}.
 export interface MeetingContext {
   items: AzureWorkItem[]; iterations: AzureIteration[] | null; capacity: CapacitySettings; absenceEpicId?: number; withStories: boolean; history?: HistoryFile | null
-  releaseState: Pick<AppState, 'azureSources' | 'releaseSource'> & Partial<Pick<AppState, 'releaseSourceSettings'>>; profiles: AzureConnectionProfileSummary[]; epicFile: EpicSetupFile | null; team: string
+  releaseState: Pick<AppState, 'azureSources' | 'releaseSource'> & Partial<Pick<AppState, 'releaseSourceSettings'>>; profiles: AzureConnectionProfileSummary[]; epicFile: EpicSetupFile | null; team: string; people?: readonly KnownPerson[]
 }
 // What one build needs: the PI (its path or name), the PI's rows on the page, the form setup and PI Review's start, the
 // Azure DevOps connection (null: nothing is read) and why reads are blocked, who builds it, the executive context and
 // whose slides a scoped Review shows.
-export interface PrepareInput { pi: string; rows: MeetingRow[]; setup: PiFormSetup; start: string; config: AzureConfig | null; pat: string; readBlocked: string; viewer: { env: { name?: string } | null }; context?: MeetingContext; scope: MeetingScope }
+export interface PrepareInput { pi: string; rows: MeetingRow[]; setup: PiFormSetup; start: string; config: AzureConfig | null; pat: string; readBlocked: string; viewer: { env: { name?: string } | null; isSample?: boolean }; context?: MeetingContext; scope: MeetingScope }
 
 const utcDay = (at: Date) => at.toISOString().slice(0, 10)
 // PIR-57: the Move to next PI of a Feature's latest headed review (any PI), else why there is none.
@@ -125,7 +127,9 @@ export function prepareMeeting({ pi, rows, setup, start, config, pat, readBlocke
     }) : undefined
     // PIR-68: the Epics' Product Owners (display names) from the Epic setup in use.
     const owners = meetingOwners(ctx?.epicFile), byStream = streamOwners(ctx?.epicFile, streamEpics)
-    const meeting: Meeting = { pi: name, builtAt: exportStamp(at), builtBy, start, features, settings, ...(exec ? { exec } : {}), ...(ctx?.team ? { team: ctx.team } : {}), ...(Object.keys(owners).length ? { owners } : {}), ...(Object.keys(byStream).length ? { streamOwners: byStream } : {}), ...(scoped ? { only: scopedKinds } : {}) }
+    // PIR-198: the Scrum Masters of the title slide (none with sample data).
+    const scrumMasters = ctx && !viewer.isSample ? scrumMastersForMeeting(ctx.capacity.accessRoles, ctx.people ?? [], ctx.capacity.profiles, today) : []
+    const meeting: Meeting = { pi: name, builtAt: exportStamp(at), builtBy, start, features, settings, ...(exec ? { exec } : {}), ...(ctx?.team ? { team: ctx.team } : {}), ...(Object.keys(owners).length ? { owners } : {}), ...(Object.keys(byStream).length ? { streamOwners: byStream } : {}), ...(scoped ? { only: scopedKinds } : {}), ...(scrumMasters.length ? { scrumMasters } : {}) }
     return { meeting, readNote }
   } }
 }

@@ -43,6 +43,8 @@ const navyParts = () => [0, 1, 2].map((at) => box(0, 1300000 + at * 1000000, 300
 // PM-52: extLinks — a picture linked on the web on the master, a linked (OLE) object on the layout, a linked video on the
 // closing slide and a hyperlink in the text of the Feature slide (all to synthetic addresses). PM-17: hidden — the three
 // layout slides and the closing slide hidden (show="0"). PM-40: comments — a comment-author list naming a person.
+// featureTexts — PIR-196, PIR-197: a box on the Feature slide with {FeatureDescription}, {DefinitionOfDone},
+// {ExpectedStatusAtPIClosure} and {ReasonForNotCompletingFeature}, one paragraph each.
 // A 1 × 1 PNG and a theme of synthetic colours and fonts (PIR-167…PIR-170).
 export const tinyPng = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), (char) => char.charCodeAt(0))
 const syntheticTheme = `${head}<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Synthetic"><a:themeElements><a:clrScheme name="Synthetic"><a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="1F3864"/></a:dk2><a:lt2><a:srgbClr val="E7E6E6"/></a:lt2><a:accent1><a:srgbClr val="8B1E3F"/></a:accent1><a:accent2><a:srgbClr val="ED7D31"/></a:accent2><a:accent3><a:srgbClr val="A5A5A5"/></a:accent3><a:accent4><a:srgbClr val="FFC000"/></a:accent4><a:accent5><a:srgbClr val="5B9BD5"/></a:accent5><a:accent6><a:srgbClr val="70AD47"/></a:accent6><a:hlink><a:srgbClr val="0563C1"/></a:hlink><a:folHlink><a:srgbClr val="954F72"/></a:folHlink></a:clrScheme><a:fontScheme name="Synthetic"><a:majorFont><a:latin typeface="Georgia"/></a:majorFont><a:minorFont><a:latin typeface="Verdana"/></a:minorFont></a:fontScheme><a:fmtScheme name="Synthetic"><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`
@@ -89,7 +91,8 @@ export function syntheticDeckTemplate(options = {}) {
     + box(457200, 4000000, 11277600, 500000, [para(run('Move: {MoveToNextPI} · {ReviewMode} · {Remarks} · {Team} · {ReviewedBy} · {GroupName}'))])
     + table(['Learnings', '{Learnings}'])
     + hyperlink
-    + (options.navy ? navyParts() : ''))
+    + (options.navy ? navyParts() : '')
+    + (options.featureTexts ? box(457200, 4600000, 11277600, 500000, [para(run('Description: {FeatureDescription}')), para(run('DoD: {DefinitionOfDone}')), para(run('Expected status: {ExpectedStatusAtPIClosure}')), para(run('Reason: {ReasonForNotCompletingFeature}'))]) : ''))
   const extraSlide = slide(box(457200, 1500000, 11277600, 900000, [para(run('Ignored extra slide'))]))
   const closingSlide = slide(box(457200, 1500000, 11277600, 900000, [para(run('Thank you · {OrgName} · {PI}'))]) + linkedVideo, look ? '<p:bg><p:bgPr><a:solidFill><a:schemeClr val="tx2"/></a:solidFill><a:effectLst/></p:bgPr></p:bg>' : '')
   const hide = (xml, at) => options.hidden && at !== 3 ? xml.replace('<p:sld ', '<p:sld show="0" ') : xml
