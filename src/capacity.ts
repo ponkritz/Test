@@ -240,7 +240,9 @@ export const inScope = (scope: SharedTimeScope, region: Region | undefined) => s
 // DevOps name — the profile saved under exactly that name; else the one profile whose name is the same apart from letter
 // case and spaces (non-breaking and other Unicode spaces too); else the one profile whose e-mail is the person's Azure
 // DevOps e-mail (azureEmails). Two or more such profiles: none (the defaults apply — never a guess).
-export const personKey = (name: string) => name.replace(/[\s\u00a0\u2000-\u200b\u202f\u205f\u3000\ufeff]+/g, ' ').trim().toLowerCase()
+// KB-237: spaces around a comma or semicolon are ignored too — Azure DevOps may give "Surname , First" for a name saved
+// as "Surname, First" (and the other way round).
+export const personKey = (name: string) => name.replace(/[\s\u00a0\u2000-\u200b\u202f\u205f\u3000\ufeff]+/g, ' ').replace(/ ?([,;]) ?/g, '$1 ').trim().toLowerCase()
 const profileIndex = new WeakMap<Record<string, ResourceProfile>, { byKey: Map<string, string[]>; byEmail: Map<string, string[]> }>()
 function indexOf(profiles: Record<string, ResourceProfile>) {
   let index = profileIndex.get(profiles)
@@ -260,9 +262,15 @@ export function profileKeyOf(name: string, settings: Pick<CapacitySettings, 'pro
   const index = indexOf(profiles)
   const byName = index.byKey.get(personKey(name)) ?? []
   if (byName.length) return byName.length === 1 ? byName[0] : undefined
-  const email = settings.azureEmails?.[name]?.trim().toLowerCase()
-  const byEmail = email ? index.byEmail.get(email) ?? [] : []
-  return byEmail.length === 1 ? byEmail[0] : undefined
+  const emails = settings.azureEmails ?? {}
+  const email = emails[name]?.trim().toLowerCase()
+  if (!email) return undefined
+  const byEmail = index.byEmail.get(email) ?? []
+  if (byEmail.length) return byEmail.length === 1 ? byEmail[0] : undefined
+  // KB-237: the profile saved under another name that Azure DevOps gives the same work e-mail (e.g. the team list's
+  // "Surname, First" and the Assigned To "Surname , First") — the same person. Two or more: none.
+  const sameEmail = Object.keys(profiles).filter((key) => key !== name && emails[key]?.trim().toLowerCase() === email)
+  return sameEmail.length === 1 ? sameEmail[0] : undefined
 }
 export const profileOf = (name: string, settings: Pick<CapacitySettings, 'profiles' | 'azureEmails'>): ResourceProfile | undefined => { const key = profileKeyOf(name, settings); return key === undefined ? undefined : settings.profiles?.[key] }
 
@@ -271,7 +279,20 @@ export const profileOf = (name: string, settings: Pick<CapacitySettings, 'profil
 let currentAccessRoles: Record<string, string[]> = {}
 let currentAzureEmails: Record<string, string> = {}
 // CAP-51: the work email of each Azure DevOps name, from the fetched work (Assigned To), set by the app on every render.
-export function setAzureEmails(items: { assignedTo?: string; assignedToEmail?: string }[]) { currentAzureEmails = Object.fromEntries(items.flatMap((item) => item.assignedTo && item.assignedToEmail ? [[item.assignedTo, item.assignedToEmail.toLowerCase()]] : [])) }
+// KB-237: also the members of the Time Writing team (name and work e-mail as Azure DevOps gives them); the Assigned To
+// of the fetched work wins for a name in both.
+let azureEmailsKey = '', azureEmailsCount = 0
+// A number that changes whenever the e-mails change, for pages that keep a computed model (useMemo dependencies).
+export const azureEmailsVersion = () => azureEmailsCount
+export function setAzureEmails(items: { assignedTo?: string; assignedToEmail?: string }[], team: readonly { name: string; email?: string }[] = []) {
+  const next: Record<string, string> = Object.fromEntries([
+    ...team.flatMap((member) => member.name && member.email ? [[member.name, member.email.toLowerCase()]] : []),
+    ...items.flatMap((item) => item.assignedTo && item.assignedToEmail ? [[item.assignedTo, item.assignedToEmail.toLowerCase()]] : []),
+  ])
+  const key = JSON.stringify(next)
+  if (key === azureEmailsKey) return
+  azureEmailsKey = key; azureEmailsCount += 1; currentAzureEmails = next
+}
 export function setAccessRoles(members: Record<string, string[]> | undefined) { currentAccessRoles = Object.fromEntries(Object.entries(members ?? {}).map(([email, list]) => [email.toLowerCase(), [...list]])) }
 export function capacityContext(state: { capacitySettings?: unknown; resourceProfiles?: unknown }): CapacitySettings {
   return { ...normalizeCapacitySettings(state.capacitySettings), profiles: normalizeProfiles(state.resourceProfiles), accessRoles: currentAccessRoles, azureEmails: currentAzureEmails }

@@ -259,7 +259,7 @@ export default function App() {
   }, [setupSynced, access.policy, git.connected])
   // CAP-50: capacity counts people by their app access roles too; every render uses the loaded access.json.
   setAccessRoles(access.policy?.members)
-  setAzureEmails(azure.items)
+  setAzureEmails(azure.items, azure.isSample ? [] : teamPeople)
   const viewedPerson = access.viewingAs?.kind === 'person' ? access.viewingAs : undefined
   const my = useMyWork(azure, store, viewedPerson)
   // GIT-22: the app user named in every commit the app writes — the display name Azure DevOps gives for the work email
