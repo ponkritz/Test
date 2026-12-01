@@ -111,3 +111,52 @@ test('CAP-68: a joiner’s Time tracking started is found by exact name, by lett
   assert.deepEqual(december.map((row) => row.name).filter((name) => !['Ana', 'Ben'].includes(name)), ['Nia Joiner', 'Omar New', 'Pat Lee', 'Quinn  Ray', 'quinn ray', 'Quinn Ray'], 'the two ambiguous profiles stay listed as before, not merged')
   assert.deepEqual([december.find((row) => row.name === 'Omar New').region, december.find((row) => row.name === 'Omar New').employedDays], ['US', 23], 'the profile found by case and spaces gives the region too')
 })
+
+// CAP-69, CAP-70 (KB-236, TC-CAP-39): a joiner's Time tracking started saved as "Example, Joy" while Azure DevOps has
+// "Joy Example" matches no CAP-68 rule: Team Capacity shows where each person is counted from (own, default, saved as),
+// lists the dates that no Azure DevOps name finds, and Same person as… moves the profile, after which the joiner has no
+// row in October and November and is counted in December. No fuzzy matching: without the link nothing changes.
+test('CAP-69, CAP-70: Counted from, the dates no Azure DevOps name finds and Same person as… (TC-CAP-39)', async () => {
+  const { linkProfile } = await import('../src/people.ts')
+  const { profileKeyOf } = await import('../src/capacity.ts')
+  const joy = 'Joy Example', saved = 'Example, Joy'
+  const monthTasks = ['October', 'November', 'December'].flatMap((month, m) => [
+    task(600 + m, 21, joy, 8, 4, { title: `${month} 2026 | Time Writing` }), task(610 + m, 21, 'Omar New', 8, 4, { title: `${month} 2026 | Time Writing` })])
+  const base = [...items.filter((entry) => entry.workItemType !== 'Task'), ...monthTasks]
+  const settings = {
+    ...defaultCapacitySettings, absenceEpicId: 90, defaultJoinedOn: '2026-05-01',
+    profiles: { [saved]: { joinedOn: '2026-12-01', region: 'India' }, ' omar  NEW ': { joinedOn: '2026-10-16' }, 'Left Long Ago': { leftOn: '2025-01-31' }, 'Gone Person': { joinedOn: '2026-01-01', removed: true } },
+  }
+  const october = teamCapacity({ items: base, month: '2026-10', settings })
+  const row = (model, name) => model.rows.find((entry) => entry.name === name)
+  assert.equal(profileKeyOf(joy, settings), undefined, 'CAP-68 does not guess "Example, Joy" for "Joy Example"')
+  assert.deepEqual([row(october, joy).employedDays, row(october, joy).countedFrom, row(october, joy).countedFromSource, row(october, joy).profileName], [22, '2026-05-01', 'default', undefined])
+  assert.deepEqual([row(october, 'Omar New').countedFrom, row(october, 'Omar New').countedFromSource, row(october, 'Omar New').profileName], ['2026-10-16', 'own', ' omar  NEW '])
+  assert.deepEqual(october.unmatchedProfiles, [{ name: saved, joinedOn: '2026-12-01', leftOn: undefined }, { name: 'Left Long Ago', joinedOn: undefined, leftOn: '2025-01-31' }], 'removed profiles and profiles found by CAP-68 are not listed')
+  assert.deepEqual(october.linkTargets, [joy], 'only Azure DevOps names counted from the default can be linked to')
+  assert.deepEqual(teamCapacity({ items: base, month: '2026-10', settings: { ...settings, defaultJoinedOn: '' } }).rows.find((entry) => entry.name === joy).countedFromSource, 'none')
+
+  // Same person as…: the profile moves to the Azure DevOps name with all its fields.
+  const moved = linkProfile(settings.profiles, saved, joy)
+  assert.equal(moved.merged, false)
+  assert.deepEqual(moved.profiles[joy], { joinedOn: '2026-12-01', region: 'India' })
+  assert.equal(moved.profiles[saved], undefined)
+  assert.match(moved.detail, /Example, Joy.*Time tracking started 2026-12-01.*moved to the Azure DevOps name Joy Example/)
+  const after = { ...settings, profiles: moved.profiles }
+  for (const month of ['2026-10', '2026-11']) assert.equal(row(teamCapacity({ items: base, month, settings: after }), joy), undefined, month)
+  const december = teamCapacity({ items: base, month: '2026-12', settings: after })
+  assert.deepEqual([row(december, joy).employedDays, row(december, joy).countedFromSource, row(december, joy).region, row(december, joy).plannedHours], [23, 'own', 'India', 8])
+  assert.deepEqual(december.unmatchedProfiles.map((entry) => entry.name), ['Left Long Ago'])
+
+  // A target with fields of its own keeps them and takes the dates; a profile CAP-68 found for it is folded in; Reports
+  // to naming the old name follows.
+  const merged = linkProfile({ [saved]: { joinedOn: '2026-12-01', region: 'India', role: 'QE' }, 'joy example': { region: 'US', leftOn: '2027-06-30' }, Boss: { reportsTo: saved } }, saved, joy, 'joy example')
+  assert.equal(merged.merged, true)
+  assert.deepEqual(merged.kept, ['region'])
+  assert.deepEqual(merged.profiles[joy], { region: 'US', role: 'QE', joinedOn: '2026-12-01', leftOn: '2027-06-30' })
+  assert.deepEqual(Object.keys(merged.profiles).sort(), ['Boss', joy])
+  assert.equal(merged.profiles.Boss.reportsTo, joy)
+  assert.match(merged.detail, /kept Joy Example's region; folded in the profile "joy example"/)
+  assert.throws(() => linkProfile(settings.profiles, 'Nobody', joy), /No profile is saved for Nobody/)
+  assert.throws(() => linkProfile(settings.profiles, saved, saved), /Choose another name/)
+})

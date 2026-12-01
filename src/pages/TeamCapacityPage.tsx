@@ -1,32 +1,48 @@
 import { useMemo, useState } from 'react'
-import { capacityContext, type Region, type ResourceRole } from '../capacity'
+import { capacityContext, normalizeProfiles, profileKeyOf, profileOf, type Region, type ResourceRole } from '../capacity'
 import { DataTable, type DataColumn } from '../components/DataTable'
 import { MultiSelect } from '../components/MultiSelect'
-import { EmptyState, Metric, Metrics, Page, TablePanel } from '../components/ui'
+import { SamePersonDialog } from '../components/SamePersonDialog'
+import { GitSyncBar } from '../components/GitStorage'
+import { EmptyState, Metric, Metrics, Notice, Page, TablePanel, WriteBlocked } from '../components/ui'
+import { recordJob } from '../backgroundJobs'
 import type { EpicSetupFile } from '../epicSetup'
-import { formatHours, monthName } from '../format'
+import { formatDate, formatHours, monthName } from '../format'
+import { linkProfile } from '../people'
 import { teamCapacity, type TeamCapacityFilter, type TeamCapacityTask } from '../teamCapacity'
 import type { AzureWorkspace } from '../useAzureWorkspace'
+import type { GitStorage } from '../useGitStorage'
+import { useWriteBlock } from '../useCan'
 import type { PageProps } from './types'
 
 // CAP-65…CAP-67: Team Capacity — the month of the top bar (UI-STANDARDS §7: one period control), the people's capacity
 // after PTO, regional holidays and the shared monthly deductions, beside their planned and actual work.
-type Props = { azure: AzureWorkspace; store: PageProps['store']; month: string; epicFile?: EpicSetupFile | null }
+type Props = { azure: AzureWorkspace; store: PageProps['store']; month: string; epicFile?: EpicSetupFile | null; git?: GitStorage }
 const pct = (hours: number, capacity: number) => capacity > 0 ? `${(hours / capacity * 100).toFixed(1)}%` : '—'
 // A table cell: the unit is in the header (UI-STANDARDS §5) — the share with one decimal, '—' without capacity.
 const share = (hours: number, capacity: number) => capacity > 0 ? Math.round(hours / capacity * 1000) / 10 : '—'
 const hours = (value: number | undefined) => value == null ? '—' : formatHours(value)
 const kindLabel: Record<TeamCapacityTask['kind'], string> = { work: 'Work', pto: 'PTO', holiday: 'Holiday', shared: 'Common activity', other: 'Other (NPRA, training)' }
 type Row = ReturnType<typeof teamCapacity>['rows'][number]
+// CAP-69: the day the capacity is counted from and where it comes from — the person's own Time tracking started (and the
+// name it is saved under when CAP-68 found it under another), "(default)" for the default one.
+const countedFromText = (row: Pick<Row, 'countedFrom' | 'countedFromSource' | 'profileName'>) => row.countedFromSource === 'none' ? 'Not set (no default)'
+  : `${formatDate(row.countedFrom)} (${row.countedFromSource === 'default' ? 'default' : row.profileName ? `saved as ${row.profileName}` : 'own'})`
+const datesText = (entry: { joinedOn?: string; leftOn?: string }) => [entry.joinedOn && `from ${formatDate(entry.joinedOn)}`, entry.leftOn && `left on ${formatDate(entry.leftOn)}`].filter(Boolean).join(', ')
 
-export function TeamCapacityPage({ azure, store, month, epicFile }: Props) {
+export function TeamCapacityPage({ azure, store, month, epicFile, git }: Props) {
   const [filter, setFilter] = useState<TeamCapacityFilter>({})
+  const [linking, setLinking] = useState<string | null>(null)
+  const [linked, setLinked] = useState(false)
+  // CAP-70: linking changes the People profiles, as the People drawer does (Edit people).
+  const blocked = useWriteBlock().noteFor('in People', 'people.edit')
   const settings = useMemo(() => capacityContext(store.state), [store.state])
   const model = useMemo(() => teamCapacity({ items: azure.items, month, settings, epicFile }, filter), [azure.items, month, settings, epicFile, filter])
   const columns: DataColumn<Row>[] = [
     { id: 'person', label: 'Team member', value: row => row.name },
     { id: 'role', label: 'Role', value: row => row.role ?? '—' },
     { id: 'region', label: 'Region', value: row => row.region ?? '—' },
+    { id: 'countedFrom', label: 'Counted from', value: row => row.countedFrom ?? '', render: row => <span className={row.countedFromSource === 'own' ? undefined : 'muted'}>{countedFromText(row)}</span>, exportValue: row => countedFromText(row) },
     { id: 'gross', label: 'Full capacity (h)', value: row => row.grossHours, align: 'right' },
     { id: 'pto', label: 'PTO (h)', value: row => row.ptoHours, align: 'right' },
     { id: 'holiday', label: 'Holiday (h)', value: row => row.holidayHours, align: 'right' },
@@ -53,6 +69,25 @@ export function TeamCapacityPage({ azure, store, month, epicFile }: Props) {
   const options = (values: readonly string[]): [string, string][] => values.map(value => [value, value])
   const selected = filter.people?.length === 1 ? model.rows.find(row => row.name === filter.people?.[0]) : undefined
   const { totals } = model
+  const source = linking ? settings.profiles?.[linking] : undefined
+  // CAP-70: the same change of the profiles as Admin's People drawer — one change of the planning data, one History entry;
+  // Save to Git shares it with everyone.
+  function link(from: string, to: string) {
+    try {
+      const targetKey = profileKeyOf(to, settings) ?? to
+      const { detail } = linkProfile(normalizeProfiles(store.state.resourceProfiles), from, to, targetKey)
+      store.update((draft) => {
+        draft.resourceProfiles = linkProfile(normalizeProfiles(draft.resourceProfiles), from, to, targetKey).profiles
+        draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'Resource', entityId: to, detail: detail.slice(0, 2000) })
+        return draft
+      })
+      recordJob('people-profile', `Same person · ${to}`, { text: `${detail} Saved with the planning data; Save to Git shares it with everyone.` })
+      setLinked(true)
+    } catch (failure) {
+      recordJob('people-profile', `Same person · ${to}`, { text: `Not linked: ${failure instanceof Error ? failure.message : String(failure)}`, failed: true })
+    }
+    setLinking(null)
+  }
   return <Page intro={`Capacity in ${monthName(month)} after PTO, regional holidays and standard deductions, beside the planned and actual work.`}>
     <Metrics>
       <Metric label="Full capacity (h)" value={hours(totals.grossHours)} />
@@ -72,6 +107,13 @@ export function TeamCapacityPage({ azure, store, month, epicFile }: Props) {
         <MultiSelect label="Product owner" options={model.options.owners} value={[...(filter.owners ?? [])]} onChange={values => setFilter(current => ({ ...current, owners: values }))} search />
         <button type="button" className="ghost" onClick={() => setFilter({})}>Reset filters</button>
       </div>
+      {model.unmatchedProfiles.length > 0 && <Notice tone="warning" className="team-capacity-unmatched">
+        <p>Dates saved for names with no work in Azure DevOps: {model.unmatchedProfiles.map(entry => `${entry.name} (${datesText(entry)})`).join(', ')}. They count for no one: a person Azure DevOps lists under another name is counted from the default (see Counted from). Link the saved name to that person with Same person as… (also in Admin → People & access → People, Status Not in Azure DevOps).</p>
+        <WriteBlocked reason={blocked} />
+        <ul className="team-capacity-unmatched-list">{model.unmatchedProfiles.map(entry => <li key={entry.name}><strong>{entry.name}</strong> ({datesText(entry)}){' '}
+          <button type="button" className="ghost" disabled={Boolean(blocked)} title={blocked || undefined} aria-label={`Same person as… ${entry.name}`} onClick={() => setLinking(entry.name)}>Same person as…</button></li>)}</ul>
+      </Notice>}
+      {linked && git?.connected && git.dirty && <GitSyncBar git={git} />}
       <DataTable className="team-capacity-striped" id="team-capacity" columns={columns} rows={model.rows} rowKey={row => row.name} exportName="Team capacity" totals={{ label: 'Total / team', values: {
         gross: totals.grossHours, pto: totals.ptoHours, holiday: totals.holidayHours, deductions: totals.sharedHours,
         available: totals.capacityHours, planned: totals.plannedHours, planUtil: share(totals.plannedHours, totals.capacityHours),
@@ -84,8 +126,11 @@ export function TeamCapacityPage({ azure, store, month, epicFile }: Props) {
         actualFree: totals.capacityHours - totals.actualHours,
       } }} empty="No people match the selected filters." />
     </TablePanel>
-    {selected && <TablePanel title={`${selected.name} · Time Writing`} count={`${selected.tasks.length} of ${selected.tasks.length} tasks`} info="Original Estimate and Completed Work from the selected month's Tasks.">
+    {selected && <TablePanel title={`${selected.name} · Time Writing`} detail={`Counted from ${countedFromText(selected)}`} count={`${selected.tasks.length} of ${selected.tasks.length} tasks`} info="Original Estimate and Completed Work from the selected month's Tasks.">
       <DataTable className="team-capacity-striped" id="team-capacity-person" columns={taskColumns} rows={selected.tasks} rowKey={task => task.key} exportName="Team member Time Writing" empty={`No Tasks in ${monthName(month)}.`} />
     </TablePanel>}
+    {linking && source && <SamePersonDialog eyebrow="TEAM CAPACITY · SAME PERSON" from={linking} profile={source} blocked={blocked}
+      targets={model.linkTargets.filter(name => name !== linking).map(name => ({ name, profile: profileOf(name, settings) }))}
+      onClose={() => setLinking(null)} onLink={to => link(linking, to)} />}
   </Page>
 }

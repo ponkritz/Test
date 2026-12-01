@@ -55,6 +55,15 @@ function taskChain(task: AzureWorkItem, byId: ReadonlyMap<number, AzureWorkItem>
   return chain
 }
 
+// CAP-69: the day a person's capacity is counted from — their own Time tracking started (found by CAP-68, and the name it
+// is saved under when that is not the Azure DevOps name), else the default Time tracking started, else none.
+export type CountedFromSource = 'own' | 'default' | 'none'
+export function countedFromOf(name: string, settings: CapacitySettings): { countedFrom?: string; countedFromSource: CountedFromSource; profileName?: string } {
+  const key = profileKeyOf(name, settings), own = key === undefined ? undefined : settings.profiles?.[key]?.joinedOn
+  if (own) return { countedFrom: own, countedFromSource: 'own', ...(key !== name ? { profileName: key } : {}) }
+  return settings.defaultJoinedOn ? { countedFrom: settings.defaultJoinedOn, countedFromSource: 'default' } : { countedFromSource: 'none' }
+}
+
 export function teamCapacity({ items, month, settings, people = [], epicFile }: TeamCapacityInput, filter: TeamCapacityFilter = {}) {
   // This view calculates the selected month's capacity from source data, independently of frozen utilization figures.
   const base = capacityModel([...items], month, { ...settings, figureLocks: undefined })
@@ -73,8 +82,14 @@ export function teamCapacity({ items, month, settings, people = [], epicFile }: 
     const profile = profileOf(name, settings)
     if (!name.trim() || name === 'Unassigned' || profile?.removed || roleExclusion(name, settings)) return []
     const days = live.get(name)?.employedDays ?? employedDays(month, { joinedOn: profile?.joinedOn ?? (settings.defaultJoinedOn || undefined), leftOn: profile?.leftOn })
-    return days ? [{ name, region: profile?.region, role: profile?.role, employedDays: days }] : []
+    return days ? [{ name, region: profile?.region, role: profile?.role, employedDays: days, ...countedFromOf(name, settings) }] : []
   })
+  // CAP-70 (KB-236): profiles with a Time tracking started or Left on that no Azure DevOps name of the fetched data finds
+  // (CAP-68) — their dates count for no one, so the person shown under their Azure DevOps name is counted from the default.
+  const assignees = new Set(items.flatMap((entry) => entry.assignedTo?.trim() && entry.assignedTo !== 'Unassigned' ? [entry.assignedTo] : []))
+  const found = new Set([...assignees, ...azureNames].flatMap((name) => { const key = profileKeyOf(name, settings); return key === undefined ? [] : [key] }))
+  const unmatchedProfiles = Object.entries(profiles).filter(([name, profile]) => !profile.removed && (profile.joinedOn || profile.leftOn) && !found.has(name))
+    .map(([name, profile]) => ({ name, joinedOn: profile.joinedOn, leftOn: profile.leftOn })).sort((a, b) => a.name.localeCompare(b.name))
 
   const keepsStream = (key: string, epicId?: number) => matches(filter.streams, key) && keepsOwner(filter.owners ?? [], [productOwnerOf(epicFile, epicId)])
   const taskGroups = new Map(roster.map((person) => [person.name, [] as TeamCapacityTask[]]))
@@ -134,6 +149,9 @@ export function teamCapacity({ items, month, settings, people = [], epicFile }: 
       people: roster.map((person) => person.name),
       streams: base.streams.map((stream): [string, string] => [stream.key, stream.title]), owners: ownerOptions(epicFile),
     },
+    // CAP-70: the saved dates no Azure DevOps name finds, and the people of the month who could be linked to one (no
+    // Time tracking started of their own: counted from the default).
+    unmatchedProfiles, linkTargets: roster.filter((person) => person.countedFromSource !== 'own' && azureNames.includes(person.name)).map((person) => person.name),
     mappings: {
       holidays: holidays.map(({ id, title, scope, hours }) => ({ id, title, scope, hours, people: rows.filter((person) => inScope(scope, person.region)).length })),
       unmappedPeople: rows.filter((person) => !person.region).map((person) => person.name),
