@@ -240,7 +240,9 @@ export const inScope = (scope: SharedTimeScope, region: Region | undefined) => s
 // DevOps name — the profile saved under exactly that name; else the one profile whose name is the same apart from letter
 // case and spaces (non-breaking and other Unicode spaces too); else the one profile whose e-mail is the person's Azure
 // DevOps e-mail (azureEmails). Two or more such profiles: none (the defaults apply — never a guess).
-export const personKey = (name: string) => name.replace(/[\s\u00a0\u2000-\u200b\u202f\u205f\u3000\ufeff]+/g, ' ').trim().toLowerCase()
+// KB-237: spaces around a comma or semicolon are ignored too — Azure DevOps may give "Surname , First" for a name saved
+// as "Surname, First" (and the other way round).
+export const personKey = (name: string) => name.replace(/[\s\u00a0\u2000-\u200b\u202f\u205f\u3000\ufeff]+/g, ' ').replace(/ ?([,;]) ?/g, '$1 ').trim().toLowerCase()
 const profileIndex = new WeakMap<Record<string, ResourceProfile>, { byKey: Map<string, string[]>; byEmail: Map<string, string[]> }>()
 function indexOf(profiles: Record<string, ResourceProfile>) {
   let index = profileIndex.get(profiles)

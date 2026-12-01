@@ -112,6 +112,27 @@ test('CAP-68: a joiner’s Time tracking started is found by exact name, by lett
   assert.deepEqual([december.find((row) => row.name === 'Omar New').region, december.find((row) => row.name === 'Omar New').employedDays], ['US', 23], 'the profile found by case and spaces gives the region too')
 })
 
+// CAP-68 (KB-237, TC-CAP-40): Azure DevOps gives a joiner as "Surname , First" (a space before the comma) while the
+// Time tracking started is saved as "Surname, First": the same person — counted from 1 Dec, not the default.
+test('CAP-68: spaces around a comma do not hide a joiner’s Time tracking started (TC-CAP-40)', async () => {
+  const { capacityModel, profileKeyOf, personKey } = await import('../src/capacity.ts')
+  assert.equal(personKey('Example , Joy'), personKey('Example, Joy'))
+  assert.equal(personKey('Example,Joy'), personKey('example,  joy'))
+  assert.equal(personKey('Example ; Joy'), personKey('Example; Joy'))
+  assert.notEqual(personKey('Example, Joy'), personKey('Joy Example'), 'no reordering, no fuzzy match')
+  const azureName = 'Example , Joy'
+  const monthTasks = ['October', 'November', 'December'].map((month, m) => task(700 + m, 21, azureName, 8, 4, { title: `${month} 2026 | Time Writing` }))
+  const base = [...items.filter((entry) => entry.workItemType !== 'Task'), ...monthTasks]
+  const settings = { ...defaultCapacitySettings, absenceEpicId: 90, defaultJoinedOn: '2026-05-01', profiles: { 'Example, Joy': { joinedOn: '2026-12-01', region: 'India' } } }
+  assert.equal(profileKeyOf(azureName, settings), 'Example, Joy')
+  const days = (month) => capacityModel(base, month, settings).people.find((person) => person.name === azureName)?.employedDays
+  assert.deepEqual(['2026-10', '2026-11', '2026-12'].map(days), [undefined, undefined, 23])
+  for (const month of ['2026-10', '2026-11']) assert.ok(!teamCapacity({ items: base, month, settings }).rows.some((row) => row.name === azureName), month)
+  const row = teamCapacity({ items: base, month: '2026-12', settings }).rows.find((entry) => entry.name === azureName)
+  assert.deepEqual([row.countedFrom, row.countedFromSource, row.profileName], ['2026-12-01', 'own', 'Example, Joy'])
+  assert.deepEqual(teamCapacity({ items: base, month: '2026-12', settings }).unmatchedProfiles, [], 'the saved name is found, so no warning')
+})
+
 // CAP-69, CAP-70 (KB-236, TC-CAP-39): a joiner's Time tracking started saved as "Example, Joy" while Azure DevOps has
 // "Joy Example" matches no CAP-68 rule: Team Capacity shows where each person is counted from (own, default, saved as),
 // lists the dates that no Azure DevOps name finds, and Same person as… moves the profile, after which the joiner has no
