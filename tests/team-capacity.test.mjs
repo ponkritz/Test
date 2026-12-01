@@ -152,6 +152,33 @@ test('CAP-68: a profile is found through the work e-mail Azure DevOps gives anot
   setAzureEmails([])
 })
 
+// CAP-68 (KB-238, TC-CAP-41): the product owner's case — the team list gives "Example , Joy" (listed, region, no date)
+// and People hold Time tracking started 4 Dec 2026 under "Example, Joy". The exact profile has no dates, so the other
+// spelling's dates count: no row in October or November, one row in December counted from 4 Dec (saved as "Example, Joy").
+test('CAP-68: a profile without dates takes them from the other spelling of the same person (TC-CAP-41)', async () => {
+  const { capacityModel, datesKeyOf, profileOf } = await import('../src/capacity.ts')
+  const settings = {
+    ...defaultCapacitySettings, absenceEpicId: 90, defaultJoinedOn: '2026-05-01',
+    profiles: {
+      'Example , Joy': { listed: 'team', region: 'India', role: 'QE' }, 'Example, Joy': { listed: 'team', region: 'India', joinedOn: '2026-12-04' },
+      'Twin , Ann': { listed: 'team' }, 'Twin, Ann': { joinedOn: '2026-12-04' }, 'twin,ann': { joinedOn: '2026-11-02' },
+    },
+  }
+  assert.equal(datesKeyOf('Example , Joy', settings), 'Example, Joy')
+  assert.deepEqual(profileOf('Example , Joy', settings), { listed: 'team', region: 'India', role: 'QE', joinedOn: '2026-12-04' }, 'its own fields kept, the dates taken')
+  assert.equal(datesKeyOf('Twin , Ann', settings), 'Twin , Ann', 'two other spellings with dates: none (never a guess)')
+  const rows = (month, items = [...items0]) => teamCapacity({ items, month, settings }).rows.map((row) => row.name).filter((name) => name.startsWith('Example'))
+  const items0 = items.filter((entry) => entry.workItemType !== 'Task')
+  assert.deepEqual([rows('2026-10'), rows('2026-11'), rows('2026-12')], [[], [], ['Example , Joy']], 'one row, from December')
+  const december = teamCapacity({ items: items0, month: '2026-12', settings })
+  const row = december.rows.find((entry) => entry.name === 'Example , Joy')
+  assert.deepEqual([row.countedFrom, row.countedFromSource, row.profileName, row.employedDays], ['2026-12-04', 'own', 'Example, Joy', 20])
+  assert.ok(!december.unmatchedProfiles.some((entry) => entry.name === 'Example, Joy'), 'the dates are used, so no warning for them')
+  // Hours booked under the team's spelling before the start are not counted.
+  const october = [...items0, task(800, 21, 'Example , Joy', 8, 4, { title: 'October 2026 | Time Writing' })]
+  assert.equal(capacityModel(october, '2026-10', settings).people.some((person) => person.name === 'Example , Joy'), false)
+})
+
 // CAP-69, CAP-70 (KB-236, TC-CAP-39): a joiner's Time tracking started saved as "Example, Joy" while Azure DevOps has
 // "Joy Example" matches no CAP-68 rule: Team Capacity shows where each person is counted from (own, default, saved as),
 // lists the dates that no Azure DevOps name finds, and Same person as… moves the profile, after which the joiner has no
