@@ -133,6 +133,25 @@ test('CAP-68: spaces around a comma do not hide a joiner’s Time tracking start
   assert.deepEqual(teamCapacity({ items: base, month: '2026-12', settings }).unmatchedProfiles, [], 'the saved name is found, so no warning')
 })
 
+// CAP-68 (KB-237, TC-CAP-40): the team list gives "Example, Jay" and the Assigned To of the hours another spelling, both
+// with the same work e-mail from Azure DevOps: the profile saved under the team's name is found by that e-mail.
+test('CAP-68: a profile is found through the work e-mail Azure DevOps gives another spelling of the name (TC-CAP-40)', async () => {
+  const { profileKeyOf, setAzureEmails, capacityContext, azureEmailsVersion } = await import('../src/capacity.ts')
+  const profiles = { 'Example, Jay': { joinedOn: '2026-12-01' }, 'Twin, One': { joinedOn: '2026-12-01' }, 'Twin, Two': { joinedOn: '2026-12-01' } }
+  const azureEmails = { 'Example, Jay': 'jay@example.com', 'Jay X. Example': 'JAY@example.com'.toLowerCase(), 'Twin, One': 'twin@example.com', 'Twin, Two': 'twin@example.com', 'T. Twin': 'twin@example.com' }
+  assert.equal(profileKeyOf('Jay X. Example', { profiles, azureEmails }), 'Example, Jay')
+  assert.equal(profileKeyOf('T. Twin', { profiles, azureEmails }), undefined, 'two profiles with that e-mail: none')
+  assert.equal(profileKeyOf('Nobody', { profiles, azureEmails }), undefined)
+  // The team's members feed the e-mails; the Assigned To of the work wins for a name in both; the version changes.
+  const before = azureEmailsVersion()
+  setAzureEmails([{ assignedTo: 'Jay X. Example', assignedToEmail: 'Jay@Example.com' }], [{ name: 'Example, Jay', email: 'jay@example.com' }, { name: 'Jay X. Example', email: 'other@example.com' }])
+  const settings = capacityContext({ resourceProfiles: profiles })
+  assert.deepEqual([settings.azureEmails['Example, Jay'], settings.azureEmails['Jay X. Example']], ['jay@example.com', 'jay@example.com'])
+  assert.ok(azureEmailsVersion() > before)
+  assert.equal(profileKeyOf('Jay X. Example', settings), 'Example, Jay')
+  setAzureEmails([])
+})
+
 // CAP-69, CAP-70 (KB-236, TC-CAP-39): a joiner's Time tracking started saved as "Example, Joy" while Azure DevOps has
 // "Joy Example" matches no CAP-68 rule: Team Capacity shows where each person is counted from (own, default, saved as),
 // lists the dates that no Azure DevOps name finds, and Same person as… moves the profile, after which the joiner has no

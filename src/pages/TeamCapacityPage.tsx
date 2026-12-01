@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { capacityContext, normalizeProfiles, profileKeyOf, profileOf, type Region, type ResourceRole } from '../capacity'
+import { azureEmailsVersion, capacityContext, normalizeProfiles, profileKeyOf, profileOf, type Region, type ResourceRole } from '../capacity'
 import { DataTable, type DataColumn } from '../components/DataTable'
 import { MultiSelect } from '../components/MultiSelect'
 import { SamePersonDialog } from '../components/SamePersonDialog'
@@ -36,7 +36,9 @@ export function TeamCapacityPage({ azure, store, month, epicFile, git }: Props) 
   const [linked, setLinked] = useState(false)
   // CAP-70: linking changes the People profiles, as the People drawer does (Edit people).
   const blocked = useWriteBlock().noteFor('in People', 'people.edit')
-  const settings = useMemo(() => capacityContext(store.state), [store.state])
+  // KB-237: recomputed when the Azure DevOps e-mails change (the team's members are read after the start fetch).
+  const emailsVersion = azureEmailsVersion()
+  const settings = useMemo(() => capacityContext(store.state), [store.state, emailsVersion]) // eslint-disable-line react-hooks/exhaustive-deps
   const model = useMemo(() => teamCapacity({ items: azure.items, month, settings, epicFile }, filter), [azure.items, month, settings, epicFile, filter])
   const columns: DataColumn<Row>[] = [
     { id: 'person', label: 'Team member', value: row => row.name },
