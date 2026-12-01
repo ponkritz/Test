@@ -64,7 +64,9 @@ test('TC-QV-49: Pulse Check → Year — Completed releases cumulative per strea
   const rows = await table.locator('tbody tr').count()
   assert.equal(rows, 12, 'January to December')
   const december = await cells('December')
-  if (year === '2026') assert.deepEqual(december.slice(1).map((cell) => cell.trim()), Array(december.length - 1).fill(''), 'December is still to come: empty')
+  // A month after the current one is still to come: empty. December 2026 is the current month from 1 Dec 2026 on.
+  const today = await page.evaluate(() => [new Date().getFullYear(), new Date().getMonth()])
+  if (year === '2026' && today[0] === 2026 && today[1] < 11) assert.deepEqual(december.slice(1).map((cell) => cell.trim()), Array(december.length - 1).fill(''), 'December is still to come: empty')
   // December's (or the current month's) running total of S&S IT is the sum of its months; the Year row counts each
   // release once (Remote Diagnostics 1.6 is dated in September and October), and ⓘ says so.
   let sum = 0
