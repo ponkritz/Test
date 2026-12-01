@@ -278,3 +278,78 @@ test('TC-CAP-37: Same person as… in Admin → People links a name not in Azure
   assert.deepEqual(errors, [])
   await context.close()
 })
+
+// CAP-71, CAP-72 (TC-CAP-37 UAT): everyone in the team. Against a mocked dev.azure.com (read only): the Time Writing team
+// lists Ada (a month Task with an Original Estimate), Ben (no Time Writing at all) and Nia (Time tracking started on the
+// first of next month, no Tasks). Ben is listed with the full month, highlighted as "Planning not updated" and counted in
+// the tile; the Status filter shows only him; Nia is not listed before her start and is from it. Synthetic data only;
+// every step waits for what it needs.
+test('TC-CAP-37: every team member is listed and a member without planned work is highlighted as Planning not updated', async () => {
+  const now = new Date()
+  const monthKey = (offset) => { const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1)); return date.toISOString().slice(0, 7) }
+  const label = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const person = (name) => ({ displayName: name, uniqueName: `${name.split(' ')[0].toLowerCase()}@example.com` })
+  const raw = (id, type, title, parent, fields = {}) => ({ id, rev: 1, fields: { 'System.TeamProject': 'Quality', 'System.WorkItemType': type, 'System.Title': title, 'System.State': 'Active', 'System.AreaPath': 'Quality', 'System.IterationPath': 'Quality\\PI 1', ...(parent ? { 'System.Parent': parent } : {}), ...fields } })
+  const world = [raw(100, 'Epic', 'Quality stream'), raw(200, 'Feature', 'Core platform', 100), raw(201, 'User Story', 'Core platform - Time Writing', 200),
+    raw(202, 'Task', `${label} | Core platform`, 201, { 'System.AssignedTo': person(ada), 'Microsoft.VSTS.Scheduling.OriginalEstimate': 40 })]
+  const members = [ada, 'Ben Example', 'Nia Example'].map((name) => ({ identity: person(name) }))
+  const route = (route) => {
+    const request = route.request(), path = decodeURIComponent(new URL(request.url()).pathname)
+    const json = (body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+    if (/\/teams\/[^/]+\/members/.test(path)) return json({ value: members })
+    if (path.endsWith('/_apis/work/teamsettings/teamfieldvalues')) return json({ field: { referenceName: 'System.AreaPath' }, values: [{ value: 'Quality', includeChildren: true }] })
+    if (path.endsWith('/_apis/work/backlogs/Microsoft.EpicCategory/workItems')) return json({ workItems: [{ target: { id: 100 } }] })
+    if (path.endsWith('/_apis/wit/workitemsbatch')) { const ids = JSON.parse(request.postData() ?? '{}').ids ?? []; return json({ value: world.filter((entry) => ids.includes(entry.id)) }) }
+    if (path.endsWith('/_apis/wit/wiql')) {
+      const query = JSON.parse(request.postData() ?? '{}').query ?? ''
+      const one = /\[System\.Parent\] = (\d+)/.exec(query), many = /\[System\.Parent\] IN \(([\d,\s]+)\)/.exec(query)
+      const parents = one ? [Number(one[1])] : (many?.[1] ?? '').split(',').map(Number), after = Number(/\[System\.Id\] > (\d+)/.exec(query)?.[1] ?? 0)
+      return json({ workItems: world.filter((entry) => parents.includes(entry.fields['System.Parent']) && entry.id > after).map((entry) => ({ id: entry.id })) })
+    }
+    return json({ value: [] })
+  }
+  const cloud = { id: 'tw', url: 'https://dev.azure.com/example/Quality/_backlogs/backlog/Team%20A/Epics', token: 'x'.repeat(52), reason: 'Time Writing', role: 'time-tracking', showInMenu: true, creatorEmail: 'ada@example.com' }
+  const fixture = { ...seedState, resourceProfiles: { 'Nia Example': { joinedOn: `${monthKey(1)}-01` } }, capacitySettings: { defaultJoinedOn: '2020-01-01' } }
+  const { page, context, errors } = await openPage(app, { roles: true, init: ({ list, data }) => {
+    if (sessionStorage.getItem('team-capacity-fixture')) return
+    localStorage.setItem('demand-planning-work-email-v1', 'ada@example.com')
+    localStorage.setItem('demand-planning-azure-connection-profiles-v1', JSON.stringify(list))
+    localStorage.setItem('demand-planning-mvp-v1', JSON.stringify(data))
+    sessionStorage.setItem('team-capacity-fixture', 'loaded')
+  }, initArg: { list: [cloud], data: fixture } })
+  await context.route('https://dev.azure.com/**', route)
+  const guide = page.getByRole('dialog').filter({ hasText: 'Could not fetch from Azure DevOps' })
+  await page.addLocatorHandler(guide, () => guide.getByRole('button', { name: 'Close', exact: true }).last().click())
+  await page.reload()
+  await page.locator('.sidebar nav').waitFor()
+  await navigate(page, 'Team Capacity')
+  await chooseMonth(page, monthKey(0))
+  const rowOf = (name) => page.getByRole('row').filter({ has: page.getByRole('cell', { name, exact: true }) })
+  const ben = rowOf('Ben Example'), adaRow = rowOf(ada), nia = rowOf('Nia Example')
+  // Ben comes with the team list (read after the start fetch): the full month, no planned work — highlighted.
+  await ben.getByRole('cell', { name: 'Planning not updated', exact: true }).waitFor()
+  await adaRow.getByRole('cell', { name: 'Capacity', exact: true }).waitFor()
+  assert.equal(await ben.locator('.pill.pill-warning').innerText(), 'Planning not updated')
+  const highlight = await ben.evaluate((row) => {
+    const swatch = document.createElement('span'); document.body.appendChild(swatch)
+    swatch.style.backgroundColor = 'var(--hl-amber-bg)'; const amber = getComputedStyle(swatch).backgroundColor; swatch.remove()
+    return { amber, cells: [...new Set([...row.cells].map((cell) => getComputedStyle(cell).backgroundColor))], marked: row.classList.contains('tvl-hl-amber') }
+  })
+  assert.deepEqual(highlight.cells, [highlight.amber], 'the row in the warning tint, over the stripes')
+  assert.equal(highlight.marked, true)
+  assert.equal(await adaRow.evaluate((row) => row.classList.contains('tvl-hl-amber')), false, 'planned work: not highlighted')
+  await checkTile(page, 'Planning not updated (people)', 1)
+  assert.equal(await nia.count(), 0, 'not listed before her Time tracking started')
+  // The Status filter shows the people whose planning is not updated first and only.
+  await toggleFilter(page, 'Status', 'Planning not updated')
+  await adaRow.waitFor({ state: 'detached' })
+  assert.equal(await ben.count(), 1)
+  await page.getByRole('group', { name: 'Team capacity filters' }).getByRole('button', { name: 'Reset filters' }).click()
+  await adaRow.waitFor()
+  // Next month: Nia is listed from her start; nobody has planned work yet, so all three are flagged.
+  await chooseMonth(page, monthKey(1))
+  await nia.getByRole('cell', { name: 'Planning not updated', exact: true }).waitFor()
+  await checkTile(page, 'Planning not updated (people)', 3)
+  assert.deepEqual(errors, [])
+  await context.close()
+})

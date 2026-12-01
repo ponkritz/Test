@@ -227,3 +227,66 @@ test('CAP-69, CAP-70: Counted from, the dates no Azure DevOps name finds and Sam
   assert.throws(() => linkProfile(settings.profiles, 'Nobody', joy), /No profile is saved for Nobody/)
   assert.throws(() => linkProfile(settings.profiles, saved, saved), /Choose another name/)
 })
+
+// CAP-71, CAP-72 (TC-CAP-42): everyone in the team is listed — the Time Writing team's members beside the people with
+// month Tasks — with the same exclusions (Not part of the team, a role not counted, not employed in the month); a person
+// with available hours and no planned work of their own is "Planning not updated", whatever the Stream filter.
+test('CAP-71, CAP-72: every team member listed, Planning not updated for available hours without planned work (TC-CAP-42)', () => {
+  const team = ['Tea Member', 'Ana', 'Pia Plan', 'Lea Leave', 'Eva', 'Dora', 'Jon Joiner', 'Lou Leaver', 'Example , Joy', 'Jay Example']
+  const extra = [
+    item(97, 'Feature', 'Lea Leave - PTO', { parentId: 90 }), item(98, 'User Story', 'Lea Leave | PTO | Time Writing', { parentId: 97 }),
+    task(41, 98, 'Lea Leave', 176, undefined, { title: 'October 2026 | Lea Leave | PTO' }),
+    task(42, 21, 'Pia Plan', 10, undefined), task(43, 22, 'Example, Joy', 6, 2), task(44, 22, 'Example, Jay', 4, 1),
+  ]
+  const settings = {
+    ...input.settings, defaultJoinedOn: '2026-05-01',
+    azureEmails: { 'Jay Example': 'jay@example.com', 'Example, Jay': 'jay@example.com' },
+    profiles: {
+      ...input.settings.profiles,
+      'Jon Joiner': { joinedOn: '2026-11-02' }, 'Lou Leaver': { leftOn: '2026-09-30' },
+      'Example , Joy': { listed: 'team', region: 'India' }, 'Example, Joy': { joinedOn: '2026-05-01' },
+    },
+  }
+  const base = { ...input, items: [...items, ...extra], people: team, settings }
+  const model = teamCapacity(base)
+  const row = (name, at = model) => at.rows.find((entry) => entry.name === name)
+  assert.deepEqual(model.rows.map(({ name }) => name), ['Ana', 'Ben', 'Example, Jay', 'Example, Joy', 'Lea Leave', 'Pia Plan', 'Tea Member'],
+    'removed (Eva), role not counted (Dora), a joiner before the start and a leaver after Left on not listed; another spelling one row')
+  const tea = row('Tea Member')
+  assert.deepEqual([tea.employedDays, tea.grossHours, tea.holidayHours, tea.ptoHours, tea.sharedHours, tea.capacityHours, tea.plannedHours, tea.tasks.length],
+    [22, 176, 0, 0, 6, 170, 0, 0], 'no profile, no Tasks: the full month after the standard deductions')
+  assert.deepEqual([tea.countedFrom, tea.countedFromSource], ['2026-05-01', 'default'])
+  assert.deepEqual([tea.status, tea.planningNotUpdated], ['Planning not updated', true])
+  assert.deepEqual([row('Pia Plan').status, row('Pia Plan').planningNotUpdated, row('Pia Plan').actualHours], ['Capacity', false, 0], 'planned, nothing recorded yet: not flagged')
+  assert.deepEqual([row('Ana').planningNotUpdated, row('Ben').planningNotUpdated], [false, false])
+  assert.deepEqual([row('Lea Leave').capacityHours, row('Lea Leave').status, row('Lea Leave').planningNotUpdated], [0, 'No capacity', false], 'a month of leave: not flagged')
+  assert.deepEqual([row('Example, Joy').plannedHours, row('Example, Jay').plannedHours], [6, 4], 'the team list’s "Example , Joy" / "Jay Example" (same work e-mail) and the Assigned To spelling: one row with its Tasks')
+  assert.equal(model.totals.planningNotUpdated, 1)
+  assert.ok(model.options.people.includes('Tea Member'))
+  // The Stream filter narrows the work hours, not the flag: Pia's plan is in another stream.
+  const filtered = teamCapacity(base, { streams: ['org/project/2'] })
+  assert.deepEqual([row('Pia Plan', filtered).plannedHours, row('Pia Plan', filtered).planningNotUpdated, row('Pia Plan', filtered).status], [0, false, 'Capacity'])
+  assert.equal(row('Tea Member', filtered).planningNotUpdated, true)
+  // The Status filter shows the people to follow up; the totals follow it.
+  const flagged = teamCapacity(base, { statuses: ['Planning not updated'] })
+  assert.deepEqual([flagged.rows.map(({ name }) => name), flagged.totals.people, flagged.totals.planningNotUpdated], [['Tea Member'], 1, 1])
+  // November: the joiner is listed from their start; the leaver still not.
+  const november = teamCapacity({ ...base, month: '2026-11' })
+  assert.ok(row('Jon Joiner', november))
+  assert.equal(row('Lou Leaver', november), undefined)
+  // Without the team list (the sample), as before: only the people with Tasks and the listed profiles.
+  assert.equal(row('Tea Member', teamCapacity({ ...base, people: [] })), undefined)
+})
+
+// CAP-71 (KB-238, TC-CAP-42): the team list's "Example , Joy" (listed, no dates) and the Assigned To "Example, Joy" with
+// the dates saved under that spelling — one row, counted from those dates; with only the team list, one row too.
+test('CAP-71: a team-list spelling and an Assigned To spelling of the same person are one row (TC-CAP-42)', () => {
+  const settings = { ...input.settings, profiles: { 'Example , Joy': { listed: 'team', region: 'India' }, 'Example, Joy': { listed: 'team', joinedOn: '2026-10-16' } } }
+  const withTask = [...items, task(45, 22, 'Example, Joy', 6, 2)]
+  const names = (model) => model.rows.map((row) => row.name).filter((name) => name.startsWith('Example'))
+  assert.deepEqual(names(teamCapacity({ ...input, items: withTask, people: ['Example , Joy'], settings })), ['Example, Joy'])
+  assert.deepEqual(names(teamCapacity({ ...input, items: withTask, people: [], settings })), ['Example, Joy'], 'the listed profile alone does not add a second row either')
+  const teamOnly = teamCapacity({ ...input, items, people: ['Example , Joy'], settings })
+  assert.deepEqual(names(teamOnly), ['Example , Joy'])
+  assert.deepEqual([teamOnly.rows.find((row) => row.name === 'Example , Joy').employedDays, teamOnly.rows.find((row) => row.name === 'Example , Joy').status], [11, 'Planning not updated'])
+})

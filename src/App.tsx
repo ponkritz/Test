@@ -826,7 +826,7 @@ export default function App() {
       {page === 'mywork' && <MyWorkPage azure={azure} store={store} my={my} month={month} onOpenActivities={() => setPage('activities')} assign={assign} featureSetup={featureSetup.setups} />}
       {page === 'bulk' && <SprintCheckPage azure={azure} store={store} my={my} />}
       {page === 'mypireview' && <MyPiReviewPage azure={azure} my={my} store={store} git={git} history={history.file} />}
-      {page === 'teamcapacity' && <TeamCapacityPage azure={azure} store={store} month={month} epicFile={epicSetup.file} git={git} />}
+      {page === 'teamcapacity' && <TeamCapacityPage azure={azure} store={store} month={month} epicFile={epicSetup.file} git={git} team={azure.isSample ? undefined : teamPeople} />}
       {page === 'capactual' && <CapacityActualPage azure={reportAzure} store={store} month={month} />}
       {page === 'planover' && <PlanningOverviewPage azure={reportAzure} store={store} month={month} onOpenPack={() => openSettings('pages', 'pack')} />}
       {page === 'activities' && <MyActivitiesPage azure={azure} store={store} my={my} month={month} assign={assign} featureSetup={featureSetup.setups} onOpen={setPage} />}
