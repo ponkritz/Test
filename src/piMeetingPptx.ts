@@ -66,7 +66,7 @@ export const deckPlaceholders: readonly DeckPlaceholder[] = [
   { name: 'Subtitle', layout: 'Title', filled: 'The Subtitle of the setup, while the title page is not in use' },
   { name: 'QMS', layout: 'Title', filled: 'QMS of the title page' },
   { name: 'Author', layout: 'Title', filled: 'Author of the title page' },
-  { name: 'ScrumMaster', layout: 'Title', filled: 'Another name for {Author}: the Author of the title page' },
+  { name: 'ScrumMaster', layout: 'Title', filled: 'The people with the Scrum Master role (People & access), active, by display name in alphabetical order; without any, as {Author}: the Author of the title page' },
   { name: 'Dept', layout: 'Title', filled: 'Dept of the title page' },
   { name: 'Date', layout: 'Title', filled: 'Date of the title page (default the build’s date)' },
   { name: 'SlideNo', layout: 'Every slide', filled: 'The number of the slide in the deck' },
@@ -419,8 +419,8 @@ export function commonValues(meeting: Meeting, slideNo: number, slideCount: numb
   const page = usesTitlePage(settingsOf(meeting))
   return {
     OrgName: meetingFooterOrg(meeting), PI: meeting.pi, PITitle: meetingSlideTitle(meeting), Subtitle: page ? '' : fillPlaceholders(settingsOf(meeting).subtitle, meetingValues(meeting)).trim(),
-    // PIR-165: {ScrumMaster} is another name for {Author}.
-    QMS: titleField(meeting, 'qms'), Author: titleField(meeting, 'author'), ScrumMaster: titleField(meeting, 'author'), Dept: titleField(meeting, 'dept'), Date: titleField(meeting, 'titleDate'),
+    // PIR-165, PIR-198 (changed 1 Dec 2026): {ScrumMaster} — the assigned Scrum Masters, else the Author as before.
+    QMS: titleField(meeting, 'qms'), Author: titleField(meeting, 'author'), ScrumMaster: meeting.scrumMasters?.length ? meeting.scrumMasters.join(', ') : titleField(meeting, 'author'), Dept: titleField(meeting, 'dept'), Date: titleField(meeting, 'titleDate'),
     SlideNo: String(slideNo), SlideCount: String(slideCount),
   }
 }
@@ -714,7 +714,7 @@ export function builtInDeckTemplate(options: { accent?: string; present?: Readon
   title.text(96, y, 1088, 110, [{ runs: [{ text: '{PITitle}', px: 44, bold: true, tone: 'accent' }] }]); y += 120
   if (present.has('Subtitle')) { title.text(96, y, 1088, 36, [{ runs: [{ text: '{Subtitle}', px: 20 }] }]); y += 44 }
   if (present.has('QMS')) { title.text(96, y, 1088, 36, [{ runs: [{ text: '{QMS}', px: 18 }] }]); y += 44 }
-  for (const [label, name] of [['Author', 'Author'], ['Dept', 'Dept'], ['Date', 'Date']] as const) if (present.has(name)) { title.text(96, y, 1088, 30, [{ runs: [{ text: `${label}  `, px: 15, bold: true, tone: 'muted' }, { text: `{${name}}`, px: 15 }] }]); y += 32 }
+  for (const [label, name] of [['Author', 'Author'], ['Scrum Master', 'ScrumMaster'], ['Dept', 'Dept'], ['Date', 'Date']] as const) if (present.has(name)) { title.text(96, y, 1088, 30, [{ runs: [{ text: `${label}  `, px: 15, bold: true, tone: 'muted' }, { text: `{${name}}`, px: 15 }] }]); y += 32 }
   // Slide 2: the person divider (PIR-159) — the person's name, the four figures of their Features as cards.
   const group = new SlideWriter(geo)
   group.text(padX, padTop - 4, 1184, 24, [{ runs: [{ text: 'ASSIGNED TO', px: 12, bold: true, tone: 'accent' }] }])
@@ -793,6 +793,8 @@ export async function buildMeetingPptx(meeting: Meeting, template: Uint8Array | 
   const present = new Set(Object.entries(commonValues(meeting, 1, 1)).filter(([key, value]) => value && (usesTitlePage(settings) || !['QMS', 'Author', 'Dept', 'Date'].includes(key))).map(([key]) => key))
   if (Object.values(meeting.owners ?? {}).some(Boolean)) present.add('ProductOwner')
   if (meeting.features.some((feature) => feature.team?.length)) present.add('Team')
+  // PIR-198: the built-in Title names the Scrum Masters only when they are resolved (else it would repeat the Author).
+  if (!meeting.scrumMasters?.length) present.delete('ScrumMaster')
   // PIR-196: the built-in Feature slide shows the description / DoD boxes only when a Feature slide has the text.
   for (const name of ['FeatureDescription', 'DefinitionOfDone']) if (plan.some((slide) => slide.from === 'feature' && slide.values[name])) present.add(name)
   const bytes = template ?? builtInDeckTemplate({ accent: settings.accent, present })

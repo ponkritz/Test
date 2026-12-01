@@ -8,6 +8,7 @@ import { buildMeetingHtml, isMeetingHtml } from '../src/piMeeting.ts'
 import { meetingLook } from '../src/piMeetingHtmlTemplate.ts'
 import { unzip, zip } from '../src/xlsx.ts'
 import { syntheticDeckTemplate } from '../e2e/deckTemplate.mjs'
+import { scrumMastersForMeeting } from '../src/piMeetingData.ts'
 
 // PIR-110…PIR-118 (TC-PIR-115…TC-PIR-120): the PI Review Meeting as a PowerPoint deck in the team's template. Synthetic
 // data only: a quality organisation "Example Quality Org", Features of two synthetic Epics, generated templates.
@@ -301,4 +302,44 @@ test('PIR-112, LIM-173: the template’s comment authors are not copied into the
   assert.doesNotMatch(text('ppt/_rels/presentation.xml.rels'), /commentAuthors/)
   assert.doesNotMatch(text('[Content_Types].xml'), /commentAuthors/)
   assert.doesNotMatch(allText(files), /Template Reviewer/)
+})
+
+// PIR-198 (TC-PIR-272, TC-PIR-273): {ScrumMaster} names the people with the Scrum Master role, resolved to active display
+// names (DemandPlanning's cover presenter); without any, the Author of the title page as before (PIR-165).
+test('PIR-198: the title slide resolves the Scrum Master assignments to active display names — no e-mail, no identity id, sorted, each once (TC-PIR-272)', () => {
+  const today = '2026-12-01'
+  const roles = Object.fromEntries(['zed', 'alias', 'amy', 'no-name', 'unknown', 'id', 'removed', 'left', 'future'].map((key) => [`${key}@example.com`, ['Scrum Master']]))
+  roles['rita@example.com'] = ['Tool Owner']
+  const people = [
+    { name: 'Zed West <zed@example.com>', email: 'ZED@example.com' }, { name: 'zed west', email: 'alias@example.com' },
+    { name: 'no-name@example.com', email: 'no-name@example.com' },
+    { name: '12345678-1234-1234-1234-123456789012', email: 'id@example.com' },
+    { name: 'Rita Gomez', email: 'rita@example.com' },
+  ]
+  const profiles = {
+    'Amy & Lee': { email: 'amy@example.com' }, 'Removed Person': { email: 'removed@example.com', removed: true },
+    'Past Member': { email: 'left@example.com', leftOn: '2026-06-04' },
+    'Future Member': { email: 'future@example.com', joinedOn: '2027-01-01' },
+  }
+  assert.deepEqual(scrumMastersForMeeting(roles, people, profiles, today), ['Amy & Lee', 'Zed West'])
+  assert.deepEqual(scrumMastersForMeeting(undefined, people, profiles, today), [])
+  assert.deepEqual(scrumMastersForMeeting({ 'id@example.com': ['Scrum Master'] }, people, profiles, today), [], 'an identity id is never a name')
+  assert.deepEqual(scrumMastersForMeeting({ 'rita@example.com': ['Tool Owner'] }, people, profiles, today), [], 'only the Scrum Master role')
+})
+
+test('PIR-198: {ScrumMaster} on the template’s and the built-in Title — the Scrum Masters, else the Author; the built-in Title names them only when resolved (TC-PIR-273)', async () => {
+  assert.equal(deckPlaceholders.find((entry) => entry.name === 'ScrumMaster')?.layout, 'Title')
+  const named = meetingOf({}, { scrumMasters: ['Amy & Lee', 'Zed West'] })
+  for (const template of [syntheticDeckTemplate(), null]) {
+    const { text } = await filesOf((await buildMeetingPptx(named, template, new Date('2026-12-01T10:00:00Z'))).bytes)
+    const title = texts(text('ppt/slides/slide1.xml')).join('|')
+    assert.match(title, /Amy &amp; Lee, Zed West/)
+    assert.doesNotMatch(title, /@/)
+  }
+  // Without resolved Scrum Masters: the Author (PIR-165, unchanged); the built-in Title has no Scrum Master line then.
+  const plain = meetingOf()
+  const fromTemplate = texts((await filesOf((await buildMeetingPptx(plain, syntheticDeckTemplate(), new Date('2026-12-01T10:00:00Z'))).bytes)).text('ppt/slides/slide1.xml'))
+  assert.ok(fromTemplate.includes('Scrum Master Rita Gomez'))
+  const builtIn = texts((await filesOf((await buildMeetingPptx(plain, null, new Date('2026-12-01T10:00:00Z'))).bytes)).text('ppt/slides/slide1.xml'))
+  assert.ok(!builtIn.some((line) => line.startsWith('Scrum Master')), 'no second line repeating the Author')
 })

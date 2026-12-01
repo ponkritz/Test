@@ -70,8 +70,9 @@ export interface MeetingFeature { description?: string; dod?: string; onHold?: b
 // PIR-68: owners — the display name of each Epic's Product Owner (Setup per Epic, EPS-11) by Epic ID, never an email;
 // streamOwners — per release stream, the Product Owners of its Epics. Without them (none set) no Product Owner column.
 // PIR-183, PIR-185: arrangement — this PI's slide arrangement (Conduct), applied to the HTML deck and the .pptx; only — the
-// kinds a scoped Review shows (PIR-181; every kind without it).
-export interface Meeting { pi: string; builtAt: string; builtBy: string; start: string; features: MeetingFeature[]; exec?: MeetingExec; settings?: MeetingSettings; team?: string; owners?: Record<string, string>; streamOwners?: Record<string, string>; arrangement?: MeetingArrangement; only?: readonly SlideKind[] }
+// kinds a scoped Review shows (PIR-181; every kind without it). PIR-198: scrumMasters — the active people with the Scrum
+// Master role, by display name (piMeetingData.ts scrumMastersForMeeting), for {ScrumMaster}.
+export interface Meeting { pi: string; builtAt: string; builtBy: string; start: string; features: MeetingFeature[]; exec?: MeetingExec; settings?: MeetingSettings; team?: string; owners?: Record<string, string>; streamOwners?: Record<string, string>; arrangement?: MeetingArrangement; only?: readonly SlideKind[]; scrumMasters?: string[] }
 
 
 export const meetingName = 'PI Review Meeting'

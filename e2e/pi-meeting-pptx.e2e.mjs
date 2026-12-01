@@ -57,7 +57,8 @@ function fakeAzure(route) {
   if (found) { const list = comments[Number(found[1])] ?? []; return json({ comments: list, count: list.length }) }
   return json({ value: [] })
 }
-const policy = () => { const value = defaultPolicy(); value.defaultRole = 'Team Member'; if (!value.roles['Scrum Master'].areas.includes('insights')) value.roles['Scrum Master'].areas.push('insights'); value.members = { 'rita.gomez@example.com': ['Scrum Master'] }; return serializeAccess(value) }
+// PIR-198: more — further members (e.g. Ken Ito as a second Scrum Master for the title slide).
+const policy = (more = {}) => { const value = defaultPolicy(); value.defaultRole = 'Team Member'; if (!value.roles['Scrum Master'].areas.includes('insights')) value.roles['Scrum Master'].areas.push('insights'); value.members = { 'rita.gomez@example.com': ['Scrum Master'], ...more }; return serializeAccess(value) }
 // The template file in the mocked Storage, kept as bytes (the shared fake keeps text files): read raw, its version id,
 // saved with PUT (base64), removed with DELETE. Every other request goes on to the shared fake.
 function templateStore() {
@@ -80,7 +81,7 @@ const texts = (xml) => [...xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((match) => 
 
 test('TC-PIR-119: the Scrum Master uploads the team’s PowerPoint template (an unknown placeholder named) and downloads the PI Review Meeting as .pptx — Title, person divider and Feature slides from the template with the placeholders filled, the other slides as tables, n / N and the Org name', async () => {
   const form = { ...JSON.parse(serializePiFormSetup({ ...builtInFormSetup(), reviewStart: start })), schema: 2, meeting: { orgName: 'Example Quality Org', piTitle: 'PI {PI} Review', teams: [{ name: 'Quality Tools', short: 'QTL', epics: [100] }, { name: 'Platform Services', short: 'PLS', epics: [110] }] } }
-  const gh = fakeGitHub({ files: { 'access.json': policy(), 'pi-review-form.json': `${JSON.stringify(form, null, 2)}\n` } })
+  const gh = fakeGitHub({ files: { 'access.json': policy({ 'ken.ito@example.com': ['Scrum Master'] }), 'pi-review-form.json': `${JSON.stringify(form, null, 2)}\n` } })
   const template = templateStore()
   const profile = { id: 'tw-pptx', url: 'https://dev.azure.com/example/Project/_backlogs/backlog/Team%20A/Features', reason: 'Time Writing', token: 'x'.repeat(52), role: 'time-tracking', creatorEmail: 'rita.gomez@example.com' }
   const { page, context, errors } = await openPage(app, { width: 1440, height: 900, init: ({ connection }) => {
@@ -136,7 +137,7 @@ test('TC-PIR-119: the Scrum Master uploads the team’s PowerPoint template (an 
   const decoder = new TextDecoder(), read = (path) => decoder.decode(files.get(path))
   const count = [...read('ppt/presentation.xml').matchAll(/<p:sldId /g)].length
   const slides = Array.from({ length: count }, (_, at) => read(`ppt/slides/slide${at + 1}.xml`))
-  assert.match(texts(slides[0]).join('|'), /^PI 2026\.4 Review\|Example Quality Org · QMS {2}· \{Mystery\}\|Author: {2}· Dept: {2}· \d{1,2} \w{3} \d{4}\|Scrum Master $/, 'the Title from slide 1: placeholders filled, the unknown one as written')
+  assert.match(texts(slides[0]).join('|'), /^PI 2026\.4 Review\|Example Quality Org · QMS {2}· \{Mystery\}\|Author: {2}· Dept: {2}· \d{1,2} \w{3} \d{4}\|Scrum Master Ken Ito, Rita Gomez$/, 'the Title from slide 1: placeholders filled ({ScrumMaster}: the two Scrum Masters, PIR-198), the unknown one as written')
   const all = slides.map((xml) => texts(xml).join('|'))
   const known = /\{(OrgName|PI|PITitle|QMS|Author|ScrumMaster|Dept|Date|SlideNo|SlideCount|GroupName|GroupShort|InThePI|Created|Closed|CarriedForward|FeatureId|FeatureTitle|FeatureDescription|DefinitionOfDone|ExpectedStatusAtPIClosure|ReasonForNotCompletingFeature|Epic|ProductOwner|AssignedTo|State|MoveToNextPI|ReviewMode|Learnings|Struggles|Remarks|Team|ReviewedBy)\}/
   assert.ok(all.every((value) => !known.test(value)), 'no known placeholder left')
