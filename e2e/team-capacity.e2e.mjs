@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { defaultPolicy, serializeAccess } from '../src/access.ts'
 import { seedState } from '../src/seed.ts'
 import { connectionPresets } from '../src/connectionPresets.ts'
-import { navigate, openPage, openSection, startApp, toggleFilter } from './helpers.mjs'
+import { navigate, openPage, openPerson, openSection, startApp, toggleFilter } from './helpers.mjs'
 
 let app
 before(async () => { app = await startApp() })
@@ -80,7 +80,7 @@ test('TC-CAP-37: Team Capacity filters reconcile Task hours and show each member
   const total = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Total / team', exact: true }) })
   const net = gross - 10
   assert.deepEqual(await total.getByRole('cell').allTextContents(), [
-    'Total / team', '', '', String(gross), '0', '0', '10', String(net), '50', String(Math.round(50 / net * 1000) / 10),
+    'Total / team', '', '', '', String(gross), '0', '0', '10', String(net), '50', String(Math.round(50 / net * 1000) / 10),
     String(net - 50), '27', String(Math.round(27 / net * 1000) / 10), String(net - 27), '',
   ])
   const reset = () => filters.getByRole('button', { name: 'Reset filters' }).click()
@@ -108,7 +108,9 @@ test('TC-CAP-37: Team Capacity filters reconcile Task hours and show each member
   await chooseMonth(page, `${year}-05`)
   await checkTile(page, 'Planned work (h)', 5)
   await page.getByRole('cell', { name: 'Joy Example', exact: true }).waitFor()
-  assert.equal(await page.getByRole('cell', { name: /joy/i }).count(), 1, 'one row for the joiner')
+  assert.equal(await page.getByRole('cell', { name: /^\s*joy\s+example\s*$/i }).count(), 1, 'one row for the joiner')
+  // CAP-69: Counted from names the profile's own spelling, found by CAP-68.
+  await page.getByRole('cell', { name: new RegExp(`^May 1, ${year} \\(saved as\\s+joy\\s+EXAMPLE\\s*\\)$`) }).waitFor()
   await chooseMonth(page, `${year - 1}-04`)
   await checkTile(page, 'Planned work (h)', 2)
   assert.deepEqual(errors, [])
@@ -190,6 +192,89 @@ test('TC-CAP-37: Team Capacity stripes follow displayed rows in both themes and 
     await filters.getByRole('button', { name: 'Reset filters' }).click()
   }
   assert.notDeepEqual(palettes[0], palettes[1], 'both theme palettes were exercised')
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
+// CAP-69, CAP-70 (KB-236): a joiner whose Time tracking started (1 December) is saved as "Example, Joy" while Azure DevOps
+// has "Joy Example" — no CAP-68 rule finds it, so October is counted from the default. Counted from says so, the notice
+// names the saved dates, and Same person as… → Link moves the profile: no row in October, counted in December.
+const joinerItems = [
+  item(300, 'Epic', 'Onboarding'), item(301, 'Feature', 'Onboarding work', 300), item(302, 'User Story', 'Onboarding work - Time Writing', 301),
+  ...['October', 'November', 'December'].map((month, at) => item(303 + at, 'Task', `${month} ${year} | Onboarding work`, 302, 'Joy Example', 8, 4)),
+  item(306, 'Task', `October ${year} | Onboarding work`, 302, ada, 6, 6),
+]
+const joinerData = { ...seedState, azureWorkItems: joinerItems, azureBacklogScope: { ...scope, itemKeys: joinerItems.map(i => i.key), areaPaths: [], fetchedAt: stamp, sample: true },
+  resourceProfiles: { [ada]: { region: 'India', role: 'QE', joinedOn: `${year}-01-15` }, 'Example, Joy': { region: 'US', joinedOn: `${year}-12-01` } },
+  capacitySettings: { defaultJoinedOn: `${year}-01-01` } }
+const joinerInit = { init: ({ data, epics, access }) => {
+  if (!sessionStorage.getItem('team-capacity-fixture')) {
+    localStorage.setItem('demand-planning-mvp-v1', JSON.stringify(data))
+    localStorage.setItem('demand-planning-epic-setup-v1', JSON.stringify(epics))
+    if (access) localStorage.setItem('demand-planning-access-v1', access)
+    sessionStorage.setItem('team-capacity-fixture', 'loaded')
+  }
+} }
+
+test('TC-CAP-37: a joiner saved under another name is counted from the default until Same person as… links the profile', async () => {
+  const { page, context, errors } = await openPage(app, { roles: true, ...joinerInit, initArg: { data: joinerData, epics } })
+  await navigate(page, 'Team Capacity')
+  await chooseMonth(page, `${year}-10`)
+  await page.getByText(`Capacity in October ${year} after`, { exact: false }).waitFor()
+  const joy = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Joy Example', exact: true }) })
+  await joy.getByRole('cell', { name: `January 1, ${year} (default)`, exact: true }).waitFor()
+  const adaRow = page.getByRole('row').filter({ has: page.getByRole('cell', { name: ada, exact: true }) })
+  await adaRow.getByRole('cell', { name: `January 15, ${year} (own)`, exact: true }).waitFor()
+  const notice = page.locator('.team-capacity-unmatched')
+  await notice.getByText(`Dates saved for names with no work in Azure DevOps: Example, Joy (from December 1, ${year})`, { exact: false }).waitFor()
+  await notice.getByRole('button', { name: 'Same person as… Example, Joy' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Same person as… Example, Joy' })
+  const linkButton = dialog.getByRole('button', { name: /^Link/ })
+  assert.equal(await linkButton.isDisabled(), true, 'nothing pre-selected: Link waits for a choice')
+  await dialog.getByText('Choose the Azure DevOps name first.', { exact: true }).waitFor()
+  await dialog.getByLabel('Azure DevOps name').selectOption('Joy Example')
+  await dialog.getByRole('button', { name: 'Link to Joy Example', exact: true }).click()
+  await dialog.waitFor({ state: 'detached' })
+  // Linked: no row in October (and no notice); counted in December from the joiner's own date.
+  await joy.waitFor({ state: 'detached' })
+  assert.equal(await notice.count(), 0)
+  await checkTile(page, 'Planned work (h)', 6)
+  await chooseMonth(page, `${year}-12`)
+  await page.getByText(`Capacity in December ${year} after`, { exact: false }).waitFor()
+  await joy.getByRole('cell', { name: `December 1, ${year} (own)`, exact: true }).waitFor()
+  assert.equal(await joy.getByRole('cell', { name: 'US', exact: true }).count(), 1, 'the region moved with the profile')
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
+test('TC-CAP-37: without Edit people the Same person as… link is disabled with the reason', async () => {
+  const policy = defaultPolicy()
+  policy.defaultRole = 'Admin'
+  policy.roles.Admin.deny = ['people.edit']
+  const { page, context, errors } = await openPage(app, { ...joinerInit, initArg: { data: joinerData, epics, access: serializeAccess(policy) } })
+  await navigate(page, 'Team Capacity')
+  await chooseMonth(page, `${year}-10`)
+  const notice = page.locator('.team-capacity-unmatched')
+  await notice.getByText('Your role does not allow', { exact: false }).waitFor()
+  assert.equal(await notice.getByRole('button', { name: 'Same person as… Example, Joy' }).isDisabled(), true)
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
+test('TC-CAP-37: Same person as… in Admin → People links a name not in Azure DevOps to the Azure DevOps name', async () => {
+  const { page, context, errors } = await openPage(app, { roles: true, ...joinerInit, initArg: { data: joinerData, epics } })
+  await navigate(page, 'People & access')
+  await page.locator('.people-table').waitFor()
+  await page.locator('.people-table tr[data-row-key="Joy Example"]').getByText(`Active since January 1, ${year}`, { exact: false }).waitFor()
+  await toggleFilter(page, 'Status', 'Not in Azure DevOps')
+  const drawer = await openPerson(page, 'Example, Joy')
+  await drawer.getByRole('button', { name: 'Same person as…', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Same person as… Example, Joy' })
+  await dialog.getByLabel('Azure DevOps name').selectOption('Joy Example')
+  await dialog.getByRole('button', { name: 'Link to Joy Example', exact: true }).click()
+  await drawer.waitFor({ state: 'detached' })
+  await page.locator('.people-table tr[data-row-key="Example, Joy"]').waitFor({ state: 'detached' })
+  await page.locator('.people-table tr[data-row-key="Joy Example"]').getByText(`Active since December 1, ${year}`, { exact: false }).waitFor()
   assert.deepEqual(errors, [])
   await context.close()
 })

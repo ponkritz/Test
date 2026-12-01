@@ -1124,6 +1124,9 @@ test('TC-ACT-02: Time Writing shows the person\'s KPI cards, month tasks, hours 
   const kpis = await text(content.locator('.act-top .metric-grid'))
   assert.match(kpis, /Capacity.*Planned hours.*Actual hours.*Features Working on/s)
   assert.doesNotMatch(kpis, /Unsaved changes/)
+  // ACT-11 (changed 1 Dec 2026): Actual hours is one share, of the capacity like Planned hours — no "% of plan".
+  assert.match(kpis, /Completed Work without leave and holidays · % of capacity/)
+  assert.doesNotMatch(kpis, /of plan/)
   // One row of equal tiles: the monthly update ring and the last day are tiles too.
   assert.match(kpis, /Features Working on.*Monthly update.*activities updated.*last day/s)
   const heights = await content.locator('.act-top .metric-grid > article').evaluateAll((tiles) => tiles.map((tile) => Math.round(tile.getBoundingClientRect().height)))
