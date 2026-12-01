@@ -567,7 +567,7 @@ Ver. = verification method (T test, D demonstration, I inspection, A analysis); 
 | QV-65 | SR-08 | UR-06 | T | S | TC-QV-43, TC-QV-46 | — | `release-source.test.mjs` | — |
 | QV-66 | SR-08 | UR-06 | T | S | TC-QV-47, TC-QV-49 | 11 | `pulse-streams.test.mjs`, `cumulative-releases.test.mjs` | — |
 | QV-67 | SR-08 | UR-06 | T | S | TC-QV-48 | — | `pulse-streams.test.mjs` | — |
-| QV-68 | SR-08 | UR-06 | T | S | TC-QV-49 | 11 | `cumulative-releases.test.mjs` | — |
+| QV-68 | SR-08 | UR-06 | T | S | TC-QV-49 | 11 | `cumulative-releases.test.mjs` | KB-234 |
 | QV-69 | SR-08 | UR-06 | T | S | TC-QV-49 | 11 | `cumulative-releases.test.mjs` | — |
 | QV-70 | SR-08 | UR-06 | T | S | TC-QV-50 | — | — | — |
 | QV-71 | SR-08 | UR-06 | T | S | TC-QV-51 | — | — | — |
