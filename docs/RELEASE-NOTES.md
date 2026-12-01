@@ -2,6 +2,17 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.0.0 — 2026-12-01
+
+**Changed**
+- **The shared planning data is one file per part** — Git storage keeps the planning data as seven JSON files in the folder `setup/` next to the configured data file: `people.json`, `capacity.json`, `baseline-rules.json`, `release-scopes.json`, `setup-links.json`, `table-defaults.json` and `release-sources.json`, each with a small header (`"schema": 1, "part": …`) and sorted, indented JSON, so a Git diff shows exactly what changed. The same data, normalisers and rules as before (GIT-41, GIT-03, GIT-14).
+- **Moved once by the first Save to Git** — the first save after the update writes all seven files in one commit (refused as a conflict when someone else moved first or the single file changed meanwhile) and says so in Background jobs; later saves commit only the files that changed, so a People change saves only `setup/people.json` and two people saving different parts no longer conflict. The app reads the part files once one exists (a missing one loads as empty and is named in the Git storage notice) and the single file only before the move (GIT-42…GIT-44). No token or PAT ever lands in a part file (GIT-45).
+- **What older apps see** — `planning-data.json` is never written again and stays in the repository unchanged: desktop and web apps older than this version still open and read it, but see the planning data as it was at the move, and a save from them writes only that old file, which this version no longer reads. Update every computer (Force Update, the desktop updater); a later release removes `planning-data.json` (LIM-380, OI-23). The desktop app reads no Git file itself, and the JSON backup, snapshots and exports are unchanged.
+
+DF-757, DF-758, SM-453; TC-GIT-39…TC-GIT-44 (TC-GIT-42 UAT); LIM-380, OI-23.
+
+PR #44.
+
 ## v14.34.0 — 2026-12-01
 
 **Added**
