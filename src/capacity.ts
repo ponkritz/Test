@@ -272,7 +272,26 @@ export function profileKeyOf(name: string, settings: Pick<CapacitySettings, 'pro
   const sameEmail = Object.keys(profiles).filter((key) => key !== name && emails[key]?.trim().toLowerCase() === email)
   return sameEmail.length === 1 ? sameEmail[0] : undefined
 }
-export const profileOf = (name: string, settings: Pick<CapacitySettings, 'profiles' | 'azureEmails'>): ResourceProfile | undefined => { const key = profileKeyOf(name, settings); return key === undefined ? undefined : settings.profiles?.[key] }
+// KB-238: the profile that holds a person's Time tracking started / Left on. The team list can give one spelling ("Surname
+// , First", listed, no dates) and People hold the dates under another ("Surname, First"): when the profile found by
+// profileKeyOf has no dates of its own, the one other profile of the same person (the same name apart from letter case,
+// spaces and spaces around a comma — or the same work e-mail) that has dates gives them. Two or more such: none.
+const hasDates = (profile: ResourceProfile | undefined) => Boolean(profile?.joinedOn || profile?.leftOn)
+export function datesKeyOf(name: string, settings: Pick<CapacitySettings, 'profiles' | 'azureEmails'>): string | undefined {
+  const profiles = settings.profiles, key = profileKeyOf(name, settings)
+  if (!profiles || !name || (key !== undefined && hasDates(profiles[key]))) return key
+  const emails = settings.azureEmails ?? {}, own = personKey(name), email = emails[name]?.trim().toLowerCase()
+  const same = Object.keys(profiles).filter((other) => other !== key && other !== name && hasDates(profiles[other]) && !profiles[other].removed
+    && (personKey(other) === own || (email !== undefined && email !== '' && (profiles[other].email?.trim().toLowerCase() === email || emails[other]?.trim().toLowerCase() === email))))
+  return same.length === 1 ? same[0] : key
+}
+export const profileOf = (name: string, settings: Pick<CapacitySettings, 'profiles' | 'azureEmails'>): ResourceProfile | undefined => {
+  const key = profileKeyOf(name, settings), datesKey = datesKeyOf(name, settings)
+  const profile = key === undefined ? undefined : settings.profiles?.[key]
+  if (datesKey === undefined || datesKey === key) return profile
+  const dates = settings.profiles?.[datesKey] ?? {}
+  return { ...(profile ?? {}), ...(dates.joinedOn ? { joinedOn: dates.joinedOn } : {}), ...(dates.leftOn ? { leftOn: dates.leftOn } : {}) }
+}
 
 // CAP-50: the app access roles by email, set by the app whenever access.json is loaded or saved, so every page counts
 // capacity with the same roles.

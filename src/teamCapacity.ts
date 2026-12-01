@@ -1,5 +1,5 @@
 import {
-  absenceKind, capacityModel, defaultTeamCapacityDeductions, employedDays, inScope, isNpraTask, profileKeyOf, profileOf,
+  absenceKind, capacityModel, defaultTeamCapacityDeductions, employedDays, inScope, isNpraTask, datesKeyOf, profileKeyOf, profileOf,
   regions, resourceRoles, roleExclusion, sharedTimeOf,
   type CapacitySettings, type Region, type ResourceRole,
 } from './capacity.ts'
@@ -59,7 +59,7 @@ function taskChain(task: AzureWorkItem, byId: ReadonlyMap<number, AzureWorkItem>
 // is saved under when that is not the Azure DevOps name), else the default Time tracking started, else none.
 export type CountedFromSource = 'own' | 'default' | 'none'
 export function countedFromOf(name: string, settings: CapacitySettings): { countedFrom?: string; countedFromSource: CountedFromSource; profileName?: string } {
-  const key = profileKeyOf(name, settings), own = key === undefined ? undefined : settings.profiles?.[key]?.joinedOn
+  const key = datesKeyOf(name, settings), own = key === undefined ? undefined : settings.profiles?.[key]?.joinedOn
   if (own) return { countedFrom: own, countedFromSource: 'own', ...(key !== name ? { profileName: key } : {}) }
   return settings.defaultJoinedOn ? { countedFrom: settings.defaultJoinedOn, countedFromSource: 'default' } : { countedFromSource: 'none' }
 }
@@ -76,8 +76,12 @@ export function teamCapacity({ items, month, settings, people = [], epicFile }: 
   // CAP-68 (KB-235): a listed profile saved under another spelling of a person's Azure DevOps name (letter case, spaces,
   // or found by e-mail) is that person — one row, not a second one.
   const azureNames = [...new Set([...live.keys(), ...people])]
-  const claimed = new Set(azureNames.flatMap((name) => { const key = profileKeyOf(name, settings); return key !== undefined && key !== name ? [key] : [] }))
-  const names = new Set([...azureNames, ...Object.keys(profiles).filter((name) => profiles[name].listed && !claimed.has(name))])
+  // KB-238: a profile whose dates another spelling takes (datesKeyOf) is that person too — one row, not a second one.
+  const keysOf = (name: string) => [profileKeyOf(name, settings), datesKeyOf(name, settings)].filter((key): key is string => key !== undefined && key !== name)
+  const claimed = new Set(azureNames.flatMap(keysOf))
+  const listed = Object.keys(profiles).filter((name) => profiles[name].listed && !claimed.has(name))
+  const listedClaimed = new Set(listed.flatMap(keysOf))
+  const names = new Set([...azureNames, ...listed.filter((name) => !listedClaimed.has(name))])
   const roster = [...names].sort((a, b) => a.localeCompare(b)).flatMap((name) => {
     const profile = profileOf(name, settings)
     if (!name.trim() || name === 'Unassigned' || profile?.removed || roleExclusion(name, settings)) return []
@@ -87,7 +91,7 @@ export function teamCapacity({ items, month, settings, people = [], epicFile }: 
   // CAP-70 (KB-236): profiles with a Time tracking started or Left on that no Azure DevOps name of the fetched data finds
   // (CAP-68) — their dates count for no one, so the person shown under their Azure DevOps name is counted from the default.
   const assignees = new Set(items.flatMap((entry) => entry.assignedTo?.trim() && entry.assignedTo !== 'Unassigned' ? [entry.assignedTo] : []))
-  const found = new Set([...assignees, ...azureNames].flatMap((name) => { const key = profileKeyOf(name, settings); return key === undefined ? [] : [key] }))
+  const found = new Set([...assignees, ...azureNames, ...names].flatMap((name) => [profileKeyOf(name, settings), datesKeyOf(name, settings)].filter((key): key is string => key !== undefined)))
   const unmatchedProfiles = Object.entries(profiles).filter(([name, profile]) => !profile.removed && (profile.joinedOn || profile.leftOn) && !found.has(name))
     .map(([name, profile]) => ({ name, joinedOn: profile.joinedOn, leftOn: profile.leftOn })).sort((a, b) => a.name.localeCompare(b.name))
 
