@@ -47,7 +47,7 @@ import { defaultMeetingSettings, fillPlaceholders, isHexColour, usesTitlePage, t
 import type { SlideKind } from './piMeetingSlides.ts'
 import { arrangeEntries, titleSection, unitOf, type Unit } from './piMeetingArrange.ts'
 import { groupTiles } from './piMeetingExec.ts'
-import { ownerOfEpic } from './piMeetingData.ts'
+import { isClosedState, ownerOfEpic } from './piMeetingData.ts'
 import { movedLabel } from './piMeetingMoved.ts'
 import { footerHeight, headerHeight, padBottom, padTop, padX, slack, slideHeight, slideWidth, titleLines } from './piMeetingLayout.ts'
 
@@ -59,10 +59,6 @@ export { maxTemplateEntries }
 // PIR-159: slide 2 is the person divider ('Person divider', until then the Group divider; its placeholders kept).
 export type DeckLayout = 'Title' | 'Person divider' | 'Feature' | 'Every slide'
 export interface DeckPlaceholder { name: string; layout: DeckLayout; filled: string }
-// PIR-197 (V1, 30 Nov 2026): the built-in form has no such fields — {ReasonForNotCompletingFeature} and
-// {ExpectedStatusAtPIClosure} are the review-form fields of these labels (as {Field:…}), empty until a team adds them.
-export const reasonFieldLabel = 'Reason for not completing the Feature'
-export const expectedFieldLabel = 'Expected status at PI closure'
 export const deckPlaceholders: readonly DeckPlaceholder[] = [
   { name: 'OrgName', layout: 'Every slide', filled: 'Org name of the title page (also the footer’s right corner)' },
   { name: 'PI', layout: 'Every slide', filled: 'The PI, e.g. “PI 26.4”' },
@@ -98,8 +94,9 @@ export const deckPlaceholders: readonly DeckPlaceholder[] = [
   // PIR-196, PIR-197 (product owner, 30 Nov 2026): the Feature's own texts and any field of the review form.
   { name: 'FeatureDescription', layout: 'Feature', filled: 'The Feature’s Description from Azure DevOps, as plain text (line breaks kept, no formatting); without the “Feature DoD: …” paragraph, which is {DefinitionOfDone}' },
   { name: 'DefinitionOfDone', layout: 'Feature', filled: 'The Feature’s Acceptance Criteria (Feature DoD), as plain text: the Acceptance Criteria field, else “Feature DoD: …” at the start of the Description' },
-  { name: 'ReasonForNotCompletingFeature', layout: 'Feature', filled: `The review-form field “${reasonFieldLabel}” ({Field:${reasonFieldLabel}}); empty while the form has no such field` },
-  { name: 'ExpectedStatusAtPIClosure', layout: 'Feature', filled: `The review-form field “${expectedFieldLabel}” ({Field:${expectedFieldLabel}}); empty while the form has no such field` },
+  // PIR-197 (changed 1 Dec 2026, product owner): worked out from the data, not from a review-form field.
+  { name: 'ExpectedStatusAtPIClosure', layout: 'Feature', filled: 'Done if Closed; else On Hold with the tag “On Hold” or “[On-Hold]” in the title; else Not completed if open and moving to a later PI (Move to next PI = Yes, or moved in Azure DevOps); otherwise empty' },
+  { name: 'ReasonForNotCompletingFeature', layout: 'Feature', filled: 'The optional reason given with Move to next PI = Yes in the Feature’s review for this PI; empty without one' },
   { name: 'Field:Name', layout: 'Feature', filled: 'Any field of the PI Review form by its label or id, letter case ignored — e.g. {Field:Customer impact}; a name the form does not have stays empty and is named in a warning after the upload' },
 ]
 // PIR-197: {Field:Name} — a field of the PI Review form by its label or id (fieldKey: letter case, spaces and a final
@@ -440,11 +437,21 @@ export function personValues(meeting: Meeting, section: PersonSection): Values {
   return { AssignedTo: name, GroupName: name, GroupShort: '', InThePI: inPi, Created: created, Closed: closed, CarriedForward: carried, ReviewedOffline: clean(reviewedOfflineText(section.features)) }
 }
 const point = (list: string[]) => list.join('\n')
+// PIR-197 (changed 1 Dec 2026): the expected status at PI closure, the first that applies — Done (Closed), On Hold (a
+// whole tag "On Hold" or "[On-Hold]" in the title, any letter case), Not completed (open and Move to next PI = Yes in
+// the review, or moved to a later PI in Azure DevOps); otherwise empty.
+export function expectedStatusAtPiClosure(feature: Pick<MeetingFeature, 'state' | 'title' | 'onHold' | 'movedTo' | 'review'>): string {
+  const state = feature.state.trim().toLowerCase()
+  if (state === 'closed') return 'Done'
+  if (feature.onHold || /\[on-hold\]/i.test(feature.title)) return 'On Hold'
+  if (state && state !== 'removed' && !isClosedState(state) && (feature.review?.moveValue === 'Yes' || feature.movedTo)) return 'Not completed'
+  return ''
+}
 // PIR-113: a Feature's values — its review's Learnings and Struggles, then each member's Story review under the
 // member's name ("Story review · Ken Ito · #301 Title"), the remarks and the form's own fields.
 // PIR-195: the Learnings (and the Story reviews' Learnings) only when the advice shows them, the Struggles likewise.
 // PIR-196: {FeatureDescription}, {DefinitionOfDone} (plain text); PIR-197: each field of the form as "Field:<key>" by its
-// label and its id.
+// label and its id; {ExpectedStatusAtPIClosure} and {ReasonForNotCompletingFeature} from the data (changed 1 Dec 2026).
 export function featureValues(meeting: Meeting, feature: MeetingFeature, group = ''): Values {
   const review = feature.review
   const shown = (which: 'learnings' | 'struggles') => which === 'learnings' ? showsLearnings(review) : showsStruggles(review)
@@ -453,7 +460,6 @@ export function featureValues(meeting: Meeting, feature: MeetingFeature, group =
     const value = (field.id === 'learnings' || field.id === 'struggles') && !shown(field.id) ? '' : field.text
     for (const key of [fieldKey(field.label), fieldKey(field.id)]) if (key && !(`Field:${key}` in formValues)) formValues[`Field:${key}`] = value
   }
-  const field = (label: string) => formValues[`Field:${fieldKey(label)}`] ?? ''
   const story = (which: 'learnings' | 'struggles') => !shown(which) ? [] : (feature.storyReviews ?? []).flatMap((entry) => { const points = lines(entry[which]); return points.length ? [`Story review · ${displayName(entry.author)} · #${entry.storyId} ${entry.storyTitle}`, ...points] : [] })
   const own = (which: 'learnings' | 'struggles') => review && review.from !== 'None' && shown(which) ? lines(review[which]) : []
   const remarks = review ? [...(review.from === 'None' ? [`Comment: ${review.text.replace(/\s*\n\s*/g, ' ').trim()}`] : []), ...(review.remarks ? lines(review.remarks) : []), ...review.fields.map((field) => `${field.label}: ${field.text.replace(/\s*\n\s*/g, ' ').trim()}`)] : []
@@ -463,7 +469,7 @@ export function featureValues(meeting: Meeting, feature: MeetingFeature, group =
     MoveToNextPI: review?.move ?? '', ReviewMode: review?.mode ?? '', Learnings: point([...own('learnings'), ...story('learnings')]), Struggles: point([...own('struggles'), ...story('struggles')]),
     Remarks: point(remarks), Team: feature.team?.length ? `${teamText(feature.team)}${feature.teamFrom ? ` (${teamNote(feature.teamFrom)})` : ''}` : '', ReviewedBy: review ? `${displayName(review.author)}, ${review.date}` : '',
     FeatureDescription: feature.description ?? '', DefinitionOfDone: feature.dod ?? '',
-    ReasonForNotCompletingFeature: field(reasonFieldLabel), ExpectedStatusAtPIClosure: field(expectedFieldLabel),
+    ExpectedStatusAtPIClosure: expectedStatusAtPiClosure(feature), ReasonForNotCompletingFeature: review?.moveReason ?? '',
     ...formValues,
   }
   return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, clean(value)]))
@@ -717,7 +723,7 @@ export function builtInDeckTemplate(options: { accent?: string; present?: Readon
   // PIR-195: the person's Features reviewed offline (no Feature slide of their own), under the cards.
   group.text(padX, 300, 1184, 90, [{ runs: [{ text: '{ReviewedOffline}', px: 15 }] }])
   footer(group)
-  // Slide 3: the Feature — its facts, Team, Learnings | Struggles (their fills from the setup), Move to next PI and Review
+  // Slide 3: the Feature — its facts, Team, the description and DoD (when present), Learnings | Struggles (their fills from the setup), Move to next PI and Review
   // meeting, Remarks, who reviewed it.
   const feature = new SlideWriter(geo)
   feature.text(padX, padTop - 4, 1184, 24, [{ runs: [{ text: 'FEATURE · {GroupName}', px: 12, bold: true, tone: 'accent' }] }])
@@ -726,8 +732,13 @@ export function builtInDeckTemplate(options: { accent?: string; present?: Readon
   const factW = (1184 - 32 * (facts.length - 1)) / facts.length
   facts.forEach(([label, name], at) => feature.text(padX + at * (factW + 32), 128, factW, 48, [{ runs: [{ text: label, px: 12, bold: true, tone: 'muted' }] }, { runs: [{ text: `{${name}}`, px: 15 }] }]))
   if (present.has('Team')) feature.text(padX, 180, 1184, 30, [{ runs: [{ text: 'Team · hours in the PI  ', px: 14, bold: true }, { text: '{Team}', px: 14 }] }])
-  feature.text(padX, 216, 580, 250, [{ runs: [{ text: 'Learnings', px: 13, bold: true, tone: 'accent' }] }, { runs: [{ text: '{Learnings}', px: 15 }], bullet: true }])
-  feature.text(padX + 604, 216, 580, 250, [{ runs: [{ text: 'Struggles', px: 13, bold: true, tone: 'accent' }] }, { runs: [{ text: '{Struggles}', px: 15 }], bullet: true }])
+  // PIR-196: the Feature description and the Definition of Done above the review, each only when a Feature has it.
+  const context = ([['FeatureDescription', 'Feature description'], ['DefinitionOfDone', 'Definition of Done']] as const).filter(([name]) => present.has(name))
+  const contextWidth = context.length === 1 ? 1184 : 580
+  const contextHeight = context.length ? 112 : 0
+  context.forEach(([name, label], at) => feature.text(padX + at * 604, 216, contextWidth, contextHeight - 8, [{ runs: [{ text: label, px: 13, bold: true, tone: 'accent' }] }, { runs: [{ text: `{${name}}`, px: 15 }] }]))
+  feature.text(padX, 216 + contextHeight, 580, 250 - contextHeight, [{ runs: [{ text: 'Learnings', px: 13, bold: true, tone: 'accent' }] }, { runs: [{ text: '{Learnings}', px: 15 }], bullet: true }])
+  feature.text(padX + 604, 216 + contextHeight, 580, 250 - contextHeight, [{ runs: [{ text: 'Struggles', px: 13, bold: true, tone: 'accent' }] }, { runs: [{ text: '{Struggles}', px: 15 }], bullet: true }])
   feature.text(padX, 476, 1184, 30, [{ runs: [{ text: 'Move to next PI  ', px: 14, bold: true }, { text: '{MoveToNextPI}', px: 14 }, { text: '   ·   Review meeting  ', px: 14, bold: true }, { text: '{ReviewMode}', px: 14 }] }])
   feature.text(padX, 512, 1184, 120, [{ runs: [{ text: 'Additional Remarks', px: 13, bold: true, tone: 'accent' }] }, { runs: [{ text: '{Remarks}', px: 15 }] }])
   feature.text(padX, 636, 1184, 24, [{ runs: [{ text: 'Review by {ReviewedBy}', px: 13, tone: 'muted' }] }])
@@ -782,6 +793,8 @@ export async function buildMeetingPptx(meeting: Meeting, template: Uint8Array | 
   const present = new Set(Object.entries(commonValues(meeting, 1, 1)).filter(([key, value]) => value && (usesTitlePage(settings) || !['QMS', 'Author', 'Dept', 'Date'].includes(key))).map(([key]) => key))
   if (Object.values(meeting.owners ?? {}).some(Boolean)) present.add('ProductOwner')
   if (meeting.features.some((feature) => feature.team?.length)) present.add('Team')
+  // PIR-196: the built-in Feature slide shows the description / DoD boxes only when a Feature slide has the text.
+  for (const name of ['FeatureDescription', 'DefinitionOfDone']) if (plan.some((slide) => slide.from === 'feature' && slide.values[name])) present.add(name)
   const bytes = template ?? builtInDeckTemplate({ accent: settings.accent, present })
   const opened = await openTemplate(bytes)
   if (!opened.files || opened.problems.length) throw new Error(`The PowerPoint template cannot be used: ${opened.problems.join(' ')}`)
