@@ -2,6 +2,48 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v14.33.0 — 2026-12-01
+
+**Fixed**
+- **Browser tests on any runner** — the E2E pages open in the en-US locale, so date assertions read the same on every computer, and fixture files are found on Windows too; the page builder's co-owner scenario closes the co-owner list before Cancel (CI-12; TC-PGB-16).
+
+PR #39.
+
+**Fixed**
+- **New joiners counted before their Time tracking started** — a person's profile (Time tracking started, Left on, region, role) is now found also when it is saved with other letter case or spaces, or under another name with the person's Azure DevOps e-mail; two matching profiles use the defaults. A joiner from 1 Dec 2026 has no capacity in October and November, and Team Capacity shows one row per person (CAP-68; KB-235).
+
+DF-13; TC-CAP-37, TC-CAP-38.
+
+PR #39.
+
+**Changed**
+- **Scrum Masters on the PI Review Meeting's title slide** — {ScrumMaster} on the Title of the team's template (and the built-in Title) names the people with the Scrum Master role in Admin → People & access: active people only, by display name, in alphabetical order, never an e-mail address. Without any it stays the Author of the title page (PIR-198; PIR-165 changed).
+
+DF-753, SM-404; TC-PIR-119, TC-PIR-272, TC-PIR-273.
+
+PR #39.
+
+**Changed**
+- **PI Review slide fields from the data** — on the Feature slide of the team's PowerPoint template, {ExpectedStatusAtPIClosure} is now worked out from the Feature: Done when it is Closed, On Hold with the tag "On Hold" or "[On-Hold]" in its title, Not completed when it is open and moving to a later PI (Move to next PI = Yes in its review, or moved in Azure DevOps), otherwise empty; {ReasonForNotCompletingFeature} is the optional reason written with Move to next PI = Yes in the Feature's review for this PI. No review-form field is needed any more (fields of those labels stay available as {Field:…}). The built-in layout shows a Feature description and a Definition of Done box on a Feature slide when a Feature has them (PIR-196, PIR-197 changed; LIM-371 resolved).
+
+DF-752, SM-404, SM-451; TC-PIR-119, TC-PIR-267, TC-PIR-270, TC-PIR-271.
+
+PR #39.
+
+**Changed**
+- **Team Capacity rows shaded alternately** — the Team workload and member Time Writing tables alternate white and light grey rows (the two dark surfaces in the dark theme); the Total row keeps its own shade (CAP-66).
+
+TC-CAP-37.
+
+PR #39.
+
+**Added**
+- **Team Capacity** — a new Data Insights page with each member's full and available capacity in the top-bar month (after PTO, the regional holidays and monthly standard deductions for travel, breaks and meetings), their planned and actual work and utilization, filters by region, role, member, stream and Product Owner, and one member's Time Writing Tasks. A recorded zero PTO counts as none taken; a missing actual uses the plan. The standard deductions are set in Admin → Capacity & time → Capacity (CAP-65…CAP-67; CAP-63 changed).
+
+DF-13, SM-50; TC-CAP-36, TC-CAP-37.
+
+PR #39.
+
 ## v14.32.1 — 2026-12-01
 
 **Dependencies**
