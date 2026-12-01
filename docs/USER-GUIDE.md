@@ -822,7 +822,7 @@ PI Review reads your headings and still the built-in ones and the earlier format
 
 ### Team Capacity
 
-Open **Data Insights → Team Capacity** and choose the month in the top bar. Narrow the team with **Region**, **Role** or **Team member**, and the work with **Stream** or **Product owner** (the capacity stays each member's own); **Reset filters** clears them. Choose one member to see their Time Writing Tasks of the month. Example: in a month of 20 weekdays at 8 h, 160 h less 8 h regional holiday and 16 h standard deductions leaves 136 h; an 8 h PTO plan lowers it to 128 h until the actual is booked, and a booked 0 brings it back to 136 h. In **Admin → Capacity & time → Capacity → Edit capacity settings…** the people with *Manage shared settings* set the monthly hours for travel, breaks and meetings (each 0 by default), then Save to Git.
+Open **Data Insights → Team Capacity** and choose the month in the top bar. Narrow the team with **Region**, **Role** or **Team member**, and the work with **Stream** or **Product owner** (the capacity stays each member's own); **Reset filters** clears them. Choose one member to see their Time Writing Tasks of the month. Example: in a month of 20 weekdays at 8 h, 160 h less 8 h regional holiday and 16 h standard deductions leaves 136 h; an 8 h PTO plan lowers it to 128 h until the actual is booked, and a booked 0 brings it back to 136 h. In **Admin → Capacity & time → Capacity → Edit capacity settings…** the people with *Manage shared settings* set the monthly hours for travel, breaks and meetings (each 0 by default), then Save to Git. The rows of both tables are shaded alternately, so a long row is easy to follow.
 
 ### Planning Overview and Capacity vs Actual (Testing)
 
