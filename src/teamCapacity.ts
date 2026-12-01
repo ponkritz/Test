@@ -1,5 +1,5 @@
 import {
-  absenceKind, capacityModel, defaultTeamCapacityDeductions, employedDays, inScope, isNpraTask, datesKeyOf, profileKeyOf, profileOf,
+  absenceKind, capacityModel, defaultTeamCapacityDeductions, employedDays, inScope, isNpraTask, datesKeyOf, personKey, profileKeyOf, profileOf,
   regions, resourceRoles, roleExclusion, sharedTimeOf,
   type CapacitySettings, type Region, type ResourceRole,
 } from './capacity.ts'
@@ -22,7 +22,14 @@ export interface TeamCapacityFilter {
   people?: readonly string[]
   streams?: readonly string[]
   owners?: readonly string[]
+  statuses?: readonly TeamCapacityStatus[]
 }
+
+// CAP-72: a row's Status — "Planning not updated" for a person with available hours in the month and no planned work of
+// their own (all their Original Estimates under counted streams, whatever the Stream and Product owner filters); else
+// from the planned work shown against the available hours.
+export const teamCapacityStatuses = ['Planning not updated', 'Overloaded', 'Balanced', 'Capacity', 'No capacity'] as const
+export type TeamCapacityStatus = typeof teamCapacityStatuses[number]
 
 export interface TeamCapacityTask {
   id: number
@@ -73,13 +80,30 @@ export function teamCapacity({ items, month, settings, people = [], epicFile }: 
   const sharedHours = deductions.travel + deductions.breaks + deductions.meetings
   const holidays = base.sharedTime.filter((entry) => entry.kind === 'holiday')
   const live = new Map(base.people.map((person) => [person.name, person]))
-  // CAP-68 (KB-235): a listed profile saved under another spelling of a person's Azure DevOps name (letter case, spaces,
-  // or found by e-mail) is that person — one row, not a second one.
-  const azureNames = [...new Set([...live.keys(), ...people])]
   // KB-238: a profile whose dates another spelling takes (datesKeyOf) is that person too — one row, not a second one.
   const keysOf = (name: string) => [profileKeyOf(name, settings), datesKeyOf(name, settings)].filter((key): key is string => key !== undefined && key !== name)
-  const claimed = new Set(azureNames.flatMap(keysOf))
-  const listed = Object.keys(profiles).filter((name) => profiles[name].listed && !claimed.has(name))
+  // CAP-71: everyone in the team — the people with month Tasks and every member of the Time Writing team (people). A
+  // team-list spelling of a name already counted (CAP-68: the same apart from letter case and spaces, also around a
+  // comma; the same work e-mail; or the same profile) is that person: one row, under the Assigned To name (it holds the Tasks).
+  const emailOf = (name: string) => settings.azureEmails?.[name]?.trim().toLowerCase() || undefined
+  const samePerson = (a: string, b: string) => {
+    if (personKey(a) === personKey(b)) return true
+    const email = emailOf(a), key = profileKeyOf(a, settings)
+    return (email !== undefined && email === emailOf(b)) || (key !== undefined && key === profileKeyOf(b, settings))
+  }
+  const azureNames = [...live.keys()], folded: string[] = []
+  for (const member of people) {
+    const name = member.trim()
+    if (!name || azureNames.includes(name) || folded.includes(name)) continue
+    if (azureNames.some((other) => samePerson(name, other))) folded.push(name)
+    else azureNames.push(name)
+  }
+  // CAP-68 (KB-235): a listed profile saved under another spelling of a person's Azure DevOps name (letter case, spaces,
+  // or found by e-mail) is that person — one row, not a second one; so is a listed profile whose own spelling finds an
+  // Azure DevOps name of the roster (KB-238: it takes that name's dates).
+  const azureSet = new Set(azureNames)
+  const claimed = new Set([...azureNames.flatMap(keysOf), ...folded, ...folded.flatMap(keysOf)])
+  const listed = Object.keys(profiles).filter((name) => profiles[name].listed && !claimed.has(name) && (azureSet.has(name) || !keysOf(name).some((key) => azureSet.has(key))))
   const listedClaimed = new Set(listed.flatMap(keysOf))
   const names = new Set([...azureNames, ...listed.filter((name) => !listedClaimed.has(name))])
   const roster = [...names].sort((a, b) => a.localeCompare(b)).flatMap((name) => {
@@ -91,7 +115,7 @@ export function teamCapacity({ items, month, settings, people = [], epicFile }: 
   // CAP-70 (KB-236): profiles with a Time tracking started or Left on that no Azure DevOps name of the fetched data finds
   // (CAP-68) — their dates count for no one, so the person shown under their Azure DevOps name is counted from the default.
   const assignees = new Set(items.flatMap((entry) => entry.assignedTo?.trim() && entry.assignedTo !== 'Unassigned' ? [entry.assignedTo] : []))
-  const found = new Set([...assignees, ...azureNames, ...names].flatMap((name) => [profileKeyOf(name, settings), datesKeyOf(name, settings)].filter((key): key is string => key !== undefined)))
+  const found = new Set([...assignees, ...azureNames, ...folded, ...names].flatMap((name) => [profileKeyOf(name, settings), datesKeyOf(name, settings)].filter((key): key is string => key !== undefined)))
   const unmatchedProfiles = Object.entries(profiles).filter(([name, profile]) => !profile.removed && (profile.joinedOn || profile.leftOn) && !found.has(name))
     .map(([name, profile]) => ({ name, joinedOn: profile.joinedOn, leftOn: profile.leftOn })).sort((a, b) => a.name.localeCompare(b.name))
 
@@ -130,15 +154,21 @@ export function teamCapacity({ items, month, settings, people = [], epicFile }: 
 
   const rows = roster.filter(({ name, region, role }) => matches(filter.people, name) && matches(filter.regions, region) && matches(filter.roles, role)).map((person) => {
     const tasks = taskGroups.get(person.name) ?? []
-    const streams = live.get(person.name)?.streams.filter((stream) => keepsStream(stream.key, stream.epic?.id)) ?? []
+    const own = live.get(person.name)?.streams ?? []
+    const streams = own.filter((stream) => keepsStream(stream.key, stream.epic?.id))
     const grossHours = person.employedDays * settings.hoursPerDay
     const holidayHours = live.get(person.name)?.absenceByKind['Public holiday'] ?? holidays.reduce((hours, rule) => hours + (inScope(rule.scope, person.region) ? rule.hours : 0), 0)
     const ptoHours = tasks.reduce((hours, task) => hours + (task.kind === 'pto' ? task.completedWork ?? task.originalEstimate ?? 0 : 0), 0)
     const plannedHours = streams.reduce((hours, stream) => hours + stream.planned, 0)
     const actualHours = streams.reduce((hours, stream) => hours + stream.work, 0)
     const capacityHours = Math.max(0, grossHours - holidayHours - ptoHours - sharedHours)
-    return { ...person, grossHours, holidayHours, ptoHours, sharedHours, capacityHours, plannedHours, actualHours, remainingHours: capacityHours - plannedHours, tasks }
-  })
+    // CAP-72: the person's own planned work of the month (every counted stream, not only the filtered ones).
+    const ownPlannedHours = own.reduce((hours, stream) => hours + stream.planned, 0)
+    const planningNotUpdated = capacityHours > 0 && ownPlannedHours <= 0
+    const status: TeamCapacityStatus = capacityHours <= 0 ? 'No capacity' : planningNotUpdated ? 'Planning not updated'
+      : plannedHours > capacityHours ? 'Overloaded' : plannedHours / capacityHours >= settings.availableBelow / 100 ? 'Balanced' : 'Capacity'
+    return { ...person, grossHours, holidayHours, ptoHours, sharedHours, capacityHours, plannedHours, actualHours, remainingHours: capacityHours - plannedHours, ownPlannedHours, planningNotUpdated, status, tasks }
+  }).filter((row) => matches(filter.statuses, row.status))
   const sum = (key: 'employedDays' | 'grossHours' | 'holidayHours' | 'ptoHours' | 'sharedHours' | 'capacityHours' | 'plannedHours' | 'actualHours' | 'remainingHours') => rows.reduce((hours, person) => hours + person[key], 0)
   return {
     month, workingDays: base.workingDays, rows, deductions,
@@ -146,6 +176,7 @@ export function teamCapacity({ items, month, settings, people = [], epicFile }: 
       people: rows.length, employedDays: sum('employedDays'), grossHours: sum('grossHours'), holidayHours: sum('holidayHours'),
       ptoHours: sum('ptoHours'), sharedHours: sum('sharedHours'), capacityHours: sum('capacityHours'),
       plannedHours: sum('plannedHours'), actualHours: sum('actualHours'), remainingHours: sum('remainingHours'),
+      planningNotUpdated: rows.filter((person) => person.planningNotUpdated).length,
     },
     options: {
       regions: regions.filter((region) => roster.some((person) => person.region === region)),

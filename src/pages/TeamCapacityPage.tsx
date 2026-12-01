@@ -4,12 +4,12 @@ import { DataTable, type DataColumn } from '../components/DataTable'
 import { MultiSelect } from '../components/MultiSelect'
 import { SamePersonDialog } from '../components/SamePersonDialog'
 import { GitSyncBar } from '../components/GitStorage'
-import { EmptyState, Metric, Metrics, Notice, Page, TablePanel, WriteBlocked } from '../components/ui'
+import { EmptyState, Metric, Metrics, Notice, Page, Pill, TablePanel, WriteBlocked } from '../components/ui'
 import { recordJob } from '../backgroundJobs'
 import type { EpicSetupFile } from '../epicSetup'
 import { formatDate, formatHours, monthName } from '../format'
 import { linkProfile } from '../people'
-import { teamCapacity, type TeamCapacityFilter, type TeamCapacityTask } from '../teamCapacity'
+import { teamCapacity, teamCapacityStatuses, type TeamCapacityFilter, type TeamCapacityStatus, type TeamCapacityTask } from '../teamCapacity'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import type { GitStorage } from '../useGitStorage'
 import { useWriteBlock } from '../useCan'
@@ -17,7 +17,8 @@ import type { PageProps } from './types'
 
 // CAP-65…CAP-67: Team Capacity — the month of the top bar (UI-STANDARDS §7: one period control), the people's capacity
 // after PTO, regional holidays and the shared monthly deductions, beside their planned and actual work.
-type Props = { azure: AzureWorkspace; store: PageProps['store']; month: string; epicFile?: EpicSetupFile | null; git?: GitStorage }
+// CAP-71: team — the members of the Time Writing connection's team, read once per session by the app (none with the sample).
+type Props = { azure: AzureWorkspace; store: PageProps['store']; month: string; epicFile?: EpicSetupFile | null; git?: GitStorage; team?: readonly { name: string }[] }
 const pct = (hours: number, capacity: number) => capacity > 0 ? `${(hours / capacity * 100).toFixed(1)}%` : '—'
 // A table cell: the unit is in the header (UI-STANDARDS §5) — the share with one decimal, '—' without capacity.
 const share = (hours: number, capacity: number) => capacity > 0 ? Math.round(hours / capacity * 1000) / 10 : '—'
@@ -30,7 +31,7 @@ const countedFromText = (row: Pick<Row, 'countedFrom' | 'countedFromSource' | 'p
   : `${formatDate(row.countedFrom)} (${row.countedFromSource === 'default' ? 'default' : row.profileName ? `saved as ${row.profileName}` : 'own'})`
 const datesText = (entry: { joinedOn?: string; leftOn?: string }) => [entry.joinedOn && `from ${formatDate(entry.joinedOn)}`, entry.leftOn && `left on ${formatDate(entry.leftOn)}`].filter(Boolean).join(', ')
 
-export function TeamCapacityPage({ azure, store, month, epicFile, git }: Props) {
+export function TeamCapacityPage({ azure, store, month, epicFile, git, team }: Props) {
   const [filter, setFilter] = useState<TeamCapacityFilter>({})
   const [linking, setLinking] = useState<string | null>(null)
   const [linked, setLinked] = useState(false)
@@ -39,7 +40,8 @@ export function TeamCapacityPage({ azure, store, month, epicFile, git }: Props) 
   // KB-237: recomputed when the Azure DevOps e-mails change (the team's members are read after the start fetch).
   const emailsVersion = azureEmailsVersion()
   const settings = useMemo(() => capacityContext(store.state), [store.state, emailsVersion]) // eslint-disable-line react-hooks/exhaustive-deps
-  const model = useMemo(() => teamCapacity({ items: azure.items, month, settings, epicFile }, filter), [azure.items, month, settings, epicFile, filter])
+  const people = useMemo(() => team?.map(member => member.name), [team])
+  const model = useMemo(() => teamCapacity({ items: azure.items, month, settings, people, epicFile }, filter), [azure.items, month, settings, people, epicFile, filter])
   const columns: DataColumn<Row>[] = [
     { id: 'person', label: 'Team member', value: row => row.name },
     { id: 'role', label: 'Role', value: row => row.role ?? '—' },
@@ -56,7 +58,8 @@ export function TeamCapacityPage({ azure, store, month, epicFile, git }: Props) 
     { id: 'actual', label: 'Actual work (h)', value: row => row.actualHours, align: 'right' },
     { id: 'actualUtil', label: 'Actual utilization (%)', value: row => share(row.actualHours, row.capacityHours), align: 'right' },
     { id: 'actualFree', label: 'Actual free (h)', value: row => row.capacityHours - row.actualHours, align: 'right' },
-    { id: 'status', label: 'Status', value: row => row.capacityHours <= 0 ? 'No capacity' : row.plannedHours > row.capacityHours ? 'Overloaded' : row.plannedHours / row.capacityHours >= settings.availableBelow / 100 ? 'Balanced' : 'Capacity' },
+    // CAP-72: "Planning not updated" in the warning pill (the row is highlighted too); the other statuses as text.
+    { id: 'status', label: 'Status', value: row => row.status, render: row => row.planningNotUpdated ? <Pill tone="warning">{row.status}</Pill> : row.status },
   ]
   const taskColumns: DataColumn<TeamCapacityTask>[] = [
     { id: 'task', label: 'Task', value: task => task.title, render: task => task.url ? <a href={task.url} target="_blank" rel="noreferrer">{task.title}</a> : task.title },
@@ -99,14 +102,16 @@ export function TeamCapacityPage({ azure, store, month, epicFile, git }: Props) 
       <Metric label="Available (h)" value={hours(totals.capacityHours)} />
       <Metric label="Planned work (h)" value={hours(totals.plannedHours)} hint={pct(totals.plannedHours, totals.capacityHours)} />
       <Metric label="Actual work (h)" value={hours(totals.actualHours)} hint={pct(totals.actualHours, totals.capacityHours)} />
+      <Metric label="Planning not updated (people)" value={String(totals.planningNotUpdated)} hint={`of ${totals.people} · available hours, no planned work`} />
     </Metrics>
-    <TablePanel title="Team workload" count={`${model.rows.length} of ${model.options.people.length} people`} info="PTO uses completed work when recorded, including zero, otherwise the original estimate. Stream and Product Owner filters narrow work hours; capacity remains the person's own.">
+    <TablePanel title="Team workload" count={`${model.rows.length} of ${model.options.people.length} people`} info="Everyone in the team for the month: the members of the Time Writing connection's team, the people with Tasks in the month and the people added in People — not those marked Not part of the team, in a role not counted, or not employed in the month (Time tracking started, Left on). PTO uses completed work when recorded, including zero, otherwise the original estimate. Stream and Product Owner filters narrow work hours; capacity remains the person's own. Planning not updated (highlighted): the person has available hours in the month but no planned work — no Original Estimate on a month Task of any stream, whatever the Stream and Product Owner filters; someone with no available hours (e.g. a month of leave) is not flagged.">
       <div className="button-row" role="group" aria-label="Team capacity filters">
         <MultiSelect label="Region" options={options(model.options.regions)} value={[...(filter.regions ?? [])]} onChange={values => setFilter(current => ({ ...current, regions: values as Region[] }))} />
         <MultiSelect label="Role" options={options(model.options.roles)} value={[...(filter.roles ?? [])]} onChange={values => setFilter(current => ({ ...current, roles: values as ResourceRole[] }))} />
         <MultiSelect label="Team member" options={options(model.options.people)} value={[...(filter.people ?? [])]} onChange={values => setFilter(current => ({ ...current, people: values }))} search />
         <MultiSelect label="Stream" options={model.options.streams} value={[...(filter.streams ?? [])]} onChange={values => setFilter(current => ({ ...current, streams: values }))} search />
         <MultiSelect label="Product owner" options={model.options.owners} value={[...(filter.owners ?? [])]} onChange={values => setFilter(current => ({ ...current, owners: values }))} search />
+        <MultiSelect label="Status" options={options(teamCapacityStatuses)} value={[...(filter.statuses ?? [])]} onChange={values => setFilter(current => ({ ...current, statuses: values as TeamCapacityStatus[] }))} />
         <button type="button" className="ghost" onClick={() => setFilter({})}>Reset filters</button>
       </div>
       {model.unmatchedProfiles.length > 0 && <Notice tone="warning" className="team-capacity-unmatched">
@@ -116,7 +121,8 @@ export function TeamCapacityPage({ azure, store, month, epicFile, git }: Props) 
           <button type="button" className="ghost" disabled={Boolean(blocked)} title={blocked || undefined} aria-label={`Same person as… ${entry.name}`} onClick={() => setLinking(entry.name)}>Same person as…</button></li>)}</ul>
       </Notice>}
       {linked && git?.connected && git.dirty && <GitSyncBar git={git} />}
-      <DataTable className="team-capacity-striped" id="team-capacity" columns={columns} rows={model.rows} rowKey={row => row.name} exportName="Team capacity" totals={{ label: 'Total / team', values: {
+      <DataTable className="team-capacity-striped" id="team-capacity" columns={columns} rows={model.rows} rowKey={row => row.name} exportName="Team capacity"
+        rowClassName={row => row.planningNotUpdated ? 'tvl-hl tvl-hl-amber' : undefined} totals={{ label: 'Total / team', values: {
         gross: totals.grossHours, pto: totals.ptoHours, holiday: totals.holidayHours, deductions: totals.sharedHours,
         available: totals.capacityHours, planned: totals.plannedHours, planUtil: share(totals.plannedHours, totals.capacityHours),
         gap: totals.remainingHours, actual: totals.actualHours, actualUtil: share(totals.actualHours, totals.capacityHours),

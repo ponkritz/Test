@@ -1408,3 +1408,6 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 .team-capacity-striped tbody tr:not(.matrix-total):nth-child(odd) td { background: var(--surface); }
 .team-capacity-striped tbody tr:not(.matrix-total):nth-child(even) td { background: var(--surface-2); }
 .team-capacity-striped tbody tr:not(.matrix-total):hover td { background: var(--accent-soft); }
+/* CAP-72: a row "Planning not updated" keeps the app's row highlight (Tool Validations' amber band: tint and left line,
+   tokens only) over the stripes. */
+.team-capacity-striped tbody tr.tvl-hl-amber:not(.matrix-total):nth-child(n) td { background: var(--hl-amber-bg); }
