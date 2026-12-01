@@ -251,7 +251,7 @@ This document lists every software component of the system: the in-house source 
 | backlogView | `src/backlogView.ts` | Backlog table columns, normalisation, plain-text rendering and visible row flattening. | CON |
 | backlogViews | `src/backlogViews.ts` | Azure DevOps menu entries: the editable Time Writing backlog and read-only views, remembered tab. | NAV, CON, STR |
 | baseline | `src/baseline.ts` | Per-stream estimation rules, dated release scopes and release baseline vs actual rows. | BAS |
-| capacity | `src/capacity.ts` | Capacity model: month tasks, absence, shared time, regions/roles, per-person and per-stream load and status; the Team Capacity standard deductions in the capacity settings (CAP-67). | CAP, SET |
+| capacity | `src/capacity.ts` | Capacity model: month tasks, absence, shared time, regions/roles, per-person and per-stream load and status; the Team Capacity standard deductions in the capacity settings (CAP-67); a person's profile by exact name, case and spaces, or e-mail (profileOf, CAP-68). | CAP, SET |
 | teamCapacity | `src/teamCapacity.ts` | Team Capacity per person-month: the roster, full and available capacity after PTO (a recorded 0 kept), regional holidays and the standard deductions, planned and actual work by stream and Product Owner, the members' Tasks classified, totals and filter options (CAP-65…CAP-67). | CAP |
 | calculationProfiles | `src/calculationProfiles.ts` | Calculation profiles (CAP-41, CAP-42): bucket treatment, plan source, capacity base, built-in Current (v4) and Old Calculation, the default profile, the formula in words; locked figures (CAP-43) and their normaliser. | CAP |
 | bucketRules | `src/bucketRules.ts` | Bucket rules (CAP-46): the words and tags for absence kinds, training and other NPRA, built-in defaults, normaliser and matching. | CAP |
@@ -552,7 +552,7 @@ This document lists every software component of the system: the in-house source 
 | browser-state.test | `tests/browser-state.test.mjs` | IndexedDB persistence, legacy migration, failure safety and ordered saves. | STO, NFR |
 | business-time.test | `tests/business-time.test.mjs` | Business time in UTC: helpers, month / Sprint / lock boundaries, and the same results with TZ far from UTC (TC-NAV-51). | NAV, MON, ATM, QV |
 | capacity.test | `tests/capacity.test.mjs` | Capacity model: absence, streams, thresholds, shared time and holidays. | CAP |
-| team-capacity.test | `tests/team-capacity.test.mjs` | Team Capacity: person-month capacity, the PTO fallback, regional holidays, standard deductions, filters and summed work hours (TC-CAP-36). | CAP |
+| team-capacity.test | `tests/team-capacity.test.mjs` | Team Capacity: person-month capacity, the PTO fallback, regional holidays, standard deductions, filters and summed work hours (TC-CAP-36); joiners' profiles found under another spelling or by e-mail, one row each (TC-CAP-38). | CAP |
 | calculation-profiles.test | `tests/calculation-profiles.test.mjs` | Calculation profiles (built-ins, custom profiles, default, normaliser) and Lock figures (CAP-41…43). | CAP |
 | bucket-rules.test | `tests/bucket-rules.test.mjs` | Bucket rules: built-in words, custom rules moving Tasks between buckets, the normaliser (CAP-46). | CAP |
 | insight-thresholds.test | `tests/insight-thresholds.test.mjs` | Insight thresholds moving each insight, and the normaliser (CAP-47). | CAP, OVR |

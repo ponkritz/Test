@@ -1,5 +1,5 @@
 import {
-  absenceKind, capacityModel, defaultTeamCapacityDeductions, employedDays, inScope, isNpraTask,
+  absenceKind, capacityModel, defaultTeamCapacityDeductions, employedDays, inScope, isNpraTask, profileKeyOf, profileOf,
   regions, resourceRoles, roleExclusion, sharedTimeOf,
   type CapacitySettings, type Region, type ResourceRole,
 } from './capacity.ts'
@@ -64,9 +64,13 @@ export function teamCapacity({ items, month, settings, people = [], epicFile }: 
   const sharedHours = deductions.travel + deductions.breaks + deductions.meetings
   const holidays = base.sharedTime.filter((entry) => entry.kind === 'holiday')
   const live = new Map(base.people.map((person) => [person.name, person]))
-  const names = new Set([...live.keys(), ...people, ...Object.keys(profiles).filter((name) => profiles[name].listed)])
+  // CAP-68 (KB-235): a listed profile saved under another spelling of a person's Azure DevOps name (letter case, spaces,
+  // or found by e-mail) is that person — one row, not a second one.
+  const azureNames = [...new Set([...live.keys(), ...people])]
+  const claimed = new Set(azureNames.flatMap((name) => { const key = profileKeyOf(name, settings); return key !== undefined && key !== name ? [key] : [] }))
+  const names = new Set([...azureNames, ...Object.keys(profiles).filter((name) => profiles[name].listed && !claimed.has(name))])
   const roster = [...names].sort((a, b) => a.localeCompare(b)).flatMap((name) => {
-    const profile = profiles[name]
+    const profile = profileOf(name, settings)
     if (!name.trim() || name === 'Unassigned' || profile?.removed || roleExclusion(name, settings)) return []
     const days = live.get(name)?.employedDays ?? employedDays(month, { joinedOn: profile?.joinedOn ?? (settings.defaultJoinedOn || undefined), leftOn: profile?.leftOn })
     return days ? [{ name, region: profile?.region, role: profile?.role, employedDays: days }] : []

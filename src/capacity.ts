@@ -236,6 +236,36 @@ export const sharedTimeScopes: SharedTimeScope[] = ['everyone', ...regions]
 export const sharedTimeScopeLabel = (scope: SharedTimeScope) => scope === 'everyone' ? 'All' : `All-${scope}`
 export const inScope = (scope: SharedTimeScope, region: Region | undefined) => scope === 'everyone' || scope === region
 
+// CAP-68 (KB-235): a person's profile (People & access: Time tracking started, Left on, region, role) for an Azure
+// DevOps name — the profile saved under exactly that name; else the one profile whose name is the same apart from letter
+// case and spaces (non-breaking and other Unicode spaces too); else the one profile whose e-mail is the person's Azure
+// DevOps e-mail (azureEmails). Two or more such profiles: none (the defaults apply — never a guess).
+export const personKey = (name: string) => name.replace(/[\s\u00a0\u2000-\u200b\u202f\u205f\u3000\ufeff]+/g, ' ').trim().toLowerCase()
+const profileIndex = new WeakMap<Record<string, ResourceProfile>, { byKey: Map<string, string[]>; byEmail: Map<string, string[]> }>()
+function indexOf(profiles: Record<string, ResourceProfile>) {
+  let index = profileIndex.get(profiles)
+  if (!index) {
+    const byKey = new Map<string, string[]>(), byEmail = new Map<string, string[]>()
+    const add = (map: Map<string, string[]>, key: string, name: string) => { if (key) map.set(key, [...(map.get(key) ?? []), name]) }
+    for (const [name, profile] of Object.entries(profiles)) { add(byKey, personKey(name), name); add(byEmail, profile.email?.trim().toLowerCase() ?? '', name) }
+    index = { byKey, byEmail }
+    profileIndex.set(profiles, index)
+  }
+  return index
+}
+export function profileKeyOf(name: string, settings: Pick<CapacitySettings, 'profiles' | 'azureEmails'>): string | undefined {
+  const profiles = settings.profiles
+  if (!profiles || !name) return undefined
+  if (Object.hasOwn(profiles, name)) return name
+  const index = indexOf(profiles)
+  const byName = index.byKey.get(personKey(name)) ?? []
+  if (byName.length) return byName.length === 1 ? byName[0] : undefined
+  const email = settings.azureEmails?.[name]?.trim().toLowerCase()
+  const byEmail = email ? index.byEmail.get(email) ?? [] : []
+  return byEmail.length === 1 ? byEmail[0] : undefined
+}
+export const profileOf = (name: string, settings: Pick<CapacitySettings, 'profiles' | 'azureEmails'>): ResourceProfile | undefined => { const key = profileKeyOf(name, settings); return key === undefined ? undefined : settings.profiles?.[key] }
+
 // CAP-50: the app access roles by email, set by the app whenever access.json is loaded or saved, so every page counts
 // capacity with the same roles.
 let currentAccessRoles: Record<string, string[]> = {}
@@ -263,7 +293,7 @@ export function normalizeCapacityRoles(value: unknown): CapacityRoles | undefine
 // CAP-57: only the person's team Role (People & access) decides whether they count for capacity — never their app
 // access role (Admin, People Manager, …) nor the People manager tick, which only grant rights in the app.
 export function roleExclusion(name: string, settings: CapacitySettings): string | undefined {
-  const roles = settings.capacityRoles ?? defaultCapacityRoles, profile = settings.profiles?.[name]
+  const roles = settings.capacityRoles ?? defaultCapacityRoles, profile = profileOf(name, settings)
   return profile?.role && roles.excludedResourceRoles.includes(profile.role) ? `team role ${profile.role}` : undefined
 }
 
@@ -290,13 +320,14 @@ export function capacityModel(source: AzureWorkItem[], month: string, settings: 
   }
   const monthlyTasks = items.filter(item => isMonthTask(item) && timeWritingMonth(item.title) === month)
   const funded = workingDays(month) * settings.hoursPerDay
-  const profiles = settings.profiles ?? {}
   const rules = rulesOf(settings)
   const outside = new Map<string, { name: string; tasks: number; hours: number; joinedOn?: string; leftOn?: string }>()
   const removedPeople = new Map<string, { name: string; tasks: number; hours: number }>()
   const notCounted = new Map<string, { name: string; tasks: number; hours: number; reason: string }>()
   // A person's own Time tracking started wins; without one, the default Time tracking started of the settings applies.
-  const employmentOf = (name: string) => ({ joinedOn: profiles[name]?.joinedOn ?? (settings.defaultJoinedOn || undefined), leftOn: profiles[name]?.leftOn })
+  // CAP-68: the profile found by name, letter case and spaces, or e-mail (profileOf).
+  const profileFor = (name: string) => profileOf(name, settings)
+  const employmentOf = (name: string) => ({ joinedOn: profileFor(name)?.joinedOn ?? (settings.defaultJoinedOn || undefined), leftOn: profileFor(name)?.leftOn })
   // Settings read before the NPRA allowance existed (or built by hand) take the default allowance.
   const npraAllowance = typeof settings.npraHoursPerMonth === 'number' && Number.isFinite(settings.npraHoursPerMonth) && settings.npraHoursPerMonth >= 0 ? settings.npraHoursPerMonth : defaultCapacitySettings.npraHoursPerMonth
   const people = new Map<string, PersonLoad & { streamMap: Map<string, StreamLoad> }>()
@@ -336,7 +367,7 @@ export function capacityModel(source: AzureWorkItem[], month: string, settings: 
     }
     const name = task.assignedTo || feature?.assignedTo || 'Unassigned'
     // CAP-33: a person removed in Admin → People & access → People is not counted — no capacity, no hours; listed apart.
-    if (profiles[name]?.removed) { const entry = removedPeople.get(name) ?? { name, tasks: 0, hours: 0 }; entry.tasks += 1; entry.hours += hours(task.completedWork); removedPeople.set(name, entry); continue }
+    if (profileFor(name)?.removed) { const entry = removedPeople.get(name) ?? { name, tasks: 0, hours: 0 }; entry.tasks += 1; entry.hours += hours(task.completedWork); removedPeople.set(name, entry); continue }
     // CAP-50: a person in a role not counted for capacity (e.g. Lead, People Manager) is listed apart, hours too.
     const excludedBy = roleExclusion(name, settings)
     if (excludedBy) { const entry = notCounted.get(name) ?? { name, tasks: 0, hours: 0, reason: excludedBy }; entry.tasks += 1; entry.hours += hours(task.completedWork); notCounted.set(name, entry); continue }
@@ -387,7 +418,7 @@ export function capacityModel(source: AzureWorkItem[], month: string, settings: 
     stream.work += work; stream.planned += planned; stream.tasks += 1; stream.names.add(name); if (feature) stream.featureKeys.add(feature.key); streams.set(key, stream)
   }
   const sharedTime = [...shared.values()].map((entry) => {
-    const inside = [...people.values()].filter((person) => inScope(entry.scope, profiles[person.name]?.region))
+    const inside = [...people.values()].filter((person) => inScope(entry.scope, profileFor(person.name)?.region))
     for (const person of inside) {
       if (entry.kind === 'holiday') { person.absence += entry.hours; person.absenceByKind['Public holiday'] += entry.hours }
       else { person.reserved += entry.hours; person.reservedPlanned += entry.hours; person.reservedActual += entry.actual }
@@ -402,7 +433,7 @@ export function capacityModel(source: AzureWorkItem[], month: string, settings: 
     return { ...rule, title: rule.label || source.title, item: source, people: inside.length }
   }).sort((a, b) => a.kind.localeCompare(b.kind) || a.title.localeCompare(b.title))
   // Regional holidays by region (kept for the Resources summary).
-  const holidays = regions.map((region) => ({ region, hours: sharedTime.filter((entry) => entry.kind === 'holiday' && entry.scope === region).reduce((sum, entry) => sum + entry.hours, 0), people: [...people.values()].filter(person => profiles[person.name]?.region === region).length })).filter((entry) => entry.hours > 0)
+  const holidays = regions.map((region) => ({ region, hours: sharedTime.filter((entry) => entry.kind === 'holiday' && entry.scope === region).reduce((sum, entry) => sum + entry.hours, 0), people: [...people.values()].filter(person => profileFor(person.name)?.region === region).length })).filter((entry) => entry.hours > 0)
   // CAP-38 / CAP-41: the figures come from the default calculation profile. Its built-in "Current (v4)" is the CAP-38
   // formula: Utilization = utilized hours ÷ (Contractual hours − Absence hours); Contractual = working days employed ×
   // hours per day (funded); Absence = PTO + Sick Leave + Unplanned Leave + Public holidays + Other absence; Trainings,
@@ -535,7 +566,7 @@ export const teamFiltered = (filter: TeamFilter) => Boolean(filter.region || fil
 // Whether a person (by display name) is in the filtered team: their profile matches the region and roles.
 export function inTeam(name: string, filter: TeamFilter, settings: CapacitySettings = defaultCapacitySettings) {
   if (!teamFiltered(filter)) return true
-  const profile = settings.profiles?.[name]
+  const profile = profileOf(name, settings)
   return Boolean(profile) && (!filter.region || profile!.region === filter.region) && (!filter.roles.length || (profile!.role != null && filter.roles.includes(profile!.role)))
 }
 export function itemsForTeam(source: AzureWorkItem[], filter: TeamFilter, settings: CapacitySettings = defaultCapacitySettings) {

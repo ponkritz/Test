@@ -27,9 +27,12 @@ const items = [
   item(105, 'Task', `April ${year - 1} | Core`, 102, ada, 2, 1),
   item(200, 'Epic', 'Services'), item(201, 'Feature', 'Service update', 200), item(202, 'User Story', 'Service update - Time Writing', 201),
   item(203, 'Task', `April ${year} | Service update`, 202, sam, 30, 12),
+  // CAP-68 (KB-235): a joiner from May (a Task in April too, as for the joiners reported) whose profile is saved as " joy\u00a0EXAMPLE " (other case and spaces).
+  item(204, 'Task', `May ${year} | Service update`, 202, 'Joy Example', 0, 0),
+  item(205, 'Task', `April ${year} | Service update`, 202, 'Joy Example', 0, 0),
 ]
 const data = { ...seedState, azureWorkItems: items, azureBacklogScope: { ...scope, itemKeys: items.map(i => i.key), areaPaths: [], fetchedAt: stamp, sample: true },
-  resourceProfiles: { [ada]: { listed: true, region: 'India', role: 'QE' }, [sam]: { listed: true, region: 'US', role: 'QMS' } },
+  resourceProfiles: { [ada]: { listed: true, region: 'India', role: 'QE' }, [sam]: { listed: true, region: 'US', role: 'QMS' }, ' joy\u00a0EXAMPLE ': { listed: true, region: 'US', role: 'QMS', joinedOn: `${year}-05-01` } },
   capacitySettings: { defaultJoinedOn: '2020-01-01' } }
 const epics = { schema: 1, kind: 'epic-setup', lists: [], epics: [
   { epicId: 100, epicTitle: 'Platform', fields: [], productOwner: { name: 'Pat Example', email: 'pat@example.invalid' } },
@@ -100,8 +103,12 @@ test('TC-CAP-37: Team Capacity filters reconcile Task hours and show each member
     await checkTile(page, 'Available (h)', gross - 10)
     await reset()
   }
+  // CAP-68: the joiner has no row before May (also not under the profile's spelling), and one row from May.
+  assert.equal(await page.getByRole('cell', { name: /joy/i }).count(), 0, 'no joiner row in April')
   await chooseMonth(page, `${year}-05`)
   await checkTile(page, 'Planned work (h)', 5)
+  await page.getByRole('cell', { name: 'Joy Example', exact: true }).waitFor()
+  assert.equal(await page.getByRole('cell', { name: /joy/i }).count(), 1, 'one row for the joiner')
   await chooseMonth(page, `${year - 1}-04`)
   await checkTile(page, 'Planned work (h)', 2)
   assert.deepEqual(errors, [])

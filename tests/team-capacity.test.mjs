@@ -79,3 +79,35 @@ test('Azure DevOps mapping and saved-scope validation retain explicitly recorded
   assert.equal(restored.find((entry) => entry.id === 93).completedWork, 0)
   assert.equal(teamCapacity({ ...input, items: restored }).rows.find((row) => row.name === 'Ana').ptoHours, 10)
 })
+
+// CAP-68 (KB-235, TC-CAP-38): new joiners whose Time tracking started (1 Dec 2026) is saved under a profile whose name
+// is not exactly the Azure DevOps name — other letter case or spaces (a non-breaking space too), or found by e-mail —
+// have no capacity in October and November and are counted in December, once each; two matching profiles: the default.
+test('CAP-68: a joiner’s Time tracking started is found by exact name, by letter case and spaces, or by e-mail — 0 days before it, one row (TC-CAP-38)', async () => {
+  const { capacityModel, profileKeyOf } = await import('../src/capacity.ts')
+  const joiners = ['Nia Joiner', 'Omar New', 'Pat Lee', 'Quinn Ray']
+  const monthTasks = joiners.flatMap((name, at) => ['October', 'November', 'December'].map((month, m) => task(500 + at * 10 + m, 21, name, 8, 4, { title: `${month} 2026 | Time Writing` })))
+  const settings = {
+    ...defaultCapacitySettings, absenceEpicId: 90, defaultJoinedOn: '2026-05-01',
+    azureEmails: { 'Pat Lee': 'pat.lee@example.com', 'Quinn Ray': 'quinn@example.com' },
+    profiles: {
+      'Nia Joiner': { joinedOn: '2026-12-01', listed: 'added', region: 'India' },
+      ' omar  NEW ': { joinedOn: '2026-12-01', listed: 'added', region: 'US' },
+      'Pat (contractor)': { email: 'PAT.LEE@example.com', joinedOn: '2026-12-01', listed: 'added' },
+      'quinn ray': { joinedOn: '2026-12-01', listed: 'added' }, 'Quinn  Ray': { joinedOn: '2026-12-01', listed: 'added' },
+    },
+  }
+  assert.deepEqual(joiners.map((name) => profileKeyOf(name, settings)), ['Nia Joiner', ' omar  NEW ', 'Pat (contractor)', undefined], 'exact, case and spaces, e-mail; two matches: none')
+  const base = [...items.filter((entry) => entry.workItemType !== 'Task'), ...monthTasks]
+  const counted = (month) => Object.fromEntries(capacityModel(base, month, settings).people.filter((person) => joiners.includes(person.name)).map((person) => [person.name, person.employedDays]))
+  // Quinn Ray: two profiles match, so neither is used — the default Time tracking started (May) applies.
+  assert.deepEqual(counted('2026-10'), { 'Quinn Ray': 22 })
+  assert.deepEqual(counted('2026-11'), { 'Quinn Ray': 21 })
+  assert.deepEqual(counted('2026-12'), { 'Nia Joiner': 23, 'Omar New': 23, 'Pat Lee': 23, 'Quinn Ray': 23 })
+  // Team Capacity: no row for the joiners before December, and one row each (not a second one under the profile's name).
+  const rows = (month) => teamCapacity({ items: base, month, settings }).rows.map((row) => row.name)
+  for (const month of ['2026-10', '2026-11']) assert.deepEqual(rows(month).filter((name) => !['Ana', 'Ben'].includes(name)), ['Quinn Ray'], month)
+  const december = teamCapacity({ items: base, month: '2026-12', settings }).rows
+  assert.deepEqual(december.map((row) => row.name).filter((name) => !['Ana', 'Ben'].includes(name)), ['Nia Joiner', 'Omar New', 'Pat Lee', 'Quinn  Ray', 'quinn ray', 'Quinn Ray'], 'the two ambiguous profiles stay listed as before, not merged')
+  assert.deepEqual([december.find((row) => row.name === 'Omar New').region, december.find((row) => row.name === 'Omar New').employedDays], ['US', 23], 'the profile found by case and spaces gives the region too')
+})
