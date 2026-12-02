@@ -848,6 +848,12 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-BKL-43 Time Writing titles checked when Time Writing loads** — Req BKL-54, BKL-36 — L1 `time-writing-titles.test.mjs` ("BKL-54: when Time Writing loads, only the person’s own Features that look out of line are checked — at most the limit, once while the app is open (TC-BKL-43)"); E2E `time-writing-titles.e2e.mjs` ("TC-BKL-43: when Time Writing loads, the person’s own Features renamed in Azure DevOps get their Time Writing titles renamed silently"); browser check with live data: rename one of your Features in Azure DevOps, fetch, open Time Writing — its Time Writing story and month Tasks take the new name without a message; another person's renamed Feature is not touched.
 
+**TC-BKL-44 story-hours.json read, written and merged** — Req BKL-55 — L1 `story-hours.test.mjs` ("BKL-55, BKL-57: story-hours.json — read strictly, written sorted, no e-mail kept, merged by Feature (TC-BKL-44)"): sorted by Feature ID, round trip equal; an e-mail written as "someone"; switched off kept as off; bad keys left out; not JSON / another schema refused; two people switching different Features both kept, the same Feature the later save. Browser check: New Feature with "Track hours per User Story" ticked — the Feature is On in Admin.
+
+**TC-BKL-45 The month Task under the User Story** — Req BKL-56, BKL-28 — L1 `story-hours.test.mjs` ("BKL-56: on a Feature switched on, a User Story row holds its own month Tasks; the Time Writing story and other Features keep the Feature rule (TC-BKL-45)"): the story row is the holder; the Feature row, the Time Writing story and a Feature not switched on are not; the warning lists only the story's Tasks; "December 2026 \| Design review" made under the story once and reused, no Time Writing story created. Browser check: switch a Feature on, ＋ Time Writing Task on one of its User Stories — the pop-up names the story and the Task appears under it.
+
+**TC-BKL-46 Hours per User Story in Admin** — Req BKL-57, BKL-55 — L1 `story-hours.test.mjs` ("BKL-57: the Admin table and who may change it (TC-BKL-46)"), `admin-pages.test.mjs` (the section in Feature & PI setup for everyone): switched-on first, removed Features and stories left out, a switched-on Feature not fetched listed; the reasons without the right, without Git, with a read-only token and with the sample. Browser check: as Scrum Master, Switch on → Save to Git, the row shows On and Background jobs the result; as Team Member the buttons are disabled with the reason.
+
 **TC-BKL-14 Release number without "v" in Feature titles** — Req BKL-24 — L1 `release-source.test.mjs` ("Create Feature title from a release: \"Stream | Name | Release\" without a \"v\", mapping back to the release (BKL-24)"), `dp-board-match.test.mjs`, `cp-reporting.test.mjs`; browser check: Create Feature on a DP, CP and Windchill row pre-fills the title with the number and no "v".
 
 **TC-CON-45 Git view data with another query is not applied** — Req CON-77 — L1 `git-snapshots.test.mjs` ("a snapshot fetched with another query than the connection has here is not applied"); browser check:
@@ -3220,6 +3226,9 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | BKL-52 | TC-BKL-41 |
 | BKL-53 | TC-BKL-42 |
 | BKL-54 | TC-BKL-43 |
+| BKL-55 | TC-BKL-44, TC-BKL-46 |
+| BKL-56 | TC-BKL-45 |
+| BKL-57 | TC-BKL-46 |
 | QV-01, QV-02 | TC-QV-01 |
 | QV-03, QV-05 | TC-QV-02 |
 | QV-04 | TC-FET-07 |

@@ -15,7 +15,7 @@ test('SET-26: eight Admin pages in order, each with its sections (TC-SET-13)', (
   assert.deepEqual(settingsPages.map((page) => page.key), ['home', 'connections', 'epics', 'mappings', 'resources', 'capacity', 'pages', 'storage'], 'the keys of the pages that stay are kept')
   const labels = (key) => adminSections[key].map((section) => section.label)
   assert.deepEqual(labels('connections'), ['Stream mapping', 'Release counts', 'Bulk creation'])
-  assert.deepEqual(labels('epics'), ['Setup per Epic', 'Lists', 'User Story templates', 'PI Review form'])
+  assert.deepEqual(labels('epics'), ['Setup per Epic', 'Lists', 'User Story templates', 'Hours per User Story', 'PI Review form'])
   assert.deepEqual(labels('mappings'), ['Product Owners', 'Groups', 'Team members'])
   assert.deepEqual(labels('resources'), ['People', 'Role rights'], 'the Team tree is Team members of PO & Team mapping (SET-40)')
   assert.deepEqual(labels('capacity'), ['Capacity', 'Calculation profiles', 'Hour classification', 'Thresholds', 'Month locks'])
@@ -71,7 +71,7 @@ test('SET-27: a page for the holders of a right of one of its sections; sections
   // A role with only “PI Review: set up the review form”: Feature & PI setup with only the PI Review form.
   const only = can('pireview.setup')
   assert.ok(settingsPagesFor(only).some((page) => page.key === 'epics'))
-  assert.deepEqual(sectionsFor('epics', only).map((section) => section.key), ['lists', 'templates', 'pireview'], 'Lists and User Story templates are shown to everyone, read only (SET-31)')
+  assert.deepEqual(sectionsFor('epics', only).map((section) => section.key), ['lists', 'templates', 'storyhours', 'pireview'], 'Lists and User Story templates are shown to everyone, read only (SET-31)')
   assert.equal(shownSettingsTab('pireview', only), 'epics')
   // Capacity & time: the union of its sections' rights (Capacity roles count).
   assert.deepEqual(settingsPages.find((page) => page.key === 'capacity').needs.sort(), ['capacity.periods', 'capacity.rules', 'capacity.settings', 'capacity.time', 'people.capacityRoles'])
@@ -85,8 +85,8 @@ test('SET-27: a page for the holders of a right of one of its sections; sections
   // The starting matrix: a Team Member sees Setup per Epic (their own version of the Feature setup) and, read only, Lists and User Story templates (SET-31).
   const policy = defaultPolicy(); policy.members = { 'tm@example.com': ['Team Member'], 'sm@example.com': ['Scrum Master'] }
   const of = (email) => { const rights = rightsFor(policy, email); return (key) => rights.actions.has(key) }
-  assert.deepEqual(sectionsFor('epics', of('tm@example.com')).map((section) => section.key), ['setup', 'lists', 'templates'])
-  assert.deepEqual(sectionsFor('epics', of('sm@example.com')).map((section) => section.key), ['setup', 'lists', 'templates', 'pireview'])
+  assert.deepEqual(sectionsFor('epics', of('tm@example.com')).map((section) => section.key), ['setup', 'lists', 'templates', 'storyhours'])
+  assert.deepEqual(sectionsFor('epics', of('sm@example.com')).map((section) => section.key), ['setup', 'lists', 'templates', 'storyhours', 'pireview'])
   assert.deepEqual(sectionsFor('connections', of('tm@example.com')).map((section) => section.key), ['mapping', 'counts'], 'the shared Bulk creation needs “Streams: …”')
 })
 
