@@ -2,6 +2,17 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.3.0 — 2026-12-02
+
+**Added**
+- **Hours in the Close pop-up** — under each Time Writing Task being closed, its Original Estimate and Completed Work can be changed and are saved just before it closes; a locked month's hours are read only, with the reason; a Task whose hours could not be saved stays open (BKL-58).
+- **The hours confirmation stands out** — "I have updated my Time Writing hours" is a highlighted box until ticked, and the reason Close is disabled is shown next to it (BKL-59).
+- **Holidays already added for you** — Time Writing lists the public holidays already counted for the person in the month (everyone's and their region's), with hours, and says not to add them as leave; a warning when the region is not set (CAP-73).
+
+DF-760, DF-761, SM-455; TC-BKL-47, TC-BKL-48, TC-CAP-43.
+
+PR #48.
+
 ## v15.2.0 — 2026-12-02
 
 - **Hours per User Story** (BKL-55…BKL-57; TC-BKL-44…TC-BKL-46; DF-759; SM-454). A Feature can be switched to track hours per User Story — in the New Feature form ("Track hours per User Story") or later in Admin → Feature & PI setup → Hours per User Story (Tool Owner, Admin and Scrum Master by default, the right "Edit the shared Feature setup"); kept in Git as story-hours.json. On such a Feature, ＋ Time Writing Task on a User Story row puts the person's month Task "{Month} | {Story}" under that story, reused, never a second one; Feature totals, capacity and utilization are unchanged.
