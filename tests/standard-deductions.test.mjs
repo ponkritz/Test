@@ -18,7 +18,7 @@ const items = [
 const deductions = { travel: 2, breaks: 6, meetings: 4 }
 // Joe joins on Monday 16 Nov 2026: 11 of the 21 working days.
 const unchosen = { ...defaultCapacitySettings, teamCapacityDeductions: deductions, profiles: { Joe: { joinedOn: '2026-11-16' } } }
-const v2 = { ...unchosen, defaultProfileId: 'current-v4' }
+const v2 = { ...unchosen, defaultProfileId: 'current-v4', defaultChosenWithV3: true }
 const v3 = { ...unchosen, defaultProfileId: deductionsProfileId }
 const personOf = (settings, name) => capacityModel(items, '2026-11', settings).people.find((person) => person.name === name)
 
@@ -64,5 +64,17 @@ test('CAP-77: v3 (with standard deductions) is the default without a choice; v2 
   assert.equal(totals(personMonths(items, ['2026-11'], '2026-11-26', unchosen).filter((row) => row.person === 'Asha')).capacity, 156)
   assert.equal(teamCapacity({ items, month: '2026-11', people: [], settings: unchosen, filter: {} }).rows.find((row) => row.name === 'Joe').sharedHours, 6.29, 'Team Capacity too')
   assert.equal('defaultProfileId' in normalizeCapacitySettings({ defaultProfileId: deductionsProfileId }), false, 'the built-in default needs no stored entry')
-  assert.equal(normalizeCapacitySettings({ defaultProfileId: 'current-v4' }).defaultProfileId, 'current-v4', 'a team that chose v2 keeps it')
+  assert.equal(normalizeCapacitySettings({ defaultProfileId: 'current-v4', defaultChosenWithV3: true }).defaultProfileId, 'current-v4', 'a team that chose v2 since v3 is the default keeps it')
+})
+
+test('CAP-78: a v2 default saved before v3 became the default reads as v3 once; a choice made since is kept (TC-CAP-48)', () => {
+  const saved = normalizeCapacitySettings({ ...unchosen, defaultProfileId: 'current-v4' })
+  assert.equal('defaultProfileId' in saved, false, 'the old v2 default is dropped')
+  assert.equal(defaultProfile(saved).id, deductionsProfileId, 'so v3 is the default')
+  assert.equal(totals(personMonths(items, ['2026-11'], '2026-11-26', saved).filter((row) => row.person === 'Asha')).capacity, 156, 'and Time Writing takes the deductions off')
+  const chosen = normalizeCapacitySettings({ ...unchosen, defaultProfileId: 'current-v4', defaultChosenWithV3: true })
+  assert.deepEqual([chosen.defaultProfileId, chosen.defaultChosenWithV3], ['current-v4', true], 'Make default since then: kept, with its mark')
+  assert.equal(normalizeCapacitySettings(chosen).defaultProfileId, 'current-v4', 'and still kept when read back again')
+  assert.equal(normalizeCapacitySettings({ defaultProfileId: 'old-calculation' }).defaultProfileId, 'old-calculation', 'v1 or a custom default is not touched')
+  assert.equal('defaultChosenWithV3' in normalizeCapacitySettings({ defaultChosenWithV3: true }), false, 'no mark without a stored default')
 })

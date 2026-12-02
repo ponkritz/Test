@@ -24,7 +24,7 @@ const withNpra = [...backlog,
   item(61, { workItemType: 'Task', parentId: 22, title: 'October 2026 | White belt', assignedTo: 'Ben', originalEstimate: 20, completedWork: 30 }),
 ]
 // CAP-77: these figures are v2's (Current); v2 is chosen explicitly now that v3 is the built-in default.
-const settings = { ...defaultCapacitySettings, npraHoursPerMonth: 0, absenceEpicId: 900, defaultProfileId: 'current-v4' }
+const settings = { ...defaultCapacitySettings, npraHoursPerMonth: 0, absenceEpicId: 900, defaultProfileId: 'current-v4', defaultChosenWithV3: true }
 const unchosen = { ...defaultCapacitySettings, npraHoursPerMonth: 0, absenceEpicId: 900 }
 const person = (model, name) => model.people.find((entry) => entry.name === name)
 const figures = (entry) => [entry.available, entry.utilized, entry.utilizedPlanned, entry.utilization, entry.plannedUtilization, entry.status]
@@ -86,7 +86,7 @@ test('CAP-41: profiles read from Git are checked; unknown defaults fall back to 
   assert.equal(read.defaultProfileId, 'ok')
   assert.equal('defaultProfileId' in normalizeCapacitySettings({ defaultProfileId: 'missing' }), false)
   assert.equal('defaultProfileId' in normalizeCapacitySettings({ defaultProfileId: 'current-v3-deductions' }), false, 'the built-in default (v3, CAP-77) needs no entry')
-  assert.equal(normalizeCapacitySettings({ defaultProfileId: 'current-v4' }).defaultProfileId, 'current-v4', 'v2 chosen is kept')
+  assert.equal(normalizeCapacitySettings({ defaultProfileId: 'current-v4', defaultChosenWithV3: true }).defaultProfileId, 'current-v4', 'v2 chosen (Make default) is kept')
   assert.equal('calculationProfiles' in normalizeCapacitySettings({}), false)
 })
 
