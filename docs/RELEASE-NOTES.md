@@ -2,6 +2,15 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.0.1 — 2026-12-02
+
+**Dependencies**
+- Security fixes in build-time packages (`pnpm audit` before: 13 — 1 critical, 10 high, 2 moderate; after: none), by overrides in pnpm-workspace.yaml: cross-spawn → 7.1.2 (GHSA-ghv9-86vm-4v8m, critical; via cross-env), tar → 8.0.4 (GHSA-25mm-r35j-6hgm, GHSA-mhqm-9wj8-w7r4, GHSA-jmj2-9c5q-vw73, GHSA-hqgx-p3r3-2cfg, GHSA-gvrf-jx37-rjv5, GHSA-6wwr-g865-f46r, GHSA-4pf9-5fpx-xmr6, GHSA-3wwj-8j6r-q339, GHSA-98v3-7xjr-fg83; via electron-builder's node-gyp), minimatch → 11.0.10 (GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4, GHSA-hqmv-qgp3-jx75; via electron-builder).
+- The SWBOM is regenerated. oxlint stays at 1.95.0: 1.96.0 adds React rules that report 12 new warnings in the app, to be handled on their own.
+- vite stays at 8.3.8 (8.4.0 breaks `vite preview` when several start at once).
+
+PR #45.
+
 ## v15.0.0 — 2026-12-01
 
 **Changed**
