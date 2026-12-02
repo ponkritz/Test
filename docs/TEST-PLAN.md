@@ -848,6 +848,11 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-BKL-43 Time Writing titles checked when Time Writing loads** — Req BKL-54, BKL-36 — L1 `time-writing-titles.test.mjs` ("BKL-54: when Time Writing loads, only the person’s own Features that look out of line are checked — at most the limit, once while the app is open (TC-BKL-43)"); E2E `time-writing-titles.e2e.mjs` ("TC-BKL-43: when Time Writing loads, the person’s own Features renamed in Azure DevOps get their Time Writing titles renamed silently"); browser check with live data: rename one of your Features in Azure DevOps, fetch, open Time Writing — its Time Writing story and month Tasks take the new name without a message; another person's renamed Feature is not touched.
 
+**TC-BKL-44 story-hours.json read, written and merged** — Req BKL-55 — L1 `story-hours.test.mjs` ("BKL-55, BKL-57: story-hours.json — read strictly, written sorted, no e-mail kept, merged by Feature (TC-BKL-44)"): sorted by Feature ID, round trip equal; an e-mail written as "someone"; switched off kept as off; bad keys left out; not JSON / another schema refused; two people switching different Features both kept, the same Feature the later save. Browser check: New Feature with "Track hours per User Story" ticked — the Feature is On in Admin.
+
+**TC-BKL-45 The month Task under the User Story** — Req BKL-56, BKL-28 — L1 `story-hours.test.mjs` ("BKL-56: on a Feature switched on, a User Story row holds its own month Tasks; the Time Writing story and other Features keep the Feature rule (TC-BKL-45)"): the story row is the holder; the Feature row, the Time Writing story and a Feature not switched on are not; the warning lists only the story's Tasks; "December 2026 \| Design review" made under the story once and reused, no Time Writing story created. Browser check: switch a Feature on, ＋ Time Writing Task on one of its User Stories — the pop-up names the story and the Task appears under it.
+
+**TC-BKL-46 Hours per User Story in Admin** — Req BKL-57, BKL-55 — L1 `story-hours.test.mjs` ("BKL-57: the Admin table and who may change it (TC-BKL-46)"), `admin-pages.test.mjs` (the section in Feature & PI setup for everyone): switched-on first, removed Features and stories left out, a switched-on Feature not fetched listed; the reasons without the right, without Git, with a read-only token and with the sample. Browser check: as Scrum Master, Switch on → Save to Git, the row shows On and Background jobs the result; as Team Member the buttons are disabled with the reason.
 **TC-BKL-47 Hours in the Close pop-up** — Req BKL-58, BKL-39 — L1 `close-list.test.mjs` ("BKL-58: the hours typed in the pop-up are saved before the Task closes; a Task whose hours fail stays open with its parents (TC-BKL-47)"): the changed hours of a month Task are written before its close, only the values that differ; a Task whose hours fail is left open with its story and Feature, and the failure names it; E2E `shell.e2e.mjs` ("TC-BKL-47, TC-BKL-48: Close shows the hours of each Time Writing Task being closed and a confirmation that stands out until ticked"): Close on a Feature of My Tasks [Board] shows one Original Estimate and Completed Work pair per ticked month Task (yours; another person's is not ticked). Browser check: a locked month's field is read only with the reason; a letter or a negative number shows the error and disables Close.
 
 **TC-BKL-48 The hours confirmation stands out** — Req BKL-59 — E2E `shell.e2e.mjs` ("TC-BKL-47, TC-BKL-48: Close shows the hours of each Time Writing Task being closed and a confirmation that stands out until ticked"): the confirmation is a highlighted group "Confirm your Time Writing hours", not ticked; "Tick “I have updated my Time Writing hours” to close." is next to Close; ticking it turns the box calm and the reason goes. Browser check: light and dark theme, the box is readable and stands out.
@@ -2982,6 +2987,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-273 {ScrumMaster} on the template's and the built-in Title** — Req PIR-198, PIR-165, PIR-118 — L1 `pi-meeting-pptx.test.mjs` ("PIR-198: {ScrumMaster} on the template’s and the built-in Title — the Scrum Masters, else the Author; the built-in Title names them only when resolved (TC-PIR-273)"): the placeholder is on the Title; with two Scrum Masters the template's and the built-in Title show "Amy &amp; Lee, Zed West" and no e-mail; without any the template's Title shows the Author ("Scrum Master Rita Gomez", PIR-165 unchanged) and the built-in Title has no Scrum Master line. E2E: TC-PIR-119 (Ken Ito and Rita Gomez as Scrum Masters: "Scrum Master Ken Ito, Rita Gomez").
 
+**TC-PIR-274 Learnings and Struggles per person** — Req PIR-199, PIR-106, PIR-158 — L1 `pi-meeting.test.mjs` ("PIR-199: Learnings and Struggles per person — one slide per person, the same point grouped with its Feature IDs, at most two slides (TC-PIR-274)"), `pi-meeting-deck.test.mjs` (the kind in the default order, after the Struggles in a saved order): one slide per person with points, in the sections' order; "vendor late" of #201 and #203 shown once with both IDs; letter case, spaces and a final full stop ignored; 40 long points give exactly two slides, the second ending with "+ n more — on the Feature slides"; each slide the person's item; no points at all give one slide saying so. Browser check: build the meeting of a PI with two people sharing a point — one slide each, the shared point once with its IDs.
+
 **TC-PIR-268 The new placeholders in the one list and the upload warning** — Req PIR-196, PIR-197, PIR-195, PIR-111 — L1 `pi-meeting-feature-texts.test.mjs` ("PIR-196, PIR-197: the placeholders are in the one list (the setup’s table, the upload check); a {Field:Name} the form does not have is named in the upload warning (TC-PIR-268)"): the six entries ({ReviewedOffline} of PIR-195 too) are in the list once; a template using {Field:Nope} is warned "Unknown placeholders, left as written: {Field:Nope}." with the form's fields, the others known.
 
 **TC-PIR-269 The Scrum Master edits the Review meeting advice values and the meeting follows them** — Req PIR-194, PIR-195, PIR-22, PIR-41, PIR-44 — **UAT** — E2E `pi-review-advice.e2e.mjs` ("TC-PIR-269: the Scrum Master edits the Review meeting advice values with what each shows, and the PI meeting follows — only the Learnings, only the Struggles, no slide for Review Offline"): the summary names each value with its meaning; in Edit form… the four meanings are shown, a renamed value keeps "Learnings only", a new value "Later" starts with nothing chosen and Save to Git is refused until it is chosen; the file in Git holds the meanings; Conduct PI Meeting: the Feature with the renamed value shows only its Learnings, the one with Discuss Struggles only its Struggles, the one reviewed offline has no slide and is listed on Ken Ito's divider; the Summary counts two discussed, one Review Offline.
@@ -3226,6 +3233,9 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | BKL-52 | TC-BKL-41 |
 | BKL-53 | TC-BKL-42 |
 | BKL-54 | TC-BKL-43 |
+| BKL-55 | TC-BKL-44, TC-BKL-46 |
+| BKL-56 | TC-BKL-45 |
+| BKL-57 | TC-BKL-46 |
 | BKL-58 | TC-BKL-47 |
 | BKL-59 | TC-BKL-48 |
 | QV-01, QV-02 | TC-QV-01 |
@@ -4062,6 +4072,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PIR-196 | TC-PIR-119, TC-PIR-265, TC-PIR-266, TC-PIR-268, TC-PIR-270, TC-PIR-271 |
 | PIR-197 | TC-PIR-119, TC-PIR-267, TC-PIR-268, TC-PIR-270 |
 | PIR-198 | TC-PIR-119, TC-PIR-272, TC-PIR-273 |
+| PIR-199 | TC-PIR-274 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |

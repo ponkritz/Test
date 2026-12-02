@@ -889,7 +889,7 @@ test('TC-SET-06: Admin lists the shared setup pages, My settings opens from your
   // EPS-08: Epic setup and Feature setup are one page, starting from the list of all Epic setups; SET-26: with the Lists
   // and, for the holders of its right, the PI Review form.
   await navigate(page, 'Feature & PI setup')
-  assert.deepEqual((await sections.getByRole('tab').allInnerTexts()).map((label) => label.trim()), ['Setup per Epic', 'Lists', 'User Story templates', 'PI Review form'])
+  assert.deepEqual((await sections.getByRole('tab').allInnerTexts()).map((label) => label.trim()), ['Setup per Epic', 'Lists', 'User Story templates', 'Hours per User Story', 'PI Review form'])
   assert.deepEqual(errors, [])
   await context.close()
 })
