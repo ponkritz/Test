@@ -190,7 +190,7 @@ test('PIR-29, SET-26, SET-27, SET-42: the PI Review form is the tab Review form 
   const keys = (can) => settingsPagesFor(can).filter((page) => page.key === 'pireview').length ? sectionsFor('pireview', can).filter((section) => section.key === 'form').map(() => 'pireview') : []
   assert.ok(!keys(() => false).includes('pireview'), 'hidden without the permission (and before the roles file is loaded)')
   assert.deepEqual(sectionsFor('pireview', () => true).map((section) => section.key), ['start', 'form', 'meeting', 'groups', 'template'], 'the tabs of PI Review setup')
-  assert.deepEqual(sectionsFor('epics', (action) => action === 'pireview.setup').map((section) => section.label), ['Lists', 'User Story templates'], 'Feature setup keeps no PI section; read only, Lists and templates (SET-31)')
+  assert.deepEqual(sectionsFor('epics', (action) => action === 'pireview.setup').map((section) => section.label), ['Lists', 'User Story templates', 'Hours per User Story'], 'Feature setup keeps no PI section; read only, Lists and templates (SET-31)')
   const policy = defaultPolicy(); policy.members = { 'sm@example.com': ['Scrum Master'], 'to@example.com': ['Tool Owner'], 'tm@example.com': ['Team Member'], 'ad@example.com': ['Admin'], 'pm@example.com': ['People Manager'] }
   const sees = (p, email) => { const rights = rightsFor(p, email); return keys((key) => rights.actions.has(key)).includes('pireview') }
   assert.deepEqual(['sm', 'to', 'tm', 'ad', 'pm'].filter((who) => sees(policy, `${who}@example.com`)), ['sm', 'to'])

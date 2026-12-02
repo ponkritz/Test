@@ -62,9 +62,9 @@ test('TC-SET-13: Admin has nine pages in order, opening on the Overview; old key
   const bulk = page.getByRole('table', { name: 'Bulk creation Epics' })
   await bulk.waitFor()
   assert.deepEqual((await bulk.locator('thead th').allTextContents()).map((label) => label.trim()), ['Stream', 'Shared', 'Used'], 'the shared Epics only (SET-29)')
-  // Feature setup: the three sections; PI Review setup: five; Capacity & time: five; Pages & reports: three; Data & history: six.
+  // Feature setup: the four sections; PI Review setup: five; Capacity & time: five; Pages & reports: three; Data & history: six.
   await openAdmin(page, 'Feature setup')
-  assert.deepEqual(await tabs(page), ['Setup per Epic', 'Lists', 'User Story templates'])
+  assert.deepEqual(await tabs(page), ['Setup per Epic', 'Lists', 'User Story templates', 'Hours per User Story'])
   await openAdmin(page, 'PI Review setup')
   assert.deepEqual(await tabs(page), ['Review start', 'Review form', 'Meeting presentation', 'Groups', 'PowerPoint template'])
   await openAdmin(page, 'Capacity & time')
@@ -124,7 +124,7 @@ test('TC-SET-13: a Scrum Master whose role holds only “PI Review: set up the r
   assert.ok(!menu.includes('PO & Team mapping'), 'SET-42: no PO & Team mapping — its Groups moved to PI Review setup')
   await openAdmin(page, 'Feature setup')
   assert.equal(await text(page.locator('header.topbar h1')), 'Feature setup')
-  assert.deepEqual(await tabs(page), ['Lists', 'User Story templates'], 'Lists and templates read only for everyone (SET-31); no Setup per Epic')
+  assert.deepEqual(await tabs(page), ['Lists', 'User Story templates', 'Hours per User Story'], 'Lists and templates read only for everyone (SET-31); no Setup per Epic')
   await openAdmin(page, 'PI Review setup')
   assert.deepEqual(await tabs(page), ['Review start', 'Review form', 'Meeting presentation', 'Groups', 'PowerPoint template'])
   await page.getByRole('tab', { name: 'Review start' }).click()

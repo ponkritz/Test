@@ -41,6 +41,8 @@ export const adminSections: Record<AdminTab, AdminSection[]> = {
     // SET-31: Lists and User Story templates are shown to everyone, read only without the right (each with the reason).
     { key: 'lists', label: 'Lists', scope: 'everyone' },
     { key: 'templates', label: 'User Story templates', scope: 'everyone' },
+    // BKL-57: which Features track hours per User Story (story-hours.json); shown to everyone, changed with setup.feature.
+    { key: 'storyhours', label: 'Hours per User Story', scope: 'everyone' },
   ],
   // SET-37…SET-41: the mappings, each with the rights it had where it was before (SET-27). Product Owners: shown as Setup
   // per Epic was (read only without "Edit the Epic setup"); Team members: "Edit people". SET-42: Groups moved to PI Review setup.

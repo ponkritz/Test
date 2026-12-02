@@ -3,6 +3,7 @@ import { isRunning, runInBackground, subscribeJobs } from '../backgroundJobs'
 import { addTask, addUserStory, currentIterationPairs, ensureAbsenceStoryMonthTask, ensureMonthTask, ensureStoryMonthTask, futureIterationPairs, readAzureIterations, updateAzureTimeWritingEffort, type AzureIteration } from '../azureDevOps'
 import { azureInsights, isTimeWritingStory, timeWritingMonth } from '../azureInsights'
 import { capacityContext, capacityGap, capacityModel } from '../capacity'
+import { holidaysFor } from '../regionalHolidays'
 import { closeChosen, closeTree, type CloseRow, type closeSelection } from '../closeList'
 import { CloseItemsDialog } from '../components/CloseItemsDialog'
 import { activateAfterHours } from '../closeChain'
@@ -10,7 +11,7 @@ import { featuresWorkingOn } from '../monthTaskStates'
 type CloseSelection = ReturnType<typeof closeSelection>
 import { FeatureEditor } from '../components/FeatureEditor'
 import { SearchSelect } from '../components/SearchSelect'
-import { EmptyState, Metric, Metrics, Modal, Page, WriteBlocked } from '../components/ui'
+import { EmptyState, Metric, Metrics, Modal, Notice, Page, WriteBlocked } from '../components/ui'
 import { DataTable, type DataColumn } from '../components/DataTable'
 import { useWriteBlock } from '../useCan'
 import { absenceRuleText, capacityParts, capacityText, personMonths, totals } from '../dashboard'
@@ -152,6 +153,9 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
   const names = my.known ? myNames(azure.items, my.me) : []
   const ownRows = names.length ? personMonths(azure.items, [month], utcToday(), locks).filter((row) => names.includes(row.person)) : []
   const capacity = ownRows.length ? totals(ownRows).capacity : null
+  // CAP-73: the holidays already counted for the person this month (everyone's and their region's), listed so nobody
+  // adds them again as leave.
+  const holidays = names.length ? holidaysFor(azure.items, month, locks, names) : null
   const capacityWhy = names.length && !ownRows.length ? capacityGap(capacityModel(azure.items, month, locks), names) : undefined
   const unsaved = pendingCount + Object.keys(newHours).filter((key) => newHours[key as keyof Hours]?.trim()).length
   // A small share of capacity next to the planned and actual hours (ACT-11).
@@ -432,6 +436,7 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
         {conflicts.length > 0 && <p className="act-sub">{conflicts.length} Feature{conflicts.length === 1 ? ' has' : 's have'} more than one possible story: <button type="button" className="act-link" onClick={() => onOpen('bulk')}>choose in Sprint check</button>.</p>}
         {leaveRows.length > 0 && <details className="act-leave">
           <summary>Leave and training <small>— tick only what you take in {label}</small></summary>
+          {holidays && holidays.holidays.length > 0 && <p className="act-sub">Public holidays are not leave: {holidays.holidays.map((entry) => entry.name).join(', ')} {holidays.holidays.length === 1 ? 'is' : 'are'} already added for you (see Holidays below).</p>}
           <table className="act-table"><tbody>
             {leaveRows.map((row) => <tr key={row.key} className={isTicked(row) ? '' : 'act-off'}>
               <td><input type="checkbox" aria-label={`Add ${row.title}`} checked={isTicked(row)} disabled={saving} onChange={(event) => setTicked((current) => ({ ...current, [row.key]: event.target.checked }))} /></td>
@@ -442,6 +447,15 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
           </tbody></table>
         </details>}
       </section>
+      {holidays && <section className="act-card act-block act-holidays" aria-labelledby="act-holidays">
+        <h3 id="act-holidays">Holidays already added for you in {label}{holidays.region ? ` · ${holidays.region}` : ''}</h3>
+        <p className="act-sub"><strong>Do not add these as leave:</strong> they are added for everyone{holidays.region ? ` in ${holidays.region}` : ''} and already taken off your capacity.</p>
+        {holidays.holidays.length ? <ul className="act-holiday-list" aria-label={`Holidays in ${label}`}>
+          {holidays.holidays.map((entry) => <li key={entry.id}><a href={entry.url} target="_blank" rel="noreferrer" title={`Open #${entry.id} in Azure DevOps`}>{entry.name}</a> <small className="muted">· {formatHours(entry.hours)} h · {entry.scope === 'everyone' ? 'everyone' : entry.scope}</small></li>)}
+        </ul> : <p className="act-sub">No holidays {holidays.region ? `for ${holidays.region} ` : ''}in {label}.</p>}
+        {holidays.holidays.length > 0 && <p className="act-sub">{formatHours(holidays.hours)} h in total.</p>}
+        {!holidays.region && <Notice tone="warning">Your region is not set in Admin → People &amp; access → People, so only the holidays for everyone are counted for you{holidays.others ? ` (${holidays.others} regional holiday${holidays.others === 1 ? '' : 's'} this month are not)` : ''}. Ask an Admin to set it.</Notice>}
+      </section>}
       {toAdd.some((row) => row.kind === 'work' && !isTicked(row)) && <section className="act-card act-block" aria-labelledby="act-suggest">
             <h3 id="act-suggest">Suggested missing items <small className="muted">({suggestions.length})</small></h3>
             <p className="act-sub">Your open Features without a {label} task. Nothing is added until you choose Add and then Save.</p>

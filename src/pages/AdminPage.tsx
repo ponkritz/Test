@@ -10,6 +10,8 @@ import type { SetupStep } from '../setupGuide'
 import { useBulkEpic } from '../useStreamEpics'
 import { NamingPatternsPanel } from '../components/NamingPatternsPanel'
 import { EpicSetupPanel } from '../components/EpicSetupPanel'
+import { HoursPerStoryPanel } from '../components/HoursPerStoryPanel'
+import { useStoryHoursStore } from '../useStoryHours'
 import { ProductOwnersPanel } from '../components/ProductOwnersPanel'
 import { SharedListsPanel, type SharedListsEnv } from '../components/SharedListsPanel'
 import { StoryTemplatesPanel } from '../components/StoryTemplatesPanel'
@@ -74,6 +76,8 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
   const loadJobRunning = useSyncExternalStore(subscribeJobs, anyLoadRunning)
   // CON-94: each shared section needs its own permission.
   const can = access.can
+  // BKL-57: the Features that track hours per User Story (story-hours.json).
+  const storyHours = useStoryHoursStore()
   const [reason, setReason] = useState('Approved operational extension')
   const [capacityMessage, setCapacityMessage] = useState('')
   const [capacityOpen, setCapacityOpen] = useState(false)
@@ -413,6 +417,8 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
       // both usable as built-in lists of the On-Demand columns (LST-08).
       lists: <><EpicSetupPanel section="lists" setup={epicSetup} git={git} items={azure.items} canEdit={can('setup.epic')} canEditLists={can('setup.values')} />{sharedLists && <SharedListsPanel env={sharedLists} />}</>,
       templates: <><StoryTemplatesPanel setup={epicSetup} featureSetup={featureSetup} git={git} items={azure.items} canEdit={can('setup.values')} />{/* SET-33: My templates stay in Admin (personal). */}{!only && <MyStoryTemplatesPanel email={azure.creatorEmail} viewingAs={Boolean(access.viewingAs)} items={azure.items} epicFile={epicSetup.file} />}</>,
+      // BKL-57: the Features that track hours per User Story.
+      storyhours: storyHours ? <HoursPerStoryPanel store={storyHours} items={azure.items} me={azure.creatorEmail} /> : null,
     } as Record<string, ReactNode>,
     // SET-42: PI Review setup — the parts of the former section PI Review form of Feature & PI setup, one tab each (PIR-33
     // Review start, PIR-29 Review form, PIR-58…PIR-62 Meeting presentation, PIR-110 PowerPoint template), and the Groups
