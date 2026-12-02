@@ -6,6 +6,6 @@ bump: minor
 - **Move Time Writing items to the current Sprint** — Sprint check shows how many of your open Time Writing stories and month Tasks of this month and later are still at the project root and moves them once to the current PI + Sprint, after a pop-up naming the items and the Sprint, as a background job (Iteration Path only; needs the right to move items to another Sprint) (BKL-61).
 
 **Changed**
-- **Time Writing items are not counted as work** — Sprint check (Move to current PI + Sprint and the State checks) and Backlog Health (In older Sprints, Unassigned and their counts) leave Time Writing stories and month Tasks out (ATM-33, CON-152).
+- **Time Writing items are listed, not counted** — Time Writing stories and month Tasks never count as work: not in Sprint check's Move to current PI + Sprint, no State check rule triggered or satisfied by one (an Active Feature whose only Active story is its Time Writing story is flagged), and not in Backlog Health's tile numbers, tab counts or "n of m" counts. They stay traceable: listed in In older Sprints and Unassigned after the other rows and below a State check, marked "Time Writing · not counted" (in the CSV the Work Item Type says so); the tile hints add "+ k Time Writing, not counted". Work User Stories that hold a month Task count as work (ATM-33, CON-152).
 
 DF-765, DF-766, SM-458; TC-BKL-49, TC-BKL-50, TC-ATM-26, TC-CON-112.

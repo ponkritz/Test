@@ -9,6 +9,7 @@ import { activateFeatureOf, closeRelated } from '../closeChain'
 import { closeChosen, closeTree, storyCloseRows, type CloseRow, type closeSelection } from '../closeList'
 import { CloseItemsDialog } from '../components/CloseItemsDialog'
 import { MoveTimeWritingPanel } from '../components/MoveTimeWritingItems'
+import { isTimeWritingItem, notCountedLabel } from '../azureInsights'
 type CloseSelection = ReturnType<typeof closeSelection>
 import type { AzureWorkItem } from '../domain'
 import type { AzureWorkspace } from '../useAzureWorkspace'
@@ -21,7 +22,8 @@ const shortPath = (path: string) => path.split('\\').slice(1).join(' › ') || p
 
 // Sprint check (ATM-07…ATM-09, ATM-20; formerly Bulk actions): move my pending User Stories from past Sprints to the current
 // one, and the state checks of my Features and User Stories. ATM-33: Time Writing stories and month Tasks (operational)
-// are neither listed nor counted in either; BKL-61 moves those left at the project root to the current Sprint once. Each asks for confirmation; after it the data is refreshed.
+// are never moved here and never trigger or satisfy a state check; the State checks tree lists them below a check,
+// marked "Time Writing · not counted"; BKL-61 moves those left at the project root to the current Sprint once. Each asks for confirmation; after it the data is refreshed.
 // Month Time Writing tasks are added on Time Writing.
 // assign: who is creating (their email) and whether they may assign new work to someone else.
 // The item's number as a link to it in Azure DevOps (new tab); plain text when no address is known.
@@ -67,7 +69,7 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
     'close-story': (check) => `All ${check.children.length} Task${check.children.length === 1 ? ' is' : 's are'} Closed: the User Story should be Closed too.`,
     'activate-feature': (check) => `${check.children.length} of its User Stor${check.children.length === 1 ? 'y is' : 'ies are'} Active: the Feature should be Active too.`,
     'feature-old-pi': (check) => `The Feature is in ${shortPath(check.item.iterationPath) || 'no PI'} but its Active User Stor${check.children.length === 1 ? 'y is' : 'ies are'} in ${shortPath(check.targetPi ?? '')}: move the Feature to that PI.`,
-    'feature-needs-active-story': (check) => check.children.length ? `The Feature is Active but none of its ${check.children.length} User Stor${check.children.length === 1 ? 'y is' : 'ies are'} Active: set at least one to Active.` : 'The Feature is Active but has no User Story: add one and set it to Active.',
+    'feature-needs-active-story': (check) => check.children.length ? `The Feature is Active but none of its ${check.children.length} User Stor${check.children.length === 1 ? 'y is' : 'ies are'} Active: set at least one to Active.` : stateCheckChildren(azure.items, check.item).length ? 'The Feature is Active but has only Time Writing stories, which do not count: add a User Story of work and set it to Active.' : 'The Feature is Active but has no User Story: add one and set it to Active.',
   }
   // BKL-39: closing a Feature or User Story here opens the same pop-up as My Tasks [Board].
   const [closeAsk, setCloseAsk] = useState<{ item: AzureWorkItem; rows: CloseRow[] } | null>(null)
@@ -170,7 +172,7 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
           {/* BKL-61: the one-off move of the Time Writing items still at the project root to the current PI + Sprint. */}
           <MoveTimeWritingPanel azure={azure} me={my.me} blocked={blocked} />
         </div>
-        <Panel className="action-card state-checks" eyebrow="CHECK" title="State checks" info="Your Features and User Stories whose state does not match their children: all User Stories Closed → close the Feature; all Tasks Closed → close the User Story; an Active Feature needs at least one Active User Story; an Active Feature still in an older PI than its Active User Stories is moved to their PI. A Feature is closed only from Active. Time Writing stories and month Tasks are operational, not work: they are neither checked nor counted.">
+        <Panel className="action-card state-checks" eyebrow="CHECK" title="State checks" info="Your Features and User Stories whose state does not match their children: all User Stories Closed → close the Feature; all Tasks Closed → close the User Story; an Active Feature needs at least one Active User Story; an Active Feature still in an older PI than its Active User Stories is moved to their PI. A Feature is closed only from Active. Time Writing stories and month Tasks are operational, not work: they are listed below a check, marked “Time Writing · not counted”, but never checked nor counted.">
           {checks.length > 0 && <WriteBlocked reason={write.note('work.state', 'work.move')} />}
           {checks.length ? <div className="backlog-table-scroll"><table className="backlog-table state-tree" aria-label="State checks">
             <thead><tr><th style={{ width: 70 }}>ID</th><th>Title</th><th style={{ width: 110 }}>State</th><th style={{ width: 150 }}>Assigned To</th><th>Check</th><th style={{ width: 200 }} aria-label="Action" /></tr></thead>
@@ -187,7 +189,7 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
                 <td><span className={`state-check-text${check.kind === 'feature-needs-active-story' ? ' warning-text' : ''}`}>{checkText[check.kind](check)}</span></td>
                 <td>{check.kind === 'feature-old-pi' && check.targetPi ? <button type="button" className="backlog-action" title={moveWhy || undefined} disabled={Boolean(blocked) || Boolean(moveWhy) || saving} onClick={() => void moveToPi(item, check.targetPi!)}>{saving ? 'Saving…' : `Move Feature to ${shortPath(check.targetPi)}`}</button>
                   : next ? <button type="button" className="backlog-action" disabled={(Boolean(blocked) && !(azure.isSample && next.state === 'Closed' && (item.workItemType === 'Feature' || item.workItemType === 'User Story'))) || Boolean(stateWhy) || saving} title={stateWhy || undefined} onClick={() => void applyState(item, next.state)}>{saving ? 'Saving…' : next.label}</button>
-                  : check.kind === 'feature-needs-active-story' && below.length ? <button type="button" className="backlog-action" aria-expanded={expanded} onClick={() => toggle(item.id)}>{expanded ? 'Hide User Stories' : 'Choose a User Story'}</button>
+                  : check.kind === 'feature-needs-active-story' && below.some((child) => !isTimeWritingItem(child)) ? <button type="button" className="backlog-action" aria-expanded={expanded} onClick={() => toggle(item.id)}>{expanded ? 'Hide User Stories' : 'Choose a User Story'}</button>
                   : <a href={item.url} target="_blank" rel="noreferrer">Open in Azure DevOps</a>}</td>
               </tr>, ...(expanded ? below.map((child) => {
                 const mine = isMine(child, my.me), childSaving = busy === `check-${child.id}`
@@ -197,7 +199,7 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
                   <td><TreeTitle item={child} depth={1} /></td>
                   <td><StateDot state={child.state} /></td>
                   <td>{child.assignedTo || 'Unassigned'}</td>
-                  <td className="muted">{child.workItemType === 'User Story' && child.state.trim().toLowerCase() === 'new' && !mine ? 'Not yours: set it Active in Azure DevOps or ask its owner.' : ''}</td>
+                  <td className="muted">{isTimeWritingItem(child) ? <Pill>{notCountedLabel}</Pill> : child.workItemType === 'User Story' && child.state.trim().toLowerCase() === 'new' && !mine ? 'Not yours: set it Active in Azure DevOps or ask its owner.' : ''}</td>
                   <td>{activate && <button type="button" className="backlog-action" disabled={Boolean(blocked) || Boolean(stateWhy) || childSaving} title={stateWhy || undefined} onClick={() => void applyState(child, 'Active')}>{childSaving ? 'Saving…' : 'Set User Story to Active'}</button>}</td>
                 </tr>
               }) : [])]

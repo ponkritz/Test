@@ -233,7 +233,8 @@ export function stateChecks(items: AzureWorkItem[], me: Me, absenceEpicId?: numb
   const byId = new Map(items.map((item) => [item.id, item]))
   const underAbsence = (item: AzureWorkItem) => { const seen = new Set<number>(); for (let current: AzureWorkItem | undefined = item; current && !seen.has(current.id); current = current.parentId == null ? undefined : byId.get(current.parentId)) { if (current.id === absenceEpicId) return true; seen.add(current.id) } return false }
   const children = new Map<number, AzureWorkItem[]>()
-  // ATM-33: Time Writing stories and month Tasks are neither checked nor counted as children (operational, not work).
+  // ATM-33: Time Writing stories and month Tasks are neither checked nor counted as children (operational, not work);
+  // the tree still lists them below a check (stateCheckChildren), marked "Time Writing · not counted".
   for (const item of items) if (item.parentId != null && !stateIs(item, 'removed') && !isTimeWritingItem(item)) children.set(item.parentId, [...(children.get(item.parentId) ?? []), item])
   const checks: StateCheck[] = []
   for (const item of items.filter((entry) => isMine(entry, me) && !stateIs(entry, 'closed') && !stateIs(entry, 'removed') && !underAbsence(entry) && !isTimeWritingItem(entry)).sort((a, b) => a.id - b.id)) {
@@ -361,12 +362,14 @@ export function featureOf(items: AzureWorkItem[], item: AzureWorkItem): AzureWor
 }
 
 // ATM-29: State checks as a tree — the items shown below a check's row (a Feature's User Stories, a User Story's Tasks;
-// Removed ones and Time Writing items left out, ATM-33) and whether a row below may be set Active there (only the person's own New User Stories).
+// Removed ones left out) and whether a row below may be set Active there (only the person's own New User Stories).
+// ATM-33: Time Writing stories and month Tasks are listed below too (traceable, marked "Time Writing · not counted" by
+// the page) but never offered Active here: they satisfy no state rule.
 export function stateCheckChildren(items: AzureWorkItem[], item: Pick<AzureWorkItem, 'id' | 'workItemType' | 'organization' | 'project'>) {
   const type = item.workItemType === 'Feature' ? 'User Story' : item.workItemType === 'User Story' ? 'Task' : ''
-  return items.filter((child) => child.parentId === item.id && child.workItemType === type && child.organization === item.organization && child.project === item.project && !stateIs(child, 'removed') && !isTimeWritingItem(child)).sort((a, b) => a.id - b.id)
+  return items.filter((child) => child.parentId === item.id && child.workItemType === type && child.organization === item.organization && child.project === item.project && !stateIs(child, 'removed')).sort((a, b) => a.id - b.id)
 }
-export const canActivateHere = (child: Pick<AzureWorkItem, 'workItemType' | 'state' | 'assignedTo' | 'assignedToEmail'>, me: Me) => child.workItemType === 'User Story' && stateIs(child, 'new') && isMine(child, me)
+export const canActivateHere = (child: Pick<AzureWorkItem, 'workItemType' | 'title' | 'state' | 'assignedTo' | 'assignedToEmail'>, me: Me) => child.workItemType === 'User Story' && !isTimeWritingItem(child) && stateIs(child, 'new') && isMine(child, me)
 
 // CAP-56: every name the person goes by on the board — the chosen / derived name and each Assigned To display name of
 // items carrying their work email (letter case ignored) — so their own figures are found whichever name Azure DevOps shows.

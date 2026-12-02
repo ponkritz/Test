@@ -2,14 +2,17 @@ import { csvCell } from './csv.ts'
 import type { AzureWorkItem } from './domain'
 import { isPastSprint, isPending, type DatedIteration } from './myWork.ts'
 import { plainAzureText } from './backlogView.ts'
-import { isTimeWritingItem } from './azureInsights.ts'
+import { isTimeWritingItem, notCountedLabel } from './azureInsights.ts'
 
 // Backlog Health (what the Scrum Master needs) over the Time Writing backlog (all people): open work left in Sprints that have ended, Features
 // without a Definition of Done (their Description does not mention "DoD"), and open work nobody is assigned to.
-// Work under the absence Epic (PTO, sick leave, holidays) is left out of every list. CON-152: so are the Time Writing
-// stories and month Tasks (isTimeWritingItem) — operational, not work — from In older Sprints and Unassigned.
+// Work under the absence Epic (PTO, sick leave, holidays) is left out of every list. CON-152: the Time Writing stories and
+// month Tasks (isTimeWritingItem) — operational, not work — are listed in In older Sprints and Unassigned, after the
+// counted rows and marked "Time Writing · not counted", but left out of the counts (splitCounted).
 const tracked = new Set(['Feature', 'User Story', 'Task'])
-const byType = (a: AzureWorkItem, b: AzureWorkItem) => [...tracked].indexOf(a.workItemType) - [...tracked].indexOf(b.workItemType) || a.id - b.id
+const byType = (a: AzureWorkItem, b: AzureWorkItem) => Number(isTimeWritingItem(a)) - Number(isTimeWritingItem(b)) || [...tracked].indexOf(a.workItemType) - [...tracked].indexOf(b.workItemType) || a.id - b.id
+// CON-152: the type as exported (CSV, Export): "Task · Time Writing · not counted" for a Time Writing item.
+export const healthType = (item: Pick<AzureWorkItem, 'workItemType' | 'title'>) => isTimeWritingItem(item) ? `${item.workItemType} · ${notCountedLabel}` : item.workItemType
 
 function underEpic(items: AzureWorkItem[], epicId?: number) {
   const byId = new Map(items.map((item) => [item.id, item]))
@@ -26,7 +29,7 @@ function underEpic(items: AzureWorkItem[], epicId?: number) {
 
 export function olderSprintItems(items: AzureWorkItem[], iterations: DatedIteration[], date = new Date(), absenceEpicId?: number) {
   const absence = underEpic(items, absenceEpicId)
-  return items.filter((item) => tracked.has(item.workItemType) && isPending(item) && !absence(item) && !isTimeWritingItem(item) && isPastSprint(item.iterationPath, iterations, date)).sort(byType)
+  return items.filter((item) => tracked.has(item.workItemType) && isPending(item) && !absence(item) && isPastSprint(item.iterationPath, iterations, date)).sort(byType)
 }
 
 // "DoD" as a word anywhere in the Description (HTML tags ignored), e.g. "Feature DoD: IQOQ finished …".
@@ -38,7 +41,7 @@ export function featuresWithoutDoD(items: AzureWorkItem[], openOnly = true, abse
 
 export function unassignedItems(items: AzureWorkItem[], absenceEpicId?: number) {
   const absence = underEpic(items, absenceEpicId)
-  return items.filter((item) => tracked.has(item.workItemType) && isPending(item) && !absence(item) && !isTimeWritingItem(item) && !item.assignedTo.trim()).sort(byType)
+  return items.filter((item) => tracked.has(item.workItemType) && isPending(item) && !absence(item) && !item.assignedTo.trim()).sort(byType)
 }
 
 // The Sprint's finish date for a row, when known.
@@ -55,7 +58,7 @@ export function healthCsv(rows: AzureWorkItem[], all: AzureWorkItem[], iteration
   const byId = new Map(all.map((item) => [item.id, item]))
   const quote = csvCell
   const header = [...(list ? ['List'] : []), 'ID', 'Type', 'Title', 'State', 'Assigned To', 'Iteration', 'Sprint end', 'Parent', 'URL', ...(description ? ['Description'] : [])]
-  return [header, ...rows.map((item) => [...(list ? [list] : []), item.id, item.workItemType, item.title, item.state, item.assignedTo, item.iterationPath, sprintEnd(item, iterations), item.parentId != null ? `#${item.parentId} ${byId.get(item.parentId)?.title ?? ''}`.trim() : '', item.url, ...(description ? [descriptionText(item)] : [])])].map((row) => row.map(quote).join(',')).join('\r\n')
+  return [header, ...rows.map((item) => [...(list ? [list] : []), item.id, healthType(item), item.title, item.state, item.assignedTo, item.iterationPath, sprintEnd(item, iterations), item.parentId != null ? `#${item.parentId} ${byId.get(item.parentId)?.title ?? ''}`.trim() : '', item.url, ...(description ? [descriptionText(item)] : [])])].map((row) => row.map(quote).join(',')).join('\r\n')
 }
 
 // The Epic, Feature, User Story and Task an item belongs to (the item itself at its own level), following parents.
@@ -110,7 +113,7 @@ export function healthValue(column: HealthColumn, item: AzureWorkItem, byId: Map
   const label = (entry?: AzureWorkItem) => entry ? `#${entry.id} ${entry.title}` : ''
   switch (column) {
     case 'id': return String(item.id)
-    case 'type': return item.workItemType
+    case 'type': return healthType(item)
     case 'title': return item.title
     case 'areaPath': return item.areaPath
     case 'iterationPath': return item.iterationPath

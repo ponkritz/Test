@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { guardAzureWrites, ensureMonthTask, ensureStoryMonthTask, ensureAbsenceStoryMonthTask, timeWritingPlace, timeWritingPlaceOf } from '../src/azureDevOps.ts'
-import { isTimeWritingItem } from '../src/azureInsights.ts'
-import { moveCandidates, stateCheckChildren, stateChecks, timeWritingMoveCandidates } from '../src/myWork.ts'
-import { olderSprintItems, unassignedItems } from '../src/backlogHealth.ts'
+import { isTimeWritingItem, notCountedLabel, notCountedNote, splitCounted } from '../src/azureInsights.ts'
+import { canActivateHere, moveCandidates, stateCheckChildren, stateChecks, timeWritingMoveCandidates } from '../src/myWork.ts'
+import { columnsCsv, healthCsv, healthType, olderSprintItems, unassignedItems } from '../src/backlogHealth.ts'
 // CON-101: the write guard starts closed (as before the app loads the roles); these tests check the requests, so allow them.
 guardAzureWrites(() => true)
 
@@ -136,7 +136,7 @@ test('ATM-33, CON-152: a Time Writing item is a Time Writing story or a month Ta
   assert.equal(isTimeWritingItem({ workItemType: 'Feature', title: 'Time Writing tool' }), false, 'a Feature is never one')
 })
 
-test('ATM-33: Sprint check neither lists nor counts Time Writing items — Move to current PI + Sprint and the State checks (TC-ATM-26)', () => {
+test('ATM-33: Sprint check counts no Time Writing item — not moved, no state rule triggered or satisfied — but lists them in the State checks tree (TC-ATM-26)', () => {
   const iterations = [past, sprint]
   const items = [
     item(1, 'Feature', 'CP | Care Pathways | v3.1', { iterationPath: 'Quality\\PI 26.3' }),
@@ -165,11 +165,39 @@ test('ATM-33: Sprint check neither lists nor counts Time Writing items — Move 
     '#7: its work Task is Closed, the month Task #9 is not counted;',
     '#10: its Time Writing story #11 in the current PI is no reason to move the Feature (no PI mismatch)',
   ].join(' '))
-  assert.deepEqual(stateCheckChildren(items, items[0]).map((entry) => entry.id), [4], 'the tree lists no Time Writing story')
-  assert.deepEqual(stateCheckChildren(items, items[6]).map((entry) => entry.id), [8], 'nor a month Task')
+  assert.deepEqual(stateCheckChildren(items, items[0]).map((entry) => entry.id), [2, 4], 'the tree lists the Time Writing story #2 too (traceable)')
+  assert.deepEqual(stateCheckChildren(items, items[6]).map((entry) => entry.id), [8, 9], 'and the month Task #9')
+  assert.deepEqual(stateCheckChildren(items, items[4]).filter(isTimeWritingItem).map((entry) => entry.id), [6], 'the page marks #6 "Time Writing · not counted"')
+  assert.equal(canActivateHere(items[5], me), false, 'a New Time Writing story is never offered Active there: it satisfies no state rule')
+  assert.equal(canActivateHere(items[6], me), true, 'a New work User Story (even one holding a month Task) is')
 })
 
-test('CON-152: Backlog Health leaves Time Writing items out of In older Sprints and Unassigned, and so out of their counts (TC-CON-112)', () => {
+test('ATM-33: an Active Feature whose only Active User Story is its Time Writing story is flagged; the tree lists that story (TC-ATM-26)', () => {
+  const items = [
+    item(1, 'Feature', 'CP | Care Pathways | v3.1', { state: 'Active' }),
+    item(2, 'User Story', 'CP | Care Pathways | v3.1 - Time Writing', { parentId: 1, state: 'Active' }),
+    item(3, 'User Story', 'SFV review', { parentId: 1, state: 'New' }),
+    item(4, 'Feature', 'DP | Dose | v4', { state: 'Active' }),
+    item(5, 'User Story', 'DP | Dose | v4 - Time Writing', { parentId: 4, state: 'Active' }),
+  ]
+  assert.deepEqual(stateChecks(items, me).map((check) => [check.kind, check.item.id, check.children.map((child) => child.id)]), [
+    ['feature-needs-active-story', 1, [3]],
+    ['feature-needs-active-story', 4, []],
+  ], 'the Active Time Writing stories #2 and #5 satisfy nothing')
+  assert.deepEqual(stateCheckChildren(items, items[3]).map((entry) => entry.id), [5], '#4 lists its Time Writing story below the check')
+})
+
+test('ATM-33, CON-152: splitCounted keeps the order and parts the listed rows into counted and Time Writing (not counted); the note and the marker', () => {
+  const rows = [item(1, 'User Story', 'SFV review'), item(2, 'User Story', 'CP - Time Writing'), item(3, 'Task', 'December 2026 | CP'), item(4, 'Task', 'Write the plan'), item(5, 'User Story', 'DT review')]
+  const { counted, notCounted } = splitCounted(rows)
+  assert.deepEqual([counted.map((entry) => entry.id), notCounted.map((entry) => entry.id)], [[1, 4, 5], [2, 3]])
+  assert.deepEqual(splitCounted([]), { counted: [], notCounted: [] })
+  assert.equal(notCountedNote(2), '+ 2 Time Writing, not counted')
+  assert.equal(notCountedNote(0), '', 'no note when none is listed')
+  assert.equal(notCountedLabel, 'Time Writing · not counted')
+})
+
+test('CON-152: Backlog Health lists Time Writing items in In older Sprints and Unassigned after the counted rows, marked in the export, and leaves them out of the counts (TC-CON-112)', () => {
   const iterations = [{ path: past.path, attributes: past.attributes }, { path: sprint.path, attributes: sprint.attributes }]
   const items = [
     item(1, 'Feature', 'CP | Care Pathways | v3.1', { iterationPath: past.path }),
@@ -180,6 +208,14 @@ test('CON-152: Backlog Health leaves Time Writing items out of In older Sprints 
     item(6, 'User Story', 'DP - Time Writing', { parentId: 1, assignedTo: '', assignedToEmail: undefined }),
     item(7, 'Task', 'December 2026 | DP', { parentId: 6, assignedTo: '', assignedToEmail: undefined }),
   ]
-  assert.deepEqual(olderSprintItems(items, iterations).map((entry) => entry.id), [1, 4, 5], 'the Time Writing story #2 and month Task #3 in the ended Sprint are left out')
-  assert.deepEqual(unassignedItems(items).map((entry) => entry.id), [5], 'the unassigned Time Writing story #6 and month Task #7 are left out')
+  const older = olderSprintItems(items, iterations), unassigned = unassignedItems(items)
+  assert.deepEqual(older.map((entry) => entry.id), [1, 4, 5, 2, 3], 'the Time Writing story #2 and month Task #3 in the ended Sprint are listed, after the counted rows')
+  assert.deepEqual(unassigned.map((entry) => entry.id), [5, 6, 7], 'the unassigned Time Writing story #6 and month Task #7 are listed after #5')
+  assert.deepEqual([splitCounted(older).counted.length, splitCounted(older).notCounted.length], [3, 2], 'tile In older Sprints: 3 (+ 2 Time Writing, not counted)')
+  assert.deepEqual([splitCounted(unassigned).counted.length, splitCounted(unassigned).notCounted.length], [1, 2], 'tile Unassigned: 1 (+ 2 Time Writing, not counted)')
+  assert.equal(healthType(items[1]), 'User Story · Time Writing · not counted')
+  assert.equal(healthType(items[3]), 'User Story', 'a work story keeps its plain type')
+  const csv = healthCsv(unassigned, items, iterations, 'Unassigned').split('\r\n')
+  assert.match(csv[2], /^"?Unassigned"?,"?6"?,"?User Story · Time Writing · not counted"?,/, 'the combined CSV carries the marker in the type')
+  assert.match(columnsCsv(unassigned, ['id', 'type', 'title'], items, iterations).split('\r\n')[3], /^"?7"?,"?Task · Time Writing · not counted"?,"?December 2026 \| DP"?/, 'and the table Export (Work Item Type)')
 })
