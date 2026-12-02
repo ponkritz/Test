@@ -2,7 +2,7 @@
 // Writing Task is made under the User Story they work on ("<Month YYYY> | <Story title>") instead of under the Feature's
 // Time Writing story, so the hours are tracked per story. Which Features are switched on is one shared file in the Git
 // data repository, story-hours.json next to the planning data: chosen when the Feature is created (the New Feature form)
-// and changed later in Admin → Feature & PI setup → Hours per User Story by the holders of "Edit the shared Feature
+// and changed later in Admin → Feature setup → Hours per User Story by the holders of "Edit the shared Feature
 // setup" (by default Tool Owner, Admin and Scrum Master). Read strictly, written sorted, saved queued and merged by Feature
 // (GIT-17). Only Feature IDs, on/off, a display name and a time are kept: never an e-mail address, a token or a PAT.
 // Pure: no DOM, Git or network.
@@ -66,7 +66,7 @@ export function setStoryHours(file: StoryHoursFile, ids: readonly number[], on: 
 }
 export const storyHoursFeatureIds = (file: StoryHoursFile | null | undefined) => Object.entries(file?.features ?? {}).filter(([, entry]) => entry.on).map(([id]) => Number(id)).sort((a, b) => a - b)
 
-// BKL-57: Admin → Feature & PI setup → Hours per User Story — one row per Feature of the fetched work (not removed) and
+// BKL-57: Admin → Feature setup → Hours per User Story — one row per Feature of the fetched work (not removed) and
 // per Feature in the file that is not fetched; switched-on first, then by ID.
 export interface StoryHoursRow { id: number; title: string; state: string; on: boolean; by: string; at: string; fetched: boolean }
 export function storyHoursRows(items: readonly { id: number; workItemType: string; title: string; state: string }[], file: StoryHoursFile | null | undefined): StoryHoursRow[] {

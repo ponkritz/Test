@@ -888,10 +888,13 @@ test('TC-SET-06: Admin lists the shared setup pages, My settings opens from your
   assert.equal(await text(page.locator('header.topbar h1')), 'My settings')
   assert.deepEqual((await sections.getByRole('tab').allInnerTexts()).map((label) => label.trim()), ['Your work email', 'Servers and PATs', 'My views', 'My bulk creation Epics', 'My naming patterns', 'My page usage'])
   assert.match(await text(page.locator('.scope-line')), /Only you · This computer/)
-  // EPS-08: Epic setup and Feature setup are one page, starting from the list of all Epic setups; SET-26: with the Lists
-  // and, for the holders of its right, the PI Review form.
-  await navigate(page, 'Feature & PI setup')
-  assert.deepEqual((await sections.getByRole('tab').allInnerTexts()).map((label) => label.trim()), ['Setup per Epic', 'Lists', 'User Story templates', 'Hours per User Story', 'PI Review form'])
+  // EPS-08: Epic setup and Feature setup are one page, starting from the list of all Epic setups; SET-26: with the Lists;
+  // SET-42: the PI Review form is a tab of PI Review setup.
+  await navigate(page, 'Feature setup')
+  assert.deepEqual((await sections.getByRole('tab').allInnerTexts()).map((label) => label.trim()), ['Setup per Epic', 'Lists', 'User Story templates', 'Hours per User Story'])
+  await navigate(page, 'PI Review setup')
+  assert.equal(await text(page.locator('header.topbar h1')), 'PI Review setup')
+  assert.deepEqual((await sections.getByRole('tab').allInnerTexts()).map((label) => label.trim()), ['Review start', 'Review form', 'Meeting presentation', 'Groups', 'PowerPoint template'])
   assert.deepEqual(errors, [])
   await context.close()
 })
@@ -1753,7 +1756,7 @@ test('TC-CON-60: Setup per Epic — All Epics defaults, and an Epic showing whic
   ] }
   // SET-27: Feature & PI setup needs one of its rights (the roles file cached, Tool Owner).
   const { page, context, errors } = await openPage(app, { roles: true, init: (text) => localStorage.setItem('demand-planning-feature-setup-v1', text), initArg: JSON.stringify(shared) })
-  await navigate(page, 'Feature & PI setup')
+  await navigate(page, 'Feature setup')
   await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Setup per Epic' }).click()
   // CON-97: All Epics first — its defaults, view only without Git storage.
   await page.locator('.efe-epics button', { hasText: 'All Epics' }).click()
