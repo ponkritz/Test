@@ -291,7 +291,7 @@ test('TC-SET-27: PI Review setup — five tabs shown one at a time, each with it
   // The tab is remembered: Admin → PI Review setup opens on it again.
   await page.getByRole('tab', { name: 'Meeting presentation' }).click()
   await openAdmin(page, 'Feature setup')
-  assert.deepEqual(await tabs(page), ['Setup per Epic', 'Lists', 'User Story templates'], 'no PI section on Feature setup')
+  assert.deepEqual(await tabs(page), ['Setup per Epic', 'Lists', 'User Story templates', 'Hours per User Story'], 'no PI section on Feature setup')
   await openAdmin(page, 'PI Review setup')
   await page.getByRole('tab', { name: 'Meeting presentation', selected: true }).waitFor()
   assert.deepEqual(errors, [])
