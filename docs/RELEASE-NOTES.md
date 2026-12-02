@@ -2,6 +2,18 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.5.0 — 2026-12-02
+
+**Added**
+- **Calculation v3 with standard deductions** — a new built-in calculation profile, **v3 — Current with standard deductions**: the Travel, Breaks and Meetings hours per person per month come off every capacity figure (Time Writing, My dashboard, Team overview, Pulse Check, Planning overview, Monthly pack, PI Review Meeting, Team Capacity), pro-rated for a person employed part of the month; Time Writing's Capacity hint names them; any profile can tick **Standard deductions** and a typed formula can read [Standard deductions] (CAP-74, CAP-67, KB-239).
+
+**Changed**
+- **Calculation versions** — the built-in profiles are now named **v1 — Old Calculation**, **v2 — Current** (formerly "Current (v4)", still the default) and **v3**; Team Capacity follows the default profile, so with v2 it no longer takes the standard deductions off until v3 is made the default (CAP-75).
+
+DF-763; TC-CAP-44, TC-CAP-45.
+
+PR #49.
+
 ## v15.4.0 — 2026-12-02
 
 **Changed**
