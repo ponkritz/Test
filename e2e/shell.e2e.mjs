@@ -642,7 +642,7 @@ test('TC-CAP-18: an Admin views Team overview and Pulse Check with another calcu
   assert.equal(await pulsePicker.getByRole('combobox', { name: 'Profile' }).inputValue(), '', 'another page keeps the default')
   await navigate(page, 'Capacity & time')
   await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Calculation profiles' }).click()
-  assert.match(await text(page.getByRole('table', { name: 'Calculation profiles' }).locator('tbody tr').nth(0)), /Default/, 'the shared default did not change')
+  assert.match(await text(page.getByRole('table', { name: 'Calculation profiles' }).locator('tbody tr', { hasText: 'v2 — Current' })), /Default/, 'the shared default did not change')
   assert.deepEqual(errors, [])
   await context.close()
 })
