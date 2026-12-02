@@ -1,5 +1,5 @@
 // DOC-15 (product owner, 2 Dec 2026: "Add a version history in UI, date, version and change"): the release notes of
-// this build (docs/RELEASE-NOTES.md, written by CI's release commit, CI-11) as rows — one per change of a version, newest
+// this build (docs/RELEASE-NOTES.md, written by CI's release commit, CI-11) as rows — one per change of a version (versionReleases groups them by release), newest
 // first — for the Version history on the Documentation page. Pure: no DOM, Git or network.
 
 export interface VersionChange {
@@ -72,3 +72,19 @@ export function versionHistory(markdown: string): VersionChange[] {
   flush()
   return rows
 }
+
+// DOC-15 (product owner, 2 Dec 2026: "One row per release"): the changes grouped by version — one row per release with
+// its date, the kinds of its changes, the changes themselves and its pull request — in the file's order (0 = newest).
+export interface VersionRelease { version: string; date: string; kinds: string[]; changes: VersionChange[]; pr?: number; order: number }
+export function versionReleases(changes: VersionChange[]): VersionRelease[] {
+  const releases: VersionRelease[] = []
+  for (const change of changes) {
+    let last = releases[releases.length - 1]
+    if (!last || last.version !== change.version) { last = { version: change.version, date: change.date, kinds: [], changes: [], ...(change.pr ? { pr: change.pr } : {}), order: releases.length }; releases.push(last) }
+    last.changes.push(change)
+    if (change.kind && !last.kinds.includes(change.kind)) last.kinds.push(change.kind)
+  }
+  return releases
+}
+// One change as text: "Title — text", the title alone, or the text without a title.
+export const changeText = (change: Pick<VersionChange, 'title' | 'text'>) => `${change.title}${change.title && change.text ? ' — ' : ''}${change.text}`

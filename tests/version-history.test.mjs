@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { plainMarkdown, splitChange, versionHistory } from '../src/versionHistory.ts'
+import { changeText, plainMarkdown, splitChange, versionHistory, versionReleases } from '../src/versionHistory.ts'
 
 // DOC-15 (TC-DOC-05): the Version history read from the release notes — one row per change. Synthetic entries.
 const notes = `# Release notes
@@ -55,6 +55,18 @@ test('DOC-15: the release notes as rows — date, version, kind, title, text and
   assert.equal(rows.some((row) => /DF-1|TC-CAP-46/.test(row.text)), false, 'the ID line is not a change')
 })
 
+test('DOC-15: one row per release — its date, kinds, changes and PR, newest first (TC-DOC-05)', () => {
+  const releases = versionReleases(versionHistory(notes))
+  assert.deepEqual(releases.map((row) => [row.version, row.date, row.kinds.join(', '), row.changes.length, row.pr ?? null, row.order]), [
+    ['2.1.0', '2026-12-02', 'Added, Fixed', 3, 51, 0],
+    ['2.0.1', '2026-12-01', 'Fixed', 1, null, 1],
+    ['2.0.0', '2026-11-30', '', 1, 7, 2],
+    ['before 1.3.0', '17 October to 1 November 2026', '', 1, null, 3],
+  ])
+  assert.deepEqual(releases[0].changes.map(changeText), ["Holiday hours — a holiday's hours can be changed on Time Writing (CAP-76).", 'Second change — with code and emphasis.', 'A fix without a bold title.'])
+  assert.deepEqual(versionReleases([]), [])
+})
+
 test('DOC-15: change titles and inline markdown (TC-DOC-05)', () => {
   assert.deepEqual(splitChange('**Title** — text'), { title: 'Title', text: 'text' })
   assert.deepEqual(splitChange('**Title:** text'), { title: 'Title', text: 'text' })
@@ -68,6 +80,7 @@ test('DOC-15: every version of this build’s release notes is in the Version hi
   const rows = versionHistory(source)
   const headings = source.split('\n').filter((line) => /^## (v\d+\.\d+\.\d+ — \d{4}-\d{2}-\d{2}|Before v)/.test(line)).length
   assert.equal(new Set(rows.map((row) => row.version)).size, headings, 'one or more rows per version')
+  assert.equal(versionReleases(rows).length, headings, 'one row per release')
   assert.equal(rows[0].version, JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version)
   assert.ok(rows.every((row) => row.title || row.text), 'no empty change')
   assert.ok(rows.every((row) => !/\*\*|\]\(/.test(`${row.title} ${row.text}`)), 'no raw markdown')

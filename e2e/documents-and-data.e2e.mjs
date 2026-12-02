@@ -38,7 +38,7 @@ test('TC-DOC-01: the Documentation page has one tab per document in docs/, each 
   await context.close()
 })
 
-test('TC-DOC-05: Documentation → Version history — date, version and change, one row per change, newest first; filter by kind and search', async () => {
+test('TC-DOC-05: Documentation → Version history — date, version and changes, one row per release, newest first; filter by kind and search', async () => {
   const { page, context, errors } = await openPage(app)
   await navigate(page, 'Documentation')
   const tabs = page.getByRole('tablist', { name: 'Documents' }).getByRole('tab')
@@ -47,20 +47,23 @@ test('TC-DOC-05: Documentation → Version history — date, version and change,
   await tabs.filter({ hasText: /^Version history$/ }).click()
   const table = page.locator('.content table').first()
   await table.locator('tbody tr').first().waitFor()
-  assert.deepEqual((await table.locator('thead th').allInnerTexts()).map((label) => label.replace(/[▾▴]/g, '').trim().toLowerCase()).slice(0, 5), ['date', 'version', 'kind', 'change', 'pr'])
+  assert.deepEqual((await table.locator('thead th').allInnerTexts()).map((label) => label.replace(/[▾▴]/g, '').trim().toLowerCase()).slice(0, 5), ['date', 'version', 'kind', 'changes', 'pr'])
   // The newest version of this build first, as in package.json and the release notes.
   const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
   const first = table.locator('tbody tr').first()
   assert.match(await text(first), new RegExp(`^\\d{4}-\\d{2}-\\d{2}\\s+v${version.replaceAll('.', '\\.')}\\b`))
-  const count = page.locator('.record-count').filter({ hasText: /changes · \d+ versions/ })
+  const count = page.locator('.record-count').filter({ hasText: /^\d+ of \d+ versions$/ })
   const all = await text(count)
   // Search narrows the rows; Reset filters brings them back.
-  // #49 brought two changes (Added and Changed); the Kind filter leaves the one Added.
+  // #49 brought v15.5.0, one row with its two changes (Added and Changed); the Kind filter keeps it for Added, not for Fixed.
   await page.getByRole('searchbox', { name: 'Search the version history' }).fill('#49')
-  await count.filter({ hasText: /^2 of / }).waitFor()
+  await count.filter({ hasText: /^1 of / }).waitFor()
+  assert.match(await text(table.locator('tbody tr').first()), /v15\.5\.0\s+Added, Changed\s+Calculation v3 with standard deductions; Calculation versions\s+#49$/)
   await toggleFilter(page, 'Kind', 'Added')
   await count.filter({ hasText: /^1 of / }).waitFor()
-  assert.match(await text(table.locator('tbody tr').first()), /v15\.5\.0\s+Added\s+Calculation v3 with standard deductions — .*#49$/)
+  await toggleFilter(page, 'Kind', 'Added')
+  await toggleFilter(page, 'Kind', 'Fixed')
+  await count.filter({ hasText: /^0 of / }).waitFor()
   await page.getByRole('button', { name: 'Reset filters' }).click()
   await count.filter({ hasText: all }).waitFor()
   // The release notes themselves stay one tab further, as a document.
