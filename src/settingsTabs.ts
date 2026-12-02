@@ -34,6 +34,8 @@ export const adminSections: Record<AdminTab, AdminSection[]> = {
     // SET-31: Lists and User Story templates are shown to everyone, read only without the right (each with the reason).
     { key: 'lists', label: 'Lists', scope: 'everyone' },
     { key: 'templates', label: 'User Story templates', scope: 'everyone' },
+    // BKL-57: which Features track hours per User Story (story-hours.json); shown to everyone, changed with setup.feature.
+    { key: 'storyhours', label: 'Hours per User Story', scope: 'everyone' },
     // PIR-29, PIR-33: the review start date and the PI Review form (formerly the page PI Review Setup).
     { key: 'pireview', label: 'PI Review form', scope: 'everyone', needs: ['pireview.setup'] },
   ],

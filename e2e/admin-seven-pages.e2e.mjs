@@ -61,7 +61,7 @@ test('TC-SET-13: Admin has eight pages in order, opening on the Overview; old ke
   assert.deepEqual((await bulk.locator('thead th').allTextContents()).map((label) => label.trim()), ['Stream', 'Shared', 'Used'], 'the shared Epics only (SET-29)')
   // Feature & PI setup: the four sections; Capacity & time: five; Pages & reports: three; Data & history: six.
   await openAdmin(page, 'Feature & PI setup')
-  assert.deepEqual(await tabs(page), ['Setup per Epic', 'Lists', 'User Story templates', 'PI Review form'])
+  assert.deepEqual(await tabs(page), ['Setup per Epic', 'Lists', 'User Story templates', 'Hours per User Story', 'PI Review form'])
   await openAdmin(page, 'Capacity & time')
   assert.deepEqual(await tabs(page), ['Capacity', 'Calculation profiles', 'Hour classification', 'Thresholds', 'Month locks'])
   await page.getByRole('tab', { name: 'Capacity', exact: true }).click()
@@ -118,7 +118,7 @@ test('TC-SET-13: a Scrum Master whose role holds only “PI Review: set up the r
   assert.ok(!menu.includes('Capacity & time'), 'no Capacity & time: none of its rights')
   await openAdmin(page, 'Feature & PI setup')
   assert.equal(await text(page.locator('header.topbar h1')), 'Feature & PI setup')
-  assert.deepEqual(await tabs(page), ['Lists', 'User Story templates', 'PI Review form'], 'Lists and templates read only for everyone (SET-31); no Setup per Epic')
+  assert.deepEqual(await tabs(page), ['Lists', 'User Story templates', 'Hours per User Story', 'PI Review form'], 'Lists and templates read only for everyone (SET-31); no Setup per Epic')
   await page.getByRole('tab', { name: 'PI Review form' }).click()
   await page.getByText('PI Review starts from').first().waitFor()
   await shot(page, 'admin-7-pages-scrum-master')
