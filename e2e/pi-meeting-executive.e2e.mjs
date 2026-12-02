@@ -128,8 +128,8 @@ test('TC-PIR-61: the Scrum Master sets up the meeting presentation (a low-contra
   await page.locator('.pir-table tr[data-row-key="example/project/213"]').waitFor()
 
   // Admin → Feature & PI setup → PI Review form → Meeting presentation.
-  await navigate(page, 'Feature & PI setup')
-  const tab = page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'PI Review form' })
+  await navigate(page, 'PI Review setup')
+  const tab = page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Meeting presentation' })
   if (await tab.count()) await tab.click()
   const panel = page.locator('article.pir-meeting-setup')
   await panel.getByText('None ticked (the Releases slide says “No release-based streams chosen”)').waitFor()
@@ -267,8 +267,8 @@ test('TC-PIR-92: the Scrum Master sets up the groups (an Epic of another group c
 
   // Admin → Feature & PI setup → PI Review form → Meeting presentation: the Agenda sentence stays in Edit meeting
   // presentation…; the groups are only a link to PO & Team mapping → Groups (SET-39).
-  await navigate(page, 'Feature & PI setup')
-  const tab = page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'PI Review form' })
+  await navigate(page, 'PI Review setup')
+  const tab = page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Meeting presentation' })
   if (await tab.count()) await tab.click()
   const meeting = page.locator('article.pir-meeting-setup')
   await meeting.getByRole('button', { name: 'Edit meeting presentation…' }).waitFor()
@@ -278,8 +278,8 @@ test('TC-PIR-92: the Scrum Master sets up the groups (an Epic of another group c
   assert.equal(await presentation.getByLabel('Agenda sentence', { exact: true }).inputValue(), 'The following teams will present the Features they have been working on during PI {PI}')
   await presentation.getByRole('button', { name: 'Cancel' }).click()
   await presentation.waitFor({ state: 'detached' })
-  await meeting.getByRole('button', { name: 'PO & Team mapping →' }).click()
-  await page.locator('header.topbar h1', { hasText: 'PO & Team mapping' }).waitFor()
+  await meeting.getByRole('button', { name: 'Groups tab →' }).click()
+  await page.locator('header.topbar h1', { hasText: 'PI Review setup' }).waitFor()
   // PO & Team mapping → Groups (the link opens that section): the malformed group is named in a note.
   const panel = page.locator('article.pir-groups-setup')
   await panel.locator('.notice', { hasText: 'Group 1: Lab Systems: choose at least one Epic — left out.' }).waitFor()
@@ -462,7 +462,7 @@ test('TC-PIR-108: the Scrum Master sets up the groups with General / Misc and th
 
   // PO & Team mapping → Groups → Edit groups…: ＋ Add group… Platform Services; General / Misc (built in, last) gets
   // Business Management (SET-39).
-  await navigate(page, 'PO & Team mapping')
+  await navigate(page, 'PI Review setup')
   const groupsTab = page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Groups' })
   if (await groupsTab.count()) await groupsTab.click()
   const groups = page.locator('article.pir-groups-setup')
@@ -497,8 +497,8 @@ test('TC-PIR-108: the Scrum Master sets up the groups with General / Misc and th
 
   // Feature & PI setup → PI Review form → Edit meeting presentation…: a dark red Struggles colour is refused with the
   // reason, a light one saved.
-  await navigate(page, 'Feature & PI setup')
-  const tab = page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'PI Review form' })
+  await navigate(page, 'PI Review setup')
+  const tab = page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Meeting presentation' })
   if (await tab.count()) await tab.click()
   const panel = page.locator('article.pir-meeting-setup')
   await panel.getByRole('button', { name: 'Edit meeting presentation…' }).click()
@@ -586,8 +586,8 @@ test('TC-PIR-114: the Scrum Master sets the title page, the footer and the slide
   await navigate(page, 'PI Review')
   await page.locator('.pir-table tr[data-row-key="example/project/213"]').waitFor()
 
-  await navigate(page, 'Feature & PI setup')
-  const tab = page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'PI Review form' })
+  await navigate(page, 'PI Review setup')
+  const tab = page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Meeting presentation' })
   if (await tab.count()) await tab.click()
   const panel = page.locator('article.pir-meeting-setup')
   await panel.getByText('The default order; every slide shown').waitFor()

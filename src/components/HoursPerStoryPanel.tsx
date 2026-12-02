@@ -8,7 +8,7 @@ import type { StoryHoursStore } from '../useStoryHours'
 import { DataTable, type DataColumn } from './DataTable'
 import { Modal, Notice, Pill, TablePanel, WriteBlocked } from './ui'
 
-// BKL-57: Admin → Feature & PI setup → Hours per User Story — every Feature with whether its month Time Writing Tasks go
+// BKL-57: Admin → Feature setup → Hours per User Story — every Feature with whether its month Time Writing Tasks go
 // under the User Stories (BKL-56); Switch on / Switch off per row in a pop-up, Save to Git (story-hours.json, one commit).
 // Changed by the holders of "Edit the shared Feature setup" (by default Tool Owner, Admin and Scrum Master); everyone else
 // sees the table read only with the reason.

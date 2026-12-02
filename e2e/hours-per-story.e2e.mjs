@@ -4,7 +4,7 @@ import { navigate, openPage, startApp } from './helpers.mjs'
 import { fakeGitHub } from './fakeGitHub.mjs'
 import { defaultPolicy, serializeAccess } from '../src/access.ts'
 
-// BKL-55…BKL-57 (TC-BKL-46): the Scrum Master switches a Feature to hours per User Story in Admin → Feature & PI setup →
+// BKL-55…BKL-57 (TC-BKL-46): the Scrum Master switches a Feature to hours per User Story in Admin → Feature setup →
 // Hours per User Story (saved to a mocked GitHub as story-hours.json, a display name and never an e-mail); a Team Member
 // sees the table read only with the reason. A fake dev.azure.com. Synthetic data only; every step waits for what it
 // needs, never for a time.
@@ -44,7 +44,7 @@ async function open(gh, email) {
   await page.addLocatorHandler(guide, () => guide.getByRole('button', { name: 'Close', exact: true }).last().click())
   await page.reload()
   await page.locator('.sidebar nav').waitFor()
-  await navigate(page, 'Feature & PI setup')
+  await navigate(page, 'Feature setup')
   await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Hours per User Story' }).click()
   return { page, context, errors, panel: page.locator('.hours-per-story') }
 }
