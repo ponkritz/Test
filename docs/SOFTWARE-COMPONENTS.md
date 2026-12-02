@@ -704,6 +704,7 @@ The end-to-end suite (`pnpm test:e2e`, after `pnpm build:web`) drives the built 
 
 | Component | Path | Purpose | Requirement areas |
 |---|---|---|---|
+| holiday-hours.e2e | `e2e/holiday-hours.e2e.mjs` | A Team Member changes the hours of their own region's holiday on Time Writing against a mocked dev.azure.com (PATCH body checked); everyone's holiday needs the right (TC-CAP-46). | CAP |
 | month-task-states.e2e | `e2e/month-task-states.e2e.mjs` | Month Task states against a mocked dev.azure.com: own Tasks of a locked month and under a Closed Feature closed at start with their stories (PATCH bodies), hours setting Task, story and Feature Active, Features Working on, nothing written with the sample or on-premises (TC-ACT-18…TC-ACT-20). | ACT |
 | time-writing-titles.e2e | `e2e/time-writing-titles.e2e.mjs` | Time Writing titles against a mocked dev.azure.com: Backlog Health → Fix Time Writing titles… preview (proven ticked, unproven not) and rename (PATCH bodies: the title only), disabled with the sample (TC-CON-105, UAT); the silent rename of the person's own renamed Features when Time Writing loads (TC-BKL-43). | BKL, CON |
 | leave-capacity.e2e | `e2e/leave-capacity.e2e.mjs` | Leave and capacity against a mocked dev.azure.com (read only): planned leave lowers the Capacity on Time Writing at once, the tile names what was taken off, Planned hours without the leave; the same Planned and Capacity on My dashboard. | CAP, ACT |
