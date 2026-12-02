@@ -54,7 +54,8 @@ import type { CalculationProfile, ProfileTerms } from '../calculationProfiles'
 import type { FeatureSetup } from '../useFeatureSetup'
 import type { Access } from '../useAccess'
 import type { PageProps } from './types'
-import { sectionsFor, shownSettingsTab, type AdminTab, type SettingsTab } from '../settingsTabs'
+import { sectionsFor, shownSettingsTab, subSectionsFor, subSectionsKey, type AdminTab, type SettingsTab } from '../settingsTabs'
+import type { PiSetupPart } from './PiReviewSetupPage'
 import { SectionTabs, type Section } from '../components/SectionTabs'
 import { MonthlyPackSetupPanel } from '../components/MonthlyPackSetupPanel'
 import type { MonthlyPackStore } from '../useMonthlyPack'
@@ -67,7 +68,7 @@ const shortMonthName = (month: string) => new Intl.DateTimeFormat('en', { month:
 
 // The Windchill host and views setup is hidden (Windchill exports are imported under Release Details instead).
 // Everyone sets up their own connections and tokens here; the shared sections need the role right to manage them.
-export function AdminPage({ store, month, azure, git, access, featureSetup, epicSetup, sharedLists, setupSteps = [], onSearch = () => undefined, monthlyPack, history, loadEverything, onOpenBoard, tab: requested, onOpenTab, look, piReview, piGroups, pagesMenu, listsOwner = false, only }: PageProps & { only?: PageSettingsOnly; piReview?: ReactNode; piGroups?: ReactNode; pagesMenu?: ReactNode; listsOwner?: boolean; look?: { startView: StartView; onStartView: (view: StartView) => void; onCustomizeMenu: () => void }; tab: SettingsTab; onOpenTab: (tab: SettingsTab, section?: string) => void; azure: AzureWorkspace; git: GitStorage; access: Access; featureSetup: FeatureSetup; epicSetup: EpicSetupStore; sharedLists?: SharedListsEnv; setupSteps?: SetupStep[]; onSearch?: () => void; monthlyPack: MonthlyPackStore; history: HistoryStore; loadEverything: () => Promise<{ loaded: string[]; failed: string[] }> | null; onOpenBoard: () => void }) {
+export function AdminPage({ store, month, azure, git, access, featureSetup, epicSetup, sharedLists, setupSteps = [], onSearch = () => undefined, monthlyPack, history, loadEverything, onOpenBoard, tab: requested, onOpenTab, look, piReview, piGroups, pagesMenu, listsOwner = false, only }: PageProps & { only?: PageSettingsOnly; piReview?: (part: PiSetupPart) => ReactNode; piGroups?: ReactNode; pagesMenu?: ReactNode; listsOwner?: boolean; look?: { startView: StartView; onStartView: (view: StartView) => void; onCustomizeMenu: () => void }; tab: SettingsTab; onOpenTab: (tab: SettingsTab, section?: string) => void; azure: AzureWorkspace; git: GitStorage; access: Access; featureSetup: FeatureSetup; epicSetup: EpicSetupStore; sharedLists?: SharedListsEnv; setupSteps?: SetupStep[]; onSearch?: () => void; monthlyPack: MonthlyPackStore; history: HistoryStore; loadEverything: () => Promise<{ loaded: string[]; failed: string[] }> | null; onOpenBoard: () => void }) {
   const [everything, setEverything] = useState<{ busy: boolean; loaded?: string[]; failed?: string[] }>({ busy: false })
   // GIT-33, GIT-34: Load everything runs as the background job of the forced load (Jobs done); one at a time.
   const loadJobRunning = useSyncExternalStore(subscribeJobs, anyLoadRunning)
@@ -280,7 +281,14 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
   // SET-26, SET-27: the sections of an Admin page in the order of adminSections, only those the viewer may see.
   // LST-12: a co-owner of an On-Demand page creates and refreshes the built-in lists, so Lists is shown to them too.
   const sees = (action: Action) => can(action) || (action === 'lists.manage' && listsOwner)
-  const sections = (page: AdminTab, nodes: Record<string, ReactNode>): Section[] => sectionsFor(page, sees).map((section) => ({ key: section.key, label: section.label, scope: section.scope, node: nodes[section.key] }))
+  // SET-43: a section with sub-sections shows them as a second row of tabs (remembered as 'page:section'); the node of a
+  // sub-section is nodes['section:sub'].
+  const sections = (page: AdminTab, nodes: Record<string, ReactNode>): Section[] => sectionsFor(page, sees).map((section) => {
+    const children = subSectionsFor(page, section.key, sees)
+    return { key: section.key, label: section.label, scope: section.scope, node: section.children?.length
+      ? <SectionTabs page={subSectionsKey(page, section.key)} label={`${section.label} sections`} sections={children.map((child) => ({ key: child.key, label: child.label, node: nodes[`${section.key}:${child.key}`] }))} />
+      : nodes[section.key] }
+  })
   const connection = (part: 'mapping' | 'counts' | 'bulk' | 'views' | 'sample' | 'mybulk', extra: Partial<Parameters<typeof AzureConnections>[0]> = {}) => <AzureConnections section={part} azure={azure} store={store} git={git} onOpenBoard={onOpenBoard} canManage={can('streams.options')} canEnterCounts={can('release.counts')} canManageStreams={access.canManageStreams} {...extra} />
   const gitBar = <div className="shared-time-panel"><GitSyncBar git={git} /></div>
   // SET-32…SET-36: the panels of each Admin page by section — shown here, or in a page's ⚙ settings pop-up (`only`).
@@ -388,10 +396,9 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
       // CON-134 (AR-011): Role rights with "Access for emails not in Azure DevOps".
       rights: <AccessPanel access={access} git={git} people={people} accessOnly={accessOnly} />,
     } as Record<string, ReactNode>,
-    // SET-37…SET-40: PO & Team mapping — Epic → Product Owner, Epic → Group, Person → Team (the moved sections).
+    // SET-37…SET-40: PO & Team mapping — Epic → Product Owner, Person → Team (the moved sections; Groups is in PI Review setup, SET-42).
     mappings: {
       owners: <ProductOwnersPanel epicSetup={epicSetup} git={git} items={azure.items} />,
-      groups: piGroups,
       // CAP-62, SET-40: the reporting lines (formerly People & access → Team tree).
       members: <Panel className="admin-section" title="Team tree" info="Who reports to whom, from Reports to in People & access → People.">
         {resources.some((person) => profiles[person.name]?.reportsTo) ? <TeamTree names={names} profiles={profiles} /> : <EmptyState title="No reporting lines yet." detail="Open a person in People & access → People, choose Edit and set Reports to." />}
@@ -406,15 +413,24 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
       // both usable as built-in lists of the On-Demand columns (LST-08).
       lists: <><EpicSetupPanel section="lists" setup={epicSetup} git={git} items={azure.items} canEdit={can('setup.epic')} canEditLists={can('setup.values')} />{sharedLists && <SharedListsPanel env={sharedLists} />}</>,
       templates: <><StoryTemplatesPanel setup={epicSetup} featureSetup={featureSetup} git={git} items={azure.items} canEdit={can('setup.values')} />{/* SET-33: My templates stay in Admin (personal). */}{!only && <MyStoryTemplatesPanel email={azure.creatorEmail} viewingAs={Boolean(access.viewingAs)} items={azure.items} epicFile={epicSetup.file} />}</>,
-      // PIR-29, PIR-33: the PI Review form (formerly the page PI Review Setup).
-      pireview: piReview,
+    } as Record<string, ReactNode>,
+    // SET-42: PI Review setup — the parts of the former section PI Review form of Feature & PI setup, one tab each (PIR-33
+    // Review start, PIR-29 Review form, PIR-58…PIR-62 Meeting presentation, PIR-110 PowerPoint template), and the Groups
+    // of the meeting (SET-39, formerly in PO & Team mapping).
+    pireview: {
+      start: piReview?.('start'),
+      form: piReview?.('form'),
+      meeting: piReview?.('meeting'),
+      groups: piGroups,
+      template: piReview?.('template'),
     } as Record<string, ReactNode>,
   }
   // SET-32…SET-35: a page's ⚙ settings pop-up — only the sections asked (those the person may change), as tabs, each with
   // Open in Admin →; the same panels, saves and Git bar as on the Admin pages.
   if (only) return <SectionTabs page="home" remember={false} label="Settings" sections={only.sections.map((entry) => ({ key: `${entry.tab}:${entry.section}`, label: entry.label, scope: entry.scope,
     node: <><p className="page-settings-admin"><button type="button" className="text-button" onClick={() => only.onOpenAdmin(entry.tab, entry.section)}>Open in Admin →</button></p>{entry.tab === 'home' ? null : nodes[entry.tab][entry.section]}</> }))} />
-  return <Page>
+  // SET-42: PI Review setup says in one sentence what its tabs hold (formerly the intro of the section PI Review form).
+  return <Page intro={tab === 'pireview' ? 'When PI Review starts, the fields of the PI review form and the headings each writes in the Feature’s Discussion, the PI Review Meeting presentation, its groups and its PowerPoint template — shared with everyone through Git.' : undefined}>
     {tab === 'home' && <AdminOverview steps={setupSteps} facts={facts} git={git} audits={store.state.audits} showChanges={can('storage.shared')} onOpenTab={(page, section) => page === 'connections' && section === 'bulk' && !can('streams.options') ? onOpenTab('my', 'bulk') : onOpenTab(page, section)} onSearch={onSearch} />}
     {tab === 'my' && <SectionTabs page="my" sections={[
       { key: 'email', label: 'Your work email', scope: 'you', node: <AzureConnections section="email" azure={azure} store={store} git={git} onOpenBoard={onOpenBoard} canManage={can('streams.options')} canManageStreams={access.canManageStreams} /> },
@@ -438,6 +454,7 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
     {tab === 'resources' && <SectionTabs page="resources" sections={sections('resources', nodes.resources)} />}
     {tab === 'epics' && <SectionTabs page="epics" sections={sections('epics', nodes.epics)} />}
     {tab === 'mappings' && <SectionTabs page="mappings" sections={sections('mappings', nodes.mappings)} />}
+    {tab === 'pireview' && <SectionTabs page="pireview" sections={sections('pireview', nodes.pireview)} />}
   </Page>
 }
 
