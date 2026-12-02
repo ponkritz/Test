@@ -189,8 +189,8 @@ test('PIR-28: {REVIEWED PI} in the headings — written with the reviewed PI (or
 test('PIR-29, SET-26, SET-27: the PI Review form is a section of Feature & PI setup, only for the holders of “PI Review: set up the review form” (a Scrum Master, a Tool Owner); the old page key opens it, anyone else gets Feature & PI setup without it; Search settings (TC-PIR-30)', () => {
   const keys = (can) => settingsPagesFor(can).filter((page) => page.key === 'epics').length ? sectionsFor('epics', can).filter((section) => section.key === 'pireview').map(() => 'pireview') : []
   assert.ok(!keys(() => false).includes('pireview'), 'hidden without the permission (and before the roles file is loaded)')
-  assert.deepEqual(sectionsFor('epics', () => true).map((section) => section.key), ['setup', 'lists', 'templates', 'pireview'], 'the last section of Feature & PI setup')
-  assert.deepEqual(sectionsFor('epics', (action) => action === 'pireview.setup').map((section) => section.label), ['Lists', 'User Story templates', 'PI Review form'], 'the PI Review form and, read only, Lists and templates (SET-31) for a role with only that right')
+  assert.deepEqual(sectionsFor('epics', () => true).map((section) => section.key), ['setup', 'lists', 'templates', 'storyhours', 'pireview'], 'the last section of Feature & PI setup')
+  assert.deepEqual(sectionsFor('epics', (action) => action === 'pireview.setup').map((section) => section.label), ['Lists', 'User Story templates', 'Hours per User Story', 'PI Review form'], 'the PI Review form and, read only, Lists and templates (SET-31) for a role with only that right')
   const policy = defaultPolicy(); policy.members = { 'sm@example.com': ['Scrum Master'], 'to@example.com': ['Tool Owner'], 'tm@example.com': ['Team Member'], 'ad@example.com': ['Admin'], 'pm@example.com': ['People Manager'] }
   const sees = (p, email) => { const rights = rightsFor(p, email); return keys((key) => rights.actions.has(key)).includes('pireview') }
   assert.deepEqual(['sm', 'to', 'tm', 'ad', 'pm'].filter((who) => sees(policy, `${who}@example.com`)), ['sm', 'to'])
