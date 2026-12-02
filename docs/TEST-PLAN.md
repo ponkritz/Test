@@ -1624,6 +1624,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   - The IDs resolve: the requirement row exists and the test case exists and names that requirement.
 
 **TC-DOC-04 User guide with screenshots and clips** — Req DOC-12, DOC-13, DOC-14 — L1 `user-guide.test.mjs` ("DOC-13: every screenshot, clip and poster the guide shows is a file of docs/user-guide, and every file there is shown"; "DOC-13: every clip has a poster, a title and a caption, and its steps are written out next to it"; "DOC-13: the guide's pictures and clips stay small"; "DOC-12: every chapter is listed in Contents, and every link in the guide lands on a heading"; "DOC-12: the guide describes the features of its build: no placeholder is left, and My dashboard editing, Save view for everyone and the chart editor's tabs have their sections"; "DOC-12, DOC-14: the user guide is the first document of the Documentation page, and every picture is made by the screenshot script"), `markdown.test.mjs` ("DOC-13: images are inline parts with their alt text, and a video line is a block of plain values, never markup"), `csp.test.mjs` (media-src); E2E `documents-and-data.e2e.mjs` ("TC-DOC-04: the user guide is the first tab and the profile menu's User guide opens it; its screenshots load from the build and its clips play from the build"); inspection: `pnpm build:web && pnpm docs:shots && pnpm docs:videos` remakes every picture and clip and stops on anything but made-up data.
+
+**TC-DOC-05 Version history** — Req DOC-15, DOC-01 — L1 `version-history.test.mjs` ("DOC-15: the release notes as rows — date, version, kind, title, text and PR per change, in the file’s order (TC-DOC-05)", "DOC-15: change titles and inline markdown (TC-DOC-05)", "DOC-15: every version of this build’s release notes is in the Version history, the newest first (TC-DOC-05)"); E2E `documents-and-data.e2e.mjs` ("TC-DOC-05: Documentation → Version history — date, version and change, one row per change, newest first; filter by kind and search", "TC-DOC-01: the Documentation page has one tab per document in docs/, each rendered without raw Markdown"): the tab right before Release notes; columns Date, Version, Kind, Change, PR; the first row is the version of package.json; search "#49" gives its two changes and Kind Added one; Reset filters brings all back; the Release notes stay a document.
 - Steps:
   1. Open the profile menu and choose **User guide**.
   2. Scroll through the guide; open a section from "On this page".
@@ -3423,6 +3425,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | DOC-04, DOC-06…08 | TC-DOC-02 |
 | DOC-09…11 | TC-DOC-03 |
 | DOC-12…14 | TC-DOC-04 |
+| DOC-15 | TC-DOC-05 |
 | UI-01, UI-02 | TC-UI-01 |
 | UI-03, UI-04 | TC-INS-03 |
 | UI-05 | TC-UI-02 |
@@ -4194,7 +4197,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-17 | TC-DSK-01…03, TC-INS-02 |
 | UC-18 | TC-SMP-01, TC-ATM-06, TC-GIT-04, TC-SMP-02 |
 | UC-19 | TC-INS-04, TC-CI-01, TC-CI-02, TC-CI-03, TC-CI-07, TC-CI-08, TC-DOC-03 |
-| UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04 |
+| UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04, TC-DOC-05 |
 | UC-21 | TC-SCR-01, TC-NAV-53, TC-NAV-54, TC-NAV-55, TC-CON-105 |
 | UC-22 | TC-ACC-01, TC-ACC-02, TC-CON-57, TC-CON-58, TC-CON-63, TC-CON-64, TC-CON-65, TC-CON-66, TC-PGB-06, TC-GIT-15, TC-MYD-07, TC-CON-70, TC-CON-71, TC-LST-07, TC-CON-73, TC-CON-90, TC-CON-91, TC-CON-92, TC-CON-93, TC-CON-94, TC-CON-95, TC-CON-110 |
 | UC-23 | *(Retired — QE Mapping removed, see TC-NAV-54)* TC-QEM-01…10 |
