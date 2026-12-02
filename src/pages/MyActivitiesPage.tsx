@@ -205,6 +205,8 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
           const result = candidate.story ? await ensureStoryMonthTask(config, pat, candidate.story.id, assignee, label, undefined, planLocked, hours)
             : candidate.leave && candidate.kind ? await ensureAbsenceStoryMonthTask(config, pat, candidate.feature.id, candidate.kind, candidate.storyTitle, absenceStoryType, assignee, label, undefined, planLocked)
             : await ensureMonthTask(config, pat, candidate.feature.id, assignee, label, undefined, planLocked, hours)
+          // BKL-60: said once when a new item went to the project root (no current Sprint found).
+          if (result.iterationNote && !notes.includes(result.iterationNote)) notes.push(result.iterationNote)
           const effort = effortOf(edits[row.key] ?? {})
           if (effort.plan != null || effort.actual != null) {
             const updated = await updateAzureTimeWritingEffort(config, pat, result.task.id, effort.plan, effort.actual)
@@ -350,7 +352,7 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
         if (effort.plan != null || effort.actual != null) await updateAzureTimeWritingEffort(config, pat, result.task.id, effort.plan, effort.actual)
         setNewHours({}); setFeatureId('')
         await azure.refresh()
-        const text = result.status === 'exists' ? `${feature.title} already had its ${label} task; its hours were updated.` : `${feature.title} added for ${label}.`
+        const text = result.status === 'exists' ? `${feature.title} already had its ${label} task; its hours were updated.` : `${feature.title} added for ${label}.${result.iterationNote ? ` ${result.iterationNote}` : ''}`
         setMessage({ tone: 'success', text })
         return { text }
       } catch (failure) {

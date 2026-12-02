@@ -28,7 +28,8 @@ const stateTone = (state: string): Tone => /new|proposed|to do/i.test(state) ? '
 const shortPath = (path: string) => path.split('\\').slice(1).join(' › ') || path
 
 // Backlog Health: what the Scrum Master needs from the Time Writing backlog, for everyone: open Features, User Stories and Tasks left in Sprints
-// that have ended, Features whose Description has no DoD, and open work nobody is assigned to; each list as CSV.
+// that have ended, Features whose Description has no DoD, and open work nobody is assigned to; each list as CSV. CON-152: the
+// Time Writing stories and month Tasks (operational) are left out of the lists and their counts.
 export function BacklogHealthPage({ azure, store }: { azure: AzureWorkspace; store: PageProps['store'] }) {
   const { config, pat } = azure
   const absenceEpicId = capacityContext(store.state).absenceEpicId
@@ -94,7 +95,7 @@ export function BacklogHealthPage({ azure, store }: { azure: AzureWorkspace; sto
   // CON-144: Fix Time Writing titles… — the stale Time Writing story and month Task titles of the backlog, in a preview.
   return <Page actions={<FixTimeWritingTitlesButton azure={azure} absenceEpicId={absenceEpicId} />}>
     <Metrics>
-      {lists.map((entry) => <Metric key={entry.key} label={entry.label} value={entry.key === 'sprints' && !iterations ? '—' : rows[entry.key].length} hint={entry.key === 'sprints' ? 'Open Features, Stories and Tasks in Sprints that have ended' : entry.key === 'dod' ? `${openOnly ? 'Open ' : ''}Features whose Description does not mention “DoD”` : 'Open Features, Stories and Tasks without an assignee'} tone={(entry.key !== 'sprints' || iterations) && rows[entry.key].length ? 'negative' : undefined} />)}
+      {lists.map((entry) => <Metric key={entry.key} label={entry.label} value={entry.key === 'sprints' && !iterations ? '—' : rows[entry.key].length} hint={entry.key === 'sprints' ? 'Open Features, Stories and Tasks in Sprints that have ended (Time Writing items left out)' : entry.key === 'dod' ? `${openOnly ? 'Open ' : ''}Features whose Description does not mention “DoD”` : 'Open Features, Stories and Tasks without an assignee (Time Writing items left out)'} tone={(entry.key !== 'sprints' || iterations) && rows[entry.key].length ? 'negative' : undefined} />)}
     </Metrics>
     <div className="overview-tabs" role="tablist" aria-label="Backlog Health lists">{lists.map((entry) => <button key={entry.key} type="button" role="tab" aria-selected={list === entry.key} className={`backlog-tab${list === entry.key ? ' active' : ''}`} onClick={() => setList(entry.key)}>{entry.label} ({entry.key === 'sprints' && !iterations ? '…' : rows[entry.key].length})</button>)}</div>
     {list !== 'dod' && rows[list].length > 0 && rows[list].every((item) => !item.changedBy) && <Notice tone="info">Created By and Updated By come with the next refresh from Azure DevOps (↻ at the top); data fetched before this build does not have them.</Notice>}

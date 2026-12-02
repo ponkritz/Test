@@ -38,6 +38,10 @@ export const isTimeWritingStory = (item: { workItemType: string; title: string }
 // Time Writing is recognised from the Task, not from its story: a Task whose title starts or ends with a month and year counts
 // for that month wherever it sits, and its Feature and Epic come from the parent chain. Story titles are free text.
 export const isMonthTask = (item: { workItemType: string; title: string }) => item.workItemType === 'Task' && timeWritingMonth(item.title) != null
+// ATM-33, CON-152: a Time Writing item — a Time Writing story (its title says "Time Writing") or a month Time Writing
+// Task (a Task whose title carries a month, wherever it sits). They are operational, not work: Sprint check and Backlog
+// Health neither list nor count them, although they now sit in a Sprint (BKL-60). The one predicate for both pages.
+export const isTimeWritingItem = (item: { workItemType: string; title: string }) => isTimeWritingStory(item) || isMonthTask(item)
 // Time Writing stories: User Stories that hold a month Task, plus empty ones whose title says "Time Writing".
 export function timeWritingStoryIds(items: Pick<AzureWorkItem, 'id' | 'workItemType' | 'title' | 'parentId'>[]) {
   const stories = new Map(items.filter(item => item.workItemType === 'User Story').map(item => [item.id, item]))

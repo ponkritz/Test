@@ -2,10 +2,12 @@ import { csvCell } from './csv.ts'
 import type { AzureWorkItem } from './domain'
 import { isPastSprint, isPending, type DatedIteration } from './myWork.ts'
 import { plainAzureText } from './backlogView.ts'
+import { isTimeWritingItem } from './azureInsights.ts'
 
 // Backlog Health (what the Scrum Master needs) over the Time Writing backlog (all people): open work left in Sprints that have ended, Features
 // without a Definition of Done (their Description does not mention "DoD"), and open work nobody is assigned to.
-// Work under the absence Epic (PTO, sick leave, holidays) is left out of every list.
+// Work under the absence Epic (PTO, sick leave, holidays) is left out of every list. CON-152: so are the Time Writing
+// stories and month Tasks (isTimeWritingItem) — operational, not work — from In older Sprints and Unassigned.
 const tracked = new Set(['Feature', 'User Story', 'Task'])
 const byType = (a: AzureWorkItem, b: AzureWorkItem) => [...tracked].indexOf(a.workItemType) - [...tracked].indexOf(b.workItemType) || a.id - b.id
 
@@ -24,7 +26,7 @@ function underEpic(items: AzureWorkItem[], epicId?: number) {
 
 export function olderSprintItems(items: AzureWorkItem[], iterations: DatedIteration[], date = new Date(), absenceEpicId?: number) {
   const absence = underEpic(items, absenceEpicId)
-  return items.filter((item) => tracked.has(item.workItemType) && isPending(item) && !absence(item) && isPastSprint(item.iterationPath, iterations, date)).sort(byType)
+  return items.filter((item) => tracked.has(item.workItemType) && isPending(item) && !absence(item) && !isTimeWritingItem(item) && isPastSprint(item.iterationPath, iterations, date)).sort(byType)
 }
 
 // "DoD" as a word anywhere in the Description (HTML tags ignored), e.g. "Feature DoD: IQOQ finished …".
@@ -36,7 +38,7 @@ export function featuresWithoutDoD(items: AzureWorkItem[], openOnly = true, abse
 
 export function unassignedItems(items: AzureWorkItem[], absenceEpicId?: number) {
   const absence = underEpic(items, absenceEpicId)
-  return items.filter((item) => tracked.has(item.workItemType) && isPending(item) && !absence(item) && !item.assignedTo.trim()).sort(byType)
+  return items.filter((item) => tracked.has(item.workItemType) && isPending(item) && !absence(item) && !isTimeWritingItem(item) && !item.assignedTo.trim()).sort(byType)
 }
 
 // The Sprint's finish date for a row, when known.
