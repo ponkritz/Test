@@ -184,7 +184,7 @@ export function normalizeCapacitySettings(value: unknown): CapacitySettings {
   const insightThresholds = normalizeInsightThresholds(raw.insightThresholds)
   const bucketRules = normalizeBucketRules(raw.bucketRules)
   const calculationProfiles = normalizeCalculationProfiles(raw.calculationProfiles)
-  const defaultProfileId = typeof raw.defaultProfileId === 'string' && [currentProfileId, oldProfileId, deductionsProfileId, ...calculationProfiles.map((profile) => profile.id)].includes(raw.defaultProfileId) && raw.defaultProfileId !== currentProfileId ? raw.defaultProfileId : undefined
+  const defaultProfileId = typeof raw.defaultProfileId === 'string' && [currentProfileId, oldProfileId, deductionsProfileId, ...calculationProfiles.map((profile) => profile.id)].includes(raw.defaultProfileId) && raw.defaultProfileId !== deductionsProfileId ? raw.defaultProfileId : undefined
   const figureLocks = normalizeFigureLocks(raw.figureLocks)
   const withLocks = { ...settings, ...locks, ...(deductions ? { teamCapacityDeductions: deductions } : {}), ...(Array.isArray(standard) ? { standardHours: normalizeStandardHours(standard) } : {}), ...(oldCalcExcludedScopes.length ? { oldCalcExcludedScopes } : {}), ...(calculationProfiles.length ? { calculationProfiles } : {}), ...(defaultProfileId ? { defaultProfileId } : {}), ...(Object.keys(figureLocks).length ? { figureLocks } : {}), ...(bucketRules ? { bucketRules } : {}), ...(insightThresholds ? { insightThresholds } : {}), ...(capacityRoles ? { capacityRoles } : {}), ...(profileTerms ? { profileTerms } : {}) }
   return withLocks.availableBelow < withLocks.overloadedAt ? withLocks : { ...withLocks, availableBelow: defaultCapacitySettings.availableBelow, overloadedAt: defaultCapacitySettings.overloadedAt }
