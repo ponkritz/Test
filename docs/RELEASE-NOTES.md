@@ -2,6 +2,16 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.4.0 — 2026-12-02
+
+**Changed**
+- **PI Review setup is an Admin page of its own** — right after PO & Team mapping, with one tab each, shown one at a time: **Review start** (PI Review starts from), **Review form**, **Meeting presentation**, **Groups** (moved from PO & Team mapping) and **PowerPoint template**. Each tab keeps its right ("PI Review: set up the review form"), its panel, its pop-up and its save to Git. **Feature & PI setup** is now **Feature setup** (Setup per Epic, Lists, User Story templates) and **PO & Team mapping** keeps Product Owners and Team members. Old links, Search settings, the ⚙ PI Review Setup of My PI Review and PI Review (the tab Review form) and a page remembered on the old PI Review form or Groups open the new tab (SET-42, SET-26, SET-27, SET-28, SET-39).
+- **Three levels of Admin navigation** — an Admin section can now have sub-sections shown as a second row of tabs, each with its own rights and remembered per section; no section uses them yet, and the Meeting presentation stays one tab (SET-43; LIM-391).
+
+DF-762, SM-456; TC-SET-27, TC-SET-28.
+
+PR #50.
+
 ## v15.3.0 — 2026-12-02
 
 **Added**
