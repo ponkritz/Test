@@ -25,27 +25,21 @@ test('relative freshness labels', () => {
   assert.equal(relativeTime('2026-09-01T21:00:00Z', now), new Date('2026-09-01T21:00:00Z').toLocaleDateString())
 })
 
-// ACT-33: the opposite theme of Time Writing's "Leave, training and holidays" section reuses the token sets — the class
-// `theme-light` sits on the light blocks, `theme-dark` on the dark blocks (no copied values), and the aliases that point
-// at tokens (--muted, --heading, --on-accent) are worked out again inside it.
-test('TC-ACT-28: the opposite-theme classes reuse the light and dark token blocks; the theme in effect decides which (ACT-33)', async () => {
+// ACT-33 (product owner, 3 Dec 2026: "a different colour … contrast and grouped", not the dark theme): Time Writing's
+// "Leave, training and holidays" divider and absence rows share one highlight token of the palette, as one block with a
+// coloured edge; no colour of its own, and no opposite-theme classes left in the token blocks.
+test('TC-ACT-28: the leave, training and holidays block takes one highlight token of the palette, tokens only (ACT-33)', async () => {
   const { readFileSync } = await import('node:fs')
-  const { oppositeThemeClass, resolvedTheme } = await import('../src/theme.ts')
-  assert.equal(oppositeThemeClass('light'), 'theme-dark')
-  assert.equal(oppositeThemeClass('dark'), 'theme-light')
-  const root = (theme) => ({ getAttribute: (name) => name === 'data-theme' ? theme : null })
-  assert.equal(resolvedTheme(root('dark')), 'dark')
-  assert.equal(resolvedTheme(root('light')), 'light')
-  const index = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n'), app = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
-  const blocks = (selector) => index.split(selector).length - 1
-  assert.equal(blocks(':root, .theme-light { font-family'), 1, 'the light tokens')
-  assert.equal(blocks(':root, .theme-light {\n  --hl-'), 1, 'the light highlight tokens')
-  assert.equal(blocks(':root[data-theme="dark"], .theme-dark {'), 2, 'the dark tokens and the dark highlight tokens')
-  assert.match(app, /:root,\.theme-light,\.theme-dark\{--navy:var\(--brand\);[^}]*--muted:var\(--text-2\)\}/)
-  assert.match(app, /:root\[data-theme="dark"\],\.theme-dark\{--heading:var\(--text\);--on-accent:#06213a\}/)
-  // No colour of its own: the section's rules in fresh.css use tokens only.
-  const fresh = readFileSync(new URL('../src/fresh.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const read = (file) => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  const index = read('index.css'), app = read('App.css'), fresh = read('fresh.css'), page = read('pages/MyActivitiesPage.tsx')
+  // The token exists in the light block and in both dark blocks.
+  assert.equal(index.match(/--hl-purple-bg:#[0-9a-f]{6}/g)?.length, 3)
+  assert.equal(index.match(/--hl-purple-line:#[0-9a-f]{6}/g)?.length, 3)
   const section = fresh.split('\n').filter((line) => line.includes('act-absence')).join('\n')
-  assert.ok(section.length > 0)
-  assert.doesNotMatch(section, /#[0-9a-fA-F]{3,8}\b|rgb\(/)
+  assert.match(section, /\.act-table tr\.act-absence td\{background:var\(--hl-purple-bg\)/, 'one background for the divider and every absence row')
+  assert.match(section, /tr\.act-absence td:first-child\{box-shadow:inset 4px 0 0 var\(--hl-purple-line\)\}/, 'the edge down the block')
+  assert.match(section, /tr\.act-absence-head td\{[^}]*border-top:3px solid var\(--hl-purple-line\)/, 'the divider heads the block')
+  assert.doesNotMatch(section, /#[0-9a-fA-F]{3,8}\b|rgb\(/, 'tokens only')
+  // The opposite theme is gone: no theme classes on the token blocks, none on the rows.
+  for (const text of [index, app, fresh, page]) assert.doesNotMatch(text, /theme-light|theme-dark|oppositeThemeClass/)
 })

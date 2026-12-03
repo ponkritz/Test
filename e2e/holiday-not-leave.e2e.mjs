@@ -15,7 +15,8 @@ import { navigate, openPage, startApp, text } from './helpers.mjs'
 // off the capacity once, as a holiday. ACT-32 (TC-ACT-27): Add a new activity → User Story (and Task) lists the Team
 // Holidays and Training Epic and Pat's own Feature under it — not the holiday Feature, not another person's absence
 // Feature; Time Writing task does not. ACT-33 (TC-ACT-28): the absence rows sit after a divider "Leave, training and
-// holidays", whatever the sort, in the opposite theme (light page: dark rows; dark page: light rows), readable (WCAG AA).
+// holidays", whatever the sort, drawn as one block in one contrasting colour of the palette (divider and rows share
+// one background, unlike the work rows and the card, with a coloured edge), readable (WCAG AA) in both themes.
 // Synthetic data only; every step waits for what it needs.
 let app
 before(async () => { app = await startApp() })
@@ -168,7 +169,7 @@ test('TC-ACT-27: Add a new activity — a User Story can go under my own Feature
 const luminance = (color) => { const [r, g, b] = color.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map((value) => { const c = value / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
 const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
 
-test('TC-ACT-28: leave, training and holidays after a divider, in the opposite theme, whatever the sort', async () => {
+test('TC-ACT-28: leave, training and holidays after a divider, as one block in a contrasting colour, whatever the sort', async () => {
   const { page, context, errors } = await openTimeWriting()
   const activities = page.locator('.data-table.act-table')
   const divider = activities.locator('tbody tr.act-absence-head')
@@ -197,32 +198,51 @@ test('TC-ACT-28: leave, training and holidays after a divider, in the opposite t
   await activities.getByRole('checkbox', { name: 'Add Pat Doe | PTO | Time Writing', exact: true }).check()
   const colours = () => page.evaluate(() => {
     const css = (element, property) => getComputedStyle(element)[property]
-    const card = document.querySelector('.act-card'), holiday = [...document.querySelectorAll('.data-table.act-table tbody tr.act-absence:not(.act-absence-head)')].find((row) => row.textContent.includes('Public holiday'))
-    const pto = [...document.querySelectorAll('.data-table.act-table tbody tr.act-leave-row')].find((row) => row.textContent.includes('| PTO |')), field = pto.querySelector('input.act-hours')
+    // The colour a cell is seen on: its own background, else the first ancestor's that is not transparent.
+    const seen = (element) => { for (let at = element; at; at = at.parentElement) { const bg = css(at, 'backgroundColor'); if (bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') return bg } return css(document.body, 'backgroundColor') }
+    const card = document.querySelector('.act-card'), rows = [...document.querySelectorAll('.data-table.act-table tbody tr')]
+    const work = rows.find((row) => !row.classList.contains('act-absence')), head = rows.find((row) => row.classList.contains('act-absence-head'))
+    const absence = rows.filter((row) => row.classList.contains('act-absence') && !row.classList.contains('act-absence-head'))
+    const holiday = absence.find((row) => row.textContent.includes('Public holiday'))
+    const pto = absence.find((row) => row.classList.contains('act-leave-row') && row.textContent.includes('| PTO |')), field = pto.querySelector('input.act-hours')
     const pill = holiday.querySelector('.act-kind'), link = holiday.querySelector('a.act-id'), note = holiday.querySelector('td small')
-    return { theme: document.documentElement.getAttribute('data-theme'), cardBg: css(card, 'backgroundColor'), cardText: css(card, 'color'), rowBg: css(holiday.querySelector('td'), 'backgroundColor'), rowText: css(holiday, 'color'), small: css(note, 'color'), link: css(link, 'color'), pillBg: css(pill, 'backgroundColor'), pillText: css(pill, 'color'), fieldBg: css(field, 'backgroundColor'), fieldText: css(field, 'color'), dividerBg: css(document.querySelector('tr.act-absence-head td'), 'backgroundColor') }
+    return {
+      cardBg: css(card, 'backgroundColor'), cardText: css(card, 'color'),
+      workOwnBg: css(work.querySelector('td'), 'backgroundColor'), workBg: seen(work.querySelector('td')), workText: css(work, 'color'), workEdge: css(work.querySelector('td'), 'boxShadow'),
+      dividerBg: seen(head.querySelector('td')), dividerTop: css(head.querySelector('td'), 'borderTopColor'), dividerTopWidth: css(head.querySelector('td'), 'borderTopWidth'),
+      absenceBgs: absence.flatMap((row) => [...row.querySelectorAll('td')].map((cell) => seen(cell))), edges: [head, ...absence].map((row) => css(row.querySelector('td'), 'boxShadow')),
+      rowBg: seen(holiday.querySelector('td')), rowText: css(holiday, 'color'), small: css(note, 'color'), link: css(link, 'color'), pillBg: css(pill, 'backgroundColor'), pillText: css(pill, 'color'), fieldBg: css(field, 'backgroundColor'), fieldText: css(field, 'color'),
+    }
   })
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
-  await activities.locator('tbody tr.act-absence.theme-dark').first().waitFor()
-  const light = await colours()
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
-  await activities.locator('tbody tr.act-absence.theme-light').first().waitFor()
-  const dark = await colours()
-  // The rows take the other theme's own tokens: on the light page they look like the dark page, and the reverse.
-  assert.notEqual(light.cardBg, dark.cardBg)
-  assert.equal(light.rowBg, dark.cardBg, 'light page: the rows have the dark surface')
-  assert.equal(light.rowText, dark.cardText, 'light page: the rows have the dark text colour')
-  assert.equal(dark.rowBg, light.cardBg, 'dark page: the rows have the light surface')
-  assert.equal(dark.rowText, light.cardText, 'dark page: the rows have the light text colour')
-  assert.equal(light.dividerBg, light.rowBg)
-  assert.equal(dark.dividerBg, dark.rowBg)
+  // Away from the rows, so no row is read with its hover colour.
+  await page.mouse.move(1, 1)
+  const inTheme = async (theme) => {
+    await page.evaluate((value) => document.documentElement.setAttribute('data-theme', value), theme)
+    await page.waitForFunction((value) => document.documentElement.getAttribute('data-theme') === value, theme)
+    return colours()
+  }
+  const light = await inTheme('light'), dark = await inTheme('dark')
+  assert.notEqual(light.cardBg, dark.cardBg, 'the page follows the theme')
+  assert.notEqual(light.rowBg, dark.rowBg, 'the block follows the theme too (no fixed colour)')
   for (const [name, set] of [['light', light], ['dark', dark]]) {
+    // The work rows are unchanged: no background of their own, on the card, the card's text colour, no edge.
+    assert.equal(set.workOwnBg, 'rgba(0, 0, 0, 0)', `${name}: a work row has no background of its own`)
+    assert.equal(set.workBg, set.cardBg, `${name}: the work rows sit on the card`)
+    assert.equal(set.workText, set.cardText, `${name}: the work rows keep the card's text colour`)
+    assert.equal(set.workEdge, 'none', `${name}: no edge on the work rows`)
+    // One block: the divider and every cell of every absence row share one background, unlike the work rows and the card.
+    assert.ok(set.absenceBgs.length > 0)
+    for (const bg of set.absenceBgs) assert.equal(bg, set.dividerBg, `${name}: one background for the divider and the absence rows`)
+    assert.notEqual(set.dividerBg, set.workBg, `${name}: the block differs from the work rows`)
+    assert.notEqual(set.dividerBg, set.cardBg, `${name}: the block differs from the card`)
+    // Grouped: the coloured edge runs down the divider and every absence row, in the colour of the line above the divider.
+    assert.equal(set.dividerTopWidth, '3px', `${name}: the divider heads the block`)
+    for (const edge of set.edges) assert.equal(edge, `${set.dividerTop} 4px 0px 0px 0px inset`, `${name}: the edge of the block`)
     for (const [what, fore, back] of [['text', set.rowText, set.rowBg], ['small line', set.small, set.rowBg], ['link', set.link, set.rowBg], ['pill', set.pillText, set.pillBg], ['hour field', set.fieldText, set.fieldBg]]) {
       assert.ok(contrast(fore, back) >= 4.5, `${name} page, ${what}: ${contrast(fore, back).toFixed(2)}:1 (${fore} on ${back})`)
     }
   }
-  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
-  await activities.locator('tbody tr.act-absence.theme-dark').first().waitFor()
+  await inTheme('light')
   await activities.scrollIntoViewIfNeeded()
   await shot(page, 'holiday-section')
   assert.deepEqual(errors, [])

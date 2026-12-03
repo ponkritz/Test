@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { oppositeThemeClass, resolvedTheme, subscribeResolvedTheme } from '../theme'
 import { isRunning, runInBackground, subscribeJobs } from '../backgroundJobs'
 import { addTask, addUserStory, currentIterationPairs, ensureAbsenceStoryMonthTask, ensureMonthTask, ensureStoryMonthTask, futureIterationPairs, readAzureIterations, updateAzureTimeWritingEffort, type AzureIteration } from '../azureDevOps'
 import { azureInsights, isTimeWritingStory, timeWritingMonth } from '../azureInsights'
@@ -67,8 +66,6 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
   const [ticked, setTicked] = useState<Record<string, boolean>>({})
   // ACT-31: the Leave and training rows, folded (as before) under their heading row in Your activities.
   const [leaveOpen, setLeaveOpen] = useState(false)
-  // ACT-33: the section "Leave, training and holidays" of Your activities is drawn in the opposite of the theme in effect.
-  const inverse = oppositeThemeClass(useSyncExternalStore(subscribeResolvedTheme, () => resolvedTheme(), () => 'light' as const))
   const [hours, setHours] = useState<Record<string, Hours>>({})
   const [stream, setStream] = useState('')
   const [featureId, setFeatureId] = useState('')
@@ -510,13 +507,13 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
         <p className="act-sub">Record your activities for {label}: your tasks with their hours. Add one from the suggestions (they appear here until you save) or with ＋ Add a new activity; enter or change hours and save once.</p>
         {/* ACT-29: the shared table, so the User Story ID and Task ID columns can be hidden with Columns (kept per person) and exported. */}
         {/* ACT-31, ACT-33: work rows first; then the divider "Leave, training and holidays" and every absence row of the
-            month in the same table (so their hours sit under Planned (h) and Actual (h)), drawn in the opposite theme; the
+            month in the same table (so their hours sit under Planned (h) and Actual (h)), drawn as one block in its own colour; the
             Leave and training rows to add stay folded until opened. Sorting orders the rows within each part. */}
         <DataTable id="time-writing-activities" className="act-table" columns={activityColumns} rows={[...activityRows, ...leaveRows]} rowKey={(row) => row.key} exportName={`Time Writing ${label}`} exportOrder={(rows) => absenceLast(rows, (row) => absenceKeys.has(row.key))}
-          rowClassName={(row) => !absenceKeys.has(row.key) ? undefined : `act-absence ${inverse}${leaveKeys.has(row.key) ? ` act-leave-row${isTicked(row) ? '' : ' act-off'}` : ''}`}
+          rowClassName={(row) => !absenceKeys.has(row.key) ? undefined : `act-absence${leaveKeys.has(row.key) ? ` act-leave-row${isTicked(row) ? '' : ' act-off'}` : ''}`}
           group={(drawn, line, span) => [
             ...drawn.filter((row) => !absenceKeys.has(row.key)).flatMap(line),
-            ...(absenceKeys.size ? [<tr key="absence-head" className={`act-absence act-absence-head ${inverse}`}><td colSpan={span}>
+            ...(absenceKeys.size ? [<tr key="absence-head" className="act-absence act-absence-head"><td colSpan={span}>
               <strong className="act-absence-title">Leave, training and holidays</strong>
               {leaveRows.length > 0 && <> <button type="button" className="text-button act-leave-toggle" aria-expanded={leaveOpen} onClick={() => setLeaveOpen(!leaveOpen)}>{leaveOpen ? '▾' : '▸'} Leave and training to add ({leaveRows.length})</button> <small>— tick only what you take in {label}</small></>}
               {leaveOpen && holidays && holidays.holidays.length > 0 && <p className="act-sub act-leave-note">Public holidays are not leave: {holidays.holidays.map((entry) => entry.name).join(', ')} {holidays.holidays.length === 1 ? 'is' : 'are'} already added for you (see Holidays below).</p>}
