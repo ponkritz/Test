@@ -20,7 +20,7 @@ import type { AzureWorkItem } from '../domain'
 import { setupHours, type FeatureSetups } from '../featureSetup'
 import { formatDate, formatHours, monthName } from '../format'
 import { endOfUtcDay, utcToday } from '../businessTime'
-import { absenceRowLabel, absenceStoryType, assignablePeople, byFeatureNumber, isMine, isPending, leaveTaskCandidates, myNames, monthTaskCandidates, monthTaskLinks, sharedTimeAbove, addActivityChoices, type MonthTaskCandidate } from '../myWork'
+import { absenceLast, absenceRowLabel, absenceStoryType, assignablePeople, byFeatureNumber, isMine, isPending, leaveTaskCandidates, myNames, monthTaskCandidates, monthTaskLinks, sharedTimeAbove, addActivityChoices, type MonthTaskCandidate } from '../myWork'
 import { actualsLockDate, actualsLocked as isActualsLocked, planLockDate, planningLocked as isPlanningLocked } from '../planningLock'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import type { MyWork } from '../useMyWork'
@@ -489,7 +489,7 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
         {/* ACT-31, ACT-33: work rows first; then the divider "Leave, training and holidays" and every absence row of the
             month in the same table (so their hours sit under Planned (h) and Actual (h)), drawn in the opposite theme; the
             Leave and training rows to add stay folded until opened. Sorting orders the rows within each part. */}
-        <DataTable id="time-writing-activities" className="act-table" columns={activityColumns} rows={[...activityRows, ...leaveRows]} rowKey={(row) => row.key} exportName={`Time Writing ${label}`}
+        <DataTable id="time-writing-activities" className="act-table" columns={activityColumns} rows={[...activityRows, ...leaveRows]} rowKey={(row) => row.key} exportName={`Time Writing ${label}`} exportOrder={(rows) => absenceLast(rows, (row) => absenceKeys.has(row.key))}
           rowClassName={(row) => !absenceKeys.has(row.key) ? undefined : `act-absence ${inverse}${leaveKeys.has(row.key) ? ` act-leave-row${isTicked(row) ? '' : ' act-off'}` : ''}`}
           group={(drawn, line, span) => [
             ...drawn.filter((row) => !absenceKeys.has(row.key)).flatMap(line),

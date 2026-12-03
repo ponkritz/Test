@@ -140,6 +140,10 @@ export function mentions(description: string | undefined, me: Me) {
 // activity Feature or Epic (mapped, or a "Public Holidays - <Region>" Feature under the absence Epic), the item itself
 // included. Such an item belongs to everyone in its scope, never to the person it is assigned to.
 export type SharedTimeSettings = Partial<Pick<CapacitySettings, 'sharedTime' | 'absenceEpicId'>>
+// ACT-33: work rows first, then the absence rows, each part keeping the order it had (the sort) — the export of
+// Your activities follows the section split of the screen.
+export const absenceLast = <T>(rows: T[], isAbsence: (row: T) => boolean): T[] => [...rows.filter((row) => !isAbsence(row)), ...rows.filter(isAbsence)]
+
 export function sharedTimeAbove(item: AzureWorkItem, chain: AzureWorkItem[], settings: SharedTimeSettings = {}) {
   return sharedTimeOf(item, [item, ...chain], { ...defaultCapacitySettings, absenceEpicId: settings.absenceEpicId ?? -1, sharedTime: settings.sharedTime })
 }

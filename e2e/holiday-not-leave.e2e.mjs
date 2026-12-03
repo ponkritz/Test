@@ -1,6 +1,7 @@
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { seedState } from '../src/seed.ts'
 import { defaultCapacitySettings } from '../src/capacity.ts'
 import { navigate, openPage, startApp, text } from './helpers.mjs'
@@ -187,6 +188,11 @@ test('TC-ACT-28: leave, training and holidays after a divider, in the opposite t
     await activities.locator('thead th[aria-sort="descending"]', { hasText: heading }).waitFor()
     assert.deepEqual(await order(), expected, `sorted by ${heading}, descending`)
   }
+  // The export follows the sections too (sorted by Activity, descending): the work rows first, then every absence row.
+  await activities.getByRole('button', { name: /^Export/ }).click()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'CSV (.csv)' }).click()])
+  const exported = (await readFile(await download.path(), 'utf8')).replace(/^\uFEFF/, '').trim().split(/\r?\n/).slice(1)
+  assert.deepEqual(exported.map((line) => line.startsWith('Team Holidays & Trainings,') ? 'absence' : 'work'), ['work', 'absence', 'absence', 'absence', 'absence', 'absence'], exported.join('\n'))
   // Tick one row to add: its hour fields open.
   await activities.getByRole('checkbox', { name: 'Add Pat Doe | PTO | Time Writing', exact: true }).check()
   const colours = () => page.evaluate(() => {

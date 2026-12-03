@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isMine, isPending, matchesWork, mentions, myPendingWork, monthTaskCandidates, moveCandidates, assignablePeople, byFeatureNumber, monthTaskLinks, featureOf, absenceRowLabel } from '../src/myWork.ts'
+import { isMine, isPending, matchesWork, mentions, myPendingWork, monthTaskCandidates, moveCandidates, assignablePeople, byFeatureNumber, monthTaskLinks, featureOf, absenceRowLabel, absenceLast } from '../src/myWork.ts'
 import { guardAzureWrites, ensureMonthTask, updateAzureWorkItem, workItemUpdatePatch, addChildWorkItem, requestAzure, createUserStory } from '../src/azureDevOps.ts'
 // CON-101: the write guard starts closed (as before the app loads the roles); these tests check the requests, so allow them.
 guardAzureWrites(() => true)
@@ -908,4 +908,11 @@ test('TC-ACT-27: Add a new activity — User Story and Task list the absence Epi
   const { capacityModel, defaultCapacitySettings } = await import('../src/capacity.ts')
   const booked = capacityModel([...world, story(40003, 'Conference visit'), item(40004, 'Task', `${M} | Conference visit`, { parentId: 40003, ...who, originalEstimate: 8 })], '2026-12', { ...defaultCapacitySettings, ...holidaySettings })
   assert.equal(booked.people.find((entry) => entry.name === 'Pat Doe').absenceByKind['Other absence'], 8, 'its month Task counts as Other absence')
+})
+
+test('TC-ACT-28: the export of Your activities lists the work rows first, then the absence rows, each part in its sorted order (ACT-33)', () => {
+  const rows = [{ key: 'pto', abs: true }, { key: 'b', abs: false }, { key: 'holiday', abs: true }, { key: 'a', abs: false }]
+  assert.deepEqual(absenceLast(rows, (row) => row.abs).map((row) => row.key), ['b', 'a', 'pto', 'holiday'])
+  assert.deepEqual(absenceLast([], () => true), [])
+  assert.deepEqual(absenceLast(rows, () => false), rows)
 })
