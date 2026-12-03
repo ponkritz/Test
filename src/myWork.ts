@@ -136,7 +136,7 @@ export function mentions(description: string | undefined, me: Me) {
   for (let at = text.indexOf(wanted); at >= 0; at = text.indexOf(wanted, at + 1)) if (!/[\p{L}\p{N}]/u.test(text[at + wanted.length] ?? '')) return true
   return false
 }
-// ACT-31 (KB-241): the shared-time rule (CAP-10, CAP-11) of an item or of anything above it — a holiday or common
+// ACT-31 (KB-242): the shared-time rule (CAP-10, CAP-11) of an item or of anything above it — a holiday or common
 // activity Feature or Epic (mapped, or a "Public Holidays - <Region>" Feature under the absence Epic), the item itself
 // included. Such an item belongs to everyone in its scope, never to the person it is assigned to.
 export type SharedTimeSettings = Partial<Pick<CapacitySettings, 'sharedTime' | 'absenceEpicId'>>
@@ -146,7 +146,7 @@ export function sharedTimeAbove(item: AzureWorkItem, chain: AzureWorkItem[], set
 // Leave (ATM-24): my PTO / Sick Leave / Unplanned Leave Features under the Team Holidays and Training Epic — assigned
 // to me or holding a User Story of mine, not finished, not training — offered apart in Bulk actions, never counted as a
 // missing month Task (leave is not every month). Same story and Task rules as work.
-// ACT-31 (KB-241): a holiday or common-activity Feature under the Epic (shared time, sharedTimeAbove) is never a person's
+// ACT-31 (KB-242): a holiday or common-activity Feature under the Epic (shared time, sharedTimeAbove) is never a person's
 // leave Feature, even when it or its story is assigned to them: its Tasks count for everyone in scope (CAP-11), so leave
 // booked there would be taken off everyone's capacity as a holiday.
 export function leaveTaskCandidates(items: AzureWorkItem[], me: Me, monthLabel: string, absenceEpicId?: number, settings: SharedTimeSettings = {}): MonthTaskCandidate[] {
@@ -189,7 +189,7 @@ export function leaveTaskCandidates(items: AzureWorkItem[], me: Me, monthLabel: 
   for (const row of monthRows(items, me, monthLabel, legacy, new Map())) rows.push({ ...row, leave: true })
   return rows
 }
-// ACT-31 (KB-241): a Feature mapped as holidays (CAP-10) is never missing a person's month Task, wherever it sits: its
+// ACT-31 (KB-242): a Feature mapped as holidays (CAP-10) is never missing a person's month Task, wherever it sits: its
 // Tasks are everyone's holidays in scope, not the person's work. (Common activities are kept as before.)
 export function monthTaskCandidates(items: AzureWorkItem[], me: Me, monthLabel: string, absenceEpicId?: number, settings: SharedTimeSettings = {}): MonthTaskCandidate[] {
   const chainOf = ancestry(items)

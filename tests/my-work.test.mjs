@@ -829,7 +829,7 @@ test('TC-ATM-27: a Feature under the absence Epic opens to its training stories 
   assert.deepEqual(featureChildren(loose, feature, isAbsenceTraining).map((row) => row.item.id), [530, 540, 550, 560, 570, 590])
 })
 
-// ACT-31 (KB-241): a regional holiday Feature under the absence Epic whose story and month Task are assigned to a person.
+// ACT-31 (KB-242): a regional holiday Feature under the absence Epic whose story and month Task are assigned to a person.
 const holidayWorld = () => {
   const pat = { assignedTo: 'Pat Doe', assignedToEmail: 'pat@example.com' }, sam = { assignedTo: 'Sam Roe', assignedToEmail: 'sam@example.com' }
   const M = 'December 2026'

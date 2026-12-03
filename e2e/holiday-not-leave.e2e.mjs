@@ -5,7 +5,7 @@ import { seedState } from '../src/seed.ts'
 import { defaultCapacitySettings } from '../src/capacity.ts'
 import { navigate, openPage, startApp, text } from './helpers.mjs'
 
-// ACT-31 (TC-ACT-26; KB-241): a regional holiday whose User Story and month Task are assigned to a person is a holiday,
+// ACT-31 (TC-ACT-26; KB-242): a regional holiday whose User Story and month Task are assigned to a person is a holiday,
 // not their leave. Against a mocked dev.azure.com (read only: nothing is saved): Pat Doe (region US) has their own
 // Feature under the Team Holidays and Training Epic and also holds the story and the month Task of the "Public Holiday -
 // USA" Feature, which is mapped as a holiday for everyone in US. Time Writing shows the holiday row as a Public holiday

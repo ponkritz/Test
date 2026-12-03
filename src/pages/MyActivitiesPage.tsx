@@ -122,7 +122,7 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
   // ACT-21: every list on the page in order of Feature number.
   const byFeature = byFeatureNumber<Row>(azure.items)
   // ACT-29: the Feature comes from the Task's parent chain through its User Story (shown in its own column).
-  // ACT-31 (KB-241): a month Task of mine under a Feature mapped as holidays is a public holiday of everyone in its scope
+  // ACT-31 (KB-242): a month Task of mine under a Feature mapped as holidays is a public holiday of everyone in its scope
   // (CAP-11, counted once for each of them), not my leave: its pill says Public holiday and its hours are read-only here.
   const holidayOf = (task: AzureWorkItem) => { const rule = sharedTimeAbove(task, chainOf(task), locks); return rule?.kind === 'holiday' ? rule.scope : undefined }
   const existing: Row[] = mine.map((task): Row => {
