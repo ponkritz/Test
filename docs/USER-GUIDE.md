@@ -400,7 +400,7 @@ The app opens on **Home**: one tile per area. Click a tile to open the area, or 
 
 ![Home with the synthetic sample loaded](user-guide/images/home.png)
 
-The menu on the left groups the pages: **Data Insights**, **My Work** (ending with the QMS-0025 backlog), **Release Details**, **On-Demand**, **Data & governance** (with **Backlog Health** before Documentation) and **Admin** (and **Testing** for Admins). QMS-0025 and Backlog Health were under **I&D Board** in earlier versions; that heading is gone, and who may open them has not changed.
+The menu on the left groups the pages: **Data Insights**, **My Work** (ending with the QMS-0025 backlog), **Release Details**, **On-Demand**, **Data & governance** (with **Backlog Health** before Documentation) and **Admin**. QMS-0025 and Backlog Health were under **I&D Board** in earlier versions; that heading is gone, and who may open them has not changed.
 
 ![The menu](user-guide/images/menu.png)
 
@@ -460,7 +460,7 @@ Your app roles are set in **Admin → People & access**. Someone with several ro
 | Role | Sees | May |
 |---|---|---|
 | Tool Owner | everything | everything, including the stream mapping, the menu groups (Pages & reports) and building On-Demand Dashboards |
-| Admin | everything, plus the Testing pages | everything except the stream mapping, the menu groups and building dashboards |
+| Admin | everything | everything except the stream mapping, the menu groups and building dashboards |
 | Product Owner | Dashboard, I&D Board, Backlog Health, Release Details, Baselines, Documentation, On-Demand | work items (also bulk create and for others), baselines, export, Monthly pack text |
 | People Manager | Dashboard, team insights, My Work, I&D Board, Release Details, Baselines, Snapshots, Documentation, On-Demand | the same as Product Owner |
 | Scrum Master | Dashboard, My Work, I&D Board, Backlog Health, Release Details, Documentation, On-Demand | work items (also for others), export, the shared Feature setup |
@@ -832,17 +832,6 @@ Open **Data Insights → Team Capacity** and choose the month in the top bar. Na
 **Who is listed.** Team workload lists everyone in the team for the month: the members of the Time Writing connection's team (read from Azure DevOps once per session), the people with Tasks in the month and the people added in People — also a member who has not written any time yet, with the full month of capacity. People marked **Not part of the team**, in a team role not counted, or not employed in the month (before their Time tracking started, after their Left on) are left out. A person the team list spells differently from Assigned To ("Example , Joy" and "Example, Joy", or the same work e-mail) is one row.
 
 **Planning not updated.** A member who has available hours in the month but no planned work — no Original Estimate on a month Task of any stream — is highlighted: the row is tinted, the Status reads **Planning not updated**, and the tile **Planning not updated (people)** counts them. The Stream and Product owner filters do not change the flag (it is about the person's own planning). Choose **Status → Planning not updated** to see only them and ask them to plan their month. Someone with no available hours (a whole month of leave) is not flagged, and neither is someone who has planned but not yet booked their hours. Export includes the Status.
-
-### Planning Overview and Capacity vs Actual (Testing)
-
-Admins see a **Testing** group with pages that are being tried out:
-
-- **Planning Overview** — the team's month: tiles for planned utilization, delivery, baseline exceptions and capacity risk; 12 months of hours against capacity; one exception queue with links; delivery health per Epic; and **Generate Monthly Pack**.
-- **Capacity vs Actual** — capacity after leave and holidays against the hours booked: tiles, 12 months (red where the team booked more than it had), each person with % used and a status, and where the hours went per Epic.
-
-![Planning Overview](user-guide/images/planning-overview.png)
-
-![Capacity vs Actual](user-guide/images/capacity-vs-actual.png)
 
 ### Backlog Health
 
@@ -1364,7 +1353,6 @@ The pages with settings also have a **⚙** at the top right, named *Settings fo
 | My dashboard | Standard deductions, Funded hours per day, Utilization bands, Calculation profiles, Hour classification, Holidays and common activities, Team Holidays and Training Epic |
 | Team overview | Utilization bands, Standard deductions, Funded hours per day, Calculation profiles, Capacity roles, Hour classification, Holidays and common activities, the thresholds of each of the eight insights, Release counts |
 | Team Capacity | Standard deductions, Funded hours per day, Holidays and common activities, Hour classification, Capacity roles, Team Holidays and Training Epic |
-| Planning Overview, Capacity vs Actual | Utilization bands, Standard deductions, Funded hours per day, Holidays and common activities |
 | Pulse Check | Release counts, Monthly pack setup, Calculation profiles, NPRA maximum |
 | A Release Details page (DP, CP, IOCC, Content, …) | That stream's row of Stream mapping, its Release counts (CP, DP, IOCC) and its Release Classification — Setup per Epic of the stream's bulk creation Epic (DP, IOCC, Content), where the Release Classification field and its rules are under Fields & title |
 

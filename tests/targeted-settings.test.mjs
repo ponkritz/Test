@@ -53,8 +53,7 @@ test('SET-48…SET-51: the item ⚙ of each tile / panel opens the setting behin
   assert.deepEqual(itemSettings.mydash, { planned: 'deductions', utilization: 'bands', openWork: 'absenceEpic' })
   assert.deepEqual(itemSettings.overview, { plannedUtilization: 'bands', unplannedCapacity: 'deductions', health: 'thr:health', forecast: 'thr:forecast', accuracy: 'thr:accuracy', momentum: 'thr:momentum', resilience: 'thr:resilience', unusual: 'thr:unusual', monitor: 'thr:monitor', profileLine: 'profiles' })
   assert.deepEqual(itemSettings.teamcapacity, { deductions: 'deductions', fullCapacity: 'hoursPerDay', holidays: 'sharedTime', pto: 'bucketRules' })
-  assert.deepEqual(itemSettings.planover, { capacityRisk: 'bands' })
-  assert.deepEqual(itemSettings.capactual, { actualUtilization: 'bands' })
+  assert.deepEqual(Object.keys(itemSettings), ['activities', 'mywork', 'mydash', 'overview', 'teamcapacity', 'pulse', 'release'], 'no item ⚙ of the removed Planning Overview and Capacity vs Actual (NAV-56)')
   assert.deepEqual(itemSettings.pulse, { releases: 'counts', pack: 'pack', npra: 'npra' })
   assert.deepEqual(itemSettings.release, { counts: 'counts' })
   // Every item ⚙ of a page opens a setting the page ⚙ lists too (thr:monitor: its two insights) — one click either way.
@@ -94,7 +93,7 @@ test('SET-53: an item ⚙ only with a right that changes its setting; none witho
 })
 
 test('SET-46: "Also used by" names the other pages whose list has the setting', () => {
-  assert.equal(alsoUsedBy('deductions', 'activities'), 'Also used by My dashboard, Team overview, Team Capacity, Planning Overview and Capacity vs Actual.')
+  assert.equal(alsoUsedBy('deductions', 'activities'), 'Also used by My dashboard, Team overview and Team Capacity.')
   assert.equal(alsoUsedBy('locks', 'activities'), '', 'used on Time Writing only')
   assert.equal(alsoUsedBy('pack', 'pulse'), '')
   assert.equal(alsoUsedBy('counts', 'pulse'), 'Also used by Team overview and the Release Details pages.')
