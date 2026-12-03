@@ -2,6 +2,25 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.17.1 — 2026-12-03
+
+**Fixed**
+- **Team Capacity back on the UI standard** (product owner, 3 Dec 2026) — the page no longer runs past the window: the Team workload filters line up with the panel title and wrap onto a second line when they do not fit, Reset filters stands beside them at their height, and Columns, Wrap text, the density pick list and Export stay fully visible; the eight tiles stand in two even rows of four; the utilizations (the Planned work and Actual work tiles and the Plan / Actual utilization columns) are coloured by the Utilization bands as on Team overview (↑ red, green, ↓ blue) and every Status is a coloured pill (CAP-66, KB-241).
+- **Every table**: the density pick list (Comfortable / Compact) is as tall as the Columns and Export buttons beside it; a filter bar or a notice placed straight in a table panel lines up with its title (Version history too). **Team overview**: the Planned utilization tile shows a balanced value in green and a spare one in blue, as its Utilization card already did (KB-241).
+
+TC-CAP-50.
+
+PR #64.
+
+## v15.17.0 — 2026-12-03
+
+**Changed**
+- **Person leaves out the people not part of the team** — the top bar's **Person** (Time Writing, My Tasks [Board], Sprint check, Team / Individual) and **My PI Review's Person** no longer list a person marked **Not part of the team** in People & access; people who left or are not in Azure DevOps stay, and **Me** is always offered. A person already chosen stays shown until another is picked (NAV-57).
+
+DF-782; TC-NAV-57.
+
+PR #65.
+
 ## v15.16.0 — 2026-12-03
 
 **Changed**

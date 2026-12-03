@@ -207,7 +207,7 @@ td small{color:var(--text-3)}
   .data-notices{padding:0 12px}
   .panel{padding:14px 12px;margin-bottom:12px;overflow-x:auto}
   .panel-heading{flex-wrap:wrap;gap:8px}
-  .metric-grid,.metric-grid:has(> article:nth-child(5)){grid-template-columns:repeat(2,1fr);gap:8px}
+  .metric-grid,.metric-grid:has(> article:nth-child(5)),.metric-grid:not(.od-kpi-cards,.od-kpi):has(> article:nth-child(7):nth-last-child(-n+2)){grid-template-columns:repeat(2,1fr);gap:8px}
   .dash-cards,.dash-cards-4,.dash-cards-5,.dash-grid-2,.dash-grid-wide,.release-quadrants,.dashboard-grid,.admin-grid,.connection-form,.form-row{grid-template-columns:1fr}
   .dash-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .dash-filters>button{grid-column:1/-1}
@@ -228,7 +228,7 @@ td small{color:var(--text-3)}
   .update-toast{left:12px;right:12px}
 }
 @media(max-width:420px){
-  .metric-grid,.metric-grid:has(> article:nth-child(5)),.dash-filters{grid-template-columns:1fr}
+  .metric-grid,.metric-grid:has(> article:nth-child(5)),.metric-grid:not(.od-kpi-cards,.od-kpi):has(> article:nth-child(7):nth-last-child(-n+2)),.dash-filters{grid-template-columns:1fr}
   .topbar h1{font-size:17px}
 }
 /* Tablets (761–1000px): the narrow icon rail shows icons only — no clipped brand text, group headings or labels; the
@@ -442,6 +442,11 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
 .table-panel .data-table th:first-child,.table-panel .data-table td:first-child{padding-left:32px}
 .table-panel .data-table th:last-child,.table-panel .data-table td:last-child{padding-right:32px}
 .table-panel>.write-blocked{display:block;padding:0 32px 8px}
+/* KB-241: a filter bar under the heading (button-row role="group", UI-STANDARDS §7) and a Notice placed straight in a
+   TablePanel line up with the title too; the filter fields keep their own width, wrap onto the next line instead of
+   running past the panel, and Reset filters stands on the fields' line at its own height. */
+.table-panel>.button-row[role="group"]{flex-wrap:wrap;align-items:flex-end;gap:12px 10px;padding:0 32px;margin-bottom:12px}
+.table-panel>.notice{margin-inline:32px}
 /* Product owner: more room in table panels — between the rows of controls (N window, filters, Columns / Export),
    above the table, and between panels and the tiles above them. */
 .table-panel .data-table{gap:16px}
@@ -449,10 +454,11 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
 .table-panel .data-table-scroll{margin-top:8px}
 .table-panel{margin-bottom:24px}
 .metric-grid+.table-panel,.metric-grid+.panel,div:has(>.metric-grid)+.table-panel{margin-top:4px}
-@media(max-width:700px){.table-panel .panel-heading{padding:16px 24px 12px}.table-panel .data-table>.data-table-toolbar{padding:0 24px}.table-panel .data-table th:first-child,.table-panel .data-table td:first-child{padding-left:24px}.table-panel .data-table th:last-child,.table-panel .data-table td:last-child{padding-right:24px}.table-panel>.write-blocked{padding:0 24px 8px}}
+@media(max-width:700px){.table-panel .panel-heading{padding:16px 24px 12px}.table-panel .data-table>.data-table-toolbar{padding:0 24px}.table-panel .data-table th:first-child,.table-panel .data-table td:first-child{padding-left:24px}.table-panel .data-table th:last-child,.table-panel .data-table td:last-child{padding-right:24px}.table-panel>.write-blocked{padding:0 24px 8px}.table-panel>.button-row[role="group"]{padding:0 24px}.table-panel>.notice{margin-inline:24px}}
 .data-table-controls{display:inline-flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
 .data-table-button{padding:6px 10px}
-.data-table-density{padding:5px 8px;font-size:12px}
+/* KB-241: the density pick list as tall as the Columns and Export buttons beside it (36px, .ghost). */
+.data-table-density{padding:5px 8px;font-size:12px;min-height:36px}
 .data-table-export{position:relative;display:inline-flex}
 .data-table-scroll{overflow:auto;max-width:100%}
 .data-table-compact td{padding:5px 10px;font-size:12px}
