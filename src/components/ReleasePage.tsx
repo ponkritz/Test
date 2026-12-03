@@ -54,7 +54,7 @@ export function ReleaseCounts({ month, releases, completed, supported, counted, 
   return <div className="release-counts">
     <Metrics>
       <Metric label={`${tool ? 'Validations' : 'Releases'} in ${label}`} value={releases.value} hint={releases.hint} />
-      {completed && <Metric label={tool ? 'Completed validations' : 'Completed'} setting={gear('counts')} value={completed.value} hint={completed.hint} />}
+      {completed && <Metric label={tool ? 'Completed validations' : 'Completed'} setting={gear('counts', { month })} value={completed.value} hint={completed.hint} />}
       {supported && <Metric label={tool ? 'Supported validations' : 'Supported'} value={supported.value} hint={supported.hint} />}
     </Metrics>
     <p className="release-counts-info"><Info label="What was counted">{counted}</Info></p>

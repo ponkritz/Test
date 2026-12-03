@@ -178,6 +178,7 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
     return result.detail
   }
   function saveCapacityRoles(next: CapacityRoles, detail: string) {
+    if (only?.blocked) return // SET-53: View as — a ⚙ pop-up is read only, nothing is written
     store.update((draft) => {
       draft.capacitySettings = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), capacityRoles: next })
       draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: 'capacity-roles', detail })
@@ -195,6 +196,7 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
   // Month locks (MON-21…MON-24): the lock dates and early locks of the header month, and the default lock days, kept with
   // the capacity settings (planning data in Git); every lock is worked out from the current time.
   function setLocks(change: (settings: CapacitySettings) => CapacitySettings, detail: string) {
+    if (only?.blocked) return // SET-53: View as — a ⚙ pop-up is read only, nothing is written
     store.update((draft) => {
       const now = new Date().toISOString()
       draft.capacitySettings = normalizeCapacitySettings(change(normalizeCapacitySettings(draft.capacitySettings)))
@@ -213,6 +215,7 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
 
   // CAP-41/42: the custom calculation profiles and the default profile, shared in Git and audited.
   function saveProfiles(profiles: CalculationProfile[], defaultId: string, detail: string) {
+    if (only?.blocked) return // SET-53: View as — a ⚙ pop-up is read only, nothing is written
     store.update((draft) => {
       draft.capacitySettings = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), calculationProfiles: profiles, defaultProfileId: defaultId, defaultChosenWithV3: true })
       draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: 'calculation-profiles', detail: detail.slice(0, 2000) })
@@ -222,6 +225,7 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
 
   // CAP-52: the names of the figures per calculation profile, shared in Git and audited.
   function saveProfileTerms(terms: ProfileTerms, detail: string) {
+    if (only?.blocked) return // SET-53: View as — a ⚙ pop-up is read only, nothing is written
     store.update((draft) => {
       draft.capacitySettings = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), profileTerms: terms })
       draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: 'profile-terms', detail: detail.slice(0, 2000) })
@@ -231,6 +235,7 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
 
   // CAP-46: the bucket rules (words and tags), shared in Git and audited; undefined = the built-in ones.
   function saveBucketRules(rules: BucketRules | undefined, detail: string) {
+    if (only?.blocked) return // SET-53: View as — a ⚙ pop-up is read only, nothing is written
     store.update((draft) => {
       draft.capacitySettings = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), bucketRules: rules })
       draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: 'bucket-rules', detail: detail.slice(0, 2000) })
@@ -240,6 +245,7 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
 
   // CAP-47: the insight thresholds, shared in Git and audited; undefined = the built-in values.
   function saveInsightThresholds(thresholds: InsightThresholds | undefined, detail: string) {
+    if (only?.blocked) return // SET-53: View as — a ⚙ pop-up is read only, nothing is written
     store.update((draft) => {
       draft.capacitySettings = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), insightThresholds: thresholds })
       draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: 'insight-thresholds', detail: detail.slice(0, 2000) })
@@ -252,6 +258,7 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
   // only that setting's fields; everything else (the other four, holidays and activities, default Time tracking
   // started, month locks, Standard Hours, Old Calculation groups, calculation profiles, locked figures) is kept (KB-41).
   function saveCapacityPart(part: CapacityPart, input: Record<string, unknown>) {
+    if (only?.blocked) return // SET-53: View as — a ⚙ pop-up is read only, nothing is written
     const now = new Date().toISOString()
     store.update((draft) => {
       const next = applyCapacityPart(draft.capacitySettings, part, input)
@@ -264,6 +271,7 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
 
   // Holidays and common activities: saved with the capacity settings (shared app data), audited.
   function saveSharedTime(rules: SharedTimeRule[], detail: string) {
+    if (only?.blocked) return // SET-53: View as — a ⚙ pop-up is read only, nothing is written
     const now = new Date().toISOString()
     store.update((draft) => {
       draft.capacitySettings = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), sharedTime: rules })
@@ -433,15 +441,19 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
   }
   // SET-46, SET-47, SET-52: a ⚙ pop-up of a page — ONE setting's editor: the same panel, save and Git bar as on the
   // Admin pages (a capacity setting: its own small form; Insight thresholds: the insights of the setting only).
+  // SET-53: in View as (only.blocked) every editor is read only — all its controls are disabled (the pop-up's notice
+  // says why, above the editor) and the saves above write nothing. The capacity form disables its own fields and Save
+  // with the reason next to the button and keeps its Cancel (CapacitySettingEditor blocked), so it is not wrapped.
   if (only) {
     const setting = settingsCatalogue[only.setting]
     const part = capacityParts.find((entry) => entry === only.setting)
-    if (part) return <>{gitBar}<CapacitySettingEditor part={part} settings={capacity} stay blocked={only.blocked} onCancel={only.onCancel} onSave={(input) => saveCapacityPart(part, input)} /></>
-    if (setting.groups) return <>{gitBar}<InsightThresholdsPanel settings={capacity} canEdit={can('capacity.rules')} onSave={saveInsightThresholds} groups={setting.groups} /></>
-    if (only.setting === 'bucketRules') return <>{gitBar}{bucketRulesPanel}</>
-    if (only.setting === 'sharedTime') return <>{gitBar}{sharedTimePanel}</>
-    if (only.setting === 'capacityRoles') return <>{gitBar}{capacityRolesPanel}</>
-    return <>{setting.tab === 'home' ? null : nodes[setting.tab as 'capacity'][setting.section]}</>
+    const readOnly = (node: ReactNode) => <fieldset disabled={Boolean(only.blocked)} className="plain-fieldset">{node}</fieldset>
+    if (part) return <>{readOnly(gitBar)}<CapacitySettingEditor part={part} settings={capacity} stay blocked={only.blocked} onCancel={only.onCancel} onSave={(input) => saveCapacityPart(part, input)} /></>
+    if (setting.groups) return readOnly(<>{gitBar}<InsightThresholdsPanel settings={capacity} canEdit={can('capacity.rules')} onSave={saveInsightThresholds} groups={setting.groups} /></>)
+    if (only.setting === 'bucketRules') return readOnly(<>{gitBar}{bucketRulesPanel}</>)
+    if (only.setting === 'sharedTime') return readOnly(<>{gitBar}{sharedTimePanel}</>)
+    if (only.setting === 'capacityRoles') return readOnly(<>{gitBar}{capacityRolesPanel}</>)
+    return readOnly(setting.tab === 'home' ? null : nodes[setting.tab as 'capacity'][setting.section])
   }
   // SET-42: PI Review setup says in one sentence what its tabs hold (formerly the intro of the section PI Review form).
   return <Page intro={tab === 'pireview' ? 'When PI Review starts, the fields of the PI review form and the headings each writes in the Feature’s Discussion, the PI Review Meeting presentation, its groups and its PowerPoint template — shared with everyone through Git.' : undefined}>

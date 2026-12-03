@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { alsoUsedBy, canChangeSetting, changeSettingLabel, insightSettings, itemSettingFor, itemSettings, pageSettingLists, settingsCatalogue, settingsEyebrow, settingTitle } from '../src/pageSettings.ts'
+import { alsoUsedBy, canChangeSetting, changeSettingLabel, countedStreams, fixedCountsStream, insightSettings, itemSettingFor, itemSettings, pageSettingLists, settingsCatalogue, settingsEyebrow, settingTitle } from '../src/pageSettings.ts'
 import { applyCapacityPart, capacityPartFields, capacityPartProblem, capacityParts, capacityPartValues, mergeThresholdGroups, settingValueText, thresholdFieldsOf, thresholdProblems, thresholdSave } from '../src/settingSaves.ts'
 import { normalizeCapacitySettings } from '../src/capacity.ts'
 import { defaultInsightThresholds, thresholdFields } from '../src/insightThresholds.ts'
 import { defaultPolicy } from '../src/access.ts'
+import { countStreams } from '../src/releaseSource.ts'
 
 // SET-46…SET-54: targeted settings — the catalogue of shared settings (one definition, one editor each), the item ⚙s
 // per page, who sees which ⚙, and the per-setting saves (a save writes only that setting). Synthetic data only.
@@ -197,4 +198,56 @@ test('SET-54: every ⚙ that opens settings shares one class, drawn with the acc
   const source = (file) => readFileSync(new URL(`../src/components/${file}`, import.meta.url), 'utf8')
   assert.equal(source('PageSettings.tsx').match(/className="ghost settings-gear /g).length, 2, 'the item ⚙ and the page ⚙')
   assert.match(source('PiFormSetupPanel.tsx'), /className="ghost settings-gear pir-setup-gear"/, '⚙ PI Review Setup')
+})
+
+test('SET-51: Release counts fixed to a stream without counts show nothing — never the counts of another stream', () => {
+  // One list: the streams with a counts ⚙ are the streams Release counts are kept for (releaseSource.ts).
+  assert.deepEqual([...countedStreams], [...countStreams])
+  for (const stream of countStreams) assert.equal(fixedCountsStream(stream), stream)
+  for (const stream of ['Content', 'S&S IT', 'Tool Validations', 'cp', '', undefined, 'constructor']) assert.equal(fixedCountsStream(stream), null, `${stream}: no editor`)
+  // The editor uses it: fixed to such a stream it renders nothing instead of falling back to the first stream.
+  const source = readFileSync(new URL('../src/components/ReleaseCounts.tsx', import.meta.url), 'utf8')
+  assert.ok(source.includes('if (fixed && !fixedCountsStream(initialStream)) return null'))
+  // A Release Details page's ⚙ passes the month its tiles show, as Pulse Check's Releases does.
+  assert.ok(readFileSync(new URL('../src/components/ReleasePage.tsx', import.meta.url), 'utf8').includes("gear('counts', { month })"))
+})
+
+test('SET-47: the Changes entry of a capacity setting states the value as stored, not rounded', () => {
+  const deductions = applyCapacityPart(saved(), 'deductions', { capacityTravel: '1.005', capacityBreaks: '0.333', capacityMeetings: '2' })
+  assert.deepEqual(deductions.settings.teamCapacityDeductions, { travel: 1.005, breaks: 0.333, meetings: 2 })
+  assert.equal(deductions.detail, 'Standard deductions per person per month: travel 1.005h, breaks 0.333h, meetings 2h')
+  const hours = applyCapacityPart(saved(), 'hoursPerDay', { hoursPerDay: '7.625' })
+  assert.equal(hours.settings.hoursPerDay, 7.625); assert.equal(hours.detail, 'Funded hours per day: 7.625h')
+  const bands = applyCapacityPart(saved(), 'bands', { overloadedAt: '102.125', availableBelow: '79.999' })
+  assert.equal(bands.detail, `Utilization bands: overloaded above ${bands.settings.overloadedAt}%, has capacity below ${bands.settings.availableBelow}%`)
+  assert.equal(bands.detail, 'Utilization bands: overloaded above 102.125%, has capacity below 79.999%')
+  const npra = applyCapacityPart(saved(), 'npra', { npraHoursPerMonth: '12.345' })
+  assert.equal(npra.detail, `NPRA maximum: ${npra.settings.npraHoursPerMonth}h per person per month`)
+  assert.equal(applyCapacityPart(saved(), 'absenceEpic', { absenceEpicId: '5151' }).detail, 'Team Holidays and Training Epic: #5151')
+})
+
+test('SET-53: an item ⚙ only for the page’s own items — a name inherited from Object.prototype is no item', () => {
+  for (const page of Object.keys(itemSettings)) for (const item of ['constructor', 'toString', 'hasOwnProperty', '__proto__', 'valueOf']) {
+    assert.equal(itemSettingFor(page, item, toolOwner, 'CP'), null, `${page} · ${item}`)
+    assert.equal(itemSettingFor(page, item, () => true, 'CP'), null, `${page} · ${item}: not with every right either`)
+  }
+  assert.equal(itemSettingFor('teamcapacity', 'deductions', toolOwner)?.id, 'deductions', 'the page’s own items are found as before')
+})
+
+test('SET-53: in View as every editor of a ⚙ pop-up is read only — disabled, and its saves write nothing', () => {
+  const admin = readFileSync(new URL('../src/pages/AdminPage.tsx', import.meta.url), 'utf8')
+  const popUp = admin.slice(admin.indexOf('  if (only) {'), admin.indexOf('  // SET-42: PI Review setup says in one sentence'))
+  assert.ok(popUp.includes('<fieldset disabled={Boolean(only.blocked)} className="plain-fieldset">'))
+  // Every way out of the pop-up branch goes through the read-only wrapper; the capacity form takes `blocked` itself.
+  const returns = popUp.split('\n').filter((line) => /\breturn\b/.test(line))
+  assert.equal(returns.length, 6)
+  for (const line of returns) assert.ok(line.includes('return readOnly(') || (line.includes('{readOnly(gitBar)}') && line.includes('blocked={only.blocked}')), line.trim().slice(0, 80))
+  for (const save of ['saveCapacityRoles', 'setLocks', 'saveProfiles', 'saveProfileTerms', 'saveBucketRules', 'saveInsightThresholds', 'saveCapacityPart', 'saveSharedTime']) {
+    const at = admin.indexOf(`  function ${save}(`)
+    assert.ok(at > 0, save)
+    assert.ok(admin.slice(admin.indexOf('\n', at) + 1).trimStart().startsWith('if (only?.blocked) return'), `${save}: refuses in View as`)
+  }
+  assert.ok(/\.plain-fieldset\{[^}]*border:0[^}]*\}/.test(readFileSync(new URL('../src/fresh.css', import.meta.url), 'utf8')))
+  const form = readFileSync(new URL('../src/components/CapacitySettingEditors.tsx', import.meta.url), 'utf8')
+  assert.ok(form.includes('disabled={Boolean(blocked)}') && form.includes('<WriteBlocked reason={blocked} />'))
 })

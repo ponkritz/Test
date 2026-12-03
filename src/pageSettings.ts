@@ -1,6 +1,7 @@
 import type { Action } from './access.ts'
 import { adminSections, type AdminTab } from './settingsTabs.ts'
 import type { Scope } from './components/ScopeChip'
+import { countStreams } from './releaseSource.ts'
 
 // SET-46…SET-54: targeted settings. One catalogue of the shared settings a page can open (SET-47): each setting is
 // defined once — its name, the shared fields it holds, the Admin section where it lives (Open in Admin →), the rights
@@ -160,7 +161,10 @@ export const itemSettings: Record<SettingsPage, Record<string, SettingId>> = {
 }
 
 // The streams with Release counts (releaseSource.ts countStreams) and with a bulk creation Epic (BulkStream).
-export const countedStreams: readonly string[] = ['CP', 'DP', 'IOCC']
+export const countedStreams: readonly string[] = countStreams
+// SET-51: the stream of a Release counts editor fixed to one stream and month (an item ⚙) — null for a stream without
+// Release counts: the editor then shows nothing (never the counts of another stream).
+export const fixedCountsStream = (stream?: string): string | null => stream && countedStreams.includes(stream) ? stream : null
 export const bulkStreams: readonly string[] = ['DP', 'IOCC', 'Content']
 
 type Can = (action: Action) => boolean
@@ -183,7 +187,8 @@ export function settingsFor(page: SettingsPage, can: Can, stream?: string): Sett
 export const showsPageSettings = (page: SettingsPage, can: Can, stream?: string) => settingsFor(page, can, stream).length > 0
 // SET-48…SET-51, SET-53: the setting behind an item of a page, when the person may change it (else null: no item ⚙).
 export function itemSettingFor(page: SettingsPage | null, item: string, can: Can, stream?: string): SettingDef | null {
-  const id = page ? itemSettings[page][item] : undefined
+  // Only the page's own items: a key inherited from Object.prototype ('constructor', 'toString') is no item.
+  const id = page && Object.hasOwn(itemSettings[page], item) ? itemSettings[page][item] : undefined
   return id && canChangeSetting(id, can, page!, stream) ? settingOf(id) : null
 }
 

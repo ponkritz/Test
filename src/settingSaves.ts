@@ -43,19 +43,22 @@ export function capacityPartProblem(part: CapacityPart, input: Record<string, un
 }
 const trim = (number: number) => String(Math.round(number * 100) / 100)
 // The settings with only this part changed, and the Changes entry naming it. Throws when the input cannot be saved.
+// The Changes entry states the values as stored (not rounded), so the audit says what was saved.
 export function applyCapacityPart(current: unknown, part: CapacityPart, input: Record<string, unknown>): { settings: CapacitySettings; detail: string } {
   const problem = capacityPartProblem(part, input)
   if (problem) throw new Error(problem)
   const saved = normalizeCapacitySettings(current)
   const value = (name: string) => numberOf(input[name])
   if (part === 'deductions') {
-    const teamCapacityDeductions = { travel: value('capacityTravel'), breaks: value('capacityBreaks'), meetings: value('capacityMeetings') }
-    return { settings: normalizeCapacitySettings({ ...saved, teamCapacityDeductions }), detail: `Standard deductions per person per month: travel ${trim(teamCapacityDeductions.travel)}h, breaks ${trim(teamCapacityDeductions.breaks)}h, meetings ${trim(teamCapacityDeductions.meetings)}h` }
+    const settings = normalizeCapacitySettings({ ...saved, teamCapacityDeductions: { travel: value('capacityTravel'), breaks: value('capacityBreaks'), meetings: value('capacityMeetings') } })
+    const stored = settings.teamCapacityDeductions ?? defaultTeamCapacityDeductions
+    return { settings, detail: `Standard deductions per person per month: travel ${String(stored.travel)}h, breaks ${String(stored.breaks)}h, meetings ${String(stored.meetings)}h` }
   }
-  if (part === 'absenceEpic') return { settings: normalizeCapacitySettings({ ...saved, absenceEpicId: value('absenceEpicId') }), detail: `Team Holidays and Training Epic: #${value('absenceEpicId')}` }
-  if (part === 'hoursPerDay') return { settings: normalizeCapacitySettings({ ...saved, hoursPerDay: value('hoursPerDay') }), detail: `Funded hours per day: ${trim(value('hoursPerDay'))}h` }
-  if (part === 'bands') return { settings: normalizeCapacitySettings({ ...saved, overloadedAt: value('overloadedAt'), availableBelow: value('availableBelow') }), detail: `Utilization bands: overloaded above ${trim(value('overloadedAt'))}%, has capacity below ${trim(value('availableBelow'))}%` }
-  return { settings: normalizeCapacitySettings({ ...saved, npraHoursPerMonth: value('npraHoursPerMonth') }), detail: `NPRA maximum: ${trim(value('npraHoursPerMonth'))}h per person per month` }
+  if (part === 'absenceEpic') { const settings = normalizeCapacitySettings({ ...saved, absenceEpicId: value('absenceEpicId') }); return { settings, detail: `Team Holidays and Training Epic: #${String(settings.absenceEpicId)}` } }
+  if (part === 'hoursPerDay') { const settings = normalizeCapacitySettings({ ...saved, hoursPerDay: value('hoursPerDay') }); return { settings, detail: `Funded hours per day: ${String(settings.hoursPerDay)}h` } }
+  if (part === 'bands') { const settings = normalizeCapacitySettings({ ...saved, overloadedAt: value('overloadedAt'), availableBelow: value('availableBelow') }); return { settings, detail: `Utilization bands: overloaded above ${String(settings.overloadedAt)}%, has capacity below ${String(settings.availableBelow)}%` } }
+  const settings = normalizeCapacitySettings({ ...saved, npraHoursPerMonth: value('npraHoursPerMonth') })
+  return { settings, detail: `NPRA maximum: ${String(settings.npraHoursPerMonth)}h per person per month` }
 }
 
 // SET-47: the Insight thresholds of some insights only (an item ⚙ of Team overview): the fields of those groups, and a
