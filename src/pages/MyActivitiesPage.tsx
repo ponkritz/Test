@@ -478,7 +478,8 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
         </details>}
       </section>
       {holidays && <section className="act-card act-block act-holidays" aria-labelledby="act-holidays">
-        <h3 id="act-holidays">Holidays already added for you in {label}{holidays.region ? ` · ${holidays.region}` : ''}{gear('holidays')}</h3>
+        {/* The card is named by the title's text only (the span), not by the name of the ⚙ that follows it (SET-46). */}
+        <h3><span id="act-holidays">Holidays already added for you in {label}{holidays.region ? ` · ${holidays.region}` : ''}</span>{gear('holidays')}</h3>
         <p className="act-sub"><strong>Do not add these as leave:</strong> they are added for everyone{holidays.region ? ` in ${holidays.region}` : ''} and already taken off your capacity.</p>
         {holidays.holidays.length ? <ul className="act-holiday-list" aria-label={`Holidays in ${label}`}>
           {holidays.holidays.map((entry) => { const why = holidayWhy(entry); return <li key={entry.id}><a href={entry.url} target="_blank" rel="noreferrer" title={`Open #${entry.id} in Azure DevOps`}>{entry.name}</a> <small className="muted">· {formatHours(entry.hours)} h · {entry.scope === 'everyone' ? 'everyone' : entry.scope}</small> <button type="button" className="text-button" aria-label={`Edit the hours of ${entry.name}`} disabled={Boolean(why) || saving} title={why || undefined} onClick={() => setHolidayEdit({ entry, text: String(entry.hours) })}>Edit hours…</button>{why && <small className="muted"> {why}</small>}</li> })}
