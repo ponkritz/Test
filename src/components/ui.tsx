@@ -10,8 +10,10 @@ export function Pill({ children, tone = 'neutral' }: { children: ReactNode; tone
 // Every page renders inside Page: the header lives in the top bar, so a page starts with its toolbar (intro + actions) and then its panels.
 // TVL-15: embedded — the page shown as a tab of another page (an owners' tab of Tool Validations): the same toolbar and
 // content inside the tab panel, without a page frame of its own.
-export function Page({ children, className = '', intro, actions, embedded = false }: { children: ReactNode; className?: string; intro?: ReactNode; actions?: ReactNode; embedded?: boolean }) {
-  const toolbar = (intro || actions) && <div className="page-toolbar">{intro ? <p className="muted">{intro}</p> : <span />}{actions && <div className="button-row">{actions}</div>}</div>
+// UI-33: bar — the page's own controls row (a Release page's source bar, a period or filter bar, whose work this is): it
+// shares the row of the page actions (⚙ last, at the right) instead of a row of its own under a near-empty one.
+export function Page({ children, className = '', intro, bar, actions, embedded = false }: { children: ReactNode; className?: string; intro?: ReactNode; bar?: ReactNode; actions?: ReactNode; embedded?: boolean }) {
+  const toolbar = (intro || bar || actions) && <div className={`page-toolbar${bar ? ' page-toolbar-bar' : ''}`}>{intro ? <p className="muted">{intro}</p> : !bar && <span />}{bar && <div className="page-bar">{bar}</div>}{actions && <div className="button-row page-actions">{actions}</div>}</div>
   if (embedded) return <div className={`embedded-page ${className}`}>{toolbar}{children}</div>
   return <section className={`content ${className}`}>
     {toolbar}

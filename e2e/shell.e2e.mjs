@@ -1,10 +1,10 @@
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
-import { cachedRoles, loadSample, navigate, openPage, openPerson, openSection, peopleSource, profileItem, rolesFile, startApp, text, toggleFilter } from './helpers.mjs'
+import { actionRow, cachedRoles, loadSample, navigate, openPage, openPerson, openSection, peopleSource, profileItem, rolesFile, startApp, text, toggleFilter } from './helpers.mjs'
 import { fakeGitHub } from './fakeGitHub.mjs'
 
 // Shell, navigation and first-run scenarios of the UAT (TC-NAV-01, TC-NAV-03, TC-NAV-37, TC-NAV-52, TC-NAV-53, TC-HIS-01, TC-ACC-04, TC-NAV-31, TC-NAV-33, TC-UI-01, TC-SMP-01,
-// TC-UPD-02, TC-GIT-06, TC-GIT-16, TC-GIT-17, TC-GIT-20, TC-SET-05), automated against the built web app.
+// TC-UPD-02, TC-GIT-06, TC-GIT-16, TC-GIT-17, TC-GIT-20, TC-SET-05, TC-UI-29), automated against the built web app.
 let app
 before(async () => { app = await startApp() })
 after(async () => { await app.stop() })
@@ -910,6 +910,23 @@ test('TC-CON-56: Storage → Shared setup in Git offers Back up and clean up; re
   const remove = panel.getByRole('button', { name: /^Back up and remove all \d+ connections?…$/ })
   assert.equal(await remove.isDisabled(), true, 'without Git storage nothing can be removed for everyone')
   assert.equal(await panel.getByRole('button', { name: 'Download backup' }).count(), 1)
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
+test('TC-UI-29: Pulse Check, Team overview and My Tasks [Board] show their period, filter or who bar and the page ⚙ on one row, with no near-empty row above', async () => {
+  const { page, context, errors } = await openPage(app, { width: 1536, roles: true })
+  await loadSample(page)
+  for (const [name, bar] of [['Pulse Check', 'Pulse Check period and streams'], ['Team overview', 'Dashboard filters'], ['My Tasks [Board]', '']]) {
+    await navigate(page, name)
+    const row = await actionRow(page, `Settings for ${name}`)
+    assert.equal(row.toolbars, 1, `${name}: one row of page actions`)
+    assert.ok(row.sameRow, `${name}: ⚙ on the bar's line (${JSON.stringify(row)})`)
+    assert.ok(row.gearLast, `${name}: ⚙ last, at the right end`)
+    assert.ok(row.gap >= 0 && row.gap <= 20, `${name}: no empty band under the row (${row.gap} px)`)
+    if (bar) assert.equal(await page.locator('.content > .page-toolbar .page-bar').getByRole('group', { name: bar }).count(), 1, `${name}: the bar in the row of the page actions`)
+    else assert.equal(await page.locator('.content > .page-toolbar .page-bar .me-bar').count(), 1, `${name}: Work assigned to in the row of the page actions`)
+  }
   assert.deepEqual(errors, [])
   await context.close()
 })

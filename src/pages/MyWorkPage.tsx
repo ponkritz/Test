@@ -119,10 +119,10 @@ export function MyWorkPage({ azure, store, my, month: headerMonth, onOpenActivit
     finally { setBusy('') }
   }
 
-  return <Page actions={settingsGear ?? undefined}>
-    <section className="me-bar">
+  // UI-33: who the work belongs to shares the row of the page actions (⚙ last).
+  return <Page actions={settingsGear ?? undefined} bar={<section className="me-bar">
       <div><span className="eyebrow">WORK ASSIGNED TO</span><strong>{my.me.name ?? my.me.email ?? 'Not set'}</strong>{my.me.email && <small>{my.me.email}</small>}</div>
-    </section>
+    </section>}>
     {!my.known ? <EmptyState title="Who are you in Azure DevOps?" detail="Set the Feature creator email on your Time Writing connection, or choose your name with Person at the top right." />
       : <>
         <Metrics>
