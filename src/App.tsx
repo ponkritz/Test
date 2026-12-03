@@ -318,8 +318,8 @@ export default function App() {
   const streamsDue = streamsUpdateDue({ connected: git.connected, isSample: azure.isSample || git.isSample, viewingAs: Boolean(access.viewingAs), ready: setupSynced && git.status !== 'loading', repository: git.streamsRepository, version: git.streamsVersion, saving: git.streamsSaving })
   // MYD-06…MYD-09: each person's sections, menu and filters, in Git per person.
   const personalViews = usePersonalViews(git, viewedPerson?.email ?? azure.creatorEmail)
-  // Historical hours (HIS-05): the report pages read the Azure DevOps items with the history merged in before its
-  // cut-off month; every other page (and every write) keeps the Azure DevOps items only.
+  // Historical hours (HIS-05): the report pages (and Team Capacity, CAP-79) read the Azure DevOps items with the history
+  // merged in before its cut-off month; every other page (and every write) keeps the Azure DevOps items only.
   const history = useHistory(git)
   const reportAzure = useMemo(() => history.file ? { ...azure, items: withHistory(azure.items, history.file).items } : azure, [azure, history.file])
   const [menuEditor, setMenuEditor] = useState(false)
@@ -840,7 +840,7 @@ export default function App() {
       {page === 'mywork' && <MyWorkPage azure={azure} store={store} my={my} month={month} onOpenActivities={() => setPage('activities')} assign={assign} featureSetup={featureSetup.setups} />}
       {page === 'bulk' && <SprintCheckPage azure={azure} store={store} my={my} />}
       {page === 'mypireview' && <MyPiReviewPage azure={azure} my={my} store={store} git={git} history={history.file} />}
-      {page === 'teamcapacity' && <TeamCapacityPage azure={azure} store={store} month={month} epicFile={epicSetup.file} git={git} team={azure.isSample ? undefined : teamPeople} />}
+      {page === 'teamcapacity' && <TeamCapacityPage azure={reportAzure} store={store} month={month} epicFile={epicSetup.file} git={git} team={azure.isSample ? undefined : teamPeople} historyCutoff={history.file?.cutoff} />}
       {page === 'activities' && <MyActivitiesPage azure={azure} store={store} my={my} month={month} assign={assign} featureSetup={featureSetup.setups} onOpen={setPage} />}
       {page === 'baselines' && <BaselinesPage azure={azure} month={month} store={store} git={git} onOpenSettings={() => openSettings('storage', 'git')} canEdit={access.can('baselines.edit')} />}
       {page === 'windchill' && (windchillView ? <WindchillPage otherView={otherView} view={windchillView} windchill={windchill} git={git} gitNote={git.snapshotNotes[`wc:${windchillView.id}`]} month={month} board={{ azure, stream: windchillStreamExports(windchillViews).find((entry) => entry.view?.id === windchillView.id)?.stream.name ?? windchillView.name, threshold: normalizeReleaseSourceSettings(store.state.releaseSourceSettings).matchThreshold ?? defaultMatchThreshold, assign, featureSetup: featureSetup.setups }} /> : access.can('windchill.import') ? <WindchillExportImport key={windchillFor} stream={windchillFor} windchill={windchill} git={git} onImported={(id) => openWindchill(id)} /> : <Notice tone="info">Your role does not include importing Windchill exports. Open an export from the menu; an Admin can change this in Admin → People & access → Role rights.</Notice>)}

@@ -1267,6 +1267,8 @@ TC-OVR-01 to TC-OVR-03 tested the earlier Overview and are **retired** with OVR-
 
 **TC-CAP-48 A v2 default saved before v3 reads as v3** — Req CAP-78, CAP-77 — L1 `standard-deductions.test.mjs` ("CAP-78: a v2 default saved before v3 became the default reads as v3 once; a choice made since is kept (TC-CAP-48)"): a stored v2 default without the mark is dropped, the default is v3 and Time Writing's capacity takes the deductions off (168 h − 12 h = 156 h); v2 with the mark is kept and stays kept when read back; v1 is not changed; `calculation-profiles.test.mjs` ("CAP-41/42 …"): v2 made the default with Make default is kept.
 
+**TC-CAP-49 Historical hours on Team Capacity** — Req CAP-79, HIS-05, HIS-09, HIS-12, HIS-13, CAP-72 — **UAT** — L1 `team-capacity.test.mjs` ("TC-CAP-49: a month before the cut-off counts the imported planned and actual hours, PTO and holidays, and leaves out the Azure DevOps Time Writing Tasks of that month (CAP-79, HIS-05, HIS-09, HIS-12, HIS-13)"; "TC-CAP-49: a month from the cut-off on is unchanged by the Historical hours (CAP-79, HIS-05)"; "TC-CAP-49: Planning not updated is not shown for a person with imported Expected hours; a person without an imported row is flagged as before (CAP-79, CAP-72)"): August (cut-off October) counts Ana's imported 100 h planned / 90 h actual, her imported 16 h leave as PTO and the All-BLR holiday, not her 99 h Azure DevOps Task; a leaver of the history is listed with the region and role of People in August and not after Left on; the member's table marks the imported rows, without a link or stand-in IDs; October gives the same rows, tiles and totals with and without the history; imported Expected hours are planned work (not flagged), a team member without an imported row is flagged; E2E `team-capacity-history.e2e.mjs` ("TC-CAP-49: Team Capacity shows the Historical hours for a month before the cut-off and Azure DevOps from it on, never both"): with history-hours.json in a fake Git (cut-off May), April shows 42 h planned / 35 h actual from the history (not the Azure DevOps April Tasks), the intro names the Historical hours, the leaver listed, Planning not updated only for the person with no imported row, the member's Time Writing row "(Historical hours)" with no link; May shows the Azure DevOps hours only. Browser check (UAT): with the team's real history file, compare a month before the cut-off on Team Capacity with the same month on the Team overview (planned, actual, PTO per person).
+
 **TC-CAP-46 Change a holiday's hours on Time Writing** — Req CAP-76, CAP-73, CAP-60, MON-06, MON-07 — **UAT** — L1 `regional-holidays.test.mjs` ("CAP-76: a holiday’s hours can be changed for your own region; everyone’s or another region’s need the right to edit the holidays; not after the actuals lock (TC-CAP-46)", "CAP-76: the new holiday hours follow Time Writing’s lock rules and are checked (TC-CAP-46)", "CAP-76: each listed holiday keeps its own Original Estimate and Completed Work (TC-CAP-46)"); E2E `holiday-hours.e2e.mjs` ("TC-CAP-46: Time Writing — a Team Member changes the hours of their own region’s holiday; everyone’s holiday needs the right to edit the holidays"): against a mocked dev.azure.com, a Team Member in the Netherlands changes Kings Day from 8 h to 4 h (a negative value is refused, Save hours disabled); one PATCH to dev.azure.com for that Task only, with Original Estimate and Completed Work before the planning lock, Completed Work only after it; the list shows 4 h; everyone's Year-end shutdown is disabled with the reason.
 
 **TC-CAP-40 A space before the comma does not hide a joiner's start** — Req CAP-68 — L1 `team-capacity.test.mjs` ("CAP-68: spaces around a comma do not hide a joiner’s Time tracking started (TC-CAP-40)": "Example , Joy" in Azure DevOps finds the profile "Example, Joy" with Time tracking started 1 Dec 2026 — no row in October and November, December counted from 1 Dec (own, saved as "Example, Joy"), no warning; "Example, Joy" and "Joy Example" stay different); "CAP-68: a profile is found through the work e-mail Azure DevOps gives another spelling of the name (TC-CAP-40)": the team's "Example, Jay" and the Assigned To "Jay X. Example" with the same work e-mail are one person; two profiles with that e-mail: none; the Assigned To's e-mail wins over the team's; Team Capacity recomputes when the e-mails arrive.
@@ -3575,6 +3577,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CAP-76 | TC-CAP-46 |
 | CAP-77 | TC-CAP-47, TC-CAP-16, TC-CAP-37 |
 | CAP-78 | TC-CAP-48 |
+| CAP-79 | TC-CAP-49 |
 | BAS-01…04 | TC-BAS-01 |
 | BAS-05…07 | TC-BAS-02 |
 | BAS-08…10 | TC-BAS-03 |
@@ -3739,11 +3742,11 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | HIS-02 | TC-HIS-02, TC-PIR-158 |
 | HIS-03 | TC-HIS-02 |
 | HIS-04 | TC-HIS-03, TC-PIR-158 |
-| HIS-05 | TC-HIS-04, TC-PIR-150 |
+| HIS-05 | TC-HIS-04, TC-PIR-150, TC-CAP-49 |
 | HIS-06 | TC-HIS-05 |
 | HIS-07 | TC-HIS-04 |
 | HIS-08 | TC-HIS-03 |
-| HIS-09 | TC-HIS-04 |
+| HIS-09 | TC-HIS-04, TC-CAP-49 |
 | HIS-10 | TC-HIS-06, TC-PIR-158 |
 | HIS-11 | TC-HIS-06 |
 | HIS-12 | TC-HIS-07 |
@@ -4410,7 +4413,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32 |
 | UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-SET-37 |
 | UC-08 | TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19 |, TC-UI-20…25, TC-CON-72, TC-CON-74 |
-| UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48 |
+| UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49 |
 | UC-10 | TC-OV-11 (Months, Streams), TC-OV-13 |
 | UC-11 | TC-BAS-01…04 |
 | UC-12 | TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-GIT-08, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44 |
@@ -4428,7 +4431,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-24 | TC-PCK-01…10 |
 | UC-25 | TC-WSP-01…07 |
 | UC-26 | TC-MYD-01…05, TC-QV-31, TC-QV-47, TC-QV-48, TC-QV-32, TC-QV-33, TC-QV-34, TC-QV-35, TC-QV-36, TC-QV-37, TC-MYD-06, TC-UI-17, TC-MYD-07, TC-MYD-08, TC-MYD-09, TC-QV-49, TC-MYD-10, TC-MYD-11, TC-MYD-15, TC-MYD-16, TC-CON-102 |
-| UC-27 | TC-HIS-01…11, TC-PIR-158 |
+| UC-27 | TC-HIS-01…11, TC-PIR-158, TC-CAP-49 |
 | UC-28 | TC-ACT-01…12, TC-ACT-24, TC-ACT-25, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-ATM-21, TC-BKL-49 |
 | UC-29 | *(Retired — Planning Overview removed, see TC-NAV-56)* TC-OVW-01…03 |
 | UC-30 | *(Retired — Capacity vs Actual removed, see TC-NAV-56)* TC-CVA-01…03 |
