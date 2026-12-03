@@ -2,6 +2,14 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.13.0 — 2026-12-03
+
+**Changed**
+- **Training on My Tasks [Board]** (product owner, 3 Dec 2026: "Training is not showing up in My Tasks Board - the whole Feature is not showing up") — your training under the Team Holidays and Training Epic is now listed like your other work: your training User Stories, your Tasks and Bugs under them, and your own Feature there while it holds pending training of yours; opened with ▸, that Feature shows its training stories only. On the board that Feature offers no Close Feature, Complete children or ＋ Time Writing Task, and a training User Story under it closes alone, so your leave is never closed or written to from the board. PTO, Sick Leave and Unplanned Leave stay off the board (ATM-34; ATM-04 reworded).
+- **Unchanged**: leave and training are still not counted in "tasks missing", not moved by Sprint check and not judged by its State checks; My dashboard's My open work still leaves out all work under that Epic (MYD-03), so its counts can be lower than the board's.
+
+PR #59.
+
 ## v15.12.0 — 2026-12-03
 
 **Changed**
