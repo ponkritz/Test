@@ -2,6 +2,34 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.20.0 — 2026-12-03
+
+**Added**
+- **Group by on Team Capacity** (3 Dec 2026: "Add Group by Option in Team Capacity") — Team workload groups by Role, Region or Status (no grouping by default; part of the table's view, also for everyone): each group row shows its member count and, under the columns, the subtotals of its members — the hours summed, the Plan and Actual utilization worked out from the sums in the band colours — so the groups add up to the Total / team row. A member's Time Writing table groups by Type, Epic ID or Feature ID with the hours of each group. The page's filter bar stays the one filter (no Filter by column on these tables); Export is unchanged (CAP-80). **Every table**: a grouped table can show group subtotals under their columns, and offer Group by without Filter by column (UI-35).
+- **Actuals not updated on Team Capacity** (3 Dec 2026: "If the actuals is below 50% of plan then it qualifies for Actuals not updated. And make this 50% Configurable..") — from the last 7 days of the month until the actuals closure of Month locks, a member whose actual work is below the share of their planned work for the month gets the Status **Actuals not updated** (amber pill; after No capacity and Planning not updated, before Overloaded / Balanced / Capacity; never without planned work or outside that window). The share is the new **Actuals not updated below (% of plan)** of the Utilization bands — a whole number 1–100, 50 by default and for settings saved before — changed in Admin → Capacity & time, the page ⚙ or the new ⚙ on the Actual work tile (CAP-82; LIM-396).
+- **Actual hours highlighted** — each member's Actual work, Actual utilization and Actual free cells are amber when Actuals not updated, red or green by their actual band otherwise; the **Actual work (h)** tile is tinted the same way for the team (blue with capacity); the last tile **Not updated (people)** shows **Planning** and **Actuals** side by side in the space of one tile (CAP-83). **Every page**: a KPI tile can carry a band tint, two counts can share one tile, and a table column can highlight its cells (UI-36; UI-STANDARDS §5, §9).
+
+**Changed**
+- **Team Capacity Status on the Utilization bands** (product owner, 3 Dec 2026) — Overloaded, Balanced and Capacity follow *Overloaded above* and *Has capacity below* of Admin → Capacity & time, as the colour of the utilization does, so they never disagree; with the default bands nothing changes (CAP-81).
+- **UI standard** (product owner, 3 Dec 2026): a table's filters are its table toolbar; KPI tiles per row (seven or eight in two even rows of four); every utilization in the shared colours of the Utilization bands (UI-STANDARDS §7, §9, §11; pages still to convert in LIM-395).
+
+DF-783, DF-794; TC-CAP-51, TC-CAP-52, TC-CAP-53, TC-UI-31, TC-UI-32.
+
+PR #69.
+
+## v15.19.0 — 2026-12-03
+
+**Fixed**
+- **A regional holiday is not leave** — a holiday (or common-activity) Feature under the Team Holidays and Training Epic is never a person's leave Feature, even when its story or Task is assigned to them: Time Writing no longer offers PTO, Training, Sick Leave and Unplanned Leave under it, and a Feature mapped as holidays is never suggested as a missing month Task. The holiday's Task in Your activities reads **Public holiday**, its hours are changed only under Holidays (Edit hours…), and it is taken off the capacity once, as the region's holiday. The Leave and training rows are now rows of the Your activities table, so their hours sit under Planned (h) and Actual (h) (ACT-31, ACT-30, ATM-24, ATM-27; KB-242).
+
+**Changed**
+- **A User Story or Task under your own Feature of Team Holidays and Training** — Add a new activity → User Story and Task offer the Team Holidays and Training Epic and your own Feature under it (never a holiday Feature or someone else's); the form says to name the type in the title. Time Writing task and Feature keep leaving the Epic out (ACT-32, ACT-04).
+- **Leave, training and holidays as a section of their own** — in Your activities a divider "Leave, training and holidays" follows the work rows; every leave, training and public holiday row of the month (and the rows to add) sits below it whatever the sort, drawn in the opposite theme — dark rows on a light page, light rows on a dark page — with the app's own colour tokens. Export follows the same split: the work rows first, then the absence rows (ACT-33).
+
+DF-784, DF-785, DF-787; TC-ACT-26, TC-ACT-27, TC-ACT-28.
+
+PR #66.
+
 ## v15.18.1 — 2026-12-03
 
 **Fixed**
