@@ -2,6 +2,24 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.7.0 — 2026-12-03
+
+**Changed**
+- **v3 is the default calculation** — without a default chosen in Admin → Capacity & time → Calculation profiles, capacity is now worked out with **v3 — Current with standard deductions**: the monthly standard deductions (Travel, Breaks, Meetings) come off every capacity figure — Time Writing's Capacity tile, the dashboards, Team Capacity, the Monthly pack and the PI deck. A v2 default saved before this release reads as v3, so everyone gets the deductions (184 h − 40 h holidays − 10 h deductions = 134 h); a profile an Admin makes the default with **Make default** from now on is kept (CAP-77, CAP-78, CAP-75; KB-240).
+
+DF-763; TC-CAP-47, TC-CAP-48.
+
+PR #52.
+
+## v15.6.0 — 2026-12-02
+
+**Added**
+- **Change a holiday's hours on Time Writing** — each holiday listed under "Holidays already added for you" has **Edit hours…**: a pop-up changes its hours (for example a half day) for everyone in its scope. A holiday of your own region needs no further right; one for everyone or another region needs "Holidays and common activities". The hours follow the month's locks — Original Estimate and Completed Work while planning is open, only Completed Work after the planning lock, nothing after the actuals lock — and are written to the holiday's month Task in Azure DevOps (CAP-76, CAP-73).
+
+DF-764, SM-457; TC-CAP-46.
+
+PR #51.
+
 ## v15.5.0 — 2026-12-02
 
 **Added**
