@@ -66,7 +66,8 @@ function readViewed(id: string, stored: unknown): Viewed {
 
 // DSH-16: hours — the Time Writing data and the capacity settings Team overview counts with, and whether the viewer may
 // see Team overview (the menu area "Team insights").
-export interface DashboardHours { items: AzureWorkItem[]; settings: CapacitySettings; allowed: boolean }
+// sample (OND-143): the items are the synthetic Azure DevOps sample's — a publish leaves the blocks over the hours out.
+export interface DashboardHours { items: AzureWorkItem[]; settings: CapacitySettings; allowed: boolean; sample?: boolean }
 // OND-90: publisherName — the name a published interactive HTML file says it was published by.
 // TVL-15: embedded — the dashboard shown as an owners' tab of Tool Validations (no page frame, nothing of the menu).
 // TVL-18: tools — the Tool Validations master list and expiry list offered as data sources (their datasets, built by
@@ -133,8 +134,10 @@ export function CustomDashboardPage({ git, store, pageId, menu, viewer, views, o
   const today = utcToday(), counting = hoursAllowed && usesHours
   const lines = counting && hoursItems && hoursSettings ? hoursLinesCached(hoursItems, monthsKey ? monthsKey.split(',') : [], today, hoursSettings) : []
   const hoursDataset = hoursFor(hoursAllowed, lines)
-  // OND-143: the hours a publish cuts — over the publish's months, as this viewer may see them (only totals are published).
-  const publishHours = hoursItems && hoursSettings ? (list: string[]) => hoursFor(hoursAllowed, hoursAllowed ? hoursLinesCached(hoursItems, list, utcToday(), hoursSettings) : []) : undefined
+  // OND-143: the hours a publish cuts — over the publish's months, as this viewer may see them (only totals are published;
+  // the people of each total counted as Team overview finds them; the synthetic sample's refused).
+  const hoursSample = Boolean(hours?.sample)
+  const publishHours = hoursItems && hoursSettings ? (list: string[]) => ({ ...hoursFor(hoursAllowed, hoursAllowed ? hoursLinesCached(hoursItems, list, utcToday(), hoursSettings) : [], hoursSettings), ...(hoursSample ? { sample: true } : {}) }) : undefined
   // DSH-17, DSH-19: the Azure DevOps queries — the app's own (from its fetched data) and the dashboard's saved queries (read
   // with the viewer's PAT) — rows worked out and read only for those a block or a filter uses, all while a pop-up is open.
   const usedSources = [...new Set([...dashboard.blocks.map((entry) => entry.source), ...dashboard.filters.map((filter) => filter.source)])].sort().join(',')

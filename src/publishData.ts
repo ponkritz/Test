@@ -1,7 +1,7 @@
 import { periodMonths, periodOf, type Period } from './dashboard.ts'
 import { hoursSource, hoursSourceName, isToolSource, narrowRows, pageDataset, pageSource, type Dashboard, type DashboardBlock, type Dataset, type ViewerFilter } from './dashboardPages.ts'
 import { fieldText, narrowInsightRows, periodText, readChoice, resolveFilterSetup, type ViewerChoice } from './insightFilters.ts'
-import { lastUpdate, withoutHidden, type ColorPins, type Insight, type InsightFilterSetup, type OnDemandColumn, type OnDemandPage, type OnDemandRow } from './onDemand.ts'
+import { hiddenFigure, lastUpdate, withoutHidden, type ColorPins, type Insight, type InsightFilterSetup, type OnDemandColumn, type OnDemandPage, type OnDemandRow } from './onDemand.ts'
 import { noneLabel } from './onDemandInsights.ts'
 
 // OND-90…OND-99 Publish an interactive HTML dashboard: the data a published file holds — only the rows that pass the
@@ -113,8 +113,20 @@ export function dashboardFilterLabel(filter: ViewerFilter, filters: ViewerFilter
 // the hours to those people: then none is published. The file holds, instead of the per-person rows, one row per
 // combination of the fields the published blocks use (e.g. Stream × Month) with the summed hours — the totals those
 // blocks show, equal to the app's. A Stream or Feature whose title holds a team member's name is replaced by `withheld`.
+// Small groups (product owner, 3 Dec 2026: "Hide under 3 people"): a row of the file — one combination of the published
+// fields — whose hours come from fewer than 3 distinct team members (those with planned or booked hours in it, counted
+// with Dataset.samePerson, DSH-16's identity) holds hiddenFigure in its hour cells, not the hours. The viewer measures
+// such a cell as NaN, so every figure that includes it — a block's cell, a row, column or grand total, a sub-total, a
+// KPI tile, a share — shows hiddenFigure too: every number in the file is a sum of whole rows of 3 or more people, and
+// no subtraction of figures in the file gives a withheld one (complementary suppression).
+// Sample (product owner, 3 Dec 2026: "Refuse sample hours"): with the synthetic Azure DevOps sample loaded, no block over
+// the hours is published (as OND-75 for a table page in Sample); the pop-up and the file say so.
 export const hoursPersonColumns = ['tw-person', 'tw-region', 'tw-role']
+export const hoursMinPeople = 3
+export const hoursHidden = hiddenFigure
 export const hoursTotalsNote = 'Time Writing hours are published as totals by stream, Feature and month, without names: no team member, region or role is in this file.'
+export const hoursSmallGroupsNote = `A figure of the Time Writing hours from fewer than ${hoursMinPeople} people shows “${hiddenFigure}” instead of the hours, and so does every total that includes one: those hours are not in this file.`
+export const hoursSampleRefusal = 'Sample data is shown for the Time Writing hours: load your Azure DevOps data to publish them.'
 export const withheldTitle = '(title withheld: names a team member)'
 const hoursFields = (block: DashboardBlock) => [block.category, block.second, block.rows2, block.rows3, block.second2, block.value, block.period, block.narrative?.period, ...block.filters.map((filter) => filter.column)].filter((id): id is string => Boolean(id))
 // The team members of the hours (Unassigned is not a person; a name under 3 characters would match too much).
@@ -131,6 +143,7 @@ function cutHours(dashboard: Dashboard, dataset: Dataset | undefined, months: st
   const none: HoursCut = { blocks: [], filters: [], notes: [], scrub: (text) => text }
   if (!over.length) return none
   if (!dataset || dataset.problem) return { ...none, notes: [`${blocksText(over.length, '')}${dataset?.problem ? `: ${dataset.problem}` : '.'}`] }
+  if (dataset.sample) return { ...none, notes: [`${blocksText(over.length, '')}: ${hoursSampleRefusal}`] }
   const names = hoursNames(dataset)
   const scrub = (text: string) => namesIn(text, names) ? withheldTitle : text
   const own = dashboard.filters.filter((filter) => filter.source === hoursSource)
@@ -145,17 +158,21 @@ function cutHours(dashboard: Dashboard, dataset: Dataset | undefined, months: st
   const used = new Set([...blocks.flatMap(hoursFields), ...kept.map((filter) => filter.column)])
   const fields = columns.filter((column) => used.has(column.id))
   const sums = fields.filter((column) => column.type === 'number'), keys = fields.filter((column) => column.type !== 'number')
-  // The per-person rows the blocks count with the publisher's period and filters, and all of them, summed per combination.
+  // The per-person rows the blocks count with the publisher's period and filters, and all of them, summed per combination;
+  // a combination whose Planned (or Booked) hours come from fewer than 3 distinct team members — each measure counted on its
+  // own: a person with planned but no booked hours does not count for the booked total — holds hiddenFigure instead.
+  const samePerson = dataset.samePerson ?? ((name: string) => name.trim().toLowerCase())
   const totals = (rows: Dataset['page']['rows']) => {
-    const groups = new Map<string, { cells: Record<string, string>; sums: number[] }>()
+    const groups = new Map<string, { cells: Record<string, string>; sums: number[]; people: Set<string>[] }>()
     for (const row of rows) {
       const cells = Object.fromEntries(keys.map((column) => [column.id, scrub(String(row.cells[column.id] ?? ''))]))
       const key = JSON.stringify(keys.map((column) => cells[column.id]))
-      const entry = groups.get(key) ?? { cells, sums: sums.map(() => 0) }
-      sums.forEach((column, at) => { const value = Number(row.cells[column.id]); if (Number.isFinite(value)) entry.sums[at] += value })
+      const entry = groups.get(key) ?? { cells, sums: sums.map(() => 0), people: sums.map(() => new Set<string>()) }
+      const person = samePerson(String(row.cells['tw-person'] ?? ''))
+      sums.forEach((column, at) => { const value = Number(row.cells[column.id]); if (Number.isFinite(value)) { entry.sums[at] += value; if (person && value !== 0) entry.people[at].add(person) } })
       groups.set(key, entry)
     }
-    return [...groups.values()].map((entry, index) => ({ id: `h${index + 1}`, cells: { ...entry.cells, ...Object.fromEntries(sums.map((column, at) => [column.id, String(Math.round(entry.sums[at] * 100) / 100)])) } }))
+    return [...groups.values()].map((entry, index) => ({ id: `h${index + 1}`, cells: { ...entry.cells, ...Object.fromEntries(sums.map((column, at) => [column.id, entry.people[at].size < hoursMinPeople ? hiddenFigure : String(Math.round(entry.sums[at] * 100) / 100)])) } }))
   }
   const counted = dashboardRows(blocks, dataset, months, own, choices)
   let id = 'time-writing-hours'
@@ -163,7 +180,7 @@ function cutHours(dashboard: Dashboard, dataset: Dataset | undefined, months: st
   const key = pageSource(id)
   const source: PublishedSource = { id, name: hoursSourceName, description: hoursTotalsNote, keyPrefix: 'TWH', insights: [], rows: totals(counted), all: totals(dataset.page.rows).length,
     columns: fields.map((column) => column.options.length ? { ...column, options: [...new Set(column.options.map(scrub))] } : column) }
-  return { source, blocks: blocks.map((block) => ({ ...block, source: key })), filters: kept.map((filter) => ({ ...filter, source: key })), notes: [...notes, hoursTotalsNote], scrub }
+  return { source, blocks: blocks.map((block) => ({ ...block, source: key })), filters: kept.map((filter) => ({ ...filter, source: key })), notes: [...notes, hoursTotalsNote, hoursSmallGroupsNote], scrub }
 }
 
 // OND-92 An On-Demand Dashboard: for each table page a block reads, its rows that are not hidden and that a block
