@@ -1956,7 +1956,7 @@ Ver. = verification method (T test, D demonstration, I inspection, A analysis); 
 | TC-SET-37 | Pulse Check and Release Details: the stream's settings | SET-46, SET-51 | L1 | — |
 | TC-SET-38 | Settings for the page lists the page's settings, one click away | SET-46, SET-52 | L1, L4 | 7 |
 | TC-SET-39 | No ⚙ without the right; View as read only | SET-53 | L1 | — |
-| TC-SET-40 | The settings icons in the accent colour | SET-54 | L1, L3 | — |
+| TC-SET-40 | The settings icons in orange | SET-54 | L1, L3 | — |
 | TC-SET-04 | Master data, audit, reset | SET-10, SET-11, SET-12 | L3 | — |
 | TC-STO-01 | Save and load order | NFR-02, STO-01, STO-02 | L1 | — |
 | TC-STO-02 | Read failure never seeds | STO-03 | L1, L3 | — |
