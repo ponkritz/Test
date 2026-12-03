@@ -8,7 +8,7 @@ import type { AzureWorkItem } from './domain'
 import { timeWritingMonth } from './azureInsights.ts'
 import { inScope, profileOf, sharedTimeOf, type CapacitySettings, type Region, type SharedTimeScope } from './capacity.ts'
 
-export interface HolidayEntry { id: number; name: string; hours: number; scope: SharedTimeScope; url: string; holder: string }
+export interface HolidayEntry { id: number; name: string; hours: number; scope: SharedTimeScope; url: string; holder: string; plan?: number; actual?: number }
 export interface PersonHolidays { region?: Region; holidays: HolidayEntry[]; hours: number; others: number }
 
 // The holiday's name: the month Task's title without its month ("December 2026 | Christmas" → "Christmas").
@@ -30,8 +30,39 @@ export function holidaysFor(items: readonly AzureWorkItem[], month: string, sett
     if (!inScope(rule.scope, region)) { others += 1; continue }
     // CAP-60: a holiday counts its Completed Work, else its Original Estimate, else one working day.
     const hours = (task.completedWork ?? 0) || (task.originalEstimate ?? 0) || settings.hoursPerDay
-    holidays.push({ id: task.id, name: holidayName(task.title), hours, scope: rule.scope, url: task.url, holder: rule.label || rule.source.title })
+    holidays.push({ id: task.id, name: holidayName(task.title), hours, scope: rule.scope, url: task.url, holder: rule.label || rule.source.title, ...(task.originalEstimate != null ? { plan: task.originalEstimate } : {}), ...(task.completedWork != null ? { actual: task.completedWork } : {}) })
   }
   holidays.sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id)
   return { ...(region ? { region } : {}), holidays, hours: holidays.reduce((sum, entry) => sum + entry.hours, 0), others }
+}
+
+// CAP-76 (product owner, 2 Dec 2026: "Allow users to edit the Regional Holidays, not just display those"; only the hours,
+// own region only): why the hours of a listed holiday cannot be changed by this person now, or '' when they can. A holiday
+// of the person's own region needs no right; one for everyone (or another region) changes other people's capacity, so it
+// needs the right to edit the holidays (capacity.time). Actuals locked for the month: nothing can change.
+export interface HolidayEditContext { region?: Region; canEditAll: boolean; actualLocked: boolean; label: string; blocked?: string }
+export function holidayEditBlock(entry: Pick<HolidayEntry, 'scope'>, context: HolidayEditContext): string {
+  if (context.blocked) return context.blocked
+  if (entry.scope === 'everyone' && !context.canEditAll) return 'This holiday is for everyone: changing it needs the right to edit the holidays (Admin → Capacity & time).'
+  if (entry.scope !== 'everyone' && entry.scope !== context.region && !context.canEditAll) return `Only the holidays of your own region${context.region ? ` (${context.region})` : ''} can be changed.`
+  if (context.actualLocked) return `Actuals of ${context.label} are locked.`
+  return ''
+}
+
+// CAP-76: what the new hours write, following Time Writing's own rules (MON-06, MON-07) and how capacity counts a holiday
+// (Completed Work, else Original Estimate, CAP-60): Original Estimate while planning is open; Completed Work unless the
+// month is later than now and the holiday has none yet (a later month has no Completed Work); after the planning lock
+// only Completed Work.
+export function holidayEffort(entry: Pick<HolidayEntry, 'actual'>, hours: number, context: { planLocked: boolean; later: boolean }): { plan?: number; actual?: number } {
+  const actual = !context.later || entry.actual != null ? hours : undefined
+  return { ...(context.planLocked ? {} : { plan: hours }), ...(actual != null || context.planLocked ? { actual: hours } : {}) }
+}
+
+// CAP-76: the typed hours of a holiday, or why they are not valid.
+export function holidayHoursOf(text: string): { hours?: number; problem?: string } {
+  const trimmed = text.trim()
+  if (!trimmed) return { problem: 'Enter the hours.' }
+  const hours = Number(trimmed)
+  if (!Number.isFinite(hours) || hours < 0 || hours > 1000) return { problem: 'Hours must be a number from 0 to 1,000.' }
+  return { hours: Math.round(hours * 100) / 100 }
 }
