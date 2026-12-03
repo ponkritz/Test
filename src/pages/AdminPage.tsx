@@ -210,7 +210,7 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
   // CAP-41/42: the custom calculation profiles and the default profile, shared in Git and audited.
   function saveProfiles(profiles: CalculationProfile[], defaultId: string, detail: string) {
     store.update((draft) => {
-      draft.capacitySettings = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), calculationProfiles: profiles, defaultProfileId: defaultId })
+      draft.capacitySettings = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), calculationProfiles: profiles, defaultProfileId: defaultId, defaultChosenWithV3: true })
       draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: 'calculation-profiles', detail: detail.slice(0, 2000) })
       return draft
     })
