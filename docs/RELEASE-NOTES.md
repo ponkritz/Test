@@ -2,6 +2,17 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.22.0 — 2026-12-03
+
+**Changed**
+- **Team Capacity: Group by on the filters' line** — on **Team workload** the filters are the table's own toolbar and **Group by** (then by, Expand all / Collapse all) follows **Reset filters** on the same line, wrapping on narrow screens, instead of a row of its own; choices, subtotals, saved views and Export are unchanged. Built once into the shared table for any table with Group by only and its own filter bar; the On-Demand tables and the member's Time Writing table (no filter bar) keep their Group by row (UI-37, CAP-66, CAP-80).
+- **Team Capacity groups by Role, then Region by default** — Team workload opens grouped by Role and within it by Region, each group with its subtotals and open; a grouping you or a view for everyone chose, also **No grouping**, is kept and wins; Reset layout goes back to Role / Region (CAP-80, UI-37).
+- **Team Capacity: no Product owner filter** — the filter is removed (it narrowed the planned and actual work to the streams of the chosen Product Owners' Epics, never the capacity); use the Stream filter. The Product Owner filter of PI Review, Release Details and Team overview is unchanged (CAP-66, CAP-72, PIR-69).
+
+DF-783; TC-UI-33, TC-CAP-37, TC-CAP-50, TC-CAP-51; UI-STANDARDS §5, §7, §12 (product owner, 3 Dec 2026).
+
+PR #73.
+
 ## v15.21.2 — 2026-12-03
 
 **Changed**
