@@ -74,7 +74,7 @@
 .matrix td,.matrix th{text-align:right;white-space:nowrap}.matrix td:first-child,.matrix th:first-child{text-align:left}.matrix td.muted{color:var(--text-3)}.matrix-total td{background:var(--surface-2);font-weight:700;border-top:2px solid var(--line)}
 .metric-grid strong.positive{color:var(--success)}
 /* Theme-aware extras */
-:root,.theme-light,.theme-dark{--navy:var(--brand);--blue:var(--accent);--cyan:var(--teal);--muted:var(--text-2)}
+:root{--navy:var(--brand);--blue:var(--accent);--cyan:var(--teal);--muted:var(--text-2)}
 :root[data-theme="dark"] .brand-mark{color:#06261f}
 .clock{display:grid;line-height:1.15;text-align:right;border-right:1px solid var(--line);padding-right:14px}.clock strong{font-size:15px;font-variant-numeric:tabular-nums;color:var(--text)}.clock small{font-size:10px;color:var(--text-2)}
 .theme-toggle{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--text-2);border-radius:999px;padding:6px 11px;font-size:11px;font-weight:700}.theme-toggle:hover{color:var(--text);border-color:var(--accent-line)}
@@ -83,8 +83,8 @@
 input,select,textarea{background:var(--surface);color:var(--text)}
 @media(max-width:1000px){.clock{display:none}}
 /* Surfaces that stay dark in both themes (sidebar, accent buttons) and headings that must flip with the text colour */
-:root,.theme-light,.theme-dark{--heading:var(--brand);--on-brand:#fff;--on-accent:#fff;--navy:var(--heading)}
-:root[data-theme="dark"],.theme-dark{--heading:var(--text);--on-accent:#06213a}
+:root{--heading:var(--brand);--on-brand:#fff;--on-accent:#fff;--navy:var(--heading)}
+:root[data-theme="dark"]{--heading:var(--text);--on-accent:#06213a}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--heading:var(--text);--on-accent:#06213a}}
 .sidebar,.sidebar nav button:hover,.sidebar nav .nav-active,.brand-mark,.brand strong{color:var(--on-brand)}
 .primary{color:var(--on-accent)}.topbar h1,.panel-heading h2,.section-heading h2,.panel h2,.panel h3,.metric-grid strong,.modal-heading h2{color:var(--heading)}

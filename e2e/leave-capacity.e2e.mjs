@@ -129,8 +129,8 @@ test('TC-ACT-25: two leave rows under one Feature show PTO and Sick Leave, a nam
   assert.equal(await small(rowOf(202)), 'Quality stream · Added', 'a project row is as before')
   assert.equal(await rowOf(202).locator('.act-kind').count(), 0)
   // Leave and training (the suggestions): each row says its type too, not "Leave".
-  // ACT-31: they are rows of the same table, folded under the heading row "Leave and training".
-  await activities.getByRole('button', { name: /Leave and training/ }).click()
+  // ACT-31, ACT-33: they are rows of the same table, folded under the divider "Leave and holidays" (Leave to add).
+  await activities.getByRole('button', { name: /Leave to add/ }).click()
   const suggestions = activities.locator('tbody tr.act-leave-row')
   const suggestion = (title) => suggestions.filter({ has: page.getByRole('checkbox', { name: `Add ${title}`, exact: true }) })
   const vacation = suggestion('Lea Lead - Vacation - Time Writing'), unplanned = suggestion('Lea Lead | Unplanned Leave | Time Writing')

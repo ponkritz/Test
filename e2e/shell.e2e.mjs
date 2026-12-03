@@ -1157,8 +1157,8 @@ test('TC-ACT-02: Time Writing shows the person\'s KPI cards, month tasks, hours 
   const heights = await content.locator('.act-top .metric-grid > article').evaluateAll((tiles) => tiles.map((tile) => Math.round(tile.getBoundingClientRect().height)))
   assert.equal(new Set(heights).size, 1, `tiles of one height: ${heights}`)
   assert.equal(await content.locator('.act-ring').count(), 1, 'the ring is back')
-  // Save sits in the heading row of Your activities.
-  assert.equal(await content.locator('.act-card-head').getByRole('button', { name: /^Save \d+ activit|^Nothing to save/ }).count(), 1, 'Save is next to the heading')
+  // Save sits in the row of Your activities — the page's top row (ACT-34).
+  assert.equal(await content.locator('.act-bar').getByRole('button', { name: /^Save \d+ activit|^Nothing to save/ }).count(), 1, 'Save is next to the title')
   // Suggested missing items sit below Your activities, in the first column.
   assert.equal(await content.locator('.act-main #act-copy').count(), 1)
   // ACT-18: Close Features — a check box next to Save; ticked, the Feature rows get tick boxes and Save becomes Close.
@@ -1182,14 +1182,15 @@ test('TC-ACT-02: Time Writing shows the person\'s KPI cards, month tasks, hours 
   assert.equal(await taskBoxes.count(), 0)
   await content.getByRole('textbox', { name: /^Actual hours for / }).first().fill('1')
   assert.match(await text(content.locator('.act-top .metric-grid')), /Unsaved changes/)
-  // ACT-20: ＋ Add a new activity is a button of the list (in its heading row, not a page heading) and opens a pop-up.
-  assert.equal(await content.locator('.act-card-head').getByRole('button', { name: '＋ Add a new activity' }).count(), 1)
+  // ACT-20: ＋ Add a new activity is a button of the list (in its row, not a page heading) and opens a pop-up.
+  assert.equal(await content.locator('.act-bar').getByRole('button', { name: '＋ Add a new activity' }).count(), 1)
   assert.equal(await content.getByRole('heading', { name: 'Add activities' }).count(), 0, 'no “Add activities” heading')
   // ACT-22: the cards stay at the top under the top bar when the page scrolls.
   await page.setViewportSize({ width: 1280, height: 520 })
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-  const stuck = await page.evaluate(() => Math.abs(document.querySelector('.act-top').getBoundingClientRect().top - document.querySelector('header.topbar').getBoundingClientRect().bottom))
-  assert.ok(stuck <= 1, `the cards sit under the top bar (${stuck}px)`)
+  // ACT-34: the row of Your activities sits right under the top bar, the cards right under that row.
+  const stuck = await page.evaluate(() => Math.abs(document.querySelector('.act-top').getBoundingClientRect().top - document.querySelector('.activities-page > .page-toolbar').getBoundingClientRect().bottom) + Math.abs(document.querySelector('.activities-page > .page-toolbar').getBoundingClientRect().top - document.querySelector('header.topbar').getBoundingClientRect().bottom))
+  assert.ok(stuck <= 1, `the row and the cards sit under the top bar (${stuck}px)`)
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.evaluate(() => window.scrollTo(0, 0))
   assert.equal(await content.locator('.act-grid.act-add-folded').count(), 1)

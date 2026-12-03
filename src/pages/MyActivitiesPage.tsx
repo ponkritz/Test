@@ -1,5 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { oppositeThemeClass, resolvedTheme, subscribeResolvedTheme } from '../theme'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { isRunning, runInBackground, subscribeJobs } from '../backgroundJobs'
 import { addTask, addUserStory, currentIterationPairs, ensureAbsenceStoryMonthTask, ensureMonthTask, ensureStoryMonthTask, futureIterationPairs, readAzureIterations, updateAzureTimeWritingEffort, type AzureIteration } from '../azureDevOps'
 import { azureInsights, isTimeWritingStory, timeWritingMonth } from '../azureInsights'
@@ -20,7 +19,7 @@ import type { AzureWorkItem } from '../domain'
 import { setupHours, type FeatureSetups } from '../featureSetup'
 import { formatDate, formatHours, monthName } from '../format'
 import { endOfUtcDay, utcToday } from '../businessTime'
-import { absenceLast, absenceRowLabel, absenceStoryType, assignablePeople, byFeatureNumber, isMine, isPending, leaveTaskCandidates, myNames, monthTaskCandidates, monthTaskLinks, sharedTimeAbove, addActivityChoices, type MonthTaskCandidate } from '../myWork'
+import { absenceLast, inLeaveBlock, absenceRowLabel, absenceStoryType, assignablePeople, byFeatureNumber, isMine, isPending, leaveTaskCandidates, myNames, monthTaskCandidates, monthTaskLinks, sharedTimeAbove, addActivityChoices, type MonthTaskCandidate } from '../myWork'
 import { actualsLockDate, actualsLocked as isActualsLocked, planLockDate, planningLocked as isPlanningLocked } from '../planningLock'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import type { MyWork } from '../useMyWork'
@@ -65,10 +64,8 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
   const gear = useSettingGear()
   const now = useNow(60000)
   const [ticked, setTicked] = useState<Record<string, boolean>>({})
-  // ACT-31: the Leave and training rows, folded (as before) under their heading row in Your activities.
+  // ACT-31, ACT-33: the Leave rows to add, folded (as before) under the divider row in Your activities.
   const [leaveOpen, setLeaveOpen] = useState(false)
-  // ACT-33: the section "Leave, training and holidays" of Your activities is drawn in the opposite of the theme in effect.
-  const inverse = oppositeThemeClass(useSyncExternalStore(subscribeResolvedTheme, () => resolvedTheme(), () => 'light' as const))
   const [hours, setHours] = useState<Record<string, Hours>>({})
   const [stream, setStream] = useState('')
   const [featureId, setFeatureId] = useState('')
@@ -413,15 +410,33 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
     if (!started) setMessage({ tone: 'info', text: 'Your activities are already being saved (see the top bar).' })
   }
 
+  // ACT-34: the row of Your activities is the page's top row and sticky under the top bar; the tiles stick right below
+  // it, so the page keeps the row's real height (it wraps on narrower screens) in --act-bar-h.
+  const barRef = useRef<HTMLDivElement | null>(null)
+  const hasBar = Boolean(azure.items.length) && my.known
+  useEffect(() => {
+    const toolbar = barRef.current?.closest<HTMLElement>('.page-toolbar'), page = barRef.current?.closest<HTMLElement>('.activities-page')
+    if (!toolbar || !page || typeof ResizeObserver === 'undefined') return
+    const apply = () => page.style.setProperty('--act-bar-h', `${Math.ceil(toolbar.getBoundingClientRect().height)}px`)
+    apply()
+    const observer = new ResizeObserver(apply)
+    observer.observe(toolbar)
+    return () => observer.disconnect()
+  }, [hasBar])
+
   if (!azure.items.length) return <Page><EmptyState title="No work items yet" detail="Fetch your Time Writing data from Azure DevOps (Admin → Streams), or load the synthetic sample, to see your activities." /></Page>
 
   const kindPill = (row: Row) => row.kind === 'work' ? null : <span className={`act-kind act-${row.kind}`}>{row.absence?.label ?? (row.kind === 'training' ? 'Training' : 'Leave')}</span>
   const hourInput = (row: Row, field: keyof Hours, disabled: boolean) => <input className="act-hours" aria-label={`${field === 'planned' ? 'Planned' : 'Actual'} hours for ${row.title}`} inputMode="decimal" placeholder="0" disabled={disabled || saving} value={valueOf(row, field)} onChange={(event) => setValue(row, field, event.target.value)} />
-  const leaveRows = toAdd.filter((row) => row.kind !== 'work')
+  // ACT-33 (product owner, 3 Dec 2026: "only the leave and holidays grouped together.. not training"): the leave and
+  // public holiday rows — this month's leave and holiday Tasks and the Leave rows to add — go after the divider, whatever
+  // the sort (the sort orders the rows within each part). Training stays with the work rows: its Tasks of the month and
+  // its rows to add (shown unticked, never pre-ticked, ACT-03 / ACT-30), sorted with them.
+  const leaveRows = toAdd.filter(inLeaveBlock)
   const leaveKeys = new Set(leaveRows.map((row) => row.key))
-  // ACT-33: every absence row — this month's leave, training and holiday Tasks and the Leave and training rows to add —
-  // goes after the divider, whatever the sort (the sort orders the rows within each part).
-  const absenceKeys = new Set([...existing.filter((row) => row.kind !== 'work').map((row) => row.key), ...leaveKeys])
+  const trainingRows = toAdd.filter((row) => row.kind === 'training')
+  const trainingKeys = new Set(trainingRows.map((row) => row.key))
+  const absenceKeys = new Set([...existing.filter(inLeaveBlock).map((row) => row.key), ...leaveKeys])
   const suggestions = toAdd.filter((row) => row.kind === 'work' && !isTicked(row) && (suggestState === 'both' || row.candidate!.feature.state.trim().toLowerCase() === suggestState))
   // The Azure DevOps ID, opening the item in a new tab.
   const idLink = (item?: AzureWorkItem) => item && item.id > 0 ? <a className="act-id" href={item.url} target="_blank" rel="noreferrer" title={`Open #${item.id} in Azure DevOps`}>#{item.id}</a> : null
@@ -446,7 +461,21 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
     { id: 'actual', label: 'Actual (h)', align: 'right', value: (row) => hoursOf(row, 'actual'), render: (row) => hourInput(row, 'actual', row.task ? actualLocked || closedTask(row) || Boolean(row.holiday) : actualLocked || !isTicked(row)) },
   ]
 
-  return <Page className="activities-page" actions={settingsGear ?? undefined}>
+  // ACT-34 (product owner, 3 Dec 2026): the title of Your activities and its actions share the row of the page ⚙ and
+  // stick under the top bar with the tiles. Not a heading: no h2/h3 outside a panel (UI-STANDARDS §1) — the group is
+  // named by the title, and the card below keeps its own (screen-reader) heading.
+  const activitiesBar = my.known ? <div className="act-bar" ref={barRef} role="group" aria-labelledby="act-bar-title">
+          <strong id="act-bar-title" className="act-bar-title">Your activities for {label}</strong>
+          {/* ACT-20: an action of the list, not a heading of the page. */}
+          <button type="button" className="ghost act-add-open" disabled={saving || Boolean(createWhy)} title={createWhy || undefined} onClick={() => setAddOpen(true)}>＋ Add a new activity</button>
+          <label className="act-close-mode" title="Tick Features in the list to close your open Tasks and User Stories under them (and the Feature when nothing else is open); their month Tasks become read-only"><input type="checkbox" checked={closeMode === 'features'} disabled={saving} onChange={(event) => { setCloseMode(event.target.checked ? 'features' : false); setClosing({}) }} />Close Features</label>
+          <label className="act-close-mode" title="Tick this month's Tasks in the list to close them when the work is done; their hours become read-only"><input type="checkbox" checked={closeMode === 'tasks'} disabled={saving} onChange={(event) => { setCloseMode(event.target.checked ? 'tasks' : false); setClosing({}) }} />Close Tasks</label>
+          {closeMode ? <button type="button" className="act-primary act-save-top" disabled={!closingRows.length || saving || Boolean(closeWhy)} title={closeWhy || undefined} onClick={closeMode === 'tasks' ? closeTasks : closeFeatures}>{closingRows.length ? `Close ${closingRows.length} ${closeMode === 'tasks' ? 'Task' : 'Feature'}${closingRows.length === 1 ? '' : 's'}` : `Tick ${closeMode === 'tasks' ? 'Tasks' : 'Features'} to close`}</button>
+            : <button type="button" className="act-primary act-save-top" disabled={!pendingCount || saving || Boolean(saveWhy)} title={saveWhy || undefined} onClick={saveAll}>{saving ? 'Saving…' : pendingCount ? `Save ${pendingCount} activit${pendingCount === 1 ? 'y' : 'ies'}` : 'Nothing to save'}</button>}
+          <WriteBlocked reason={write.note('azure.write', 'work.hours', 'work.state')} />
+        </div> : undefined
+
+  return <Page className="activities-page" bar={activitiesBar} actions={settingsGear ?? undefined}>
     {!self && my.known && <div className="act-message act-info" role="status">Showing {my.me.name}'s activities. {assignee ? `What you save here is written for ${my.me.name} (assigned to them).` : 'Saving is not available for another person here.'} Choose “Me” to go back.</div>}
     {message && <div className={`act-message act-${message.tone}`} role="status">{message.text}<button type="button" className="icon-button" aria-label="Dismiss" onClick={() => setMessage(null)}>×</button></div>}
     {!my.known ? <EmptyState title="Who are you in Azure DevOps?" detail="Set your work email in Admin → Streams, or choose your name with Person at the top right, to see your activities." /> : <>
@@ -476,26 +505,22 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
     <div className="act-grid act-add-folded">
       <div className="act-main">
       <section className="act-card" aria-labelledby="act-copy">
-        <div className="act-card-head"><h3 id="act-copy">Your activities for {label}</h3>
-          {/* ACT-20: an action of the list, not a heading of the page. */}
-          <button type="button" className="ghost act-add-open" disabled={saving || Boolean(createWhy)} title={createWhy || undefined} onClick={() => setAddOpen(true)}>＋ Add a new activity</button>
-          <label className="act-close-mode" title="Tick Features in the list to close your open Tasks and User Stories under them (and the Feature when nothing else is open); their month Tasks become read-only"><input type="checkbox" checked={closeMode === 'features'} disabled={saving} onChange={(event) => { setCloseMode(event.target.checked ? 'features' : false); setClosing({}) }} />Close Features</label>
-          <label className="act-close-mode" title="Tick this month's Tasks in the list to close them when the work is done; their hours become read-only"><input type="checkbox" checked={closeMode === 'tasks'} disabled={saving} onChange={(event) => { setCloseMode(event.target.checked ? 'tasks' : false); setClosing({}) }} />Close Tasks</label>
-          {closeMode ? <button type="button" className="act-primary act-save-top" disabled={!closingRows.length || saving || Boolean(closeWhy)} title={closeWhy || undefined} onClick={closeMode === 'tasks' ? closeTasks : closeFeatures}>{closingRows.length ? `Close ${closingRows.length} ${closeMode === 'tasks' ? 'Task' : 'Feature'}${closingRows.length === 1 ? '' : 's'}` : `Tick ${closeMode === 'tasks' ? 'Tasks' : 'Features'} to close`}</button>
-            : <button type="button" className="act-primary act-save-top" disabled={!pendingCount || saving || Boolean(saveWhy)} title={saveWhy || undefined} onClick={saveAll}>{saving ? 'Saving…' : pendingCount ? `Save ${pendingCount} activit${pendingCount === 1 ? 'y' : 'ies'}` : 'Nothing to save'}</button>}
-          <WriteBlocked reason={write.note('azure.write', 'work.hours', 'work.state')} /></div>
+        {/* ACT-34: the title and the actions of the list are the page's top row (see bar); the card keeps its heading
+            for screen readers, so it is still named and reached as "Your activities for …". */}
+        <h3 id="act-copy" className="sr-only">Your activities for {label}</h3>
         <p className="act-sub">Record your activities for {label}: your tasks with their hours. Add one from the suggestions (they appear here until you save) or with ＋ Add a new activity; enter or change hours and save once.</p>
         {/* ACT-29: the shared table, so the User Story ID and Task ID columns can be hidden with Columns (kept per person) and exported. */}
-        {/* ACT-31, ACT-33: work rows first; then the divider "Leave, training and holidays" and every absence row of the
-            month in the same table (so their hours sit under Planned (h) and Actual (h)), drawn in the opposite theme; the
-            Leave and training rows to add stay folded until opened. Sorting orders the rows within each part. */}
-        <DataTable id="time-writing-activities" className="act-table" columns={activityColumns} rows={[...activityRows, ...leaveRows]} rowKey={(row) => row.key} exportName={`Time Writing ${label}`} exportOrder={(rows) => absenceLast(rows, (row) => absenceKeys.has(row.key))}
-          rowClassName={(row) => !absenceKeys.has(row.key) ? undefined : `act-absence ${inverse}${leaveKeys.has(row.key) ? ` act-leave-row${isTicked(row) ? '' : ' act-off'}` : ''}`}
+        {/* ACT-31, ACT-33: work and training rows first (the Training rows to add among them, unticked); then the divider
+            "Leave and holidays" and every leave and public holiday row of the month in the same table (so their hours sit
+            under Planned (h) and Actual (h)), drawn as one block in its own colour; the Leave rows to add stay folded until
+            opened. Sorting orders the rows within each part. */}
+        <DataTable id="time-writing-activities" className="act-table" columns={activityColumns} rows={[...activityRows, ...trainingRows, ...leaveRows]} rowKey={(row) => row.key} exportName={`Time Writing ${label}`} exportOrder={(rows) => absenceLast(rows, (row) => absenceKeys.has(row.key))}
+          rowClassName={(row) => trainingKeys.has(row.key) ? `act-training-row${isTicked(row) ? '' : ' act-off'}` : !absenceKeys.has(row.key) ? undefined : `act-absence${leaveKeys.has(row.key) ? ` act-leave-row${isTicked(row) ? '' : ' act-off'}` : ''}`}
           group={(drawn, line, span) => [
             ...drawn.filter((row) => !absenceKeys.has(row.key)).flatMap(line),
-            ...(absenceKeys.size ? [<tr key="absence-head" className={`act-absence act-absence-head ${inverse}`}><td colSpan={span}>
-              <strong className="act-absence-title">Leave, training and holidays</strong>
-              {leaveRows.length > 0 && <> <button type="button" className="text-button act-leave-toggle" aria-expanded={leaveOpen} onClick={() => setLeaveOpen(!leaveOpen)}>{leaveOpen ? '▾' : '▸'} Leave and training to add ({leaveRows.length})</button> <small>— tick only what you take in {label}</small></>}
+            ...(absenceKeys.size ? [<tr key="absence-head" className="act-absence act-absence-head"><td colSpan={span}>
+              <strong className="act-absence-title">Leave and holidays</strong>
+              {leaveRows.length > 0 && <> <button type="button" className="text-button act-leave-toggle" aria-expanded={leaveOpen} onClick={() => setLeaveOpen(!leaveOpen)}>{leaveOpen ? '▾' : '▸'} Leave to add ({leaveRows.length})</button> <small>— tick only what you take in {label}</small></>}
               {leaveOpen && holidays && holidays.holidays.length > 0 && <p className="act-sub act-leave-note">Public holidays are not leave: {holidays.holidays.map((entry) => entry.name).join(', ')} {holidays.holidays.length === 1 ? 'is' : 'are'} already added for you (see Holidays below).</p>}
             </td></tr>,
             ...drawn.filter((row) => absenceKeys.has(row.key) && !leaveKeys.has(row.key)).flatMap(line),
