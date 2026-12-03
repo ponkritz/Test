@@ -8,15 +8,12 @@ import { utcToday } from './businessTime.ts'
 import { actualsLockDate, actualsLocked, type LockSettings } from './planningLock.ts'
 import { defaultProfile, standardDeductionsFor } from './calculationProfiles.ts'
 import type { AzureWorkItem } from './domain.ts'
-import { keepsOwner, ownerOptions } from './epicOwners.ts'
-import { productOwnerOf, type EpicSetupFile } from './epicSetup.ts'
 
 export interface TeamCapacityInput {
   items: readonly AzureWorkItem[]
   month: string
   settings: CapacitySettings
   people?: readonly string[]
-  epicFile?: EpicSetupFile | null
   // CAP-82: the moment the Actuals not updated window is judged at; now when not given.
   now?: Date
 }
@@ -26,12 +23,11 @@ export interface TeamCapacityFilter {
   roles?: readonly ResourceRole[]
   people?: readonly string[]
   streams?: readonly string[]
-  owners?: readonly string[]
   statuses?: readonly TeamCapacityStatus[]
 }
 
 // CAP-72: a row's Status — "Planning not updated" for a person with available hours in the month and no planned work of
-// their own (all their Original Estimates under counted streams, whatever the Stream and Product owner filters); else
+// their own (all their Original Estimates under counted streams, whatever the Stream filter); else
 // from the planned work shown against the available hours. CAP-82: "Actuals not updated" after Planning not updated and
 // before the load statuses (the plan's band still shows in the Plan utilization colour).
 export const teamCapacityStatuses = ['Planning not updated', 'Actuals not updated', 'Overloaded', 'Balanced', 'Capacity', 'No capacity'] as const
@@ -111,7 +107,7 @@ export function taskSums(tasks: readonly Pick<TeamCapacityTask, 'originalEstimat
   return { originalEstimate: sum('originalEstimate'), completedWork: sum('completedWork') }
 }
 
-export function teamCapacity({ items, month, settings, people = [], epicFile, now = new Date() }: TeamCapacityInput, filter: TeamCapacityFilter = {}) {
+export function teamCapacity({ items, month, settings, people = [], now = new Date() }: TeamCapacityInput, filter: TeamCapacityFilter = {}) {
   const check = actualsWindow(month, settings, now), actualsBelow = actualsNotUpdatedBelowOf(settings)
   // This view calculates the selected month's capacity from source data, independently of frozen utilization figures.
   const base = capacityModel([...items], month, { ...settings, figureLocks: undefined })
@@ -161,7 +157,9 @@ export function teamCapacity({ items, month, settings, people = [], epicFile, no
   const unmatchedProfiles = Object.entries(profiles).filter(([name, profile]) => !profile.removed && (profile.joinedOn || profile.leftOn) && !found.has(name))
     .map(([name, profile]) => ({ name, joinedOn: profile.joinedOn, leftOn: profile.leftOn })).sort((a, b) => a.name.localeCompare(b.name))
 
-  const keepsStream = (key: string, epicId?: number) => matches(filter.streams, key) && keepsOwner(filter.owners ?? [], [productOwnerOf(epicFile, epicId)])
+  // CAP-66 (changed 3 Dec 2026): Stream is the one filter of the work hours — no Product owner filter (an old caller's
+  // `owners` is not read).
+  const keepsStream = (key: string) => matches(filter.streams, key)
   const taskGroups = new Map(roster.map((person) => [person.name, [] as TeamCapacityTask[]]))
   const active = new Map(items.filter((entry) => entry.state.trim().toLowerCase() !== 'removed').map((entry) => [entry.key, entry]))
   const byId = new Map([...active.values()].map((entry) => [entry.id, entry]))
@@ -188,7 +186,7 @@ export function teamCapacity({ items, month, settings, people = [], epicFile, no
     } else if (training || isNpraTask(task, chain, rules)) {
       kind = 'other'
     }
-    if (kind === 'work' && !keepsStream(epic?.key ?? 'unmapped', epic?.id)) continue
+    if (kind === 'work' && !keepsStream(epic?.key ?? 'unmapped')) continue
     // CAP-79: an imported row's stand-in Epic or Feature (negative ID, HIS-05) has no ID to show; a real one keeps its ID.
     const realId = (entry?: AzureWorkItem) => entry && entry.id > 0 ? entry.id : undefined
     tasks.push({ id: task.id, key: task.key, title: task.title, url: historical ? '' : task.url, parentId: task.parentId,
@@ -199,7 +197,7 @@ export function teamCapacity({ items, month, settings, people = [], epicFile, no
   const rows = roster.filter(({ name, region, role }) => matches(filter.people, name) && matches(filter.regions, region) && matches(filter.roles, role)).map((person) => {
     const tasks = taskGroups.get(person.name) ?? []
     const own = live.get(person.name)?.streams ?? []
-    const streams = own.filter((stream) => keepsStream(stream.key, stream.epic?.id))
+    const streams = own.filter((stream) => keepsStream(stream.key))
     const grossHours = person.employedDays * settings.hoursPerDay
     const holidayHours = live.get(person.name)?.absenceByKind['Public holiday'] ?? holidays.reduce((hours, rule) => hours + (inScope(rule.scope, person.region) ? rule.hours : 0), 0)
     const ptoHours = tasks.reduce((hours, task) => hours + (task.kind === 'pto' ? task.completedWork ?? task.originalEstimate ?? 0 : 0), 0)
@@ -230,7 +228,7 @@ export function teamCapacity({ items, month, settings, people = [], epicFile, no
       regions: regions.filter((region) => roster.some((person) => person.region === region)),
       roles: resourceRoles.filter((role) => roster.some((person) => person.role === role)),
       people: roster.map((person) => person.name),
-      streams: base.streams.map((stream): [string, string] => [stream.key, stream.title]), owners: ownerOptions(epicFile),
+      streams: base.streams.map((stream): [string, string] => [stream.key, stream.title]),
     },
     // CAP-70: the saved dates no Azure DevOps name finds, and the people of the month who could be linked to one (no
     // Time tracking started of their own: counted from the default).

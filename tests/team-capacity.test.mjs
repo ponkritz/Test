@@ -41,7 +41,6 @@ const input = {
       Cora: { region: 'India', role: 'QE', joinedOn: '2026-10-16' }, Dora: { role: 'Lead' }, Eva: { removed: true },
     },
   },
-  epicFile: { epics: [{ epicId: 1, productOwner: { name: 'Owner', email: 'owner@example.invalid' } }] },
 }
 
 test('Team Capacity uses recorded zero for PTO and applies mapped holidays and shared hours by person', () => {
@@ -56,9 +55,12 @@ test('Team Capacity uses recorded zero for PTO and applies mapped holidays and s
   assert.deepEqual(model.mappings.holidays, [{ id: 92, title: 'Public Holidays - India', scope: 'India', hours: 8, people: 2 }])
 })
 
-test('Team Capacity uses monthly Task fields and filters workload by stream and Product Owner without reducing capacity', () => {
+test('Team Capacity uses monthly Task fields and filters workload by stream without reducing capacity', () => {
   assert.deepEqual([teamCapacity(input).totals.plannedHours, teamCapacity(input).totals.actualHours], [35, 21])
-  const model = teamCapacity(input, { regions: ['India'], roles: ['QE'], people: ['Ana'], streams: ['org/project/1'], owners: ['OWNER@example.invalid'] })
+  // CAP-66 (changed 3 Dec 2026): no Product owner filter — an old `owners` value is not read (nothing filtered by it).
+  assert.deepEqual(teamCapacity(input, { owners: ['nobody@example.invalid'] }).totals, teamCapacity(input).totals, 'owners ignored')
+  assert.equal('owners' in teamCapacity(input).options, false, 'no Product owner options')
+  const model = teamCapacity(input, { regions: ['India'], roles: ['QE'], people: ['Ana'], streams: ['org/project/1'] })
   assert.equal(model.totals.people, 1)
   assert.deepEqual([model.totals.plannedHours, model.totals.actualHours, model.totals.capacityHours, model.totals.remainingHours], [12, 10, 152, 140])
   assert.deepEqual(model.rows[0].tasks.filter(task => task.kind === 'work').map(({ id, storyId, featureId, epicId, originalEstimate, completedWork }) => [id, storyId, featureId, epicId, originalEstimate, completedWork]), [[31, 21, 11, 1, 12, 10]])
