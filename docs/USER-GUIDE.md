@@ -1297,7 +1297,7 @@ An **On-Demand Dashboard** is a read-only page of KPI tiles, charts and summary 
 - **Tabs and filters…** — the dashboard's tabs and its filter row.
 - **Copy to…** in a block's ⋯ copies it to this or another dashboard.
 
-Each change is saved to Git at once. Blocks over the Time Writing hours show only to people who may see Team overview.
+Each change is saved to Git at once. Blocks over the Time Writing hours show only to people who may see Team overview; a published HTML file holds them only as totals without names (see Publish interactive HTML).
 
 **Azure DevOps queries as data sources.** In **＋ Add block…** the Data source list also offers:
 
@@ -1335,6 +1335,7 @@ Every column of the query is a field: people by display name (never an email), *
 - **Schedule**: Off, Daily or Weekly at a time, saved for this page on your computer only, with your filters at that moment. It runs while the app is open; a missed run runs at the next start.
 - The file needs **JavaScript** turned on. It makes no request to the network and holds no token or Git address.
 - In a browser, Chrome and Edge remember the file; Firefox and Safari download it instead. Never from Sample.
+- **Time Writing hours** on a dashboard are published **only as totals by stream, Feature and month, without names**: a block by Stream, Feature or Month (Sum of Planned or Booked hours) is published with its totals; a block by **Team member, Region or Role** (or filtered by them, or an Average), or whose title names a person, is left out — and so is every hours block when you ticked a team member, region or role in the filter row. The pop-up and the file's header say what was left out and that the hours are totals without names.
 
 ## Admin
 

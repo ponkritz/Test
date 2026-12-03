@@ -1,5 +1,5 @@
 import { periodMonths, periodOf, type Period } from './dashboard.ts'
-import { narrowRows, pageDataset, pageSource, type Dashboard, type DashboardBlock, type Dataset, type ViewerFilter } from './dashboardPages.ts'
+import { hoursSource, hoursSourceName, isToolSource, narrowRows, pageDataset, pageSource, type Dashboard, type DashboardBlock, type Dataset, type ViewerFilter } from './dashboardPages.ts'
 import { fieldText, narrowInsightRows, periodText, readChoice, resolveFilterSetup, type ViewerChoice } from './insightFilters.ts'
 import { lastUpdate, withoutHidden, type ColorPins, type Insight, type InsightFilterSetup, type OnDemandColumn, type OnDemandPage, type OnDemandRow } from './onDemand.ts'
 import { noneLabel } from './onDemandInsights.ts'
@@ -104,10 +104,74 @@ export function dashboardFilterLabel(filter: ViewerFilter, filters: ViewerFilter
   return filters.some((other) => other.column === filter.column && other.source !== filter.source) ? `${name} (${found?.name ?? '?'})` : name
 }
 
+// OND-143 (product owner, 3 Dec 2026: "2" — publish the Time Writing hours without names) The Time Writing hours
+// (DSH-16) are published only as totals by Stream, Feature and Month. Each DSH-16 row is one person's hours, so the
+// columns that name a person or narrow to a small group of people — Team member, Region and Role — are never published,
+// and neither is a block that groups, splits or filters by them, averages the hours (an Average is worked out over each
+// person's rows, so it cannot be published without them), or whose settings name a team member (a title, an axis title,
+// a narrative). A value the publisher ticked in the filter row on Team member, Region or Role narrows every block over
+// the hours to those people: then none is published. The file holds, instead of the per-person rows, one row per
+// combination of the fields the published blocks use (e.g. Stream × Month) with the summed hours — the totals those
+// blocks show, equal to the app's. A Stream or Feature whose title holds a team member's name is replaced by `withheld`.
+export const hoursPersonColumns = ['tw-person', 'tw-region', 'tw-role']
+export const hoursTotalsNote = 'Time Writing hours are published as totals by stream, Feature and month, without names: no team member, region or role is in this file.'
+export const withheldTitle = '(title withheld: names a team member)'
+const hoursFields = (block: DashboardBlock) => [block.category, block.second, block.rows2, block.rows3, block.second2, block.value, block.period, block.narrative?.period, ...block.filters.map((filter) => filter.column)].filter((id): id is string => Boolean(id))
+// The team members of the hours (Unassigned is not a person; a name under 3 characters would match too much).
+export const hoursNames = (dataset: Dataset) => [...new Set(dataset.page.rows.map((row) => String(row.cells['tw-person'] ?? '').trim()))].filter((name) => name.length >= 3 && name !== 'Unassigned')
+const namesIn = (text: string, names: string[]) => { const lower = text.toLowerCase(); return names.some((name) => lower.includes(name.toLowerCase())) }
+// Whether a block over the hours could show one person's hours (then it is not published).
+export function hoursBlockPersonal(block: DashboardBlock, names: string[]): boolean {
+  return block.measure !== 'sum' || hoursFields(block).some((id) => hoursPersonColumns.includes(id)) || namesIn(JSON.stringify(block), names)
+}
+interface HoursCut { source?: PublishedSource; blocks: DashboardBlock[]; filters: ViewerFilter[]; notes: string[]; scrub: (text: string) => string }
+const blocksText = (count: number, what: string) => `${count} block${count === 1 ? '' : 's'} over the Time Writing hours${what} ${count === 1 ? 'is' : 'are'} not published`
+function cutHours(dashboard: Dashboard, dataset: Dataset | undefined, months: string[] | null, choices: Record<string, string[]>, taken: Set<string>): HoursCut {
+  const over = dashboard.blocks.filter((block) => block.source === hoursSource)
+  const none: HoursCut = { blocks: [], filters: [], notes: [], scrub: (text) => text }
+  if (!over.length) return none
+  if (!dataset || dataset.problem) return { ...none, notes: [`${blocksText(over.length, '')}${dataset?.problem ? `: ${dataset.problem}` : '.'}`] }
+  const names = hoursNames(dataset)
+  const scrub = (text: string) => namesIn(text, names) ? withheldTitle : text
+  const own = dashboard.filters.filter((filter) => filter.source === hoursSource)
+  const narrowedToPeople = own.some((filter) => hoursPersonColumns.includes(filter.column) && choices[filter.id]?.length)
+  const blocks = narrowedToPeople ? [] : over.filter((block) => !hoursBlockPersonal(block, names))
+  const left = over.length - blocks.length
+  const notes = !left ? [] : [`${blocksText(left, ' per team member')}: ${narrowedToPeople ? `the filter row narrows ${left === 1 ? 'it' : 'them'} to a team member, region or role.` : `${left === 1 ? 'it shows, filters or averages' : 'they show, filter or average'} hours by team member, region or role.`}`]
+  if (!blocks.length) return { ...none, notes }
+  // The fields the published blocks and the filter row use, in the source's column order; never a person's column.
+  const columns = dataset.page.columns.filter((column) => !hoursPersonColumns.includes(column.id))
+  const kept = own.filter((filter) => columns.some((column) => column.id === filter.column))
+  const used = new Set([...blocks.flatMap(hoursFields), ...kept.map((filter) => filter.column)])
+  const fields = columns.filter((column) => used.has(column.id))
+  const sums = fields.filter((column) => column.type === 'number'), keys = fields.filter((column) => column.type !== 'number')
+  // The per-person rows the blocks count with the publisher's period and filters, and all of them, summed per combination.
+  const totals = (rows: Dataset['page']['rows']) => {
+    const groups = new Map<string, { cells: Record<string, string>; sums: number[] }>()
+    for (const row of rows) {
+      const cells = Object.fromEntries(keys.map((column) => [column.id, scrub(String(row.cells[column.id] ?? ''))]))
+      const key = JSON.stringify(keys.map((column) => cells[column.id]))
+      const entry = groups.get(key) ?? { cells, sums: sums.map(() => 0) }
+      sums.forEach((column, at) => { const value = Number(row.cells[column.id]); if (Number.isFinite(value)) entry.sums[at] += value })
+      groups.set(key, entry)
+    }
+    return [...groups.values()].map((entry, index) => ({ id: `h${index + 1}`, cells: { ...entry.cells, ...Object.fromEntries(sums.map((column, at) => [column.id, String(Math.round(entry.sums[at] * 100) / 100)])) } }))
+  }
+  const counted = dashboardRows(blocks, dataset, months, own, choices)
+  let id = 'time-writing-hours'
+  for (let n = 2; taken.has(id); n++) id = `time-writing-hours-${n}`
+  const key = pageSource(id)
+  const source: PublishedSource = { id, name: hoursSourceName, description: hoursTotalsNote, keyPrefix: 'TWH', insights: [], rows: totals(counted), all: totals(dataset.page.rows).length,
+    columns: fields.map((column) => column.options.length ? { ...column, options: [...new Set(column.options.map(scrub))] } : column) }
+  return { source, blocks: blocks.map((block) => ({ ...block, source: key })), filters: kept.map((filter) => ({ ...filter, source: key })), notes: [...notes, hoursTotalsNote], scrub }
+}
+
 // OND-92 An On-Demand Dashboard: for each table page a block reads, its rows that are not hidden and that a block
 // counts with the publisher's period (nothing ticked: the current year, DSH-07) and filter values; blocks over the
-// Time Writing hours or over a page that is gone are left out (named in the notes); a page in Sample refuses it.
-export function cutDashboard({ name, description, dashboard, pageOf, period, choices, publishedBy, now, at, scheduled = false }: { name: string; description: string; dashboard: Dashboard; pageOf: (id: string) => OnDemandPage | null; period: Period; choices: Record<string, string[]>; publishedBy: string; now: Date; at: string; scheduled?: boolean }): PublishedFile {
+// Time Writing hours only as totals without names (OND-143; hours: the DSH-16 data source over the period's months, as
+// the publisher may see it); blocks over a page that is gone, over a Tool Validations list or over an Azure DevOps query
+// are left out (named in the notes); a page in Sample refuses it.
+export function cutDashboard({ name, description, dashboard, pageOf, period, choices, publishedBy, now, at, scheduled = false, hours }: { name: string; description: string; dashboard: Dashboard; pageOf: (id: string) => OnDemandPage | null; period: Period; choices: Record<string, string[]>; publishedBy: string; now: Date; at: string; scheduled?: boolean; hours?: (months: string[]) => Dataset }): PublishedFile {
   const notes: string[] = []
   const pages = new Map<string, OnDemandPage>()
   for (const block of dashboard.blocks) {
@@ -117,30 +181,44 @@ export function cutDashboard({ name, description, dashboard, pageOf, period, cho
     if (found?.sample) throw new Error(sampleRefusal(found.name))
     if (found) pages.set(id, withoutHidden(found))
   }
-  const blocks = dashboard.blocks.filter((block) => pages.has(block.source.slice(5)) && block.source.startsWith('page:'))
-  // DSH-19: a block over an Azure DevOps query is never published — its rows are read with each viewer's own PAT.
-  const azure = dashboard.blocks.filter((block) => /^az[qvm]:/.test(block.source)).length
-  const hours = dashboard.blocks.filter((block) => !block.source.startsWith('page:') && !/^az[qvm]:/.test(block.source)).length
-  if (hours) notes.push(`${hours} block${hours === 1 ? '' : 's'} over the Time Writing hours ${hours === 1 ? 'is' : 'are'} not published.`)
-  if (azure) notes.push(`${azure} block${azure === 1 ? '' : 's'} over an Azure DevOps query ${azure === 1 ? 'is' : 'are'} not published: its rows are read with each viewer’s own PAT.`)
-  const missing = dashboard.blocks.length - blocks.length - hours - azure
-  if (missing) notes.push(`${missing} block${missing === 1 ? '' : 's'} over a table page that is no longer there ${missing === 1 ? 'is' : 'are'} left out.`)
-  const filters = dashboard.filters.filter((filter) => pages.has(filter.source.slice(5)) && filter.source.startsWith('page:'))
-  const kept = Object.fromEntries(Object.entries(choices).filter(([id, list]) => list.length && filters.some((filter) => filter.id === id)))
   const currentYear = Number(now.toISOString().slice(0, 4))
   const months = periodMonths(period, currentYear)
+  const pageBlocks = dashboard.blocks.filter((block) => pages.has(block.source.slice(5)) && block.source.startsWith('page:'))
+  const hoursData = hours && (dashboard.blocks.some((block) => block.source === hoursSource) || dashboard.filters.some((filter) => filter.source === hoursSource)) ? hours(months) : undefined
+  const hoursCut = cutHours(dashboard, hoursData, months, choices, new Set(pages.keys()))
+  // The blocks in the dashboard's order: those over a table page and those over the hours that are published.
+  const published = new Map([...pageBlocks, ...hoursCut.blocks].map((block) => [block.id, block]))
+  const blocks = dashboard.blocks.flatMap((block) => published.get(block.id) ?? [])
+  // DSH-19: a block over an Azure DevOps query is never published — its rows are read with each viewer's own PAT.
+  const azure = dashboard.blocks.filter((block) => /^az[qvm]:/.test(block.source)).length
+  const tools = dashboard.blocks.filter((block) => isToolSource(block.source)).length
+  const overHours = dashboard.blocks.filter((block) => block.source === hoursSource).length
+  notes.push(...hoursCut.notes)
+  if (tools) notes.push(`${tools} block${tools === 1 ? '' : 's'} over a Tool Validations list ${tools === 1 ? 'is' : 'are'} not published.`)
+  if (azure) notes.push(`${azure} block${azure === 1 ? '' : 's'} over an Azure DevOps query ${azure === 1 ? 'is' : 'are'} not published: its rows are read with each viewer’s own PAT.`)
+  const missing = dashboard.blocks.length - pageBlocks.length - overHours - tools - azure
+  if (missing) notes.push(`${missing} block${missing === 1 ? '' : 's'} over a table page that is no longer there ${missing === 1 ? 'is' : 'are'} left out.`)
+  const hoursFilters = new Map(hoursCut.filters.map((filter) => [filter.id, filter]))
+  const filters = dashboard.filters.flatMap((filter) => hoursFilters.get(filter.id) ?? (pages.has(filter.source.slice(5)) && filter.source.startsWith('page:') ? [filter] : []))
+  const kept = Object.fromEntries(Object.entries(choices).filter(([id, list]) => list.length && filters.some((filter) => filter.id === id)))
   const sources: PublishedSource[] = []
   for (const page of pages.values()) {
     const dataset = pageDataset(page)
-    sources.push(source(page, dashboardRows(blocks, dataset, months, filters, kept), page.rows.length, false))
+    sources.push(source(page, dashboardRows(pageBlocks, dataset, months, filters, kept), page.rows.length, false))
   }
+  if (hoursCut.source) sources.push(hoursCut.source)
   const sourceOf = (key: string) => sources.find((entry) => pageSource(entry.id) === key)
   const cut = [
     blocks.some((block) => block.period) ? `Period: ${periodText(months, currentYear, period)}` : '',
-    ...filters.filter((filter) => kept[filter.id]?.length).map((filter) => `${dashboardFilterLabel(filter, filters, sourceOf)}: ${kept[filter.id].map((value) => value || noneLabel).join(', ')}`),
+    ...filters.filter((filter) => kept[filter.id]?.length).map((filter) => `${dashboardFilterLabel(filter, filters, sourceOf)}: ${kept[filter.id].map((value) => (hoursFilters.has(filter.id) ? hoursCut.scrub(value) : value) || noneLabel).join(', ')}`),
   ].filter(Boolean)
   const out: PublishedDashboard = { tabs: dashboard.tabs, filters, blocks }
-  if (dashboard.colors) out.colors = dashboard.colors
+  if (dashboard.colors) {
+    // OND-143: a colour pin named after a team member is not published.
+    const names = hoursData && !hoursData.problem ? hoursNames(hoursData) : []
+    const colors = Object.fromEntries(Object.entries(dashboard.colors).filter(([value]) => !namesIn(value, names)))
+    if (Object.keys(colors).length) out.colors = colors
+  }
   return { schema: 1, kind: 'dashboard', name, description, charts: blocks.length > 0, dashboard: out, sources,
     meta: { by: publishedBy, at, atIso: now.toISOString(), cut, rows: sources.reduce((sum, entry) => sum + entry.rows.length, 0), all: sources.reduce((sum, entry) => sum + entry.all, 0), notes, ...(scheduled ? { scheduled } : {}) } }
 }

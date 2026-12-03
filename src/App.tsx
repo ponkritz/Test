@@ -69,6 +69,7 @@ import { createPage, useMenuLayout } from './useMenuLayout'
 import { QePagesContext } from './useQeSource'
 import { addPageReason, builtInGroupOf, findGroup, gitReasonOf, isDashboard, isHidden, kindOf, menuGroups, pageRights, pagesOfGroup, placementOf, type Viewer } from './menuLayout'
 import { usePublishScheduler } from './publishRun'
+import { hoursFor, hoursLinesCached } from './dashboardHours'
 import { AddPageDialog } from './components/PageDialogs'
 import type { StartFile } from './components/StartFromFileDialog'
 import { OwnerPeopleContext, PageNamesContext } from './usePageNames'
@@ -416,7 +417,7 @@ export default function App() {
   const publisherName = my.self.me.name?.trim() || azure.creatorEmail.trim()
   // OND-96: a dashboard's scheduled run reads its definition from Git (else the one last read in this browser).
   const dashboardOf = async (id: string) => { try { const read = await git.readDashboard(id); return read.text == null ? null : parseDashboard(read.text, id).dashboard } catch { return cachedDashboard(id) } }
-  usePublishScheduler({ store: onDemand, views: personalViews, publishedBy: publisherName, kindOf: (id) => kindOf(menu.layout, id), dashboardOf, allowed: (id) => viewer.manager || pageRights(viewer, menu.layout, id).owner ? '' : 'You are no longer the Tool Owner or a co-owner of the page: the scheduled publish did not run.' })
+  usePublishScheduler({ store: onDemand, views: personalViews, publishedBy: publisherName, kindOf: (id) => kindOf(menu.layout, id), dashboardOf, hours: (months) => hoursFor(access.sees('insights'), access.sees('insights') ? hoursLinesCached(reportAzure.items, months, utcToday(), dashboardHoursSettings) : []), allowed: (id) => viewer.manager || pageRights(viewer, menu.layout, id).owner ? '' : 'You are no longer the Tool Owner or a co-owner of the page: the scheduled publish did not run.' })
   // Who creates new work items (the email on the Time Writing connection) and whether they may assign them to others.
   const assign = { me: azure.creatorEmail.trim().toLowerCase(), canChoose: access.can('azure.createForOthers') }
   // ACT-26, ACT-27: after the Time Writing fetch (and when the items change), the signed-in person's own Month Tasks
