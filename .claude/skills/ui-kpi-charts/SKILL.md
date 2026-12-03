@@ -9,6 +9,7 @@ description: How to build KPI tiles and charts in the Demand Planning app — Me
 
 - `Metrics` — `src/components/ui.tsx` (the tile row)
 - `Metric` — `src/components/ui.tsx` (`label`, `value`, `hint`, `tone: 'positive' | 'negative'`, `setting`: the item ⚙ after the label)
+- `Util` — `src/components/Util.tsx` (a utilization in the Utilization bands: ↑ red over, green balanced, ↓ blue spare; `unit={false}` in a table column whose header carries the %. Bands from the capacity settings: `{ overloadedAt, availableBelow }`)
 - `useSettingGear` — `src/usePageSettingsGear.ts` (the item ⚙ of a tile whose number a shared setting drives — rules in `ui-buttons`)
 - `ChartFrame` — `src/components/WorkloadCharts.tsx` (`legend`, `table`, `setTable`, `labels`, `legendAt`)
 - `Panel` — `src/components/ui.tsx` (every chart sits in one; header rules in `ui-panels`)
@@ -21,7 +22,8 @@ description: How to build KPI tiles and charts in the Demand Planning app — Me
 
 - `Metrics` / `Metric` only: label, number (one size, 24 px — from the CSS), optional hint. No hand-built tiles, no other number sizes.
 - A change against a previous period uses **one** delta format: ▲ / ▼ with the difference (e.g. `▲ 12 h`), as `hint`, with `tone` positive / negative.
-- At most what the page needs; Release pages at most three tiles (see `ui-release-pages`).
+- At most what the page needs; Release pages at most three tiles (see `ui-release-pages`). The shared grid places up to five in one row and seven or eight in two rows of four — never set your own column count.
+- A utilization (tile value, tile hint or table cell) is `<Util>` — never a plain or grey percentage, never your own colours.
 - A tile whose number depends on a shared setting carries the item ⚙ after its label: `<Metric setting={gear('key')} …>` (§6, `ui-buttons`); in a row of tiles driven by one setting only the first has it.
 
 ## Rules — charts
