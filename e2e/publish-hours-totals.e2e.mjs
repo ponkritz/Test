@@ -102,6 +102,12 @@ const dataOf = (html) => { const start = html.indexOf('id="dp-published">') + 'i
 const leftOut = '1 block over the Time Writing hours per team member is not published: it shows, filters or averages hours by team member, region or role.'
 const totalsNote = 'Time Writing hours are published as totals by stream, Feature and month, without names: no team member, region or role is in this file.'
 const smallNote = `A figure of the Time Writing hours from fewer than 3 people shows “${hidden}” instead of the hours, and so does every total that includes one: those hours are not in this file.`
+const safeText = 'Time Writing hours: totals only, without names; figures from fewer than 3 people hidden; sample hours refused.'
+const sampleText = 'Time Writing hours: totals only, without names; figures from fewer than 3 people hidden; sample hours published, marked as sample data.'
+const sampleBanner = 'Sample data: the Time Writing hours in this file are the synthetic sample’s made-up hours of made-up people, not real figures.'
+const shownText = 'Time Writing hours: totals only, without names; figures from fewer than 3 people shown; sample hours refused.'
+const namesText = 'Time Writing hours: by team member, with names; sample hours refused.'
+const namesNote = 'This file contains the Time Writing hours of named team members: anyone who receives it can read each person’s hours, also people who may not see Team overview in the app.'
 const sampleNote = '5 blocks over the Time Writing hours are not published: Sample data is shown for the Time Writing hours: load your Azure DevOps data to publish them.'
 
 const cellsOf = (table) => table.locator('table tbody tr').evaluateAll((list) => list.map((entry) => [...entry.cells].map((cell) => cell.innerText.replace(/\s+/g, ' ').trim())))
@@ -129,6 +135,13 @@ test('TC-OND-144: a dashboard over the Time Writing hours is published as totals
   await dialog.getByText(leftOut).waitFor()
   await dialog.getByText(totalsNote).waitFor()
   await dialog.getByText(smallNote).waitFor()
+  // OND-144: the choices start at the safe ones; no sample choice with live data.
+  const choices = dialog.getByRole('group', { name: 'Time Writing hours' })
+  assert.equal(await choices.getByRole('radio', { name: 'Totals only, without names' }).isChecked(), true)
+  assert.equal(await choices.getByRole('radio', { name: 'By team member, with names' }).isChecked(), false)
+  assert.equal(await choices.getByRole('checkbox', { name: 'Hide figures from fewer than 3 people' }).isChecked(), true)
+  assert.equal(await choices.getByRole('checkbox', { name: /Publish the sample hours/ }).count(), 0)
+  await dialog.getByText(safeText).waitFor()
   await dialog.getByRole('button', { name: 'Publish now' }).click()
   await dialog.waitFor({ state: 'detached' })
   await page.waitForFunction(() => window.__written.length === 1)
@@ -159,6 +172,8 @@ test('TC-OND-144: a dashboard over the Time Writing hours is published as totals
   await file.locator('.pv-note', { hasText: leftOut }).waitFor()
   await file.locator('.pv-note', { hasText: totalsNote }).waitFor()
   await file.locator('.pv-note', { hasText: smallNote }).waitFor()
+  await file.locator('.pv-note', { hasText: safeText }).waitFor()
+  assert.equal(await file.locator('.pv-banner').count(), 0, 'no Sample data or named-hours banner')
   // The tiles: DP's as the app showed it; the one over every stream includes CP — withheld.
   await tile(file, 'DP planned hours').filter({ hasText: /^44$/ }).waitFor()
   await tile(file, 'Planned hours').filter({ hasText: hidden }).waitFor()
@@ -191,7 +206,7 @@ test('TC-OND-144: a dashboard over the Time Writing hours is published as totals
   await context.close()
 })
 
-test('TC-OND-144: with the synthetic sample loaded, the blocks over the Time Writing hours are not published — the pop-up and the file say so', async () => {
+test('TC-OND-144: with the synthetic sample loaded, the blocks over the Time Writing hours are not published by default — the pop-up and the file say so; TC-OND-145: ticked, they are published marked as sample data and the choice is remembered', async () => {
   const { page, context, errors } = await open()
   await loadSample(page)
   await page.locator('.sidebar nav button', { hasText: 'Hours board' }).click()
@@ -200,6 +215,9 @@ test('TC-OND-144: with the synthetic sample loaded, the blocks over the Time Wri
   await (await menuOf(page, 'page Hours board')).getByRole('menuitem', { name: 'Publish interactive HTML…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Publish interactive HTML' })
   await dialog.getByText(sampleNote).waitFor()
+  // OND-144: the sample choice is offered, unticked.
+  const sampleBox = dialog.getByRole('checkbox', { name: 'Publish the sample hours, marked as sample data' })
+  assert.equal(await sampleBox.isChecked(), false)
   await dialog.getByRole('button', { name: 'Publish now' }).click()
   await dialog.waitFor({ state: 'detached' })
   await page.waitForFunction(() => window.__written.length === 1)
@@ -207,8 +225,77 @@ test('TC-OND-144: with the synthetic sample loaded, the blocks over the Time Wri
   const data = dataOf(html)
   assert.deepEqual(data.dashboard.blocks, [])
   assert.deepEqual(data.sources, [])
-  assert.deepEqual(data.meta.notes, [sampleNote])
+  assert.deepEqual(data.meta.notes, [safeText, sampleNote])
   for (const name of people) assert.ok(!html.includes(name), `${name} is not in the file`)
+
+  // TC-OND-145: tick Publish the sample hours — published, the file says Sample data in a banner; the choice is remembered.
+  await (await menuOf(page, 'page Hours board')).getByRole('menuitem', { name: 'Publish interactive HTML…' }).click()
+  await dialog.getByRole('checkbox', { name: 'Publish the sample hours, marked as sample data' }).check()
+  await dialog.getByText(sampleText).waitFor()
+  await dialog.getByRole('button', { name: 'Publish now' }).click()
+  await dialog.waitFor({ state: 'detached' })
+  await page.waitForFunction(() => window.__written.length === 2)
+  const marked = dataOf(await page.evaluate(() => window.__written[1]))
+  assert.equal(marked.meta.sample, true)
+  assert.deepEqual(marked.dashboard.blocks.map((block) => block.title), ['Planned hours', 'DP planned hours', 'Booked by month and stream', 'Booked by stream'])
+  assert.deepEqual(marked.meta.notes.slice(0, 2), [sampleText, sampleBanner])
+  await (await menuOf(page, 'page Hours board')).getByRole('menuitem', { name: 'Publish interactive HTML…' }).click()
+  assert.equal(await dialog.getByRole('checkbox', { name: 'Publish the sample hours, marked as sample data' }).isChecked(), true, 'remembered for this dashboard')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  assert.deepEqual(errors.filter((entry) => !/401|Unauthorized/.test(entry)), [])
+  await context.close()
+})
+
+test('TC-OND-145: the publisher chooses By team member (with a warning; the file names the people and says so) or switches off Hide figures from fewer than 3 people', async () => {
+  const { page, context, errors } = await open({ azure: true })
+  await page.locator('.sidebar nav button', { hasText: 'Hours board' }).click()
+  await page.locator('header.topbar h1', { hasText: 'Hours board' }).waitFor()
+  await tile(page, 'DP planned hours').filter({ hasText: /^44$/ }).waitFor()
+  await (await menuOf(page, 'page Hours board')).getByRole('menuitem', { name: 'Publish interactive HTML…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Publish interactive HTML' })
+  const choices = dialog.getByRole('group', { name: 'Time Writing hours' })
+  // Hide figures off: CP's hours (one person) are in the file; still without names.
+  await choices.getByRole('checkbox', { name: 'Hide figures from fewer than 3 people' }).uncheck()
+  await dialog.getByText(shownText).waitFor()
+  await dialog.getByRole('button', { name: 'Publish now' }).click()
+  await dialog.waitFor({ state: 'detached' })
+  await page.waitForFunction(() => window.__written.length === 1)
+  const open1 = await page.evaluate(() => window.__written[0])
+  const shown = dataOf(open1)
+  assert.deepEqual(shown.meta.hours, { names: false, hideSmall: false, sample: false })
+  assert.deepEqual(shown.sources[0].rows.map((row) => [row.cells['tw-stream'], row.cells['tw-booked']]).sort(), [['CP stream', '37.83'], ['DP stream', '26']])
+  for (const name of people) assert.ok(!open1.includes(name), `${name} is not in the file`)
+  // By team member: a warning first, Hide figures not offered; the file holds each person's hours with names and says so.
+  await (await menuOf(page, 'page Hours board')).getByRole('menuitem', { name: 'Publish interactive HTML…' }).click()
+  assert.equal(await choices.getByRole('checkbox', { name: 'Hide figures from fewer than 3 people' }).isChecked(), false, 'remembered for this dashboard')
+  await choices.getByRole('radio', { name: 'By team member, with names' }).check()
+  await dialog.locator('.publish-names-warning', { hasText: 'This file will contain the Time Writing hours of named team members.' }).waitFor()
+  assert.equal(await choices.getByRole('checkbox', { name: 'Hide figures from fewer than 3 people' }).isDisabled(), true)
+  await dialog.getByText('Not with names: the file holds each person’s hours.').waitFor()
+  await dialog.getByRole('button', { name: 'Publish now' }).click()
+  await dialog.waitFor({ state: 'detached' })
+  await page.waitForFunction(() => window.__written.length === 2)
+  const html = await page.evaluate(() => window.__written[1])
+  const data = dataOf(html)
+  assert.deepEqual(data.dashboard.blocks.map((block) => block.title), ['Planned hours', 'DP planned hours', 'Booked by month and stream', 'Booked hours by team member', 'Booked by stream'])
+  assert.deepEqual(data.meta.notes, [namesText, namesNote])
+  for (const name of ['Ana Costa', 'Ben Okafor', 'Chen Wei', 'Diya Sharma']) assert.ok(html.includes(name), `${name} is in the file`)
+  // The file: the named-hours banner in its header and the block by team member.
+  const dir = mkdtempSync(join(tmpdir(), 'dph-names-'))
+  const path = join(dir, 'Hours board.html')
+  writeFileSync(path, html)
+  const viewer = await app.browser.newContext({ viewport: { width: 1440, height: 1000 } })
+  await viewer.route(/^(?!file:)/, (route) => route.abort())
+  const file = await viewer.newPage()
+  const problems = []
+  file.on('pageerror', (error) => problems.push(error.message))
+  await file.goto(pathToFileURL(path).href)
+  await file.locator('.pv-banner', { hasText: namesNote }).waitFor()
+  await file.locator('.pv-note', { hasText: namesText }).waitFor()
+  await panel(file, 'Booked hours by team member').getByRole('cell', { name: 'Diya Sharma', exact: true }).waitFor()
+  assert.deepEqual(problems, [])
+  await viewer.close()
+  rmSync(dir, { recursive: true, force: true })
   assert.deepEqual(errors.filter((entry) => !/401|Unauthorized/.test(entry)), [])
   await context.close()
 })
