@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { defaultPolicy, serializeAccess } from '../src/access.ts'
 import { seedState } from '../src/seed.ts'
 import { connectionPresets } from '../src/connectionPresets.ts'
-import { navigate, openPage, openPerson, openSection, startApp, toggleFilter } from './helpers.mjs'
+import { navigate, openPage, openPerson, openSection, startApp, text, toggleFilter } from './helpers.mjs'
 
 let app
 before(async () => { app = await startApp() })
@@ -48,6 +48,8 @@ const initial = { init: ({ data, epics }) => {
 const tile = (page, label) => page.locator('.metric-grid article').filter({ has: page.getByText(label, { exact: true }) })
 const checkTile = (page, label, expected) => tile(page, label).getByText(String(expected), { exact: true }).waitFor()
 const chooseMonth = (page, key) => page.locator('header.topbar input[aria-label="Month"]').fill(key)
+// KB-241: a utilization cell in the default bands (overloaded above 100 %, spare below 80 %): ↑ / ↓ and one decimal, the unit in the header.
+const utilText = (value) => `${value > 100 ? '↑ ' : value < 80 ? '↓ ' : ''}${value.toFixed(1)}`
 
 test('TC-CAP-37: Team Capacity filters reconcile Task hours and show each member’s shared deductions after reload', async t => {
   const { page, context, errors } = await openPage(app, { roles: true, ...initial })
@@ -87,8 +89,8 @@ test('TC-CAP-37: Team Capacity filters reconcile Task hours and show each member
   const total = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Total / team', exact: true }) })
   const net = gross - 10
   assert.deepEqual(await total.getByRole('cell').allTextContents(), [
-    'Total / team', '', '', '', String(gross), '0', '0', '10', String(net), '50', String(Math.round(50 / net * 1000) / 10),
-    String(net - 50), '27', String(Math.round(27 / net * 1000) / 10), String(net - 27), '',
+    'Total / team', '', '', '', String(gross), '0', '0', '10', String(net), '50', utilText(50 / net * 100),
+    String(net - 50), '27', utilText(27 / net * 100), String(net - 27), '',
   ])
   const reset = () => filters.getByRole('button', { name: 'Reset filters' }).click()
   for (const [label, option, planned] of [['Region', 'India', 20], ['Role', 'QMS', 30], ['Team member', ada, 20]]) {
@@ -357,6 +359,76 @@ test('TC-CAP-37: every team member is listed and a member without planned work i
   await chooseMonth(page, monthKey(1))
   await nia.getByRole('cell', { name: 'Planning not updated', exact: true }).waitFor()
   await checkTile(page, 'Planning not updated (people)', 3)
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
+// KB-241 (TC-CAP-50): Team Capacity fits the window — no sideways scroll of the page at 1280 and 1920 px (nor on a phone),
+// the filter bar and the table's toolbar inside the panel and lined up with its title, the eight tiles in two even rows,
+// and the utilizations and statuses in the colours of Team overview (Settings bands, Pill tones), in both themes.
+test('TC-CAP-50: Team Capacity fits the window at 1280 and 1920 px, with even tiles and utilization colours', async () => {
+  // Sam's 300 h on top of 30 h is far above any month's capacity (Overloaded); Ada's 20 h far below (spare).
+  const heavy = item(206, 'Task', `April ${year} | Service update review`, 202, sam, 300, 0)
+  const fixtureData = { ...data, azureWorkItems: [...items, heavy],
+    azureBacklogScope: { ...data.azureBacklogScope, itemKeys: [...data.azureBacklogScope.itemKeys, heavy.key] } }
+  const { page, context, errors } = await openPage(app, { width: 1280, roles: true, ...initial, initArg: { data: fixtureData, epics } })
+  await navigate(page, 'Team Capacity')
+  await chooseMonth(page, `${year}-04`)
+  await page.getByText(`Capacity in April ${year} after`, { exact: false }).waitFor()
+  const filters = page.getByRole('group', { name: 'Team capacity filters' })
+  await filters.waitFor()
+  const layout = () => page.evaluate(() => {
+    const panel = document.querySelector('.table-panel').getBoundingClientRect()
+    const title = document.querySelector('.table-panel .panel-heading h2').getBoundingClientRect()
+    const notice = document.querySelector('.table-panel > .notice')?.getBoundingClientRect()
+    const reset = [...document.querySelectorAll('.table-panel [role="group"] button')].find((button) => button.textContent === 'Reset filters').getBoundingClientRect()
+    const fields = [...document.querySelectorAll('.table-panel [role="group"] .multi-button')].map((field) => field.getBoundingClientRect())
+    const controls = [...document.querySelectorAll('.team-capacity-striped .data-table-controls > *')].map((control) => control.getBoundingClientRect())
+    const tiles = [...document.querySelectorAll('.metric-grid > article')].map((tile) => tile.getBoundingClientRect())
+    const rows = [...new Set(tiles.map((tile) => Math.round(tile.top)))].map((top) => tiles.filter((tile) => Math.round(tile.top) === top).length)
+    return {
+      sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      inPanel: [reset, ...fields, ...controls, ...tiles].every((rect) => rect.left >= panel.left - 1 && rect.right <= panel.right + 1),
+      lined: Math.abs(fields[0].left - title.left) <= 1 && (!notice || Math.abs(notice.left - title.left) <= 1),
+      resetOnFieldLine: fields.some((field) => Math.abs(field.bottom - reset.bottom) <= 1 && Math.abs(field.height - reset.height) <= 1),
+      controlHeights: controls.filter((rect) => rect.height > 20).map((rect) => Math.round(rect.height)),
+      rows, widths: [...new Set(tiles.map((tile) => Math.round(tile.width)))].length,
+    }
+  })
+  for (const width of [1280, 1920]) {
+    await page.setViewportSize({ width, height: 1000 })
+    const shown = await layout()
+    assert.equal(shown.sideways, false, `${width} px: no sideways scroll of the page`)
+    assert.equal(shown.inPanel, true, `${width} px: filters, Reset filters, the table controls and the tiles stay inside the page`)
+    assert.equal(shown.lined, true, `${width} px: the filter bar and the notice line up with the panel title`)
+    assert.equal(shown.resetOnFieldLine, true, `${width} px: Reset filters on the fields' line, as tall as a field`)
+    assert.deepEqual([...new Set(shown.controlHeights)], [36], `${width} px: Columns, the density pick list and Export share one height`)
+    assert.deepEqual(shown.rows, [4, 4], `${width} px: eight tiles in two rows of four`)
+    assert.equal(shown.widths, 1, `${width} px: every tile as wide as the others`)
+  }
+  await page.setViewportSize({ width: 390, height: 900 })
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, '390 px: no sideways scroll of the page')
+  await page.setViewportSize({ width: 1280, height: 1000 })
+  // The utilizations: ↑ red over the band, ↓ blue under it (Util, as on Team overview); the statuses in their Pill tones.
+  const rowOf = (name) => page.locator('.team-capacity-striped').first().getByRole('row').filter({ has: page.getByRole('cell', { name, exact: true }) })
+  const tone = async (locator) => locator.evaluate((element) => ({ cls: element.className, text: element.textContent, color: getComputedStyle(element).color }))
+  const token = (name) => page.evaluate((name) => { const swatch = document.createElement('span'); swatch.style.color = `var(--${name})`; document.body.append(swatch); const value = getComputedStyle(swatch).color; swatch.remove(); return value }, name)
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: scheme })
+    const [samPlan, adaPlan] = [await tone(rowOf(sam).locator('.util').first()), await tone(rowOf(ada).locator('.util').first())]
+    assert.equal(samPlan.cls, 'util util-over', `${scheme}: Sam's plan utilization is over the band`)
+    assert.match(samPlan.text, /^↑ \d+\.\d$/)
+    assert.equal(samPlan.color, await token('danger'), `${scheme}: over in the danger colour`)
+    assert.equal(adaPlan.cls, 'util util-spare', `${scheme}: Ada's plan utilization is under the band`)
+    assert.match(adaPlan.text, /^↓ \d+\.\d$/)
+    assert.equal(adaPlan.color, await token('viz-series-1'), `${scheme}: spare in the series blue`)
+    const hint = await tone(tile(page, 'Planned work (h)').locator('small .util'))
+    assert.match(hint.cls, /^util util-(over|balanced|spare)$/, 'the tile hint is a utilization in its band')
+    assert.equal(hint.color, await token(hint.cls.endsWith('over') ? 'danger' : hint.cls.endsWith('spare') ? 'viz-series-1' : 'success'), `${scheme}: the tile hint keeps its band colour`)
+    assert.equal(await rowOf(sam).locator('.pill').getAttribute('class'), 'pill pill-danger', 'Overloaded in the danger pill')
+    assert.equal(await text(rowOf(sam).locator('.pill')), 'Overloaded')
+    assert.equal(await rowOf(ada).locator('.pill').getAttribute('class'), 'pill pill-info', 'Capacity in the info pill')
+  }
   assert.deepEqual(errors, [])
   await context.close()
 })

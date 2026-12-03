@@ -117,6 +117,12 @@ export const insightTypeKeys: InsightType[] = ['bar', 'line', 'pie', 'table', 'p
 export const measureKeys: InsightMeasure[] = ['count', 'sum', 'average', 'min', 'max', 'distinct']
 // Count and Sum add up; the others cannot be stacked, shown as shares, summed into a running total or a Pareto.
 export const additive = (measure: InsightMeasure) => measure === 'count' || measure === 'sum'
+// OND-143: a figure withheld from a published file (the Time Writing hours of fewer than 3 people). The file's number
+// cell holds this text instead of the hours; the aggregation measures such a row as NaN, so every sum that includes it
+// is NaN too (a total that includes a withheld figure is withheld as well), and the figure is shown as this text — in
+// tables, tiles, tooltips, data labels and exports — while a chart draws it as missing (never as 0).
+export const hiddenFigure = 'fewer than 3 people'
+export const isHiddenFigure = (value: unknown): boolean => typeof value === 'number' && Number.isNaN(value)
 export const dateGroups: DateGroup[] = ['day', 'week', 'month', 'quarter', 'year']
 export const maxTop = 50, maxTargetLabel = 40, maxColorPins = 200, maxAxisTitle = 60, maxValueName = 60
 // CHT-09: the colours of the chart palette a value can be pinned to (--viz-series-1…5).

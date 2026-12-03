@@ -26,6 +26,7 @@ import type { PersonalViewsStore } from '../usePersonalViews'
 import { PageViewForEveryone } from '../components/ViewForEveryone'
 import { CustomizableSections } from '../components/PersonalLayout'
 import { UtilizationTable } from '../components/MonthOverview'
+import { Util } from '../components/Util'
 import { defaultInsightThresholds, thresholdsOf } from '../insightThresholds'
 const T = (bands: Bands) => bands.thresholds ?? defaultInsightThresholds
 import { activeFigureLock, defaultProfile, groupUtilization, defaultTerms, lockedPeople, profileFormula, termsOf, withViewedProfile, type TermKey } from '../calculationProfiles'
@@ -64,13 +65,6 @@ const load = (month: string, stored?: unknown): Saved => {
 }
 const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-// Utilization against capacity in the Settings bands: ↑ red above the overloaded threshold, green balanced,
-// ↓ blue spare below the available threshold.
-export function Util({ value, bands }: { value: number | null | undefined; bands: Bands }) {
-  if (value == null) return <span className="muted">—</span>
-  const band = bandOf(value, bands)
-  return <span className={`util util-${band}`}>{band === 'over' ? '↑ ' : band === 'spare' ? '↓ ' : ''}{value.toFixed(1)}%</span>
-}
 const h = (value: number | undefined) => value == null ? '—' : formatHours(value)
 // A difference in hours or percent: direction and size, no colour (colour is for utilization only).
 const signed = (value: number | undefined, unit = 'h') => value == null ? <span className="muted">—</span> : <span className="delta">{value > 0 ? '+' : value < 0 ? '−' : ''}{formatHours(Math.abs(value))}{unit}</span>
