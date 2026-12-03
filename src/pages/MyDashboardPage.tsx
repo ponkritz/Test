@@ -30,7 +30,7 @@ import { arrangeMyItems, isSection, maxMyBlocks, myBlankBlock, myDashboardKey, m
 import { cleanOptions, insightKindOf as kindOf, withoutHidden } from '../onDemand'
 import { parseTracker, type KpiTracker } from '../kpiTracker'
 import { runInBackground } from '../backgroundJobs'
-import { usePageSettingsGear } from '../usePageSettingsGear'
+import { usePageSettingsGear, useSettingGear } from '../usePageSettingsGear'
 
 // What My dashboard's blocks read (MYD-15): the data the app has loaded, the viewer's areas and the loads they may start.
 export interface MyDashboardSources {
@@ -57,6 +57,8 @@ const emptyPeriod = (): Period => ({ years: [], quarters: [], months: [] })
 export function MyDashboardPage({ month, azure, store, my, navigate, views, canSetDefault = false, windchill, sources }: { month: string; azure: AzureWorkspace; store: PageProps['store']; my: MyWork; navigate: (page: PageId) => void; views: PersonalViewsStore; canSetDefault?: boolean; windchill?: Pick<WindchillWorkspace, 'views' | 'sources'>; sources?: MyDashboardSources }) {
   // SET-32: ⚙ Settings for this page (page actions, last), for the people who may change one of its settings.
   const settingsGear = usePageSettingsGear()
+  // SET-46: the item ⚙ of a tile / panel whose figure a shared setting drives (null without the right, SET-53).
+  const gear = useSettingGear()
   const [editing, setEditing] = useState(false)
   const [blockEdit, setBlockEdit] = useState<{ block: DashboardBlock; isNew: boolean } | null>(null)
   const [removing, setRemoving] = useState<DashboardBlock | null>(null)
@@ -163,16 +165,16 @@ export function MyDashboardPage({ month, azure, store, my, navigate, views, canS
     hours: <TablePanel title={`My hours · ${label}`} info={<ul><li>Planned = Original Estimate and recorded = Completed Work of your month Time Writing Tasks, without leave and holidays (they come off the capacity instead); capacity = your working days less absence, as on the Dashboard and Time Writing.</li>{rows.some((row) => row.month === month) && <li>Capacity {label}: {capacityText(capacityParts(rows.filter((row) => row.month === month)), formatHours)} = {formatHours(now.capacity)}h ({absenceRuleText}).</li>}<li>Overrun = hours recorded above the estimate; ad-hoc = hours on Tasks tagged ad-hoc.</li></ul>} action={open('activities', 'Time Writing')}>
       {notCounted && <Notice tone="info">Not counted in {label}: {notCounted}.</Notice>}
       <Metrics>
-        <Metric label="Planned" value={`${formatHours(now.plan)}h`} hint={`Capacity ${formatHours(now.capacity)}h`} />
+        <Metric label="Planned" setting={gear('planned')} value={`${formatHours(now.plan)}h`} hint={`Capacity ${formatHours(now.capacity)}h`} />
         <Metric label="Recorded" value={`${formatHours(now.actual)}h`} hint={now.absence ? `${formatHours(now.absence)}h absence` : 'No absence booked'} />
-        <Metric label="Utilization" value={formatPercent(now.actualUtil ?? now.planUtil)} hint={now.actualUtil != null ? 'Recorded ÷ capacity' : 'Planned ÷ capacity'} tone={(now.actualUtil ?? now.planUtil ?? 0) > capacity.overloadedAt ? 'negative' : undefined} />
+        <Metric label="Utilization" setting={gear('utilization')} value={formatPercent(now.actualUtil ?? now.planUtil)} hint={now.actualUtil != null ? 'Recorded ÷ capacity' : 'Planned ÷ capacity'} tone={(now.actualUtil ?? now.planUtil ?? 0) > capacity.overloadedAt ? 'negative' : undefined} />
         <Metric label="Overrun · ad-hoc" value={`${formatHours(problems.overrun.total)}h · ${formatHours(problems.adhoc.total)}h`} hint="Above estimate · tagged ad-hoc" />
       </Metrics>
       {rows.length > 0 ? <div className="azure-table"><table><thead><tr><th>Month</th><th>Planned</th><th>Recorded</th><th>Capacity</th><th>Utilization</th></tr></thead><tbody>
         {sixMonths.slice().reverse().map((entry) => { const row = totals(rows.filter((item) => item.month === entry)); return <tr key={entry} className={entry === month ? 'row-current' : ''}><td>{monthName(entry)}</td><td>{formatHours(row.plan)}h</td><td>{formatHours(row.actual)}h</td><td>{formatHours(row.capacity)}h</td><td>{formatPercent(row.actualUtil ?? row.planUtil)}</td></tr> })}
       </tbody></table></div> : <EmptyState title="No Time Writing hours for you yet." detail={notCounted ? `${notCounted}.` : 'Refresh Time Writing from Azure, or check that your name on My Tasks [Board] matches your Tasks.'} />}
     </TablePanel>,
-    work: <TablePanel title="My open work" info="Your New and Active work items (work under the absence Epic left out), and the state checks of Sprint check." action={open('mywork', 'My Tasks [Board]')}>
+    work: <TablePanel title="My open work" setting={gear('openWork')} info="Your New and Active work items (work under the absence Epic left out), and the state checks of Sprint check." action={open('mywork', 'My Tasks [Board]')}>
       <Metrics>
         <Metric label="Features" value={count('Feature')} hint="open, assigned to you" />
         <Metric label="User Stories" value={count('User Story')} hint={`${count('Task')} Tasks, ${count('Bug')} Bugs`} />
