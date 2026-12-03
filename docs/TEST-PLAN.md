@@ -1112,6 +1112,8 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-QV-54 Create Feature titles carry the stream's name** — Req QV-46 — L1 `dp-board-match.test.mjs` ("QV-46: Create Feature titles and the QMS-0025 search use the stream’s name; a Feature titled earlier with the view name stays a 100% match (TC-QV-54)"); browser check with the Content connection named "Content [Completed Releases]": Create Feature on a Content release opens the form titled "Content | <release name>"; a Feature already titled "Content [Completed Releases] | <release name>" shows as the release's 100% match and the release cannot be ticked for Create Features.
 
+**TC-QV-55 Release page actions on one row, no empty band** — Req QV-73, QV-70, UI-33 — E2E `documents-and-data.e2e.mjs` ("TC-QV-55: every Release page shows Show, Product Owner, ↻, ⋯ and ⚙ on one row, with no empty band above the tiles": on DP, CP, IOCC, Content, Tool Validations and an imported S&S IT export, at 1536 px with a Product Owner in the Epic setup — one row of page actions; ⚙ Settings for {page} vertically on the line of Show / Product Owner / ↻ / ⋯ and last at the right; the row one control high; at most 20 px from the row to the next thing shown and from the row and its warnings to the tiles or tabs; ⋯ and the Product Owner filter in the row) ; browser check: open DP at about 1500 px and 390 px, light and dark — Show, Product Owner (label beside the field), ↻, ⋯ and ⚙ on one line (wrapping right-aligned on a phone, ⚙ beside the last line), the warnings under it, then the tiles; in the Releases panel the State / Type / People strip lines up with the title and the toolbar; the same on CP, IOCC, Content, Tool Validations and a Windchill export page.
+
 **TC-CON-68 Remove a shared view for everyone, the next start of every browser drops it, Restore brings it back** — Req CON-109, CON-110, CON-111, CON-112, GIT-26, SET-17 — **UAT** — L1 `views-remove.test.mjs` ("CON-111: a removal marker is applied once — the shared view goes (also when changed here), My views and PATs stay (TC-CON-68)", "CON-110: Git wins for a removed view — not added from Git, not merged back by a computer that still has it (TC-CON-68)", "GIT-26: the first sync from another repository removes nothing for a removal marker there and marks it as seen (TC-CON-68)", "CON-109, CON-110, CON-112: Remove and Delete for everyone in Git — backup, marker, setup without it, data files deleted; Restore clears the marker (TC-CON-68, TC-CON-69)"); E2E `remove-views-for-everyone.e2e.mjs` ("TC-CON-68: the Tool Owner removes a shared view for everyone — the next start of another browser drops it with a notice, keeps My view and the PAT; Restore brings it back"); UAT with two people on two computers on the same data repository: the second person has the shared views, one view of their own (My views) and a server PAT. The Tool Owner opens Admin → Data & history → Other views, ⋯ of a shared view → Remove for everyone… — the pop-up names the view and says it affects everyone who uses the shared setup (the number of people is not known) and that My views and PATs are kept; Remove for everyone. The second person (whose ⋯ items are disabled with "Only the Tool Owner …") restarts the app: the notice "The Tool Owner removed 1 shared view: …" shows once, the view is gone from Other views and the menu, their own view and PAT are still there; a further restart shows no notice. The Tool Owner restores the view in Admin → Streams → Removed connections (listed first, "Removed for everyone by …"); after the second person's next start it is back.
 
 **TC-CON-69 Delete a shared view for everyone with its data in Git** — Req CON-110, CON-111 — L1 `views-remove.test.mjs` ("CON-109, CON-110, CON-112: Remove and Delete for everyone in Git — backup, marker, setup without it, data files deleted; Restore clears the marker (TC-CON-68, TC-CON-69)"); E2E `remove-views-for-everyone.e2e.mjs` ("TC-CON-69: Delete for everyone lists and deletes the view’s data file in Git; a browser that still has the view loses it"); browser check (Tool Owner, Git storage that can save): ⋯ → Delete for everyone… on an on-prem view with data in Git lists `azure-data/<id>.json`; after Delete for everyone the file is gone from the repository (its history stays in GitHub), `azure-views-removed.json` records it with mode "delete", and another browser that still had the view loses it at its next start and does not get it back from the on-prem data in Git.
@@ -1272,6 +1274,23 @@ TC-OVR-01 to TC-OVR-03 tested the earlier Overview and are **retired** with OVR-
 **TC-CAP-49 Historical hours on Team Capacity** — Req CAP-79, HIS-05, HIS-09, HIS-12, HIS-13, CAP-72 — **UAT** — L1 `team-capacity.test.mjs` ("TC-CAP-49: a month before the cut-off counts the imported planned and actual hours, PTO and holidays, and leaves out the Azure DevOps Time Writing Tasks of that month (CAP-79, HIS-05, HIS-09, HIS-12, HIS-13)"; "TC-CAP-49: a month from the cut-off on is unchanged by the Historical hours (CAP-79, HIS-05)"; "TC-CAP-49: Planning not updated is not shown for a person with imported Expected hours; a person without an imported row is flagged as before (CAP-79, CAP-72)"): August (cut-off October) counts Ana's imported 100 h planned / 90 h actual, her imported 16 h leave as PTO and the All-BLR holiday, not her 99 h Azure DevOps Task; a leaver of the history is listed with the region and role of People in August and not after Left on; the member's table marks the imported rows, without a link or stand-in IDs; October gives the same rows, tiles and totals with and without the history; imported Expected hours are planned work (not flagged), a team member without an imported row is flagged; E2E `team-capacity-history.e2e.mjs` ("TC-CAP-49: Team Capacity shows the Historical hours for a month before the cut-off and Azure DevOps from it on, never both"): with history-hours.json in a fake Git (cut-off May), April shows 42 h planned / 35 h actual from the history (not the Azure DevOps April Tasks), the intro names the Historical hours, the leaver listed, Planning not updated only for the person with no imported row, the member's Time Writing row "(Historical hours)" with no link; May shows the Azure DevOps hours only. Browser check (UAT): with the team's real history file, compare a month before the cut-off on Team Capacity with the same month on the Team overview (planned, actual, PTO per person).
 
 **TC-CAP-50 Team Capacity fits the window, even tiles, utilization and status colours** — Req CAP-66 — E2E `team-capacity.e2e.mjs` ("TC-CAP-50: Team Capacity fits the window at 1280 and 1920 px, with even tiles and utilization colours"): with synthetic members (one planned far above the month's capacity, one far below), at 1280 and 1920 px the page does not scroll sideways (also at 390 px), the filter fields, Reset filters, the table's toolbar controls and the tiles stay inside the panel and page, the first filter field and the notice line up with the panel title, Reset filters sits on the fields' line at their height, Columns, the density pick list and Export share one height (36 px), and the eight tiles stand in two rows of four of one width; in the light and the dark theme the over-planned member's Plan utilization (%) reads "↑ n.n" in the danger colour and the other's "↓ n.n" in the series blue, the Planned work (h) tile hint keeps its band colour, and the statuses are the danger pill (Overloaded) and the info pill (Capacity); the Total / team row's utilizations read with their band arrow (TC-CAP-37's first scenario). Fails on the build before KB-241 (Reset filters ran past the panel at 1280 px) ; browser check: Team Capacity at 1280, 1536 and 1920 px and on a phone in both themes — compared with Team overview.
+
+**TC-CAP-51 Group by on Team Capacity with group subtotals** — Req CAP-80, UI-35, UI-25, UI-27, UI-28 — L1 `team-capacity.test.mjs` ("CAP-80: group subtotals are the sums of their members and add up to the Total / team row; utilizations from the sums (TC-CAP-51)", "CAP-80: a group of one member’s Tasks sums the Original estimate and Completed work that are recorded; none recorded stays empty (TC-CAP-51)"); E2E `team-capacity.e2e.mjs` ("TC-CAP-51: Team workload groups by Region with subtotals that add up to the Total / team row, and groups close and open"): with synthetic members in two regions, no grouping by default, Group by offers Role, Region and Status only and there is no Filter by column; grouped by Region each group row shows its count and, under every hour column, the sum of its members, the utilizations recomputed from the sums with a band colour and Status empty; the groups add up to the Total / team row; a group closes and opens, Collapse all leaves the group rows, Expand all brings the rows back; the grouping stays after a reload and No grouping brings the plain list back (also with `E2E_CPU_SLOWDOWN=4`); browser check: group the one-member Time Writing table by Type — each group row sums its Original estimate and Completed work; Export of a grouped Team workload writes the member rows and the Total / team row, no group rows.
+
+**TC-CAP-53 Actuals not updated in its window, the actual-hours highlight and the split tile** — Req CAP-82, CAP-83, CAP-72, CAP-81, SET-50, SET-52 — **UAT** — L1 `team-capacity.test.mjs` ("CAP-82: below the threshold is Actuals not updated — 49 % is, 50 % and 51 % are not; only with planned work and in the window (TC-CAP-53)", "CAP-82: the window runs from the last seven days of the month until the actuals closure, in UTC; past and future months are outside (TC-CAP-53)", "CAP-82: a member is Actuals not updated in the window only, after Planning not updated and before the load statuses; the team flag on the totals (TC-CAP-53)", "CAP-82: Actuals not updated below is a whole number from 1 to 100, 50 by default and for an old settings file; saved with the Utilization bands (TC-CAP-53)"): 49 / 50 / 51 h of 100 h planned at the default 50 %; 0 h planned never flagged; October 2026 window 25 Oct 00:00 UTC (open) to the end of 4 Nov (closed on 5 Nov), the day before (closed), a past month and a future month (closed), February from 22 Feb, a moved closure day, an early lock by hand, the actuals lock day 2; precedence No capacity → Planning not updated → Actuals not updated → Overloaded / Balanced / Capacity; the default 50, a settings file without the field and invalid values (0, 101, 50.5, "x") as 50, a custom 60, and a save of the bands without the field keeping the saved value; E2E `team-capacity.e2e.mjs` ("TC-CAP-53: Actuals not updated in its window — the pill, the amber actual-hours block and tile, the split tile, and the threshold from the Actual work tile") with the page clock fixed.
+- Pre: synthetic sample; Team Capacity as a person with the capacity rights; a member with planned work and little actual work in the month shown (e.g. 90 h planned, 30 h actual).
+- Steps:
+  1. Open the month on a day before its last 7 days (the clock of the test: 20 April).
+  2. Open it inside the window (28 April).
+  3. ⚙ of the **Actual work (h)** tile → Utilization bands: set *Actuals not updated below* to 60, Save; then to 30.
+  4. Look at the last tile at 1280, 1920 and 390 px wide.
+- Expected:
+  - Step 1: nobody is "Actuals not updated"; the tile **Not updated (people)** has two halves, Planning with its count and Actuals with "—", whose label / tooltip reads "Actuals not updated is checked from April 24 until May 4".
+  - Step 2: the member's Status is **Actuals not updated** in the warning pill; their Actual work, Actual utilization and Actual free cells are amber (the other cells and the group / Total rows are not); a member with Balanced or Overloaded actuals has a green or red block, one with capacity none; the Actuals half counts the flagged members; Export has no tint.
+  - Step 3: at 60 the **Actual work (h)** tile turns amber and its hint begins "Actuals not updated · "; at 30 nobody is flagged and the tile shows the band of the team's actual utilization (blue when it has capacity).
+  - Step 4: the split tile is as wide and as tall as the other tiles of its row (±1 px); at 390 px nothing runs out of it and the page does not scroll sideways.
+
+**TC-CAP-52 Status on the Utilization bands** — Req CAP-81, CAP-66, CAP-72 — L1 `team-capacity.test.mjs` ("CAP-81: Overloaded, Balanced and Capacity follow the Utilization bands of the settings, as the colour of the plan utilization (TC-CAP-52)"): with synthetic members and the bands 100 / 80, 5 / 2, 120 / 1 and 1 / 0, every member with available hours and planned work has the Status of the band of their plan utilization (bandOf), the default unchanged and a lower *Overloaded above* making a member Overloaded sooner; E2E `team-capacity.e2e.mjs` ("TC-CAP-50: …": Overloaded in the danger pill beside the ↑ red utilization with the default bands); browser check: set *Overloaded above* to 90 % in Admin → Capacity & time — a member planned at 95 % shows ↑ red and Overloaded.
 
 **TC-CAP-46 Change a holiday's hours on Time Writing** — Req CAP-76, CAP-73, CAP-60, MON-06, MON-07 — **UAT** — L1 `regional-holidays.test.mjs` ("CAP-76: a holiday’s hours can be changed for your own region; everyone’s or another region’s need the right to edit the holidays; not after the actuals lock (TC-CAP-46)", "CAP-76: the new holiday hours follow Time Writing’s lock rules and are checked (TC-CAP-46)", "CAP-76: each listed holiday keeps its own Original Estimate and Completed Work (TC-CAP-46)"); E2E `holiday-hours.e2e.mjs` ("TC-CAP-46: Time Writing — a Team Member changes the hours of their own region’s holiday; everyone’s holiday needs the right to edit the holidays"): against a mocked dev.azure.com, a Team Member in the Netherlands changes Kings Day from 8 h to 4 h (a negative value is refused, Save hours disabled); one PATCH to dev.azure.com for that Task only, with Original Estimate and Completed Work before the planning lock, Completed Work only after it; the list shows 4 h; everyone's Year-end shutdown is disabled with the reason.
 
@@ -1623,10 +1642,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-SET-36 The item ⚙s of Team Capacity** — Req SET-50, SET-46 — L1 `targeted-settings.test.mjs` ("SET-48…SET-51: the item ⚙ of each tile / panel opens the setting behind it") ; E2E `targeted-settings.e2e.mjs` ("TC-SET-36: …": the item ⚙s of Team Capacity open the setting behind each tile). *(Changed 3 Dec 2026 by NAV-56: the steps on Planning Overview — Capacity risk — and Capacity vs Actual — Actual utilization — went with the two pages, see TC-NAV-56.)*
 - Pre: synthetic sample, a known person of the sample holding the capacity rights the ⚙s need (the E2E uses a person in the **Admin** role).
 - Steps:
-  1. Team Capacity: the ⚙ of the tiles Standard deductions (h), Full capacity (h), Holidays (h) and PTO (h).
+  1. Team Capacity: the ⚙ of the tiles Standard deductions (h), Full capacity (h), Holidays (h), PTO (h) and Actual work (h).
   2. Look at the page actions of Team Capacity (top right).
 - Expected:
-  - Step 1: the pop-ups are "Standard deductions", "Funded hours per day" (one field), "Holidays and common activities" and "Hour classification" (the bucket rules, without the holidays list), each with the eyebrow `SETTINGS · TEAM CAPACITY`.
+  - Step 1: the pop-ups are "Standard deductions", "Funded hours per day" (one field), "Holidays and common activities", "Hour classification" (the bucket rules, without the holidays list) and "Utilization bands" (Overloaded above, Has capacity below and Actuals not updated below (% of plan), CAP-82), each with the eyebrow `SETTINGS · TEAM CAPACITY`.
   - Step 2: the page has the ⚙ "Settings for Team Capacity" last in its page actions.
 
 **TC-SET-37 Pulse Check and Release Details: the stream's settings** — Req SET-51, SET-46 — L1 `page-settings.test.mjs` ("SET-52, SET-53: a Tool Owner gets every setting of every page; a Team Member none (no page ⚙)" — DP, CP, Content and S&S IT by stream) ; L1 `targeted-settings.test.mjs` ("SET-53: an item ⚙ only with a right that changes its setting; none without a role; streams without the setting have none", "SET-51: Release counts fixed to a stream without counts show nothing — never the counts of another stream") ; E2E `page-settings.e2e.mjs` ("TC-SET-37: on Release Details → DP the ⚙ lists DP’s row of Stream mapping, its Release counts and its Release Classification") ; E2E `targeted-settings.e2e.mjs` ("TC-SET-37: on Pulse Check the ⚙ of a stream’s Release counts, of the NPRA table and of the Monthly pack open that setting only").
@@ -1661,7 +1680,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   - Step 3: the list is shown again with the focus on the Month locks row; Escape closes the pop-up and the focus is on the ⚙.
   - Step 4: "Last day to update the plan" is 9 (one store; saved the same way).
   - Step 5: the list is Team Holidays and Training Epic, Setup per Epic, User Story templates; User Story templates shows the shared templates and no "My templates"; the Epic editor has only the field Team Holidays and Training Epic ID; Open in Admin → closes the pop-up and opens Admin → Capacity & time on the tab Capacity.
-  - Step 6: Team overview — Utilization bands, Standard deductions, Funded hours per day, Calculation profiles, Capacity roles, Hour classification, Holidays and common activities, the eight "Insight thresholds: …" rows, Release counts; Pulse Check — Release counts, Monthly pack setup, Calculation profiles, NPRA maximum; My dashboard — Standard deductions, Funded hours per day, Utilization bands, Calculation profiles, Hour classification, Holidays and common activities, Team Holidays and Training Epic; Team Capacity — Standard deductions, Funded hours per day, Holidays and common activities, Hour classification, Capacity roles, Team Holidays and Training Epic. No list has Table & chart defaults, My templates or My bulk creation Epics.
+  - Step 6: Team overview — Utilization bands, Standard deductions, Funded hours per day, Calculation profiles, Capacity roles, Hour classification, Holidays and common activities, the eight "Insight thresholds: …" rows, Release counts; Pulse Check — Release counts, Monthly pack setup, Calculation profiles, NPRA maximum; My dashboard — Standard deductions, Funded hours per day, Utilization bands, Calculation profiles, Hour classification, Holidays and common activities, Team Holidays and Training Epic; Team Capacity — Standard deductions, Funded hours per day, Holidays and common activities, Hour classification, Capacity roles, Team Holidays and Training Epic, Utilization bands ("Overloaded above 100% · has capacity below 80% · actuals not updated below 50% of plan"). No list has Table & chart defaults, My templates or My bulk creation Epics.
 
 **TC-SET-39 No ⚙ without the right; View as read only** — Req SET-53 — L1 `targeted-settings.test.mjs` ("SET-53: an item ⚙ only with a right that changes its setting; none without a role; streams without the setting have none", "SET-53: in View as every editor of a ⚙ pop-up is read only — disabled, and its saves write nothing") ; L1 `page-settings.test.mjs` ("SET-53: a Scrum Master, an Admin and a Product Owner see only the settings their role may change; View as follows the viewed role") ; E2E `page-settings.e2e.mjs` ("TC-SET-39: a Team Member sees no ⚙ settings on Time Writing, My Tasks [Board] or a Release Details page") ; E2E `targeted-settings.e2e.mjs` ("TC-SET-39: View as a Team Member shows no ⚙; View as a role with the right opens the pop-up read only and nothing is saved") ; E2E `team-capacity.e2e.mjs` ("TC-CAP-37: a viewer without the capacity settings permission cannot edit shared deductions").
 - Pre: synthetic sample with the views DP, CP, IOCC and Content; the starting role matrix; a Team Member, and a Tool Owner who can use View as; note the Standard deductions in Admin → Capacity & time → Capacity and, in Admin → Capacity & time → Month locks, the two default last days, the month's two dates and whether Planning and Actuals read Open or Locked.
@@ -1928,6 +1947,12 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-UI-28 Form fields have a clearly visible border** — Req UI-32 — L1 `ui-field-contrast.test.mjs` ("UI-32: the field border keeps 3:1 against the surfaces in the light and both dark themes (TC-UI-28)", "UI-32: fields and the segmented control draw their border with --field-border, not the faint --line (TC-UI-28)"); browser check: Change the query (a Table (Query) page → ⋯), Add page and a settings editor in the light and the dark theme — every field’s outline is clearly visible.
 
+**TC-UI-29 A page's own bar shares the row of its page actions** — Req UI-33 — E2E `shell.e2e.mjs` ("TC-UI-29: Pulse Check, Team overview and My Tasks [Board] show their period, filter or who bar and the page ⚙ on one row, with no near-empty row above": with the synthetic sample at 1536 px — one row of page actions; ⚙ Settings for {page} on the line of the bar's controls and last at the right; at most 20 px to the next thing shown; the period and streams bar, the Dashboard filters and Work assigned to inside that row) ; browser check: the three pages at 1440 px and 390 px in light and dark mode — no row holding only ⚙; on a phone the filters wrap and ⚙ stays beside their last line.
+
+**TC-UI-31 Group rows with subtotals under their columns** — Req UI-35 — L1 `table-groups.test.mjs` ("UI-35: a group row with subtotals spans the label over the columns before the first subtotal and gives every later column its cell, following order and hidden columns (TC-UI-31)"); E2E `team-capacity.e2e.mjs` (TC-CAP-51) on Team Capacity; the On-Demand grouping without subtotals unchanged (`table-group-filter.e2e.mjs`, TC-UI-20, TC-UI-23, TC-UI-25); browser check: on Team Capacity grouped by Region, move Available (h) before Region and hide PTO (h) — the label spans only the columns before the first subtotal and every subtotal stays under its column.
+
+**TC-UI-32 Band tints, the split tile and the row-part highlight** — Req UI-36, CAP-83 — E2E `team-capacity.e2e.mjs` ("TC-CAP-53: Actuals not updated in its window — the pill, the amber actual-hours block and tile, the split tile, and the threshold from the Actual work tile": the tile's `data-band` and its background equal to the `--hl-amber-bg` token, the three row cells in that token over the stripes, the split tile the size of its neighbours, each half a group named "Not updated (people): Actuals, …"); E2E `team-capacity.e2e.mjs` ("TC-CAP-37: Team Capacity stripes follow displayed rows in both themes and preserve totals": the stripes unchanged where no tint is set); browser check: in light and dark, the text on each tint (label, hint, value and `Util` in `--danger-text` / `--success-text` / `--link`) at 4.5:1 or more (a contrast checker on the screenshots `team-capacity-actual-tile*.png`, `team-capacity-actuals-status*.png`), and Export of Team workload without classes or tints.
+
 **TC-INS-03 Accessibility markup** — Req UI-03, UI-04
 - Inspect the components.
 - Expected:
@@ -2145,6 +2170,15 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 - Pre: a person with, under one leave Feature of the Team Holidays and Training Epic, a User Story "<Name> | PTO | Time Writing" and a User Story "<Name> | Sick Leave | Time Writing", each with this month's Task; a training User Story whose title is not the standard one (for example "GMP refresher course") with this month's Task; a leave month Task whose User Story title and own title name no type; a leave Feature of theirs without this month's Task (a suggestion). Note the Capacity, Planned hours and Actual hours tiles.
 - Steps: 1. Open **My Work → Time Writing** for that person and read the pill of each leave and training row in **Your activities**. 2. Read the small line under each of those rows. 3. Read the pills in the **Leave and training** suggestions. 4. Compare the tiles and the rows' Planned (h) / Actual (h) with the values noted.
 - Expected: the two rows of the one Feature show the pills **PTO** and **Sick Leave** (no longer the same text); a story or Task naming unplanned leave shows **Unplanned Leave**; the training row shows **Training**; the type is read from the User Story title, else from the Task's own title, and the User Story wins when both name one; the pill reads **Leave** only on the row where neither title says which. The small line under the training row shows "GMP refresher course" before "Added"; rows whose story title is "<Name> | <Type> | Time Writing" or "<Name> | Time Writing" — also written with - or _ as the separator — show no title there. The Leave and training suggestions show the type in their pill too. Leave pills keep one colour, Training the other. Capacity, Planned hours, Actual hours and every row's hours are unchanged, and no item in Azure DevOps is changed.
+
+**TC-ACT-26 A regional holiday assigned to a person is a holiday, not leave** — Req ACT-31, ATM-24, ATM-27, ACT-30, CAP-11 — L1 `my-work.test.mjs` ("TC-ACT-26: a holiday Feature assigned to a person is not their leave Feature — its four leave rows go, their own Feature keeps its four (ACT-31)"; "TC-ACT-26: a Feature mapped as holidays outside the absence Epic is never a missing month Task; a common activity still is (ACT-31)"; "TC-ACT-26: the holiday Task assigned to a person is counted once — the region's holiday, never also their leave (ACT-31, CAP-11)") ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-26: a regional holiday assigned to a person is a holiday, not leave — no leave rows under it, hours under the columns, counted once"); browser check with the Time Writing connection, as below.
+- Pre: a person of region US with their own Feature under the Team Holidays and Training Epic; a Feature "Public Holiday - USA" under the same Epic mapped as a holiday for everyone in US (Admin → Capacity & time → Holidays and common activities), its Time Writing User Story and this month's Task (40 h planned and actual) assigned to that person; a second person of region US.
+- Steps: 1. Open **My Work → Time Writing** for the first person. 2. Read the holiday row in **Your activities** (pill, small line, Planned (h), Actual (h)). 3. Open **▸ Leave and training** and count its rows, noting the Feature of each. 4. Compare the left and right edges of a leave row's hour fields with the Planned (h) and Actual (h) columns. 5. Read the Holidays block and the Capacity tile; open Team Capacity for both people.
+- Expected: the holiday row reads **Public holiday** and "For everyone in US: its hours are changed under Holidays below · Added", its hour fields are read-only; the Leave and training list has the four types (PTO, Training, Sick Leave, Unplanned Leave) under the person's own Feature only, none under the holiday Feature; the leave rows' hour fields sit in the Planned (h) and Actual (h) columns; "Public holidays are not leave: Public Holiday - USA is already added for you (see Holidays below)." shows under the heading; the Holidays block lists the holiday once (40 h) and the Capacity tile reads "… − 40h holiday" (no leave) — the same 40 h off for the second person, once.
+
+**TC-ACT-27 A User Story or Task under my own Feature of Team Holidays and Training** — Req ACT-32, ACT-04, ACT-08, ACT-17 — L1 `my-work.test.mjs` ("TC-ACT-27: Add a new activity — User Story and Task list the absence Epic and the person's own Feature under it; never the holiday Feature or someone else's; Time Writing task and Feature do not (ACT-32)") ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-27: Add a new activity — a User Story can go under my own Feature of Team Holidays & Trainings; never the holiday Feature"); browser check with the Time Writing connection: as in TC-ACT-26, plus another person's Feature under the Epic. **＋ Add a new activity**: Time Writing task lists no Team Holidays and Training Epic and no Feature under it; **User Story** and **Task** list the Epic and only the person's own Feature under it (not the holiday Feature, not the other person's); choosing it shows the hint to say the type in the title; add a User Story "GMP refresher training" — it is created under that Feature, assigned to the person, in the Sprint chosen, and shows in Leave and training as **Training** (New task).
+
+**TC-ACT-28 Leave, training and holidays as a section in the opposite theme** — Req ACT-33, ACT-31 — L1 `theme.test.mjs` ("TC-ACT-28: the opposite-theme classes reuse the light and dark token blocks; the theme in effect decides which (ACT-33)"), `my-work.test.mjs` ("TC-ACT-28: the export of Your activities lists the work rows first, then the absence rows, each part in its sorted order (ACT-33)") ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-28: leave, training and holidays after a divider, in the opposite theme, whatever the sort": the row order work → divider → absence rows, also after sorting by Planned (h) and Activity both ways; the CSV export lists the work rows, then the absence rows; on the light page the rows have the dark theme's surface and text colour, on the dark page the light theme's; contrast of text, small line, link, pill and hour field ≥ 4.5:1 in both); browser check with the Time Writing connection: a person with a work month Task, a PTO month Task, a holiday Task assigned to them and leave to add — in light and in dark theme (top bar), and in Auto with the system setting switched, the section after the divider shows in the other theme, readable; sort each column — no absence row above the divider; Columns hides a column in both parts; Export → CSV lists the work rows first, then the absence rows, whatever the sort; Save writes the hours of an absence row as before; the tiles do not change.
 
 **TC-ACT-05 Suggestions by state, Add all** — Req ACT-09, ACT-10 — E2E `shell.e2e.mjs` ("TC-ACT-05: suggestions filter by Active / New / Both and Add all moves them into Your activities"); browser check with the Time Writing connection: with a New and an Active Feature of yours without a task, Active / New / Both narrow the suggestions; Add all puts the shown ones in Your activities and Save creates their tasks; the Features keep their state (ATM-28: a New Feature becomes Active only through an Active User Story).
 
@@ -3421,10 +3455,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ATM-21 | TC-ATM-13 |
 | ATM-22 | TC-ATM-14 |
 | ATM-23 | TC-ATM-15 |
-| ATM-24 | TC-ATM-16, TC-CAP-06 |
+| ATM-24 | TC-ATM-16, TC-CAP-06, TC-ACT-26 |
 | ATM-25 | TC-ATM-17 |
 | ATM-26 | TC-ATM-18 |
-| ATM-27 | TC-ATM-19 |
+| ATM-27 | TC-ATM-19, TC-ACT-26 |
 | ATM-28 | TC-ATM-21 |
 | ATM-29 | TC-ATM-22 |
 | ATM-30 | TC-ATM-23, TC-PIR-32 |
@@ -3536,9 +3570,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | QV-67 | TC-QV-48 |
 | QV-68 | TC-QV-49 |
 | QV-69 | TC-QV-49 |
-| QV-70 | TC-QV-50, TC-QV-43 |
+| QV-70 | TC-QV-50, TC-QV-43, TC-QV-55 |
 | QV-71 | TC-QV-51, TC-QV-43 |
 | QV-72 | TC-QV-52 |
+| QV-73 | TC-QV-55 |
 | QV-38 | TC-CON-42 |
 | OVR-01…08 | retired (TC-OVR-01…03 retired) |
 | OV-11 | TC-OV-11 |
@@ -3603,6 +3638,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CAP-77 | TC-CAP-47, TC-CAP-16, TC-CAP-37 |
 | CAP-78 | TC-CAP-48 |
 | CAP-79 | TC-CAP-49 |
+| CAP-80 | TC-CAP-51 |
+| CAP-81 | TC-CAP-52, TC-CAP-53 |
+| CAP-82 | TC-CAP-53 |
+| CAP-83 | TC-CAP-53, TC-UI-32 |
 | BAS-01…04 | TC-BAS-01 |
 | BAS-05…07 | TC-BAS-02 |
 | BAS-08…10 | TC-BAS-03 |
@@ -3696,6 +3735,9 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UI-30 | TC-UI-26, TC-DPF-16 |
 | UI-31 | TC-UI-27, TC-PIR-38 |
 | UI-32 | TC-UI-28 |
+| UI-33 | TC-UI-29, TC-QV-55 |
+| UI-35 | TC-UI-31, TC-CAP-51 |
+| UI-36 | TC-UI-32, TC-CAP-53 |
 | CI-01…04 | TC-INS-04, TC-CI-01 |
 | CI-05 | TC-UPD-01 |
 | CI-06 | TC-CI-02 |
@@ -3782,11 +3824,11 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-01 | retired: see NAV-56 (TC-NAV-56; TC-ACT-01 no longer tests a Testing heading) |
 | ACT-02 | TC-ACT-01, TC-ACT-09, TC-ACT-24 |
 | ACT-03 | TC-ACT-02 |
-| ACT-04 | TC-ACT-03, TC-ACT-09 |
+| ACT-04 | TC-ACT-03, TC-ACT-09, TC-ACT-27 |
 | ACT-05 | TC-ACT-02, TC-ACT-06, TC-ACT-09 |
 | ACT-06 | TC-ACT-02, TC-ACT-03 |
 | ACT-07 | TC-ACT-01 |
-| ACT-08 | TC-ACT-04, TC-BKL-17 |
+| ACT-08 | TC-ACT-04, TC-BKL-17, TC-ACT-27 |
 | ACT-09 | TC-ACT-05 |
 | ACT-10 | TC-ACT-05, TC-ACT-07, TC-ATM-21 |
 | ACT-11 | TC-ACT-06, TC-ACT-09 |
@@ -3795,7 +3837,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-14 | TC-ACT-10 |
 | ACT-15 | TC-ACT-11 |
 | ACT-16 | TC-ACT-12 |
-| ACT-17 | TC-ACT-13 |
+| ACT-17 | TC-ACT-13, TC-ACT-27 |
 | ACT-18 | TC-ACT-14 |
 | ACT-19 | TC-ACT-15 |
 | ACT-20 | TC-ACT-15 |
@@ -3808,7 +3850,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-27 | TC-ACT-21 |
 | ACT-28 | TC-ACT-23 |
 | ACT-29 | TC-ACT-24 |
-| ACT-30 | TC-ACT-25 |
+| ACT-30 | TC-ACT-25, TC-ACT-26 |
+| ACT-31 | TC-ACT-26, TC-ACT-28 |
+| ACT-32 | TC-ACT-27 |
+| ACT-33 | TC-ACT-28 |
 | OVW-01 | TC-OVW-01, TC-OVW-02, TC-OVW-03 |
 | OVW-02 | TC-OVW-02 |
 | OVW-03 | TC-OVW-01 |
@@ -4407,7 +4452,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | SET-47 | TC-SET-31, TC-SET-32, TC-SET-33 |
 | SET-48 | TC-SET-33, TC-SET-34 |
 | SET-49 | TC-SET-35 |
-| SET-50 | TC-SET-36 |
+| SET-50 | TC-SET-36, TC-CAP-53 |
 | SET-51 | TC-SET-37 |
 | SET-52 | TC-SET-31, TC-SET-38 |
 | SET-53 | TC-SET-31, TC-SET-39 |
@@ -4448,8 +4493,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-05 | TC-MON-07, TC-FET-11 |
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32 |
 | UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-SET-37 |
-| UC-08 | TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19 |, TC-UI-20…25, TC-CON-72, TC-CON-74 |
-| UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50 |
+| UC-08 | TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19 |, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55 |
+| UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32 |
 | UC-10 | TC-OV-11 (Months, Streams), TC-OV-13 |
 | UC-11 | TC-BAS-01…04 |
 | UC-12 | TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-GIT-08, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44, TC-GIT-45 |
@@ -4480,7 +4525,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…145, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…30, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…269 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…269 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 
 ## 8. Result record
