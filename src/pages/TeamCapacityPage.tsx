@@ -17,6 +17,9 @@ import type { GitStorage } from '../useGitStorage'
 import { useWriteBlock } from '../useCan'
 import type { PageProps } from './types'
 import { usePageSettingsGear, useSettingGear } from '../usePageSettingsGear'
+import { teamCapacityDataset } from '../builtinInsights'
+// PGB-39: the page's Insights (charts the team adds over the table's rows), in the page's own chunk (NFR-08).
+import { BuiltinInsights } from '../components/BuiltinInsights'
 
 // CAP-65…CAP-67: Team Capacity — the month of the top bar (UI-STANDARDS §7: one period control), the people's capacity
 // after PTO, regional holidays and the shared monthly deductions, beside their planned and actual work.
@@ -177,6 +180,8 @@ export function TeamCapacityPage({ azure, store, month, epicFile, git, team, his
         actualFree: totals.capacityHours - totals.actualHours,
       } }} empty="No people match the selected filters." />
     </TablePanel>
+    {/* PGB-39: the Insights over the rows above (with the table's filters). */}
+    <BuiltinInsights page="teamcapacity" dataset={teamCapacityDataset(model.rows, monthName(month))} />
     {selected && <TablePanel title={`${selected.name} · Time Writing`} detail={`Counted from ${countedFromText(selected)}`} count={`${selected.tasks.length} of ${selected.tasks.length} tasks`} info={`Original Estimate and Completed Work from the selected month's Tasks.${historicalUntil ? ` Before ${historicalUntil} these are the rows of the imported Historical hours, marked (Historical hours): no link (they are not in Azure DevOps), and an Epic or Feature ID only where the row names one in the fetched data.` : ''}`}>
       <DataTable className="team-capacity-striped" id="team-capacity-person" columns={taskColumns} rows={selected.tasks} rowKey={task => task.key} exportName="Team member Time Writing"
         groupFilter filterByColumn={false} groupTotals={tasks => { const sums = taskSums(tasks); return { plan: sums.originalEstimate ?? '', actual: sums.completedWork ?? '' } }} empty={`No Tasks in ${monthName(month)}.`} />

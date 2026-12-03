@@ -66,7 +66,8 @@ export const hoursSource = 'hours:time-writing'
 export const hoursSourceName = 'Time Writing hours'
 // DSH-17, DSH-18: an Azure DevOps query the app reads ('azv:<connection id>', a My view 'azm:<connection id>') or a saved
 // query the owners added to the dashboard ('azq:<reference id>').
-export const sourcePattern = /^(page:[a-z0-9][a-z0-9-]{0,39}|hours:time-writing|tools:master|tools:expiry|azq:[A-Za-z0-9][\w-]{0,39}|azv:[A-Za-z0-9_-]{1,80}|azm:[A-Za-z0-9_-]{1,80})$/
+// PGB-39: 'builtin:<page>' — the rows of a built-in page (Team Capacity's member rows), offered on that page only.
+export const sourcePattern = /^(page:[a-z0-9][a-z0-9-]{0,39}|builtin:[a-z][a-z-]{0,29}|hours:time-writing|tools:master|tools:expiry|azq:[A-Za-z0-9][\w-]{0,39}|azv:[A-Za-z0-9_-]{1,80}|azm:[A-Za-z0-9_-]{1,80})$/
 // TVL-26: the Tool Validations sources and their expiry status fields (Status, Days left), which a block may leave out.
 export const isToolSource = (source: string) => source === 'tools:master' || source === 'tools:expiry'
 export const toolStatusColumns = ['tv-status', 'tv-days']
