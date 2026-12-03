@@ -94,7 +94,8 @@ export const absenceStoryTitle = (name: string, type: AbsenceStoryType) => `${na
 export function absenceRowLabel(story: Pick<AzureWorkItem, 'title' | 'workItemType' | 'tags'> | undefined, task?: Pick<AzureWorkItem, 'title' | 'workItemType' | 'tags'>, training = false): { label: AbsenceStoryType | 'Leave'; detail?: string } {
   const label = (story && absenceStoryType(story)) ?? (task && absenceStoryType(task)) ?? (training ? 'Training' : 'Leave')
   const title = story?.title.trim() ?? ''
-  const standard = /\|\s*(pto|training|sick leave|unplanned leave)\s*\|\s*time writing\s*$/i.test(title) || /^[^|]*\|\s*time writing\s*$/i.test(title)
+  // Standard: "<Name> <sep> [<Type> <sep>] Time Writing" with the separators Time Writing stories use (|, -, _).
+  const standard = /^.+?\s[|_-]\s*((pto|training|sick leave|unplanned leave)\s*[|_-]\s*)?time writing\s*$/i.test(title)
   return title && !standard ? { label, detail: title } : { label }
 }
 const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" }
