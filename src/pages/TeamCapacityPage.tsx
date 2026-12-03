@@ -4,14 +4,14 @@ import { DataTable, type DataColumn } from '../components/DataTable'
 import { MultiSelect } from '../components/MultiSelect'
 import { SamePersonDialog } from '../components/SamePersonDialog'
 import { GitSyncBar } from '../components/GitStorage'
-import { EmptyState, Metric, Metrics, Notice, Page, Pill, TablePanel, WriteBlocked, type Tone } from '../components/ui'
+import { EmptyState, Metric, MetricPair, Metrics, Notice, Page, Pill, TablePanel, WriteBlocked, type BandTint, type Tone } from '../components/ui'
 import { Util } from '../components/Util'
-import type { Bands } from '../dashboard'
+import { bandOf, type Bands } from '../dashboard'
 import { recordJob } from '../backgroundJobs'
 import type { EpicSetupFile } from '../epicSetup'
 import { formatDate, formatHours, monthName } from '../format'
 import { linkProfile } from '../people'
-import { teamCapacity, teamCapacityStatuses, type TeamCapacityFilter, type TeamCapacityStatus, type TeamCapacityTask } from '../teamCapacity'
+import { capacitySums, taskSums, teamCapacity, teamCapacityStatuses, type CapacitySums, type TeamCapacityFilter, type TeamCapacityStatus, type TeamCapacityTask } from '../teamCapacity'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import type { GitStorage } from '../useGitStorage'
 import { useWriteBlock } from '../useCan'
@@ -30,7 +30,7 @@ const utilOf = (hours: number, capacity: number) => capacity > 0 ? hours / capac
 const share = (hours: number, capacity: number) => capacity > 0 ? Math.round(hours / capacity * 1000) / 10 : '—'
 // KB-241: the statuses in the Pill tones of the same statuses on Team overview (MonthOverview): Overloaded red, Balanced green,
 // Capacity blue, No capacity grey; Planning not updated amber (CAP-72, the row is highlighted too).
-const statusTone: Record<TeamCapacityStatus, Tone> = { 'Planning not updated': 'warning', 'Overloaded': 'danger', 'Balanced': 'open', 'Capacity': 'info', 'No capacity': 'neutral' }
+const statusTone: Record<TeamCapacityStatus, Tone> = { 'Planning not updated': 'warning', 'Actuals not updated': 'warning', 'Overloaded': 'danger', 'Balanced': 'open', 'Capacity': 'info', 'No capacity': 'neutral' }
 const hours = (value: number | undefined) => value == null ? '—' : formatHours(value)
 const kindLabel: Record<TeamCapacityTask['kind'], string> = { work: 'Work', pto: 'PTO', holiday: 'Holiday', shared: 'Common activity', other: 'Other (NPRA, training)' }
 type Row = ReturnType<typeof teamCapacity>['rows'][number]
@@ -53,36 +53,57 @@ export function TeamCapacityPage({ azure, store, month, epicFile, git, team, his
   const people = useMemo(() => team?.map(member => member.name), [team])
   const bands: Bands = { overloadedAt: settings.overloadedAt, availableBelow: settings.availableBelow }
   const utilCell = (hours: number, capacity: number) => <Util value={utilOf(hours, capacity)} bands={bands} unit={false} />
+  // CAP-83: the tint of the actual-hours figures — amber while the actuals are not updated (CAP-82), else the band of the
+  // actual utilization (over red, balanced green; spare: blue on the tile, none in a row, so the table stays calm).
+  const actualTint = (notUpdated: boolean, actual: number, capacity: number, spare: boolean): BandTint | undefined => {
+    if (notUpdated) return 'warning'
+    const band = bandOf(utilOf(actual, capacity), bands)
+    return band === 'over' ? 'over' : band === 'balanced' ? 'balanced' : band === 'spare' && spare ? 'spare' : undefined
+  }
+  const actualBlock = (row: Row) => { const tint = actualTint(row.status === 'Actuals not updated', row.actualHours, row.capacityHours, false); return tint ? `band-tint band-tint-${tint}` : undefined }
+  // The figures of the Total / team row and (CAP-80) of a group row: the hour sums, the utilizations recomputed from them
+  // (sum of planned or actual ÷ sum of available, in the cells' colours); Status and the text columns stay empty.
+  const figures = (sums: CapacitySums) => ({
+    gross: sums.grossHours, pto: sums.ptoHours, holiday: sums.holidayHours, deductions: sums.sharedHours,
+    available: sums.capacityHours, planned: sums.plannedHours, planUtil: utilCell(sums.plannedHours, sums.capacityHours),
+    gap: sums.remainingHours, actual: sums.actualHours, actualUtil: utilCell(sums.actualHours, sums.capacityHours),
+    actualFree: sums.capacityHours - sums.actualHours,
+  })
   const model = useMemo(() => teamCapacity({ items: azure.items, month, settings, people, epicFile }, filter), [azure.items, month, settings, people, epicFile, filter])
+  const check = model.actualsWindow
+  // CAP-82: the Status column's ⓘ, with this month's window and threshold.
+  const statusHint = `Planning not updated: available hours, no planned work. Actuals not updated: actual work below ${model.actualsBelow}% of the month's planned work — checked only from ${formatDate(check.from)} (the last seven days of the month) until the actuals closure on ${formatDate(check.until)} (Month locks); set in Utilization bands (Admin → Capacity & time). Otherwise the plan utilization against the Utilization bands: Overloaded, Balanced, Capacity; No capacity without available hours.`
   const columns: DataColumn<Row>[] = [
-    { id: 'person', label: 'Team member', value: row => row.name },
-    { id: 'role', label: 'Role', value: row => row.role ?? '—' },
-    { id: 'region', label: 'Region', value: row => row.region ?? '—' },
-    { id: 'countedFrom', label: 'Counted from', value: row => row.countedFrom ?? '', render: row => <span className={row.countedFromSource === 'own' ? undefined : 'muted'}>{countedFromText(row)}</span>, exportValue: row => countedFromText(row) },
-    { id: 'gross', label: 'Full capacity (h)', value: row => row.grossHours, align: 'right' },
-    { id: 'pto', label: 'PTO (h)', value: row => row.ptoHours, align: 'right' },
-    { id: 'holiday', label: 'Holiday (h)', value: row => row.holidayHours, align: 'right' },
-    { id: 'deductions', label: 'Standard deductions (h)', value: row => row.sharedHours, align: 'right' },
-    { id: 'available', label: 'Available (h)', value: row => row.capacityHours, align: 'right' },
-    { id: 'planned', label: 'Planned work (h)', value: row => row.plannedHours, align: 'right' },
-    { id: 'planUtil', label: 'Plan utilization (%)', value: row => share(row.plannedHours, row.capacityHours), render: row => utilCell(row.plannedHours, row.capacityHours), align: 'right' },
-    { id: 'gap', label: 'Free / gap (h)', value: row => row.remainingHours, align: 'right' },
-    { id: 'actual', label: 'Actual work (h)', value: row => row.actualHours, align: 'right' },
-    { id: 'actualUtil', label: 'Actual utilization (%)', value: row => share(row.actualHours, row.capacityHours), render: row => utilCell(row.actualHours, row.capacityHours), align: 'right' },
-    { id: 'actualFree', label: 'Actual free (h)', value: row => row.capacityHours - row.actualHours, align: 'right' },
+    // CAP-80: Group by Role, Region or Status (no role / region: "(blank)", last); not by a person, a date or a figure.
+    { id: 'person', label: 'Team member', value: row => row.name, groupable: false },
+    { id: 'role', label: 'Role', value: row => row.role ?? '—', shown: row => row.role ?? '' },
+    { id: 'region', label: 'Region', value: row => row.region ?? '—', shown: row => row.region ?? '' },
+    { id: 'countedFrom', label: 'Counted from', value: row => row.countedFrom ?? '', render: row => <span className={row.countedFromSource === 'own' ? undefined : 'muted'}>{countedFromText(row)}</span>, exportValue: row => countedFromText(row), groupable: false },
+    { id: 'gross', label: 'Full capacity (h)', value: row => row.grossHours, align: 'right', groupable: false },
+    { id: 'pto', label: 'PTO (h)', value: row => row.ptoHours, align: 'right', groupable: false },
+    { id: 'holiday', label: 'Holiday (h)', value: row => row.holidayHours, align: 'right', groupable: false },
+    { id: 'deductions', label: 'Standard deductions (h)', value: row => row.sharedHours, align: 'right', groupable: false },
+    { id: 'available', label: 'Available (h)', value: row => row.capacityHours, align: 'right', groupable: false },
+    { id: 'planned', label: 'Planned work (h)', value: row => row.plannedHours, align: 'right', groupable: false },
+    { id: 'planUtil', label: 'Plan utilization (%)', value: row => share(row.plannedHours, row.capacityHours), render: row => utilCell(row.plannedHours, row.capacityHours), align: 'right', groupable: false },
+    { id: 'gap', label: 'Free / gap (h)', value: row => row.remainingHours, align: 'right', groupable: false },
+    { id: 'actual', label: 'Actual work (h)', value: row => row.actualHours, align: 'right', groupable: false, cellClassName: actualBlock },
+    { id: 'actualUtil', label: 'Actual utilization (%)', value: row => share(row.actualHours, row.capacityHours), render: row => utilCell(row.actualHours, row.capacityHours), align: 'right', groupable: false, cellClassName: actualBlock },
+    { id: 'actualFree', label: 'Actual free (h)', value: row => row.capacityHours - row.actualHours, align: 'right', groupable: false, cellClassName: actualBlock },
     // CAP-72: "Planning not updated" in the warning pill (the row is highlighted too); KB-241: every status in its Pill tone.
-    { id: 'status', label: 'Status', value: row => row.status, render: row => <Pill tone={statusTone[row.status]}>{row.status}</Pill> },
+    { id: 'status', label: 'Status', hint: statusHint, value: row => row.status, render: row => <Pill tone={statusTone[row.status]}>{row.status}</Pill> },
   ]
   const taskColumns: DataColumn<TeamCapacityTask>[] = [
     // CAP-79: an imported row is plain text marked (Historical hours) — it is not in Azure DevOps.
-    { id: 'task', label: 'Task', value: task => task.title, render: task => task.imported ? <>{task.title} <span className="muted">(Historical hours)</span></> : task.url ? <a href={task.url} target="_blank" rel="noreferrer">{task.title}</a> : task.title,
+    // CAP-80: Group by Epic ID, Feature ID or Type, with the hours of each group.
+    { id: 'task', label: 'Task', groupable: false, value: task => task.title, render: task => task.imported ? <>{task.title} <span className="muted">(Historical hours)</span></> : task.url ? <a href={task.url} target="_blank" rel="noreferrer">{task.title}</a> : task.title,
       exportValue: task => task.imported ? `${task.title} (Historical hours)` : task.title },
-    { id: 'epic', label: 'Epic ID', value: task => task.epicId ?? '—' },
-    { id: 'feature', label: 'Feature ID', value: task => task.featureId ?? '—' },
-    { id: 'story', label: 'User Story ID', value: task => task.storyId ?? '—' },
+    { id: 'epic', label: 'Epic ID', value: task => task.epicId ?? '—', shown: task => task.epicId == null ? '' : String(task.epicId) },
+    { id: 'feature', label: 'Feature ID', value: task => task.featureId ?? '—', shown: task => task.featureId == null ? '' : String(task.featureId) },
+    { id: 'story', label: 'User Story ID', value: task => task.storyId ?? '—', groupable: false },
     { id: 'type', label: 'Type', value: task => kindLabel[task.kind] },
-    { id: 'plan', label: 'Original estimate (h)', value: task => task.originalEstimate ?? '', align: 'right' },
-    { id: 'actual', label: 'Completed work (h)', value: task => task.completedWork ?? '', align: 'right' },
+    { id: 'plan', label: 'Original estimate (h)', value: task => task.originalEstimate ?? '', align: 'right', groupable: false },
+    { id: 'actual', label: 'Completed work (h)', value: task => task.completedWork ?? '', align: 'right', groupable: false },
   ]
   if (!azure.items.length) return <Page><EmptyState title="No work items yet." detail="Fetch the Time Writing data from Azure DevOps to see the team's capacity." /></Page>
   const options = (values: readonly string[]): [string, string][] => values.map(value => [value, value])
@@ -118,8 +139,14 @@ export function TeamCapacityPage({ azure, store, month, epicFile, git, team, his
       <Metric label="Standard deductions (h)" setting={gear('deductions')} value={hours(totals.sharedHours)} />
       <Metric label="Available (h)" value={hours(totals.capacityHours)} />
       <Metric label="Planned work (h)" value={hours(totals.plannedHours)} hint={<Util value={utilOf(totals.plannedHours, totals.capacityHours)} bands={bands} />} />
-      <Metric label="Actual work (h)" value={hours(totals.actualHours)} hint={<Util value={utilOf(totals.actualHours, totals.capacityHours)} bands={bands} />} />
-      <Metric label="Planning not updated (people)" value={String(totals.planningNotUpdated)} hint={`of ${totals.people} · available hours, no planned work`} />
+      {/* CAP-83: the tile tinted by the team's actual side; CAP-82's threshold is behind its ⚙ (with the bands). */}
+      <Metric label="Actual work (h)" setting={gear('actual')} value={hours(totals.actualHours)} band={actualTint(model.teamActualsNotUpdated, totals.actualHours, totals.capacityHours, true)}
+        hint={<>{model.teamActualsNotUpdated ? 'Actuals not updated · ' : ''}<Util value={utilOf(totals.actualHours, totals.capacityHours)} bands={bands} /></>} />
+      {/* CAP-83: one tile, two counts — Planning not updated (CAP-72) | Actuals not updated (CAP-82, only in its window). */}
+      <MetricPair label="Not updated (people)" parts={[
+        { label: 'Planning', value: String(totals.planningNotUpdated), note: `Planning not updated: ${totals.planningNotUpdated} of ${totals.people} people — available hours, no planned work` },
+        { label: 'Actuals', value: check.open ? String(model.actualsNotUpdated) : '—', note: check.open ? `Actuals not updated: ${model.actualsNotUpdated} of ${totals.people} people — actual work below ${model.actualsBelow}% of planned work (checked until ${formatDate(check.until)})` : `Actuals not updated is checked from ${formatDate(check.from)} until ${formatDate(check.until)}` },
+      ]} />
     </Metrics>
     <TablePanel title="Team workload" count={`${model.rows.length} of ${model.options.people.length} people`} info={`Everyone in the team for the month: the members of the Time Writing connection's team, the people with Tasks in the month and the people added in People — not those marked Not part of the team, in a role not counted, or not employed in the month (Time tracking started, Left on). PTO uses completed work when recorded, including zero, otherwise the original estimate. Stream and Product Owner filters narrow work hours; capacity remains the person's own. Planning not updated (highlighted): the person has available hours in the month but no planned work — no Original Estimate on a month Task of any stream, whatever the Stream and Product Owner filters; someone with no available hours (e.g. a month of leave) is not flagged.${historyInfo}`}>
       <div className="button-row" role="group" aria-label="Team capacity filters">
@@ -139,12 +166,11 @@ export function TeamCapacityPage({ azure, store, month, epicFile, git, team, his
       </Notice>}
       {linked && git?.connected && git.dirty && <GitSyncBar git={git} />}
       <DataTable className="team-capacity-striped" id="team-capacity" columns={columns} rows={model.rows} rowKey={row => row.name} exportName="Team capacity"
-        rowClassName={row => row.planningNotUpdated ? 'tvl-hl tvl-hl-amber' : undefined} totals={{ label: 'Total / team', values: {
-        gross: totals.grossHours, pto: totals.ptoHours, holiday: totals.holidayHours, deductions: totals.sharedHours,
-        available: totals.capacityHours, planned: totals.plannedHours, planUtil: utilCell(totals.plannedHours, totals.capacityHours),
-        gap: totals.remainingHours, actual: totals.actualHours, actualUtil: utilCell(totals.actualHours, totals.capacityHours),
-        actualFree: totals.capacityHours - totals.actualHours,
-      }, exportValues: {
+        rowClassName={row => row.planningNotUpdated ? 'tvl-hl tvl-hl-amber' : undefined}
+        // CAP-80: Group by (no grouping by default) with each group's subtotals; no Filter by column — the filter bar
+        // above is the page's one filter, which the tiles and the Total / team row follow.
+        groupFilter filterByColumn={false} groupTotals={rows => figures(capacitySums(rows))}
+        totals={{ label: 'Total / team', values: figures(totals), exportValues: {
         gross: totals.grossHours, pto: totals.ptoHours, holiday: totals.holidayHours, deductions: totals.sharedHours,
         available: totals.capacityHours, planned: totals.plannedHours, planUtil: share(totals.plannedHours, totals.capacityHours),
         gap: totals.remainingHours, actual: totals.actualHours, actualUtil: share(totals.actualHours, totals.capacityHours),
@@ -152,7 +178,8 @@ export function TeamCapacityPage({ azure, store, month, epicFile, git, team, his
       } }} empty="No people match the selected filters." />
     </TablePanel>
     {selected && <TablePanel title={`${selected.name} · Time Writing`} detail={`Counted from ${countedFromText(selected)}`} count={`${selected.tasks.length} of ${selected.tasks.length} tasks`} info={`Original Estimate and Completed Work from the selected month's Tasks.${historicalUntil ? ` Before ${historicalUntil} these are the rows of the imported Historical hours, marked (Historical hours): no link (they are not in Azure DevOps), and an Epic or Feature ID only where the row names one in the fetched data.` : ''}`}>
-      <DataTable className="team-capacity-striped" id="team-capacity-person" columns={taskColumns} rows={selected.tasks} rowKey={task => task.key} exportName="Team member Time Writing" empty={`No Tasks in ${monthName(month)}.`} />
+      <DataTable className="team-capacity-striped" id="team-capacity-person" columns={taskColumns} rows={selected.tasks} rowKey={task => task.key} exportName="Team member Time Writing"
+        groupFilter filterByColumn={false} groupTotals={tasks => { const sums = taskSums(tasks); return { plan: sums.originalEstimate ?? '', actual: sums.completedWork ?? '' } }} empty={`No Tasks in ${monthName(month)}.`} />
     </TablePanel>}
     {linking && source && <SamePersonDialog eyebrow="TEAM CAPACITY · SAME PERSON" from={linking} profile={source} blocked={blocked}
       targets={model.linkTargets.filter(name => name !== linking).map(name => ({ name, profile: profileOf(name, settings) }))}

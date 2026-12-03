@@ -1356,7 +1356,7 @@ tbody tr.tvl-hl-red td{background:var(--hl-red-bg)}tbody tr.tvl-hl-red td:first-
 .data-table-filter-note{font-size:12px}
 .data-table .data-table-filters th{padding:4px 6px;background:var(--surface-2)}
 .data-table-filters input,.data-table-filters select{width:100%;min-width:60px;padding:3px 6px;font-size:12px}
-.data-table-group td{background:var(--surface-2);font-weight:600}
+.data-table-group td{background:var(--surface-2);font-weight:600;vertical-align:middle}
 .data-table-group-1 td,.data-table-group-2 td,.data-table-group-3 td{background:color-mix(in srgb,var(--surface-2) 45%,var(--surface))}
 .data-table-group-toggle{font-weight:600;color:var(--heading)}
 .data-table-group-count{font-weight:400;font-size:12px}
@@ -1419,10 +1419,33 @@ tbody tr.tvl-hl-red td{background:var(--hl-red-bg)}tbody tr.tvl-hl-red td:first-
 input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-width:0;cursor:pointer;background:var(--surface)}.pir-colour::-webkit-color-swatch-wrapper{padding:0}.pir-colour::-webkit-color-swatch{border:0;border-radius:5px}.pir-colour::-moz-color-swatch{border:0;border-radius:5px}
 
 /* CAP-66: Team Capacity's two tables shade alternating rows (theme tokens only; the Total row keeps its own surface).
-   A deliberate exception to UI-STANDARDS §5 (one DataTable look): asked for this page by the product owner. */
-.team-capacity-striped tbody tr:not(.matrix-total):nth-child(odd) td { background: var(--surface); }
-.team-capacity-striped tbody tr:not(.matrix-total):nth-child(even) td { background: var(--surface-2); }
-.team-capacity-striped tbody tr:not(.matrix-total):hover td { background: var(--accent-soft); }
+   A deliberate exception to UI-STANDARDS §5 (one DataTable look): asked for this page by the product owner.
+   CAP-80: a group row keeps the group look of every table (UI-25) — not striped, not highlighted on hover. */
+.team-capacity-striped tbody tr:not(.matrix-total):not(.data-table-group):nth-child(odd) td { background: var(--surface); }
+.team-capacity-striped tbody tr:not(.matrix-total):not(.data-table-group):nth-child(even) td { background: var(--surface-2); }
+.team-capacity-striped tbody tr:not(.matrix-total):not(.data-table-group):hover td { background: var(--accent-soft); }
 /* CAP-72: a row "Planning not updated" keeps the app's row highlight (Tool Validations' amber band: tint and left line,
    tokens only) over the stripes. */
 .team-capacity-striped tbody tr.tvl-hl-amber:not(.matrix-total):nth-child(n) td { background: var(--hl-amber-bg); }
+
+/* UI-36 (UI-STANDARDS §9, §11): a band tint — a whole KPI tile (Metric band) or a block of table cells (cellClassName)
+   tinted by the state of its figure with the row-highlight tokens: warning amber (not updated), over red, balanced
+   green, spare blue. On a tint the label and hint use --text-2 and a utilization keeps its arrow in its band's text
+   colour (--danger-text, --success-text, --link): at least 4.5:1 on every tint in both themes. */
+.band-tint-warning{--band-bg:var(--hl-amber-bg);--band-line:var(--hl-amber-line)}
+.band-tint-over{--band-bg:var(--hl-red-bg);--band-line:var(--hl-red-line)}
+.band-tint-balanced{--band-bg:var(--hl-green-bg);--band-line:var(--hl-green-line)}
+.band-tint-spare{--band-bg:var(--hl-blue-bg);--band-line:var(--hl-blue-line)}
+.metric-grid article.band-tint{background:var(--band-bg);border-color:var(--band-line)}
+.metric-grid article.band-tint span,.metric-grid article.band-tint small{color:var(--text-2)}
+.metric-grid .band-tint .util-over,.data-table td.band-tint .util-over{color:var(--danger-text)}
+.metric-grid .band-tint .util-balanced,.data-table td.band-tint .util-balanced{color:var(--success-text)}
+.metric-grid .band-tint .util-spare,.data-table td.band-tint .util-spare{color:var(--link)}
+/* CAP-83: Team Capacity's actual-hours block (Actual work, Actual utilization, Actual free) tinted per row, over the stripes and the hover. */
+.team-capacity-striped tbody tr:not(.matrix-total):nth-child(n) td.band-tint{background:var(--band-bg)}
+/* UI-36: a pair tile — two counts side by side in one tile of the row's size, a thin divider between them. */
+.metric-grid article.metric-pair{display:flex;flex-direction:column;min-width:0}
+.metric-pair-parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.metric-pair-part{min-width:0}
+.metric-pair-part+.metric-pair-part{border-left:1px solid var(--line);padding-left:12px}
+.metric-pair-part small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

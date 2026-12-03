@@ -68,9 +68,23 @@ export function Metrics({ children, compact = true }: { children: ReactNode; com
 }
 
 // setting (SET-46): the item ⚙ "Change <setting>" of a tile whose number depends on a shared setting, after its label.
-export function Metric({ label, value, hint, tone, setting }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'positive' | 'negative'; setting?: ReactNode }) {
-  return <article><span>{label}{setting}</span><strong className={tone ?? ''}>{value}</strong>{hint && <small>{hint}</small>}</article>
+// band (UI-36, UI-STANDARDS §9): the whole tile tinted by the state of its figure — 'warning' (data not updated, amber),
+// or the Utilization band of the figure ('over' red, 'balanced' green, 'spare' blue); a utilization inside keeps its
+// arrow in the band's text colour, readable on the tint (AA). No band: the plain tile.
+export type BandTint = 'warning' | 'over' | 'balanced' | 'spare'
+export function Metric({ label, value, hint, tone, setting, band }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'positive' | 'negative'; setting?: ReactNode; band?: BandTint }) {
+  return <article className={band ? `band-tint band-tint-${band}` : undefined} data-band={band}><span>{label}{setting}</span><strong className={tone ?? ''}>{value}</strong>{hint && <small>{hint}</small>}</article>
 }
+// UI-36 (UI-STANDARDS §9): one tile holding two counts side by side (e.g. Not updated: Planning | Actuals) — the same
+// width and height as the other tiles of its row: the shared title, then each half its number and a short label, a
+// thin divider between them. Each half is a group named "{title}: {label}" with its value and its note (title), so a
+// screen reader and a tooltip give the full sentence the short label leaves out.
+export function MetricPair({ label, parts }: { label: string; parts: [MetricPart, MetricPart] }) {
+  return <article className="metric-pair"><span>{label}</span><div className="metric-pair-parts">{parts.map((part) => <div key={part.label} className={`metric-pair-part${part.band ? ` band-tint band-tint-${part.band}` : ''}`} role="group" aria-label={`${label}: ${part.label}, ${part.value}${part.note ? ` (${part.note})` : ''}`} title={part.note}>
+    <strong>{part.value}</strong><small>{part.label}</small>
+  </div>)}</div></article>
+}
+export interface MetricPart { label: string; value: string; note?: string; band?: BandTint }
 
 // CON-102, UI-STANDARDS §3: the visible line next to (or above) buttons disabled because the viewer lacks a permission
 // — one line for a toolbar or a table of row buttons; nothing when reason is empty.
