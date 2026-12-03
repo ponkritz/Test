@@ -1,0 +1,200 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { alsoUsedBy, canChangeSetting, changeSettingLabel, insightSettings, itemSettingFor, itemSettings, pageSettingLists, settingsCatalogue, settingsEyebrow, settingTitle } from '../src/pageSettings.ts'
+import { applyCapacityPart, capacityPartFields, capacityPartProblem, capacityParts, capacityPartValues, mergeThresholdGroups, settingValueText, thresholdFieldsOf, thresholdProblems, thresholdSave } from '../src/settingSaves.ts'
+import { normalizeCapacitySettings } from '../src/capacity.ts'
+import { defaultInsightThresholds, thresholdFields } from '../src/insightThresholds.ts'
+import { defaultPolicy } from '../src/access.ts'
+
+// SET-46…SET-54: targeted settings — the catalogue of shared settings (one definition, one editor each), the item ⚙s
+// per page, who sees which ⚙, and the per-setting saves (a save writes only that setting). Synthetic data only.
+const roleCan = (role) => { const actions = defaultPolicy().roles[role].actions; return (action) => actions.includes(action) }
+const toolOwner = roleCan('Tool Owner'), teamMember = roleCan('Team Member')
+const only = (...rights) => (action) => rights.includes(action)
+
+test('SET-47: the catalogue — every setting once, with its name, its shared fields, its Admin place and the rights that change it', () => {
+  const ids = Object.keys(settingsCatalogue)
+  for (const id of ids) {
+    const setting = settingsCatalogue[id]
+    assert.equal(setting.id, id)
+    assert.ok(setting.label && setting.fields.length && setting.tab && setting.section && setting.scope, `${id}: complete`)
+    assert.ok(setting.change.length > 0, `${id}: a right changes it`)
+  }
+  assert.equal(new Set(ids.map((id) => settingsCatalogue[id].label)).size, ids.length, 'no two settings share a name')
+  const rights = Object.fromEntries(ids.map((id) => [settingsCatalogue[id].label, settingsCatalogue[id].change]))
+  for (const name of ['Standard deductions', 'Funded hours per day', 'Team Holidays and Training Epic', 'Utilization bands', 'NPRA maximum', 'Calculation profiles']) assert.deepEqual(rights[name], ['capacity.settings'], name)
+  assert.deepEqual(rights['Hour classification'], ['capacity.rules'])
+  assert.deepEqual(rights['Holidays and common activities'], ['capacity.time'])
+  assert.deepEqual(rights['Capacity roles'], ['people.capacityRoles'])
+  assert.deepEqual(rights['Month locks'], ['capacity.periods'])
+  assert.deepEqual(rights['Release counts'], ['release.counts'])
+  assert.deepEqual(rights['Stream mapping'], ['streams.manage', 'streams.options'])
+  assert.deepEqual(rights['Release Classification'], ['setup.feature', 'setup.epic'])
+  assert.deepEqual(rights['Setup per Epic'], ['setup.feature', 'setup.epic'])
+  assert.deepEqual(rights['User Story templates'], ['setup.values'])
+  assert.deepEqual(rights['Monthly pack setup'], ['pack.setup'])
+  // The eight insights: one setting each, holding the thresholds of that insight only; together every threshold once.
+  const groups = Object.keys(insightSettings).map((id) => settingsCatalogue[id].groups)
+  assert.deepEqual(groups.flat(), [...new Set(thresholdFields.map((field) => field.group))], 'the insights of insightThresholds.ts, in its order')
+  for (const id of Object.keys(insightSettings)) { assert.deepEqual(settingsCatalogue[id].change, ['capacity.rules']); assert.equal(settingsCatalogue[id].label, `Insight thresholds: ${insightSettings[id]}`) }
+  assert.deepEqual(settingsCatalogue['thr:monitor'].groups, ['Persistent overload', 'Concentration'], 'one pop-up for the panel that shows both')
+  // The shared fields of the five capacity settings do not overlap: a save of one cannot write another's.
+  const fields = capacityParts.flatMap((part) => settingsCatalogue[part].fields)
+  assert.equal(new Set(fields).size, fields.length)
+  assert.deepEqual([...fields].sort(), ['absenceEpicId', 'availableBelow', 'hoursPerDay', 'npraHoursPerMonth', 'overloadedAt', 'teamCapacityDeductions'])
+})
+
+test('SET-48…SET-51: the item ⚙ of each tile / panel opens the setting behind it', () => {
+  const label = (page, item) => settingsCatalogue[itemSettings[page][item]].label
+  assert.deepEqual(Object.entries(itemSettings.activities).map(([item]) => [item, label('activities', item)]), [['capacity', 'Standard deductions'], ['lastDay', 'Month locks'], ['holidays', 'Holidays and common activities']])
+  assert.deepEqual(itemSettings.mywork, { tasksMissing: 'absenceEpic' })
+  assert.deepEqual(itemSettings.mydash, { planned: 'deductions', utilization: 'bands', openWork: 'absenceEpic' })
+  assert.deepEqual(itemSettings.overview, { plannedUtilization: 'bands', unplannedCapacity: 'deductions', health: 'thr:health', forecast: 'thr:forecast', accuracy: 'thr:accuracy', momentum: 'thr:momentum', resilience: 'thr:resilience', unusual: 'thr:unusual', monitor: 'thr:monitor', profileLine: 'profiles', delivery: 'counts' })
+  assert.deepEqual(itemSettings.teamcapacity, { deductions: 'deductions', fullCapacity: 'hoursPerDay', holidays: 'sharedTime', pto: 'bucketRules' })
+  assert.deepEqual(itemSettings.planover, { capacityRisk: 'bands' })
+  assert.deepEqual(itemSettings.capactual, { actualUtilization: 'bands' })
+  assert.deepEqual(itemSettings.pulse, { releases: 'counts', pack: 'pack', npra: 'npra' })
+  assert.deepEqual(itemSettings.release, { counts: 'counts' })
+  // Every item ⚙ of a page opens a setting the page ⚙ lists too (thr:monitor: its two insights) — one click either way.
+  for (const [page, items] of Object.entries(itemSettings)) for (const id of Object.values(items)) {
+    const listed = id === 'thr:monitor' ? ['thr:persistent', 'thr:concentration'] : [id]
+    for (const entry of listed) assert.ok(pageSettingLists[page].includes(entry), `${page}: ${entry} is in the page ⚙ list`)
+  }
+  assert.equal(changeSettingLabel('deductions'), 'Change Standard deductions')
+  assert.equal(changeSettingLabel('counts', 'DP'), 'Change Release counts of DP', 'a row of a table names its stream')
+  assert.equal(settingTitle('thr:health'), 'Insight thresholds: Plan health')
+  assert.equal(settingsEyebrow('Time Writing'), 'SETTINGS · TIME WRITING')
+})
+
+test('SET-53: an item ⚙ only with a right that changes its setting; none without a role; streams without the setting have none', () => {
+  for (const [page, items] of Object.entries(itemSettings)) for (const item of Object.keys(items)) {
+    const stream = page === 'release' || item === 'releases' ? 'DP' : undefined
+    assert.equal(itemSettingFor(page, item, toolOwner, stream)?.id, items[item], `${page} · ${item}: a Tool Owner`)
+    assert.equal(itemSettingFor(page, item, teamMember, stream), null, `${page} · ${item}: not a Team Member`)
+    assert.equal(itemSettingFor(page, item, () => false, stream), null, `${page} · ${item}: not without a loaded roles file`)
+  }
+  // The right of THAT setting decides, not a right of its Admin section's neighbour.
+  assert.equal(itemSettingFor('teamcapacity', 'holidays', only('capacity.time'))?.label, 'Holidays and common activities')
+  assert.equal(itemSettingFor('teamcapacity', 'holidays', only('capacity.rules')), null)
+  assert.equal(itemSettingFor('teamcapacity', 'pto', only('capacity.rules'))?.label, 'Hour classification')
+  assert.equal(itemSettingFor('teamcapacity', 'deductions', only('people.capacityRoles')), null, 'Capacity roles is another setting of the same Admin section')
+  assert.equal(itemSettingFor('activities', 'lastDay', only('capacity.periods'))?.label, 'Month locks')
+  assert.equal(itemSettingFor('activities', 'capacity', only('capacity.periods')), null)
+  // An item the page does not have, and a page without settings: nothing.
+  assert.equal(itemSettingFor('mywork', 'capacity', toolOwner), null)
+  assert.equal(itemSettingFor(null, 'capacity', toolOwner), null)
+  // Release counts exist for CP, DP and IOCC only — on a Release Details page and on a row of Pulse Check.
+  for (const stream of ['CP', 'DP', 'IOCC']) { assert.ok(itemSettingFor('release', 'counts', toolOwner, stream)); assert.ok(itemSettingFor('pulse', 'releases', toolOwner, stream)) }
+  for (const stream of ['Content', 'S&S IT', 'Tool Validations']) { assert.equal(itemSettingFor('release', 'counts', toolOwner, stream), null, stream); assert.equal(itemSettingFor('pulse', 'releases', toolOwner, stream), null, stream) }
+  assert.equal(itemSettingFor('release', 'counts', toolOwner), null, 'a Release Details page needs its stream')
+  assert.equal(canChangeSetting('releaseClass', toolOwner, 'release', 'CP'), false)
+  assert.equal(canChangeSetting('mapping', only('streams.options'), 'release', 'CP'), true, 'the Epics to match Features in')
+})
+
+test('SET-46: "Also used by" names the other pages whose list has the setting', () => {
+  assert.equal(alsoUsedBy('deductions', 'activities'), 'Also used by My dashboard, Team overview, Team Capacity, Planning Overview and Capacity vs Actual.')
+  assert.equal(alsoUsedBy('locks', 'activities'), '', 'used on Time Writing only')
+  assert.equal(alsoUsedBy('pack', 'pulse'), '')
+  assert.equal(alsoUsedBy('counts', 'pulse'), 'Also used by Team overview and the Release Details pages.')
+  assert.equal(alsoUsedBy('thr:monitor', 'overview'), '')
+  assert.equal(alsoUsedBy('absenceEpic', 'mywork'), 'Also used by Time Writing, My dashboard and Team Capacity.')
+})
+
+// A saved setup with every other shared setting set, to see that a save of one part keeps them (KB-41).
+const saved = () => normalizeCapacitySettings({
+  absenceEpicId: 4242, hoursPerDay: 7.5, overloadedAt: 110, availableBelow: 70, npraHoursPerMonth: 12, teamCapacityDeductions: { travel: 4, breaks: 6, meetings: 8 },
+  planLockDay: 7, actualsLockDay: 3, monthLocks: { '2026-11': { planOn: '2026-11-09', actualsLocked: true, reason: 'Close of the month' } },
+  sharedTime: [{ id: 's1', title: 'Team day', scope: 'everyone', kind: 'holiday', date: '2026-11-12', hours: 8 }],
+  insightThresholds: { ...defaultInsightThresholds, forecastOnTrack: 15, healthGreen: 80, healthAmber: 60 },
+  capacityRoles: { excludedResourceRoles: ['Lead'], excludedAccessRoles: ['People Manager'] }, defaultProfileId: 'old', standardHours: [{ id: 'a', label: 'Meetings', hours: 10 }],
+})
+const partInput = { deductions: { capacityTravel: '3', capacityBreaks: '1.5', capacityMeetings: '0.5' }, hoursPerDay: { hoursPerDay: '8' }, absenceEpic: { absenceEpicId: '5151' }, bands: { overloadedAt: '105', availableBelow: '75' }, npra: { npraHoursPerMonth: '0' } }
+
+test('SET-47: a save of one capacity setting writes only its fields and keeps every other shared setting (KB-41)', () => {
+  for (const part of capacityParts) {
+    const before = saved()
+    const { settings, detail } = applyCapacityPart(before, part, partInput[part])
+    const own = settingsCatalogue[part].fields
+    for (const key of new Set([...Object.keys(before), ...Object.keys(settings)])) {
+      if (own.includes(key)) assert.notDeepEqual(settings[key], before[key], `${part}: ${key} is written`)
+      else assert.deepEqual(settings[key], before[key], `${part}: ${key} is kept`)
+    }
+    assert.ok(detail.startsWith(part === 'deductions' ? 'Standard deductions per person per month' : settingsCatalogue[part].label), `${part}: the Changes entry names the setting — ${detail}`)
+    assert.deepEqual(before, saved(), 'the saved settings object is not changed in place')
+  }
+  assert.deepEqual(applyCapacityPart(saved(), 'deductions', partInput.deductions).settings.teamCapacityDeductions, { travel: 3, breaks: 1.5, meetings: 0.5 })
+  assert.equal(applyCapacityPart(saved(), 'deductions', partInput.deductions).detail, 'Standard deductions per person per month: travel 3h, breaks 1.5h, meetings 0.5h')
+  assert.equal(applyCapacityPart(saved(), 'bands', partInput.bands).detail, 'Utilization bands: overloaded above 105%, has capacity below 75%')
+  assert.equal(applyCapacityPart(saved(), 'npra', partInput.npra).settings.npraHoursPerMonth, 0, '0 = no maximum')
+  // Nothing saved before (a fresh install): the part is written onto the built-in values.
+  assert.equal(applyCapacityPart(undefined, 'hoursPerDay', { hoursPerDay: 6 }).settings.hoursPerDay, 6)
+  // A field of another setting sent along (a crafted form) is ignored.
+  const crafted = applyCapacityPart(saved(), 'hoursPerDay', { hoursPerDay: '8', overloadedAt: '1', planLockDay: '28', teamCapacityDeductions: { travel: 99 } }).settings
+  assert.equal(crafted.overloadedAt, 110); assert.equal(crafted.planLockDay, 7); assert.equal(crafted.teamCapacityDeductions.travel, 4)
+})
+
+test('SET-47: a value that cannot be saved is refused with the reason — never replaced by a built-in default', () => {
+  assert.equal(capacityPartProblem('deductions', partInput.deductions), '')
+  assert.match(capacityPartProblem('deductions', { capacityTravel: '', capacityBreaks: '1', capacityMeetings: '1' }), /Travel/)
+  assert.match(capacityPartProblem('deductions', { capacityTravel: '-1', capacityBreaks: '1', capacityMeetings: '1' }), /Travel/)
+  assert.match(capacityPartProblem('hoursPerDay', { hoursPerDay: '0' }), /Funded hours per day/)
+  assert.match(capacityPartProblem('absenceEpic', { absenceEpicId: '12.5' }), /whole number/)
+  assert.match(capacityPartProblem('absenceEpic', { absenceEpicId: 'abc' }), /Epic/)
+  assert.equal(capacityPartProblem('bands', { overloadedAt: '100', availableBelow: '100' }), 'Has capacity below must be lower than Overloaded above.')
+  assert.throws(() => applyCapacityPart(saved(), 'bands', { overloadedAt: '80', availableBelow: '90' }), /lower than/)
+  assert.throws(() => applyCapacityPart(saved(), 'npra', {}), /NPRA/)
+  // The editor starts from the saved values, by field name.
+  assert.deepEqual(capacityPartValues('deductions', saved()), { capacityTravel: 4, capacityBreaks: 6, capacityMeetings: 8 })
+  assert.deepEqual(capacityPartValues('bands', saved()), { overloadedAt: 110, availableBelow: 70 })
+  for (const part of capacityParts) assert.deepEqual(Object.keys(capacityPartValues(part, saved())), capacityPartFields[part].fields.map((field) => field.name), part)
+})
+
+test('SET-47: the thresholds of one insight are saved merged with the others', () => {
+  const before = saved().insightThresholds
+  assert.deepEqual(thresholdFieldsOf(['Plan health']).map((field) => field.key), ['healthGreen', 'healthAmber'])
+  assert.equal(thresholdFieldsOf().length, thresholdFields.length)
+  const merged = mergeThresholdGroups(before, ['Plan accuracy'], { accuracyReliable: 25, accuracyBias: 12, forecastOnTrack: 99 })
+  assert.equal(merged.accuracyReliable, 25); assert.equal(merged.accuracyBias, 12)
+  assert.equal(merged.forecastOnTrack, 15, 'a threshold of another insight is kept as saved, even if sent')
+  assert.equal(merged.healthGreen, 80)
+  const { stored, detail } = thresholdSave(merged, ['Plan accuracy'])
+  assert.equal(stored.forecastOnTrack, 15)
+  assert.match(detail, /^Insight thresholds \(Plan accuracy\) changed: Plan accuracy Reliable at an error of at most 25 %; Plan accuracy /)
+  assert.ok(!detail.includes('Month-end forecast'), 'the Changes entry names the saved insight only')
+  // Out of range, and Plan health's amber ≥ green, stop the save.
+  assert.deepEqual(thresholdProblems(mergeThresholdGroups(before, ['Plan accuracy'], { accuracyReliable: 0 }), ['Plan accuracy']).wrong, ['accuracyReliable'])
+  assert.deepEqual(thresholdProblems(mergeThresholdGroups(before, ['Plan accuracy'], { accuracyReliable: NaN }), ['Plan accuracy']).wrong, ['accuracyReliable'])
+  assert.equal(thresholdProblems(mergeThresholdGroups(before, ['Plan health'], { healthGreen: 50, healthAmber: 60 }), ['Plan health']).amberAboveGreen, true)
+  // "Use built-in values" of one insight keeps the changed values of the others; all built-in stores nothing.
+  const reset = thresholdSave(mergeThresholdGroups(before, ['Month-end forecast'], { forecastOnTrack: defaultInsightThresholds.forecastOnTrack }), ['Month-end forecast'])
+  assert.equal(reset.stored.healthGreen, 80); assert.match(reset.detail, /set to the built-in values/)
+  assert.equal(thresholdSave(defaultInsightThresholds).stored, undefined)
+  assert.match(thresholdSave(defaultInsightThresholds).detail, /^Insight thresholds set to the built-in values: /)
+})
+
+test('SET-52: the current value of a setting in short', () => {
+  const context = { settings: saved(), month: '2026-11', stream: 'DP', counts: { DP: { '2026-11': { completed: 3 } } } }
+  assert.equal(settingValueText('deductions', context), 'Travel 4 h · Breaks 6 h · Meetings 8 h')
+  assert.equal(settingValueText('hoursPerDay', context), '7.5 h')
+  assert.equal(settingValueText('absenceEpic', context), '#4242')
+  assert.equal(settingValueText('bands', context), 'Overloaded above 110% · has capacity below 70%')
+  assert.equal(settingValueText('npra', context), '12 h per person per month')
+  assert.equal(settingValueText('locks', context), 'Plan: last day 2026-11-09 · actuals: 2026-12-03')
+  assert.equal(settingValueText('thr:health', context), '80 points · 60 points')
+  assert.equal(settingValueText('counts', context), 'Completed 3 · Supported — entered')
+  assert.equal(settingValueText('counts', { ...context, month: '2026-10' }), 'None entered')
+  assert.equal(settingValueText('counts', { ...context, stream: undefined }), '')
+  for (const id of Object.keys(settingsCatalogue)) assert.equal(typeof settingValueText(id, context), 'string', id)
+})
+
+test('SET-54: every ⚙ that opens settings shares one class, drawn with the accent tokens only', () => {
+  const css = readFileSync(new URL('../src/fresh.css', import.meta.url), 'utf8')
+  const rules = css.split('\n').filter((line) => line.includes('.settings-gear'))
+  assert.ok(rules.some((line) => line.includes('color:var(--accent)')), 'the glyph in --accent')
+  assert.ok(rules.some((line) => line.includes(':hover') && line.includes('color:var(--accent-hover)') && line.includes('background:var(--accent-soft)')), 'hover / focus: --accent-hover on --accent-soft')
+  for (const line of rules.filter((rule) => !rule.trim().startsWith('/*') && !rule.trim().startsWith('@media'))) { assert.ok(line.includes(':not(:disabled)'), `a disabled ⚙ keeps the muted colour: ${line}`); assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(line), 'no hard-coded colour') }
+  const source = (file) => readFileSync(new URL(`../src/components/${file}`, import.meta.url), 'utf8')
+  assert.equal(source('PageSettings.tsx').match(/className="ghost settings-gear /g).length, 2, 'the item ⚙ and the page ⚙')
+  assert.match(source('PiFormSetupPanel.tsx'), /className="ghost settings-gear pir-setup-gear"/, '⚙ PI Review Setup')
+})
