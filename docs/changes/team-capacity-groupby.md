@@ -10,4 +10,4 @@ bump: minor
 - **Team Capacity Status on the Utilization bands** (product owner, 3 Dec 2026) — Overloaded, Balanced and Capacity follow *Overloaded above* and *Has capacity below* of Admin → Capacity & time, as the colour of the utilization does, so they never disagree; with the default bands nothing changes (CAP-81).
 - **UI standard** (product owner, 3 Dec 2026): a table's filters are its table toolbar; KPI tiles per row (seven or eight in two even rows of four); every utilization in the shared colours of the Utilization bands (UI-STANDARDS §7, §9, §11; pages still to convert in LIM-395).
 
-DF-783, DF-788; TC-CAP-51, TC-CAP-52, TC-CAP-53, TC-UI-29, TC-UI-30.
+DF-783, DF-794; TC-CAP-51, TC-CAP-52, TC-CAP-53, TC-UI-29, TC-UI-30.
