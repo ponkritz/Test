@@ -835,6 +835,8 @@ Open **Data Insights → Team Capacity** and choose the month in the top bar. Na
 
 **Months before the Historical hours cut-off.** When Historical hours are imported (Admin → Data & history → Historical hours), a month before the cut-off shows the imported hours instead of Azure DevOps, the same way the Team overview and Pulse Check do: Expected counts as planned work, Actual as actual work, imported leave as PTO and imported holidays (also the All, All-BLR, All-NL and All-US rows) as holidays. The Azure DevOps Time Writing Tasks of that month are left out, so nothing is counted twice; from the cut-off month on only Azure DevOps counts. People in the history are listed for those months — also someone who has left, with their region and role from People — and someone with imported Expected hours is not flagged as Planning not updated. The intro then ends "— from Historical hours, as every month before {cut-off}". Example: with the cut-off October 2026, choose August 2026 and one member: their Time Writing table lists "2026-08 | Alpha 1.0 (Historical hours)" with its Expected and Actual hours, without a link (it is not in Azure DevOps).
 
+**Charts on Team Capacity.** Under the table, **Insights** shows charts over the table's rows, with its filters. The Tool Owner (or a role allowed to build dashboards) adds one with **＋ Add chart…** — e.g. a bar chart of *Planned work (h)* by *Team member* — and **Arrange on the page** moves (drag ⠿) and sizes (the corner) them for everyone; **Done arranging** ends it. Each chart's **⋯** edits, moves or removes it.
+
 ### Backlog Health
 
 **Data & governance → Backlog Health** lists what needs attention in the backlog, for everyone:
@@ -1068,6 +1070,18 @@ Large pages can be converted to **row files** (see below). On such a page **Edit
 The **⋯** next to the page's main action holds **Rename page…**, **Hide page**, **Delete page…** (Tool Owner), **Download Excel template…**, **Upload Excel…**, **Replace…**, **Convert to row files…** (Tool Owner), **Publish interactive HTML…** and **↻ Reload from Git**.
 
 ![The page menu of CoNQ](user-guide/images/page-menu.png)
+
+It also holds **＋ Add insights…** and **＋ Add tab…** (and **Tabs…** once the page has tabs), for the people who may change the page.
+
+### Add a tab to a page
+
+**⋯ → ＋ Add tab…**: type a **Tab name** (e.g. "Actions") and choose what the tab holds — a table of its own, a Table (Query) or an On-Demand Dashboard — then **Add tab**. The page now shows a row of tabs: the page itself first, then your tab. The tab is a page of its own, hidden from the menu and owned by the page's co-owners. **⋯ → Tabs…** renames, reorders (↑ ↓) and removes tabs; **Save to Git** keeps the change for everyone. Removing a tab does not delete its rows: its page stays in Git, hidden, and the Tool Owner can show it again in Admin → Pages & reports.
+
+If the page warns that some tabs are "no longer on" it, an older version of the app saved the page without its tabs: press **Put the tabs back**.
+
+### Add insights to a page
+
+**⋯ → ＋ Add insights…** asks first **which page the insights go to** (Add to page: the pages you may change, this one chosen). Press **Add insights…**, then build the block as on a dashboard — the chosen page's rows are the data source at first. A dashboard gets the block; a table page gets an **Insights** tab with it. The page opens on the new insights.
 
 ### Replace a value in a column
 
