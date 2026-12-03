@@ -13,7 +13,9 @@ import { navigate, openPage, startApp, text } from './helpers.mjs'
 // holiday Feature), lines up the hours of the leave rows with the Planned (h) and Actual (h) columns, and takes the 40 h
 // off the capacity once, as a holiday. ACT-32 (TC-ACT-27): Add a new activity → User Story (and Task) lists the Team
 // Holidays and Training Epic and Pat's own Feature under it — not the holiday Feature, not another person's absence
-// Feature; Time Writing task does not. Synthetic data only; every step waits for what it needs.
+// Feature; Time Writing task does not. ACT-33 (TC-ACT-28): the absence rows sit after a divider "Leave, training and
+// holidays", whatever the sort, in the opposite theme (light page: dark rows; dark page: light rows), readable (WCAG AA).
+// Synthetic data only; every step waits for what it needs.
 let app
 before(async () => { app = await startApp() })
 after(async () => { await app.stop() })
@@ -157,6 +159,66 @@ test('TC-ACT-27: Add a new activity — a User Story can go under my own Feature
   await epic.locator('option', { hasText: 'Team Holidays & Trainings' }).waitFor({ state: 'detached' })
   assert.equal(await epic.inputValue(), '')
   assert.deepEqual(await featureOptions(), ['#200 Core platform Quality stream'])
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
+// WCAG contrast of two computed colours ("rgb(r, g, b)").
+const luminance = (color) => { const [r, g, b] = color.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map((value) => { const c = value / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
+
+test('TC-ACT-28: leave, training and holidays after a divider, in the opposite theme, whatever the sort', async () => {
+  const { page, context, errors } = await openTimeWriting()
+  const activities = page.locator('.data-table.act-table')
+  const divider = activities.locator('tbody tr.act-absence-head')
+  await divider.waitFor()
+  assert.match(await text(divider), /^Leave, training and holidays ▸ Leave and training to add \(4\)/)
+  await activities.getByRole('button', { name: /Leave and training to add/ }).click()
+  await activities.locator('tbody tr.act-leave-row').first().waitFor()
+  // Work rows, the divider, then every absence row (the holiday Task and the four rows to add) — also after a sort.
+  const order = () => activities.locator('tbody tr').evaluateAll((rows) => rows.map((row) => row.classList.contains('act-absence-head') ? 'divider' : row.classList.contains('act-absence') ? 'absence' : 'work'))
+  const expected = ['work', 'divider', 'absence', 'absence', 'absence', 'absence', 'absence']
+  assert.deepEqual(await order(), expected)
+  for (const heading of ['Planned (h)', 'Activity']) {
+    await activities.locator('thead').getByRole('button', { name: heading, exact: true }).click()
+    await activities.locator('thead th[aria-sort="ascending"]', { hasText: heading }).waitFor()
+    assert.deepEqual(await order(), expected, `sorted by ${heading}`)
+    await activities.locator('thead').getByRole('button', { name: new RegExp(`^${heading.replace(/[()]/g, '\\$&')}`) }).click()
+    await activities.locator('thead th[aria-sort="descending"]', { hasText: heading }).waitFor()
+    assert.deepEqual(await order(), expected, `sorted by ${heading}, descending`)
+  }
+  // Tick one row to add: its hour fields open.
+  await activities.getByRole('checkbox', { name: 'Add Pat Doe | PTO | Time Writing', exact: true }).check()
+  const colours = () => page.evaluate(() => {
+    const css = (element, property) => getComputedStyle(element)[property]
+    const card = document.querySelector('.act-card'), holiday = [...document.querySelectorAll('.data-table.act-table tbody tr.act-absence:not(.act-absence-head)')].find((row) => row.textContent.includes('Public holiday'))
+    const pto = [...document.querySelectorAll('.data-table.act-table tbody tr.act-leave-row')].find((row) => row.textContent.includes('| PTO |')), field = pto.querySelector('input.act-hours')
+    const pill = holiday.querySelector('.act-kind'), link = holiday.querySelector('a.act-id'), note = holiday.querySelector('td small')
+    return { theme: document.documentElement.getAttribute('data-theme'), cardBg: css(card, 'backgroundColor'), cardText: css(card, 'color'), rowBg: css(holiday.querySelector('td'), 'backgroundColor'), rowText: css(holiday, 'color'), small: css(note, 'color'), link: css(link, 'color'), pillBg: css(pill, 'backgroundColor'), pillText: css(pill, 'color'), fieldBg: css(field, 'backgroundColor'), fieldText: css(field, 'color'), dividerBg: css(document.querySelector('tr.act-absence-head td'), 'backgroundColor') }
+  })
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
+  await activities.locator('tbody tr.act-absence.theme-dark').first().waitFor()
+  const light = await colours()
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await activities.locator('tbody tr.act-absence.theme-light').first().waitFor()
+  const dark = await colours()
+  // The rows take the other theme's own tokens: on the light page they look like the dark page, and the reverse.
+  assert.notEqual(light.cardBg, dark.cardBg)
+  assert.equal(light.rowBg, dark.cardBg, 'light page: the rows have the dark surface')
+  assert.equal(light.rowText, dark.cardText, 'light page: the rows have the dark text colour')
+  assert.equal(dark.rowBg, light.cardBg, 'dark page: the rows have the light surface')
+  assert.equal(dark.rowText, light.cardText, 'dark page: the rows have the light text colour')
+  assert.equal(light.dividerBg, light.rowBg)
+  assert.equal(dark.dividerBg, dark.rowBg)
+  for (const [name, set] of [['light', light], ['dark', dark]]) {
+    for (const [what, fore, back] of [['text', set.rowText, set.rowBg], ['small line', set.small, set.rowBg], ['link', set.link, set.rowBg], ['pill', set.pillText, set.pillBg], ['hour field', set.fieldText, set.fieldBg]]) {
+      assert.ok(contrast(fore, back) >= 4.5, `${name} page, ${what}: ${contrast(fore, back).toFixed(2)}:1 (${fore} on ${back})`)
+    }
+  }
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
+  await activities.locator('tbody tr.act-absence.theme-dark').first().waitFor()
+  await activities.scrollIntoViewIfNeeded()
+  await shot(page, 'holiday-section')
   assert.deepEqual(errors, [])
   await context.close()
 })

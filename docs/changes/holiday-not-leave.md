@@ -6,5 +6,6 @@ bump: minor
 
 **Changed**
 - **A User Story or Task under your own Feature of Team Holidays and Training** — Add a new activity → User Story and Task offer the Team Holidays and Training Epic and your own Feature under it (never a holiday Feature or someone else's); the form says to name the type in the title. Time Writing task and Feature keep leaving the Epic out (ACT-32, ACT-04).
+- **Leave, training and holidays as a section of their own** — in Your activities a divider "Leave, training and holidays" follows the work rows; every leave, training and public holiday row of the month (and the rows to add) sits below it whatever the sort, drawn in the opposite theme — dark rows on a light page, light rows on a dark page — with the app's own colour tokens (ACT-33).
 
-DF-784, DF-785; TC-ACT-26, TC-ACT-27.
+DF-784, DF-785, DF-787; TC-ACT-26, TC-ACT-27, TC-ACT-28.

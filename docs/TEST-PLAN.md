@@ -2147,6 +2147,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-ACT-27 A User Story or Task under my own Feature of Team Holidays and Training** — Req ACT-32, ACT-04, ACT-08, ACT-17 — L1 `my-work.test.mjs` ("TC-ACT-27: Add a new activity — User Story and Task list the absence Epic and the person's own Feature under it; never the holiday Feature or someone else's; Time Writing task and Feature do not (ACT-32)") ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-27: Add a new activity — a User Story can go under my own Feature of Team Holidays & Trainings; never the holiday Feature"); browser check with the Time Writing connection: as in TC-ACT-26, plus another person's Feature under the Epic. **＋ Add a new activity**: Time Writing task lists no Team Holidays and Training Epic and no Feature under it; **User Story** and **Task** list the Epic and only the person's own Feature under it (not the holiday Feature, not the other person's); choosing it shows the hint to say the type in the title; add a User Story "GMP refresher training" — it is created under that Feature, assigned to the person, in the Sprint chosen, and shows in Leave and training as **Training** (New task).
 
+**TC-ACT-28 Leave, training and holidays as a section in the opposite theme** — Req ACT-33, ACT-31 — L1 `theme.test.mjs` ("TC-ACT-28: the opposite-theme classes reuse the light and dark token blocks; the theme in effect decides which (ACT-33)") ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-28: leave, training and holidays after a divider, in the opposite theme, whatever the sort": the row order work → divider → absence rows, also after sorting by Planned (h) and Activity both ways; on the light page the rows have the dark theme's surface and text colour, on the dark page the light theme's; contrast of text, small line, link, pill and hour field ≥ 4.5:1 in both); browser check with the Time Writing connection: a person with a work month Task, a PTO month Task, a holiday Task assigned to them and leave to add — in light and in dark theme (top bar), and in Auto with the system setting switched, the section after the divider shows in the other theme, readable; sort each column — no absence row above the divider; Columns hides a column in both parts; Export → CSV has the rows; Save writes the hours of an absence row as before; the tiles do not change.
+
 **TC-ACT-05 Suggestions by state, Add all** — Req ACT-09, ACT-10 — E2E `shell.e2e.mjs` ("TC-ACT-05: suggestions filter by Active / New / Both and Add all moves them into Your activities"); browser check with the Time Writing connection: with a New and an Active Feature of yours without a task, Active / New / Both narrow the suggestions; Add all puts the shown ones in Your activities and Save creates their tasks; the Features keep their state (ATM-28: a New Feature becomes Active only through an Active User Story).
 
 ### 6.26 Planning Overview
@@ -3793,8 +3795,9 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-28 | TC-ACT-23 |
 | ACT-29 | TC-ACT-24 |
 | ACT-30 | TC-ACT-25, TC-ACT-26 |
-| ACT-31 | TC-ACT-26 |
+| ACT-31 | TC-ACT-26, TC-ACT-28 |
 | ACT-32 | TC-ACT-27 |
+| ACT-33 | TC-ACT-28 |
 | OVW-01 | TC-OVW-01, TC-OVW-02, TC-OVW-03 |
 | OVW-02 | TC-OVW-02 |
 | OVW-03 | TC-OVW-01 |

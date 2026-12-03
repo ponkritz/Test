@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { oppositeThemeClass, resolvedTheme, subscribeResolvedTheme } from '../theme'
 import { isRunning, runInBackground, subscribeJobs } from '../backgroundJobs'
 import { addTask, addUserStory, currentIterationPairs, ensureAbsenceStoryMonthTask, ensureMonthTask, ensureStoryMonthTask, futureIterationPairs, readAzureIterations, updateAzureTimeWritingEffort, type AzureIteration } from '../azureDevOps'
 import { azureInsights, isTimeWritingStory, timeWritingMonth } from '../azureInsights'
@@ -66,6 +67,8 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
   const [ticked, setTicked] = useState<Record<string, boolean>>({})
   // ACT-31: the Leave and training rows, folded (as before) under their heading row in Your activities.
   const [leaveOpen, setLeaveOpen] = useState(false)
+  // ACT-33: the section "Leave, training and holidays" of Your activities is drawn in the opposite of the theme in effect.
+  const inverse = oppositeThemeClass(useSyncExternalStore(subscribeResolvedTheme, () => resolvedTheme(), () => 'light' as const))
   const [hours, setHours] = useState<Record<string, Hours>>({})
   const [stream, setStream] = useState('')
   const [featureId, setFeatureId] = useState('')
@@ -416,6 +419,9 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
   const hourInput = (row: Row, field: keyof Hours, disabled: boolean) => <input className="act-hours" aria-label={`${field === 'planned' ? 'Planned' : 'Actual'} hours for ${row.title}`} inputMode="decimal" placeholder="0" disabled={disabled || saving} value={valueOf(row, field)} onChange={(event) => setValue(row, field, event.target.value)} />
   const leaveRows = toAdd.filter((row) => row.kind !== 'work')
   const leaveKeys = new Set(leaveRows.map((row) => row.key))
+  // ACT-33: every absence row — this month's leave, training and holiday Tasks and the Leave and training rows to add —
+  // goes after the divider, whatever the sort (the sort orders the rows within each part).
+  const absenceKeys = new Set([...existing.filter((row) => row.kind !== 'work').map((row) => row.key), ...leaveKeys])
   const suggestions = toAdd.filter((row) => row.kind === 'work' && !isTicked(row) && (suggestState === 'both' || row.candidate!.feature.state.trim().toLowerCase() === suggestState))
   // The Azure DevOps ID, opening the item in a new tab.
   const idLink = (item?: AzureWorkItem) => item && item.id > 0 ? <a className="act-id" href={item.url} target="_blank" rel="noreferrer" title={`Open #${item.id} in Azure DevOps`}>#{item.id}</a> : null
@@ -480,16 +486,20 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
           <WriteBlocked reason={write.note('azure.write', 'work.hours', 'work.state')} /></div>
         <p className="act-sub">Record your activities for {label}: your tasks with their hours. Add one from the suggestions (they appear here until you save) or with ＋ Add a new activity; enter or change hours and save once.</p>
         {/* ACT-29: the shared table, so the User Story ID and Task ID columns can be hidden with Columns (kept per person) and exported. */}
-        {/* ACT-31: the Leave and training rows are rows of the same table (after a heading row that folds them), so their
-            hours sit under Planned (h) and Actual (h); folded, as before, until opened. */}
+        {/* ACT-31, ACT-33: work rows first; then the divider "Leave, training and holidays" and every absence row of the
+            month in the same table (so their hours sit under Planned (h) and Actual (h)), drawn in the opposite theme; the
+            Leave and training rows to add stay folded until opened. Sorting orders the rows within each part. */}
         <DataTable id="time-writing-activities" className="act-table" columns={activityColumns} rows={[...activityRows, ...leaveRows]} rowKey={(row) => row.key} exportName={`Time Writing ${label}`}
-          rowClassName={(row) => leaveKeys.has(row.key) ? `act-leave-row${isTicked(row) ? '' : ' act-off'}` : undefined}
+          rowClassName={(row) => !absenceKeys.has(row.key) ? undefined : `act-absence ${inverse}${leaveKeys.has(row.key) ? ` act-leave-row${isTicked(row) ? '' : ' act-off'}` : ''}`}
           group={(drawn, line, span) => [
-            ...drawn.filter((row) => !leaveKeys.has(row.key)).flatMap(line),
-            ...(leaveRows.length ? [<tr key="leave-head" className="act-leave-head"><td colSpan={span}>
-              <button type="button" className="text-button act-leave-toggle" aria-expanded={leaveOpen} onClick={() => setLeaveOpen(!leaveOpen)}>{leaveOpen ? '▾' : '▸'} Leave and training</button> <small>— tick only what you take in {label}</small>
+            ...drawn.filter((row) => !absenceKeys.has(row.key)).flatMap(line),
+            ...(absenceKeys.size ? [<tr key="absence-head" className={`act-absence act-absence-head ${inverse}`}><td colSpan={span}>
+              <strong className="act-absence-title">Leave, training and holidays</strong>
+              {leaveRows.length > 0 && <> <button type="button" className="text-button act-leave-toggle" aria-expanded={leaveOpen} onClick={() => setLeaveOpen(!leaveOpen)}>{leaveOpen ? '▾' : '▸'} Leave and training to add ({leaveRows.length})</button> <small>— tick only what you take in {label}</small></>}
               {leaveOpen && holidays && holidays.holidays.length > 0 && <p className="act-sub act-leave-note">Public holidays are not leave: {holidays.holidays.map((entry) => entry.name).join(', ')} {holidays.holidays.length === 1 ? 'is' : 'are'} already added for you (see Holidays below).</p>}
-            </td></tr>, ...(leaveOpen ? drawn.filter((row) => leaveKeys.has(row.key)).flatMap(line) : [])] : []),
+            </td></tr>,
+            ...drawn.filter((row) => absenceKeys.has(row.key) && !leaveKeys.has(row.key)).flatMap(line),
+            ...(leaveOpen ? drawn.filter((row) => leaveKeys.has(row.key)).flatMap(line) : [])] : []),
           ]} />
         {!existing.length && !toAdd.some((row) => row.kind === 'work' && isTicked(row)) && <p className="act-sub">No {label} tasks yet. Add one from the suggestions or with Add a new activity.</p>}
         {conflicts.length > 0 && <p className="act-sub">{conflicts.length} Feature{conflicts.length === 1 ? ' has' : 's have'} more than one possible story: <button type="button" className="act-link" onClick={() => onOpen('bulk')}>choose in Sprint check</button>.</p>}
