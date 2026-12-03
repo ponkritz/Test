@@ -2,6 +2,15 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.18.0 — 2026-12-03
+
+**Changed**
+- **Publish interactive HTML: you decide how the Time Writing hours are published** — on a dashboard over the hours, the publish pop-up and a schedule's setup offer **Time Writing hours: Totals only, without names** (default) or **By team member, with names** (never pre-selected, with a warning in the pop-up and a "Named team members' hours" banner in the file), **Hide figures from fewer than 3 people** (ticked by default) and, while the synthetic sample is loaded, **Publish the sample hours, marked as sample data** (a "Sample data" banner). The rules of OND-143 are the defaults. The choices are remembered per dashboard on this computer; a scheduled publish uses those saved with its schedule, else the safe defaults; the file's header states the choices used (OND-144, OND-143).
+
+SM-141, SM-464, R-41, DF-786, LIM-60; TC-OND-145.
+
+PR #67.
+
 ## v15.17.1 — 2026-12-03
 
 **Fixed**
