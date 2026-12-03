@@ -1112,6 +1112,8 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-QV-54 Create Feature titles carry the stream's name** — Req QV-46 — L1 `dp-board-match.test.mjs` ("QV-46: Create Feature titles and the QMS-0025 search use the stream’s name; a Feature titled earlier with the view name stays a 100% match (TC-QV-54)"); browser check with the Content connection named "Content [Completed Releases]": Create Feature on a Content release opens the form titled "Content | <release name>"; a Feature already titled "Content [Completed Releases] | <release name>" shows as the release's 100% match and the release cannot be ticked for Create Features.
 
+**TC-QV-55 Release page actions on one row, no empty band** — Req QV-73, QV-70, UI-33 — E2E `documents-and-data.e2e.mjs` ("TC-QV-55: every Release page shows Show, Product Owner, ↻, ⋯ and ⚙ on one row, with no empty band above the tiles": on DP, CP, IOCC, Content, Tool Validations and an imported S&S IT export, at 1536 px with a Product Owner in the Epic setup — one row of page actions; ⚙ Settings for {page} vertically on the line of Show / Product Owner / ↻ / ⋯ and last at the right; the row one control high; at most 20 px from the row to the next thing shown and from the row and its warnings to the tiles or tabs; ⋯ and the Product Owner filter in the row) ; browser check: open DP at about 1500 px and 390 px, light and dark — Show, Product Owner (label beside the field), ↻, ⋯ and ⚙ on one line (wrapping right-aligned on a phone, ⚙ beside the last line), the warnings under it, then the tiles; in the Releases panel the State / Type / People strip lines up with the title and the toolbar; the same on CP, IOCC, Content, Tool Validations and a Windchill export page.
+
 **TC-CON-68 Remove a shared view for everyone, the next start of every browser drops it, Restore brings it back** — Req CON-109, CON-110, CON-111, CON-112, GIT-26, SET-17 — **UAT** — L1 `views-remove.test.mjs` ("CON-111: a removal marker is applied once — the shared view goes (also when changed here), My views and PATs stay (TC-CON-68)", "CON-110: Git wins for a removed view — not added from Git, not merged back by a computer that still has it (TC-CON-68)", "GIT-26: the first sync from another repository removes nothing for a removal marker there and marks it as seen (TC-CON-68)", "CON-109, CON-110, CON-112: Remove and Delete for everyone in Git — backup, marker, setup without it, data files deleted; Restore clears the marker (TC-CON-68, TC-CON-69)"); E2E `remove-views-for-everyone.e2e.mjs` ("TC-CON-68: the Tool Owner removes a shared view for everyone — the next start of another browser drops it with a notice, keeps My view and the PAT; Restore brings it back"); UAT with two people on two computers on the same data repository: the second person has the shared views, one view of their own (My views) and a server PAT. The Tool Owner opens Admin → Data & history → Other views, ⋯ of a shared view → Remove for everyone… — the pop-up names the view and says it affects everyone who uses the shared setup (the number of people is not known) and that My views and PATs are kept; Remove for everyone. The second person (whose ⋯ items are disabled with "Only the Tool Owner …") restarts the app: the notice "The Tool Owner removed 1 shared view: …" shows once, the view is gone from Other views and the menu, their own view and PAT are still there; a further restart shows no notice. The Tool Owner restores the view in Admin → Streams → Removed connections (listed first, "Removed for everyone by …"); after the second person's next start it is back.
 
 **TC-CON-69 Delete a shared view for everyone with its data in Git** — Req CON-110, CON-111 — L1 `views-remove.test.mjs` ("CON-109, CON-110, CON-112: Remove and Delete for everyone in Git — backup, marker, setup without it, data files deleted; Restore clears the marker (TC-CON-68, TC-CON-69)"); E2E `remove-views-for-everyone.e2e.mjs` ("TC-CON-69: Delete for everyone lists and deletes the view’s data file in Git; a browser that still has the view loses it"); browser check (Tool Owner, Git storage that can save): ⋯ → Delete for everyone… on an on-prem view with data in Git lists `azure-data/<id>.json`; after Delete for everyone the file is gone from the repository (its history stays in GitHub), `azure-views-removed.json` records it with mode "delete", and another browser that still had the view loses it at its next start and does not get it back from the on-prem data in Git.
@@ -1943,6 +1945,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-UI-28 Form fields have a clearly visible border** — Req UI-32 — L1 `ui-field-contrast.test.mjs` ("UI-32: the field border keeps 3:1 against the surfaces in the light and both dark themes (TC-UI-28)", "UI-32: fields and the segmented control draw their border with --field-border, not the faint --line (TC-UI-28)"); browser check: Change the query (a Table (Query) page → ⋯), Add page and a settings editor in the light and the dark theme — every field’s outline is clearly visible.
 
+**TC-UI-29 A page's own bar shares the row of its page actions** — Req UI-33 — E2E `shell.e2e.mjs` ("TC-UI-29: Pulse Check, Team overview and My Tasks [Board] show their period, filter or who bar and the page ⚙ on one row, with no near-empty row above": with the synthetic sample at 1536 px — one row of page actions; ⚙ Settings for {page} on the line of the bar's controls and last at the right; at most 20 px to the next thing shown; the period and streams bar, the Dashboard filters and Work assigned to inside that row) ; browser check: the three pages at 1440 px and 390 px in light and dark mode — no row holding only ⚙; on a phone the filters wrap and ⚙ stays beside their last line.
+
 **TC-UI-31 Group rows with subtotals under their columns** — Req UI-35 — L1 `table-groups.test.mjs` ("UI-35: a group row with subtotals spans the label over the columns before the first subtotal and gives every later column its cell, following order and hidden columns (TC-UI-31)"); E2E `team-capacity.e2e.mjs` (TC-CAP-51) on Team Capacity; the On-Demand grouping without subtotals unchanged (`table-group-filter.e2e.mjs`, TC-UI-20, TC-UI-23, TC-UI-25); browser check: on Team Capacity grouped by Region, move Available (h) before Region and hide PTO (h) — the label spans only the columns before the first subtotal and every subtotal stays under its column.
 
 **TC-UI-32 Band tints, the split tile and the row-part highlight** — Req UI-36, CAP-83 — E2E `team-capacity.e2e.mjs` ("TC-CAP-53: Actuals not updated in its window — the pill, the amber actual-hours block and tile, the split tile, and the threshold from the Actual work tile": the tile's `data-band` and its background equal to the `--hl-amber-bg` token, the three row cells in that token over the stripes, the split tile the size of its neighbours, each half a group named "Not updated (people): Actuals, …"); E2E `team-capacity.e2e.mjs` ("TC-CAP-37: Team Capacity stripes follow displayed rows in both themes and preserve totals": the stripes unchanged where no tint is set); browser check: in light and dark, the text on each tint (label, hint, value and `Util` in `--danger-text` / `--success-text` / `--link`) at 4.5:1 or more (a contrast checker on the screenshots `team-capacity-actual-tile*.png`, `team-capacity-actuals-status*.png`), and Export of Team workload without classes or tints.
@@ -2164,6 +2168,15 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 - Pre: a person with, under one leave Feature of the Team Holidays and Training Epic, a User Story "<Name> | PTO | Time Writing" and a User Story "<Name> | Sick Leave | Time Writing", each with this month's Task; a training User Story whose title is not the standard one (for example "GMP refresher course") with this month's Task; a leave month Task whose User Story title and own title name no type; a leave Feature of theirs without this month's Task (a suggestion). Note the Capacity, Planned hours and Actual hours tiles.
 - Steps: 1. Open **My Work → Time Writing** for that person and read the pill of each leave and training row in **Your activities**. 2. Read the small line under each of those rows. 3. Read the pills in the **Leave and training** suggestions. 4. Compare the tiles and the rows' Planned (h) / Actual (h) with the values noted.
 - Expected: the two rows of the one Feature show the pills **PTO** and **Sick Leave** (no longer the same text); a story or Task naming unplanned leave shows **Unplanned Leave**; the training row shows **Training**; the type is read from the User Story title, else from the Task's own title, and the User Story wins when both name one; the pill reads **Leave** only on the row where neither title says which. The small line under the training row shows "GMP refresher course" before "Added"; rows whose story title is "<Name> | <Type> | Time Writing" or "<Name> | Time Writing" — also written with - or _ as the separator — show no title there. The Leave and training suggestions show the type in their pill too. Leave pills keep one colour, Training the other. Capacity, Planned hours, Actual hours and every row's hours are unchanged, and no item in Azure DevOps is changed.
+
+**TC-ACT-26 A regional holiday assigned to a person is a holiday, not leave** — Req ACT-31, ATM-24, ATM-27, ACT-30, CAP-11 — L1 `my-work.test.mjs` ("TC-ACT-26: a holiday Feature assigned to a person is not their leave Feature — its four leave rows go, their own Feature keeps its four (ACT-31)"; "TC-ACT-26: a Feature mapped as holidays outside the absence Epic is never a missing month Task; a common activity still is (ACT-31)"; "TC-ACT-26: the holiday Task assigned to a person is counted once — the region's holiday, never also their leave (ACT-31, CAP-11)") ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-26: a regional holiday assigned to a person is a holiday, not leave — no leave rows under it, hours under the columns, counted once"); browser check with the Time Writing connection, as below.
+- Pre: a person of region US with their own Feature under the Team Holidays and Training Epic; a Feature "Public Holiday - USA" under the same Epic mapped as a holiday for everyone in US (Admin → Capacity & time → Holidays and common activities), its Time Writing User Story and this month's Task (40 h planned and actual) assigned to that person; a second person of region US.
+- Steps: 1. Open **My Work → Time Writing** for the first person. 2. Read the holiday row in **Your activities** (pill, small line, Planned (h), Actual (h)). 3. Open **▸ Leave and training** and count its rows, noting the Feature of each. 4. Compare the left and right edges of a leave row's hour fields with the Planned (h) and Actual (h) columns. 5. Read the Holidays block and the Capacity tile; open Team Capacity for both people.
+- Expected: the holiday row reads **Public holiday** and "For everyone in US: its hours are changed under Holidays below · Added", its hour fields are read-only; the Leave and training list has the four types (PTO, Training, Sick Leave, Unplanned Leave) under the person's own Feature only, none under the holiday Feature; the leave rows' hour fields sit in the Planned (h) and Actual (h) columns; "Public holidays are not leave: Public Holiday - USA is already added for you (see Holidays below)." shows under the heading; the Holidays block lists the holiday once (40 h) and the Capacity tile reads "… − 40h holiday" (no leave) — the same 40 h off for the second person, once.
+
+**TC-ACT-27 A User Story or Task under my own Feature of Team Holidays and Training** — Req ACT-32, ACT-04, ACT-08, ACT-17 — L1 `my-work.test.mjs` ("TC-ACT-27: Add a new activity — User Story and Task list the absence Epic and the person's own Feature under it; never the holiday Feature or someone else's; Time Writing task and Feature do not (ACT-32)") ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-27: Add a new activity — a User Story can go under my own Feature of Team Holidays & Trainings; never the holiday Feature"); browser check with the Time Writing connection: as in TC-ACT-26, plus another person's Feature under the Epic. **＋ Add a new activity**: Time Writing task lists no Team Holidays and Training Epic and no Feature under it; **User Story** and **Task** list the Epic and only the person's own Feature under it (not the holiday Feature, not the other person's); choosing it shows the hint to say the type in the title; add a User Story "GMP refresher training" — it is created under that Feature, assigned to the person, in the Sprint chosen, and shows in Leave and training as **Training** (New task).
+
+**TC-ACT-28 Leave, training and holidays as a section in the opposite theme** — Req ACT-33, ACT-31 — L1 `theme.test.mjs` ("TC-ACT-28: the opposite-theme classes reuse the light and dark token blocks; the theme in effect decides which (ACT-33)"), `my-work.test.mjs` ("TC-ACT-28: the export of Your activities lists the work rows first, then the absence rows, each part in its sorted order (ACT-33)") ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-28: leave, training and holidays after a divider, in the opposite theme, whatever the sort": the row order work → divider → absence rows, also after sorting by Planned (h) and Activity both ways; the CSV export lists the work rows, then the absence rows; on the light page the rows have the dark theme's surface and text colour, on the dark page the light theme's; contrast of text, small line, link, pill and hour field ≥ 4.5:1 in both); browser check with the Time Writing connection: a person with a work month Task, a PTO month Task, a holiday Task assigned to them and leave to add — in light and in dark theme (top bar), and in Auto with the system setting switched, the section after the divider shows in the other theme, readable; sort each column — no absence row above the divider; Columns hides a column in both parts; Export → CSV lists the work rows first, then the absence rows, whatever the sort; Save writes the hours of an absence row as before; the tiles do not change.
 
 **TC-ACT-05 Suggestions by state, Add all** — Req ACT-09, ACT-10 — E2E `shell.e2e.mjs` ("TC-ACT-05: suggestions filter by Active / New / Both and Add all moves them into Your activities"); browser check with the Time Writing connection: with a New and an Active Feature of yours without a task, Active / New / Both narrow the suggestions; Add all puts the shown ones in Your activities and Save creates their tasks; the Features keep their state (ATM-28: a New Feature becomes Active only through an Active User Story).
 
@@ -3426,10 +3439,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ATM-21 | TC-ATM-13 |
 | ATM-22 | TC-ATM-14 |
 | ATM-23 | TC-ATM-15 |
-| ATM-24 | TC-ATM-16, TC-CAP-06 |
+| ATM-24 | TC-ATM-16, TC-CAP-06, TC-ACT-26 |
 | ATM-25 | TC-ATM-17 |
 | ATM-26 | TC-ATM-18 |
-| ATM-27 | TC-ATM-19 |
+| ATM-27 | TC-ATM-19, TC-ACT-26 |
 | ATM-28 | TC-ATM-21 |
 | ATM-29 | TC-ATM-22 |
 | ATM-30 | TC-ATM-23, TC-PIR-32 |
@@ -3541,9 +3554,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | QV-67 | TC-QV-48 |
 | QV-68 | TC-QV-49 |
 | QV-69 | TC-QV-49 |
-| QV-70 | TC-QV-50, TC-QV-43 |
+| QV-70 | TC-QV-50, TC-QV-43, TC-QV-55 |
 | QV-71 | TC-QV-51, TC-QV-43 |
 | QV-72 | TC-QV-52 |
+| QV-73 | TC-QV-55 |
 | QV-38 | TC-CON-42 |
 | OVR-01…08 | retired (TC-OVR-01…03 retired) |
 | OV-11 | TC-OV-11 |
@@ -3705,6 +3719,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UI-30 | TC-UI-26, TC-DPF-16 |
 | UI-31 | TC-UI-27, TC-PIR-38 |
 | UI-32 | TC-UI-28 |
+| UI-33 | TC-UI-29, TC-QV-55 |
 | UI-35 | TC-UI-31, TC-CAP-51 |
 | UI-36 | TC-UI-32, TC-CAP-53 |
 | CI-01…04 | TC-INS-04, TC-CI-01 |
@@ -3793,11 +3808,11 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-01 | retired: see NAV-56 (TC-NAV-56; TC-ACT-01 no longer tests a Testing heading) |
 | ACT-02 | TC-ACT-01, TC-ACT-09, TC-ACT-24 |
 | ACT-03 | TC-ACT-02 |
-| ACT-04 | TC-ACT-03, TC-ACT-09 |
+| ACT-04 | TC-ACT-03, TC-ACT-09, TC-ACT-27 |
 | ACT-05 | TC-ACT-02, TC-ACT-06, TC-ACT-09 |
 | ACT-06 | TC-ACT-02, TC-ACT-03 |
 | ACT-07 | TC-ACT-01 |
-| ACT-08 | TC-ACT-04, TC-BKL-17 |
+| ACT-08 | TC-ACT-04, TC-BKL-17, TC-ACT-27 |
 | ACT-09 | TC-ACT-05 |
 | ACT-10 | TC-ACT-05, TC-ACT-07, TC-ATM-21 |
 | ACT-11 | TC-ACT-06, TC-ACT-09 |
@@ -3806,7 +3821,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-14 | TC-ACT-10 |
 | ACT-15 | TC-ACT-11 |
 | ACT-16 | TC-ACT-12 |
-| ACT-17 | TC-ACT-13 |
+| ACT-17 | TC-ACT-13, TC-ACT-27 |
 | ACT-18 | TC-ACT-14 |
 | ACT-19 | TC-ACT-15 |
 | ACT-20 | TC-ACT-15 |
@@ -3819,7 +3834,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-27 | TC-ACT-21 |
 | ACT-28 | TC-ACT-23 |
 | ACT-29 | TC-ACT-24 |
-| ACT-30 | TC-ACT-25 |
+| ACT-30 | TC-ACT-25, TC-ACT-26 |
+| ACT-31 | TC-ACT-26, TC-ACT-28 |
+| ACT-32 | TC-ACT-27 |
+| ACT-33 | TC-ACT-28 |
 | OVW-01 | TC-OVW-01, TC-OVW-02, TC-OVW-03 |
 | OVW-02 | TC-OVW-02 |
 | OVW-03 | TC-OVW-01 |
@@ -4450,7 +4468,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-05 | TC-MON-07, TC-FET-11 |
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32 |
 | UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-SET-37 |
-| UC-08 | TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19 |, TC-UI-20…25, TC-CON-72, TC-CON-74 |
+| UC-08 | TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19 |, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55 |
 | UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32 |
 | UC-10 | TC-OV-11 (Months, Streams), TC-OV-13 |
 | UC-11 | TC-BAS-01…04 |
@@ -4482,7 +4500,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…145, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…269 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…269 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 
 ## 8. Result record

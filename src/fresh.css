@@ -416,13 +416,22 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
 .view-actions-menu .danger-text{color:var(--danger-text)}
 .view-actions-menu label input[type=file]{display:none}
 /* Release pages (UI-STANDARDS §10, QV-62): source bar, counts, Releases | Source data tabs, Releases table. */
+/* UI-33: a page's own controls row (Page `bar`: a source, period or filter bar) shares the row of the page actions —
+   the bar fills the row, the page actions (⚙ last) stay at its right end, both on the line of the controls; no row of
+   its own under a near-empty one. On a phone the bar's controls wrap and ⚙ stays beside their last line. */
+.page-toolbar-bar{flex-wrap:nowrap;align-items:flex-end;column-gap:8px}
+.page-toolbar-bar>.page-bar{flex:1 1 auto;min-width:0}
+.page-toolbar-bar>.page-bar>*{margin:0}
+.page-toolbar-bar>.page-actions{flex:0 0 auto;margin-left:auto}
+.page-toolbar-bar:has(>.page-bar>.me-bar){align-items:center}
 .release-page{display:flex;flex-direction:column;gap:14px}
-.release-page>.panel,.release-page .metric-grid,.release-page .result-tabs{margin:0}
+.release-page>.page-toolbar,.release-page>.panel,.release-page .metric-grid,.release-page .result-tabs,.release-page>.notice,.release-page>.windchill-import{margin:0}
 .release-source .view-source-bar{margin:0;justify-content:flex-end}
+/* QV-73: Show, Product Owner (its label beside the field), ↻ and ⋯ on one line, wrapping right-aligned when narrow. */
+.release-source .view-source-bar>.button-row{flex-wrap:wrap;justify-content:flex-end;align-items:center}
 /* QV-70: the first line of the source bar's ⋯ menu — where the data comes from and when it was fetched; not an action. */
 .view-actions-menu .view-actions-note{margin:0 0 4px;padding:6px 10px 8px;border-bottom:1px solid var(--line);font-size:12px;color:var(--text-2);max-width:340px;overflow-wrap:anywhere}
 .release-source-about p{margin:0 0 8px}
-.release-source .notice,.release-source .windchill-import{margin:12px 0 0}
 .release-counts{display:grid;gap:8px}
 .release-counts .metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .release-counts-info{margin:0}
@@ -447,6 +456,10 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
    running past the panel, and Reset filters stands on the fields' line at its own height. */
 .table-panel>.button-row[role="group"]{flex-wrap:wrap;align-items:flex-end;gap:12px 10px;padding:0 32px;margin-bottom:12px}
 .table-panel>.notice{margin-inline:32px}
+/* QV-73: a query's summary strip (State / Type / People chips) inside a table panel lines up with the panel's title and
+   toolbar (32px) and follows the heading without a gap of its own; without a heading it keeps the heading's top space. */
+.table-panel .query-view>.view-summary{margin:0 32px 12px}
+.table-panel>.query-view:first-child>.view-summary{margin-top:24px}
 /* Product owner: more room in table panels — between the rows of controls (N window, filters, Columns / Export),
    above the table, and between panels and the tiles above them. */
 .table-panel .data-table{gap:16px}
@@ -454,7 +467,7 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
 .table-panel .data-table-scroll{margin-top:8px}
 .table-panel{margin-bottom:24px}
 .metric-grid+.table-panel,.metric-grid+.panel,div:has(>.metric-grid)+.table-panel{margin-top:4px}
-@media(max-width:700px){.table-panel .panel-heading{padding:16px 24px 12px}.table-panel .data-table>.data-table-toolbar{padding:0 24px}.table-panel .data-table th:first-child,.table-panel .data-table td:first-child{padding-left:24px}.table-panel .data-table th:last-child,.table-panel .data-table td:last-child{padding-right:24px}.table-panel>.write-blocked{padding:0 24px 8px}.table-panel>.button-row[role="group"]{padding:0 24px}.table-panel>.notice{margin-inline:24px}}
+@media(max-width:700px){.table-panel .query-view>.view-summary{margin:0 24px 12px}.table-panel>.query-view:first-child>.view-summary{margin-top:16px}.table-panel .panel-heading{padding:16px 24px 12px}.table-panel .data-table>.data-table-toolbar{padding:0 24px}.table-panel .data-table th:first-child,.table-panel .data-table td:first-child{padding-left:24px}.table-panel .data-table th:last-child,.table-panel .data-table td:last-child{padding-right:24px}.table-panel>.write-blocked{padding:0 24px 8px}.table-panel>.button-row[role="group"]{padding:0 24px}.table-panel>.notice{margin-inline:24px}}
 .data-table-controls{display:inline-flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
 .data-table-button{padding:6px 10px}
 /* KB-241: the density pick list as tall as the Columns and Export buttons beside it (36px, .ghost). */
@@ -523,7 +536,13 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
 .act-done{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--success-soft);color:var(--success-text);font-size:12px;font-weight:800}
 .act-kind{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;vertical-align:1px}.act-leave .act-kind,.act-kind.act-leave{background:var(--warning-soft);color:var(--warning-text)}.act-kind.act-training{background:var(--accent-soft);color:var(--accent-text)}
 .act-table td strong .act-kind,.act-table td strong+.act-kind{display:inline-block}
-details.act-leave{border:1px solid var(--line);border-radius:10px;padding:8px 12px}details.act-leave summary{cursor:pointer;font-size:13px;font-weight:650;color:var(--text)}details.act-leave summary small{color:var(--muted);font-weight:400}
+/* ACT-31, ACT-33: the section "Leave, training and holidays" of Your activities — a divider row, then the absence rows in
+   the table's own columns, in the opposite theme (`theme-light` / `theme-dark`, src/index.css): the rows take the other
+   token set, so text, links, pills, fields and focus rings keep that theme's contrast. A deliberate exception to one
+   look per table (product owner, 3 Dec 2026). */
+.act-table tr.act-absence{color:var(--text)}.act-table tr.act-absence td{background:var(--surface);border-bottom-color:var(--line)}
+.act-table tr.act-absence-head td{text-align:left;padding-top:14px;border-top:3px solid var(--accent)}.act-table tr.act-absence-head .act-absence-title{display:inline;font-size:13px;margin-right:10px}.act-table tr.act-absence-head .act-leave-toggle{font-size:13px;font-weight:650}.act-table tr.act-absence-head small{display:inline;color:var(--text-2)}.act-table tr.act-absence-head .act-leave-note{margin:4px 0 0;color:var(--text-2)}
+.act-table tr.act-absence td small{color:var(--text-2)}.act-table tr.act-absence.act-off td{opacity:1}.act-table tr.act-absence.act-off td strong{color:var(--text-2)}
 .act-primary{width:100%;border:0;border-radius:9px;padding:12px 16px;background:var(--accent);color:#fff;font-weight:700;font-size:14px;cursor:pointer}.act-primary:hover:not(:disabled){background:var(--accent-hover)}.act-primary:disabled{opacity:.5;cursor:default}
 .act-ghost{border:1px solid var(--accent-line);background:var(--surface);color:var(--accent-text);border-radius:8px;padding:6px 12px;font-weight:650;font-size:12px;cursor:pointer}
 .act-link{border:0;background:none;padding:0;color:var(--link);font-weight:650;cursor:pointer;font-size:inherit}
