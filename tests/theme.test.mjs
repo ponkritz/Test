@@ -36,7 +36,7 @@ test('TC-ACT-28: the opposite-theme classes reuse the light and dark token block
   const root = (theme) => ({ getAttribute: (name) => name === 'data-theme' ? theme : null })
   assert.equal(resolvedTheme(root('dark')), 'dark')
   assert.equal(resolvedTheme(root('light')), 'light')
-  const index = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8'), app = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8')
+  const index = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n'), app = readFileSync(new URL('../src/App.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const blocks = (selector) => index.split(selector).length - 1
   assert.equal(blocks(':root, .theme-light { font-family'), 1, 'the light tokens')
   assert.equal(blocks(':root, .theme-light {\n  --hl-'), 1, 'the light highlight tokens')
@@ -44,7 +44,7 @@ test('TC-ACT-28: the opposite-theme classes reuse the light and dark token block
   assert.match(app, /:root,\.theme-light,\.theme-dark\{--navy:var\(--brand\);[^}]*--muted:var\(--text-2\)\}/)
   assert.match(app, /:root\[data-theme="dark"\],\.theme-dark\{--heading:var\(--text\);--on-accent:#06213a\}/)
   // No colour of its own: the section's rules in fresh.css use tokens only.
-  const fresh = readFileSync(new URL('../src/fresh.css', import.meta.url), 'utf8')
+  const fresh = readFileSync(new URL('../src/fresh.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const section = fresh.split('\n').filter((line) => line.includes('act-absence')).join('\n')
   assert.ok(section.length > 0)
   assert.doesNotMatch(section, /#[0-9a-fA-F]{3,8}\b|rgb\(/)
