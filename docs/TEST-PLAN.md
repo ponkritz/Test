@@ -657,7 +657,7 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-ATM-02 Pending list** — Req ATM-04, ATM-05
 - Expected:
-  - Closed, Resolved and Done items, Epics and absence items are absent.
+  - Closed, Resolved and Done items, Epics and the leave under the Team Holidays and Training Epic are absent; the person's training under that Epic is listed (ATM-34, TC-ATM-27).
   - The list opens on the Feature chip and is always in ascending ID order, on every chip.
   - The type chips filter the list and show counts; Auto Time Writing US sits after User Story (TC-ATM-24).
   - The bulk panels are not on this page. "Bulk actions →" on the month-tasks metric opens the Bulk actions page, whose lists are also in ascending ID order.
@@ -705,6 +705,26 @@ Cases marked **UAT** are also run in acceptance testing.
 **TC-ATM-25 Expand an Auto Time Writing US: Month Tasks and highlight** — Req ATM-32 — L1 `my-work.test.mjs` ("TC-ATM-25: a Time Writing User Story opens to its Month Tasks, any assignee, Removed and other projects left out (ATM-32)"); E2E `board-time-writing-bucket.e2e.mjs` ("TC-ATM-25: My Tasks [Board] lists the Time Writing User Stories in "Auto Time Writing US" and highlights one when expanded"); browser check in light and dark theme: + opens the story's Month Tasks, the story and its Tasks get the accent background and left bar, the label reads "Auto Time Writing US · expanded" and the button Collapse … (aria-expanded true); − removes the highlight; a Time Writing story opened under its Feature (All, ＋ on the Feature) is highlighted the same way.
 
 **TC-ATM-26 Sprint check lists Time Writing items, not counted** — Req ATM-33, ATM-07, ATM-29, ATM-30 — L1 `time-writing-sprint.test.mjs` ("ATM-33, CON-152: a Time Writing item is a Time Writing story or a month Task — the one predicate (TC-ATM-26, TC-CON-112)", "ATM-33: Sprint check counts no Time Writing item — not moved, no state rule triggered or satisfied — but lists them in the State checks tree (TC-ATM-26)", "ATM-33: an Active Feature whose only Active User Story is its Time Writing story is flagged; the tree lists that story (TC-ATM-26)"); E2E `time-writing-sprint.e2e.mjs` ("TC-BKL-50: …"): a Time Writing story in a past Sprint is not in the Move list; an Active Time Writing story under a New Feature gives no "should be Active too" check; the Active Feature #500 whose only Active story is its Time Writing story #501 is the one check, and Choose a User Story lists #501 with the pill "Time Writing · not counted" and no button, and the work story #502 with Set User Story to Active; the State checks neither check a Time Writing story nor count it or a month Task as a child; a Time Writing story in a later PI causes no PI mismatch; a work User Story holding a month Task counts as work.
+
+**TC-ATM-27 Training on My Tasks [Board]** — Req ATM-34, ATM-04 — L1 `my-work.test.mjs` ("TC-ATM-27: training under the absence Epic is pending work on the board — stories, their Tasks and the Feature holding them; leave stays out (ATM-34)", "TC-ATM-27: without the training option nothing under the absence Epic is pending; move candidates, tasks missing and state checks are unchanged (ATM-34)", "TC-ATM-27: a Feature under the absence Epic opens to its training stories only (ATM-34)") ; E2E `board-training.e2e.mjs` ("TC-ATM-27: My Tasks [Board] lists my training story, its Task and my Feature under the Team Holidays and Training Epic; PTO and Sick Leave stay off")
+- Pre: under the Team Holidays and Training Epic, a pending Feature assigned to me that holds, all assigned to me and pending: a training User Story (the word "training" in its title, or a Training / NPRA tag) with a Task; the standard story "<Name> | Training | Time Writing"; a PTO, a Sick Leave and an Unplanned Leave User Story, each with a Task; plus a leave User Story of another person. A second person has a Feature under the Epic that holds only leave. Note the board's Pending work and the My dashboard figures before the training items exist (or from the same data without them).
+- Steps:
+  1. Open My Tasks [Board] as me; read Pending work and the chip counts; go through the chips All, Feature, User Story, Auto Time Writing US and Task.
+  2. Search for the ID and the title of the training Task, then of the PTO, Sick Leave and Unplanned Leave stories and their Tasks.
+  3. On the Feature chip, open the Feature under the Epic with ▸.
+  4. Show work for the second person.
+  5. Read the pending count on the sidebar's My Tasks [Board] entry and on Home.
+  6. Open Sprint check (Move to current PI + Sprint, State checks) and My dashboard (My open work, "{Month} tasks missing").
+  7. Back on My Tasks [Board], read the actions on the row of the Feature under the Epic and on the training User Story; choose Close User Story on the training User Story (set it to Active first if needed) and read the pop-up; cancel.
+- Expected:
+  - The Feature under the Epic is listed under Feature, the training User Story under User Story and its Task under Task, each in ascending ID order with my other work (ATM-04); "<Name> | Training | Time Writing" is listed under Auto Time Writing US and not under User Story (ATM-31).
+  - No PTO, Sick Leave or Unplanned Leave User Story and none of their Tasks is listed under any chip, All included; the search finds the training Task and shows no match for the leave items.
+  - Every listed item is in exactly one bucket: the chip counts add up to Pending work, which has risen by exactly the listed training items and the Feature.
+  - Opened, the Feature shows its training User Stories and their Tasks only — no PTO, Sick Leave or Unplanned Leave row, of mine or of the other person.
+  - For the second person, the Feature holding only leave is not listed and nothing under the Epic is counted.
+  - The sidebar badge and the Home badge show the same number as the board's Pending work.
+  - Move to current PI + Sprint offers no item under the Epic and the State checks list none; My dashboard's My open work shows no item under the Epic and the "{Month} tasks missing" count is the same as before the training items existed.
+  - The Feature row under the Epic offers no Close Feature, Complete children or ＋ Time Writing Task (Edit and ＋ User Story stay); the User Stories under the Epic offer no ＋ Time Writing Task. The Close User Story pop-up lists the training User Story only — not the Feature and no leave item — and nothing is written before it is confirmed.
 
 **TC-ATM-03 Close an item** — Req ATM-06 — **UAT**
 - Steps:
@@ -3342,7 +3362,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | MON-23 | TC-MON-09 |
 | MON-24 | TC-MON-10 |
 | ATM-01…03 | TC-ATM-01 |
-| ATM-04, ATM-05 | TC-ATM-02, TC-ATM-24 |
+| ATM-04, ATM-05 | TC-ATM-02, TC-ATM-24, TC-ATM-27 |
 | ATM-06 | TC-ATM-03, TC-ATM-08 |
 | ATM-07…09 | TC-ATM-04, TC-ATM-20, TC-ATM-26 |
 | ATM-10…12 | TC-ATM-05 |
@@ -3365,6 +3385,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ATM-31 | TC-ATM-24 |
 | ATM-32 | TC-ATM-25 |
 | ATM-33 | TC-ATM-26, TC-BKL-50 |
+| ATM-34 | TC-ATM-27 |
 | BKL-01…03, BKL-12 | TC-BKL-01, TC-BKL-34 |
 | BKL-04…09, BKL-11 | TC-BKL-02 |
 | BKL-10 | TC-BKL-03, TC-ATM-11 |
@@ -4367,7 +4388,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09 |
 | UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-30, TC-BKL-31, TC-BKL-33, TC-NAV-51 |
 | UC-05 | TC-MON-07, TC-FET-11 |
-| UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32 |
+| UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32 |
 | UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-SET-37 |
 | UC-08 | TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19 |, TC-UI-20…25, TC-CON-72, TC-CON-74 |
 | UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48 |
