@@ -910,9 +910,16 @@ test('TC-ACT-27: Add a new activity — User Story and Task list the absence Epi
   assert.equal(booked.people.find((entry) => entry.name === 'Pat Doe').absenceByKind['Other absence'], 8, 'its month Task counts as Other absence')
 })
 
-test('TC-ACT-28: the export of Your activities lists the work rows first, then the absence rows, each part in its sorted order (ACT-33)', () => {
+test('TC-ACT-28: the export of Your activities lists the work and training rows first, then the leave and holiday rows, each part in its sorted order (ACT-33)', async () => {
+  const { inLeaveBlock } = await import('../src/myWork.ts')
   const rows = [{ key: 'pto', abs: true }, { key: 'b', abs: false }, { key: 'holiday', abs: true }, { key: 'a', abs: false }]
   assert.deepEqual(absenceLast(rows, (row) => row.abs).map((row) => row.key), ['b', 'a', 'pto', 'holiday'])
+  // Only leave and public holiday rows (kind 'leave') are in the block; training stays with the work rows.
+  assert.equal(inLeaveBlock({ kind: 'leave' }), true)
+  assert.equal(inLeaveBlock({ kind: 'training' }), false)
+  assert.equal(inLeaveBlock({ kind: 'work' }), false)
+  const sorted = [{ key: 'gmp', kind: 'training' }, { key: 'pto', kind: 'leave' }, { key: 'core', kind: 'work' }, { key: 'holiday', kind: 'leave' }, { key: 'course', kind: 'training' }]
+  assert.deepEqual(absenceLast(sorted, inLeaveBlock).map((row) => row.key), ['gmp', 'core', 'course', 'pto', 'holiday'])
   assert.deepEqual(absenceLast([], () => true), [])
   assert.deepEqual(absenceLast(rows, () => false), rows)
 })

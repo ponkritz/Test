@@ -14,9 +14,10 @@ import { navigate, openPage, startApp, text } from './helpers.mjs'
 // holiday Feature), lines up the hours of the leave rows with the Planned (h) and Actual (h) columns, and takes the 40 h
 // off the capacity once, as a holiday. ACT-32 (TC-ACT-27): Add a new activity → User Story (and Task) lists the Team
 // Holidays and Training Epic and Pat's own Feature under it — not the holiday Feature, not another person's absence
-// Feature; Time Writing task does not. ACT-33 (TC-ACT-28): the absence rows sit after a divider "Leave, training and
+// Feature; Time Writing task does not. ACT-33 (TC-ACT-28): the leave and holiday rows sit after a divider "Leave and
 // holidays", whatever the sort, drawn as one block in one contrasting colour of the palette (divider and rows share
-// one background, unlike the work rows and the card, with a coloured edge), readable (WCAG AA) in both themes.
+// one background, unlike the work rows and the card, with a coloured edge), readable (WCAG AA) in both themes; training
+// (its Task of the month and its row to add) stays with the work rows above the divider.
 // Synthetic data only; every step waits for what it needs.
 let app
 before(async () => { app = await startApp() })
@@ -34,6 +35,10 @@ const world = [
   raw(100, 'Epic', 'Quality stream'), raw(200, 'Feature', 'Core platform', 100, me), raw(201, 'User Story', 'Core platform - Time Writing', 200, me), raw(202, 'Task', `${label} | Core platform`, 201, me, hours(40)),
   raw(absence, 'Epic', 'Team Holidays & Trainings'),
   raw(37783, 'Feature', 'Pat Doe - Absence', absence, me), raw(37790, 'Feature', 'Sam Roe - Absence', absence, 'sam@example.com'),
+  // ACT-33: Pat's training — a Training story with its month Task (a training row of the month) and a named training
+  // story without one (a Training row to add); both stay with the work rows, above the divider.
+  raw(37784, 'User Story', 'Pat Doe | Training | Time Writing', 37783, me), raw(37786, 'Task', `${label} | Pat Doe | Training | Time Writing`, 37784, me, hours(8, 4)),
+  raw(37785, 'User Story', 'Pat Doe - GMP refresher training', 37783, me),
   // The regional holiday: the Feature is mapped as a holiday for everyone in US; its story and month Task are Pat's.
   raw(37802, 'Feature', 'Public Holiday - USA', absence),
   raw(39904, 'User Story', 'Public Holiday - USA - Time Writing', 37802, me), raw(39908, 'Task', `${label} | Public Holiday - USA`, 39904, me, hours(40, 40)),
@@ -84,13 +89,17 @@ test('TC-ACT-26: a regional holiday assigned to a person is a holiday, not leave
   // Its hours change everyone's capacity in US: changed only with Edit hours… under Holidays (CAP-76), not here.
   assert.equal(await holiday.getByRole('textbox', { name: /^Planned hours for / }).isDisabled(), true)
   assert.equal(await holiday.getByRole('textbox', { name: /^Actual hours for / }).isDisabled(), true)
-  // Leave and training: the four types under Pat's own Feature, none under the holiday Feature.
-  const fold = activities.getByRole('button', { name: /Leave and training/ })
+  // Leave to add: the three leave types without a story under Pat's own Feature, none under the holiday Feature
+  // (Pat's Training story exists; training stays with the work rows, ACT-33).
+  const fold = activities.getByRole('button', { name: /Leave to add/ })
   await fold.click()
   const leave = activities.locator('tbody tr.act-leave-row')
   await leave.first().waitFor()
-  assert.equal(await leave.count(), 4, 'PTO, Training, Sick Leave and Unplanned Leave once each')
-  for (const kind of ['PTO', 'Training', 'Sick Leave', 'Unplanned Leave']) {
+  assert.equal(await leave.count(), 3, 'PTO, Sick Leave and Unplanned Leave once each')
+  const training = activities.locator('tbody tr.act-training-row')
+  assert.equal(await training.count(), 1, 'the named training story without a Task this month')
+  assert.equal(await training.getByRole('link', { name: '#37785', exact: true }).count(), 1)
+  for (const kind of ['PTO', 'Sick Leave', 'Unplanned Leave']) {
     const row = leave.filter({ has: page.getByRole('checkbox', { name: `Add Pat Doe | ${kind} | Time Writing`, exact: true }) })
     assert.equal(await row.count(), 1, `one ${kind} row`)
     assert.equal(await row.getByRole('link', { name: '#37783', exact: true }).count(), 1, `${kind} goes under Pat's own Feature`)
@@ -169,31 +178,42 @@ test('TC-ACT-27: Add a new activity — a User Story can go under my own Feature
 const luminance = (color) => { const [r, g, b] = color.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map((value) => { const c = value / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
 const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
 
-test('TC-ACT-28: leave, training and holidays after a divider, as one block in a contrasting colour, whatever the sort', async () => {
+test('TC-ACT-28: leave and holidays after a divider, as one block in a contrasting colour, training with the work rows, whatever the sort', async () => {
   const { page, context, errors } = await openTimeWriting()
   const activities = page.locator('.data-table.act-table')
   const divider = activities.locator('tbody tr.act-absence-head')
   await divider.waitFor()
-  assert.match(await text(divider), /^Leave, training and holidays ▸ Leave and training to add \(4\)/)
-  await activities.getByRole('button', { name: /Leave and training to add/ }).click()
+  assert.match(await text(divider), /^Leave and holidays ▸ Leave to add \(3\)/)
+  await activities.getByRole('button', { name: /Leave to add/ }).click()
   await activities.locator('tbody tr.act-leave-row').first().waitFor()
-  // Work rows, the divider, then every absence row (the holiday Task and the four rows to add) — also after a sort.
-  const order = () => activities.locator('tbody tr').evaluateAll((rows) => rows.map((row) => row.classList.contains('act-absence-head') ? 'divider' : row.classList.contains('act-absence') ? 'absence' : 'work'))
-  const expected = ['work', 'divider', 'absence', 'absence', 'absence', 'absence', 'absence']
-  assert.deepEqual(await order(), expected)
+  // Work and training rows (the project Task, the training Task of the month and the training row to add), the divider,
+  // then only leave and holidays (the holiday Task and the three leave rows to add) — also after a sort.
+  const parts = () => activities.locator('tbody tr').evaluateAll((rows) => {
+    const at = rows.findIndex((row) => row.classList.contains('act-absence-head'))
+    const pills = (list) => list.map((row) => row.querySelector('.act-kind')?.textContent.trim() ?? 'work').sort()
+    return { above: pills(rows.slice(0, at)), below: pills(rows.slice(at + 1)), belowAbsence: rows.slice(at + 1).every((row) => row.classList.contains('act-absence')), aboveAbsence: rows.slice(0, at).some((row) => row.classList.contains('act-absence')) }
+  })
+  const expected = { above: ['Training', 'Training', 'work'], below: ['PTO', 'Public holiday', 'Sick Leave', 'Unplanned Leave'], belowAbsence: true, aboveAbsence: false }
+  assert.deepEqual(await parts(), expected)
   for (const heading of ['Planned (h)', 'Activity']) {
     await activities.locator('thead').getByRole('button', { name: heading, exact: true }).click()
     await activities.locator('thead th[aria-sort="ascending"]', { hasText: heading }).waitFor()
-    assert.deepEqual(await order(), expected, `sorted by ${heading}`)
+    assert.deepEqual(await parts(), expected, `sorted by ${heading}`)
     await activities.locator('thead').getByRole('button', { name: new RegExp(`^${heading.replace(/[()]/g, '\\$&')}`) }).click()
     await activities.locator('thead th[aria-sort="descending"]', { hasText: heading }).waitFor()
-    assert.deepEqual(await order(), expected, `sorted by ${heading}, descending`)
+    assert.deepEqual(await parts(), expected, `sorted by ${heading}, descending`)
   }
-  // The export follows the sections too (sorted by Activity, descending): the work rows first, then every absence row.
+  // The training row to add is never pre-ticked.
+  assert.equal(await activities.getByRole('checkbox', { name: 'Add Pat Doe - GMP refresher training', exact: true }).isChecked(), false)
+  // The export follows the sections too (sorted by Activity, descending): the work and training rows first, then the
+  // leave and holiday rows.
   await activities.getByRole('button', { name: /^Export/ }).click()
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'CSV (.csv)' }).click()])
   const exported = (await readFile(await download.path(), 'utf8')).replace(/^\uFEFF/, '').trim().split(/\r?\n/).slice(1)
-  assert.deepEqual(exported.map((line) => line.startsWith('Team Holidays & Trainings,') ? 'absence' : 'work'), ['work', 'absence', 'absence', 'absence', 'absence', 'absence'], exported.join('\n'))
+  const partOf = (line) => /Public Holiday - USA|\| (PTO|Sick Leave|Unplanned Leave) \|/.test(line) ? 'leave' : /GMP refresher training|37786/.test(line) ? 'training' : 'work'
+  const order = exported.map(partOf)
+  assert.deepEqual(order.slice(3), ['leave', 'leave', 'leave', 'leave'], exported.join('\n'))
+  assert.deepEqual(order.slice(0, 3).sort(), ['training', 'training', 'work'], exported.join('\n'))
   // Tick one row to add: its hour fields open.
   await activities.getByRole('checkbox', { name: 'Add Pat Doe | PTO | Time Writing', exact: true }).check()
   const colours = () => page.evaluate(() => {
@@ -201,7 +221,7 @@ test('TC-ACT-28: leave, training and holidays after a divider, as one block in a
     // The colour a cell is seen on: its own background, else the first ancestor's that is not transparent.
     const seen = (element) => { for (let at = element; at; at = at.parentElement) { const bg = css(at, 'backgroundColor'); if (bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') return bg } return css(document.body, 'backgroundColor') }
     const card = document.querySelector('.act-card'), rows = [...document.querySelectorAll('.data-table.act-table tbody tr')]
-    const work = rows.find((row) => !row.classList.contains('act-absence')), head = rows.find((row) => row.classList.contains('act-absence-head'))
+    const work = rows.find((row) => !row.classList.contains('act-absence') && !row.querySelector('.act-kind')), head = rows.find((row) => row.classList.contains('act-absence-head'))
     const absence = rows.filter((row) => row.classList.contains('act-absence') && !row.classList.contains('act-absence-head'))
     const holiday = absence.find((row) => row.textContent.includes('Public holiday'))
     const pto = absence.find((row) => row.classList.contains('act-leave-row') && row.textContent.includes('| PTO |')), field = pto.querySelector('input.act-hours')

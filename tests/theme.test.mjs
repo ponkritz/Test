@@ -26,9 +26,9 @@ test('relative freshness labels', () => {
 })
 
 // ACT-33 (product owner, 3 Dec 2026: "a different colour … contrast and grouped", not the dark theme): Time Writing's
-// "Leave, training and holidays" divider and absence rows share one highlight token of the palette, as one block with a
+// "Leave and holidays" divider and its leave and holiday rows share one highlight token of the palette, as one block with a
 // coloured edge; no colour of its own, and no opposite-theme classes left in the token blocks.
-test('TC-ACT-28: the leave, training and holidays block takes one highlight token of the palette, tokens only (ACT-33)', async () => {
+test('TC-ACT-28: the leave and holidays block takes one highlight token of the palette, tokens only (ACT-33)', async () => {
   const { readFileSync } = await import('node:fs')
   const read = (file) => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const index = read('index.css'), app = read('App.css'), fresh = read('fresh.css'), page = read('pages/MyActivitiesPage.tsx')

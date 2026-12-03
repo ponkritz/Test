@@ -19,7 +19,7 @@ import type { AzureWorkItem } from '../domain'
 import { setupHours, type FeatureSetups } from '../featureSetup'
 import { formatDate, formatHours, monthName } from '../format'
 import { endOfUtcDay, utcToday } from '../businessTime'
-import { absenceLast, absenceRowLabel, absenceStoryType, assignablePeople, byFeatureNumber, isMine, isPending, leaveTaskCandidates, myNames, monthTaskCandidates, monthTaskLinks, sharedTimeAbove, addActivityChoices, type MonthTaskCandidate } from '../myWork'
+import { absenceLast, inLeaveBlock, absenceRowLabel, absenceStoryType, assignablePeople, byFeatureNumber, isMine, isPending, leaveTaskCandidates, myNames, monthTaskCandidates, monthTaskLinks, sharedTimeAbove, addActivityChoices, type MonthTaskCandidate } from '../myWork'
 import { actualsLockDate, actualsLocked as isActualsLocked, planLockDate, planningLocked as isPlanningLocked } from '../planningLock'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import type { MyWork } from '../useMyWork'
@@ -64,7 +64,7 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
   const gear = useSettingGear()
   const now = useNow(60000)
   const [ticked, setTicked] = useState<Record<string, boolean>>({})
-  // ACT-31: the Leave and training rows, folded (as before) under their heading row in Your activities.
+  // ACT-31, ACT-33: the Leave rows to add, folded (as before) under the divider row in Your activities.
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [hours, setHours] = useState<Record<string, Hours>>({})
   const [stream, setStream] = useState('')
@@ -428,11 +428,15 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
 
   const kindPill = (row: Row) => row.kind === 'work' ? null : <span className={`act-kind act-${row.kind}`}>{row.absence?.label ?? (row.kind === 'training' ? 'Training' : 'Leave')}</span>
   const hourInput = (row: Row, field: keyof Hours, disabled: boolean) => <input className="act-hours" aria-label={`${field === 'planned' ? 'Planned' : 'Actual'} hours for ${row.title}`} inputMode="decimal" placeholder="0" disabled={disabled || saving} value={valueOf(row, field)} onChange={(event) => setValue(row, field, event.target.value)} />
-  const leaveRows = toAdd.filter((row) => row.kind !== 'work')
+  // ACT-33 (product owner, 3 Dec 2026: "only the leave and holidays grouped together.. not training"): the leave and
+  // public holiday rows — this month's leave and holiday Tasks and the Leave rows to add — go after the divider, whatever
+  // the sort (the sort orders the rows within each part). Training stays with the work rows: its Tasks of the month and
+  // its rows to add (shown unticked, never pre-ticked, ACT-03 / ACT-30), sorted with them.
+  const leaveRows = toAdd.filter(inLeaveBlock)
   const leaveKeys = new Set(leaveRows.map((row) => row.key))
-  // ACT-33: every absence row — this month's leave, training and holiday Tasks and the Leave and training rows to add —
-  // goes after the divider, whatever the sort (the sort orders the rows within each part).
-  const absenceKeys = new Set([...existing.filter((row) => row.kind !== 'work').map((row) => row.key), ...leaveKeys])
+  const trainingRows = toAdd.filter((row) => row.kind === 'training')
+  const trainingKeys = new Set(trainingRows.map((row) => row.key))
+  const absenceKeys = new Set([...existing.filter(inLeaveBlock).map((row) => row.key), ...leaveKeys])
   const suggestions = toAdd.filter((row) => row.kind === 'work' && !isTicked(row) && (suggestState === 'both' || row.candidate!.feature.state.trim().toLowerCase() === suggestState))
   // The Azure DevOps ID, opening the item in a new tab.
   const idLink = (item?: AzureWorkItem) => item && item.id > 0 ? <a className="act-id" href={item.url} target="_blank" rel="noreferrer" title={`Open #${item.id} in Azure DevOps`}>#{item.id}</a> : null
@@ -506,16 +510,17 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
         <h3 id="act-copy" className="sr-only">Your activities for {label}</h3>
         <p className="act-sub">Record your activities for {label}: your tasks with their hours. Add one from the suggestions (they appear here until you save) or with ＋ Add a new activity; enter or change hours and save once.</p>
         {/* ACT-29: the shared table, so the User Story ID and Task ID columns can be hidden with Columns (kept per person) and exported. */}
-        {/* ACT-31, ACT-33: work rows first; then the divider "Leave, training and holidays" and every absence row of the
-            month in the same table (so their hours sit under Planned (h) and Actual (h)), drawn as one block in its own colour; the
-            Leave and training rows to add stay folded until opened. Sorting orders the rows within each part. */}
-        <DataTable id="time-writing-activities" className="act-table" columns={activityColumns} rows={[...activityRows, ...leaveRows]} rowKey={(row) => row.key} exportName={`Time Writing ${label}`} exportOrder={(rows) => absenceLast(rows, (row) => absenceKeys.has(row.key))}
-          rowClassName={(row) => !absenceKeys.has(row.key) ? undefined : `act-absence${leaveKeys.has(row.key) ? ` act-leave-row${isTicked(row) ? '' : ' act-off'}` : ''}`}
+        {/* ACT-31, ACT-33: work and training rows first (the Training rows to add among them, unticked); then the divider
+            "Leave and holidays" and every leave and public holiday row of the month in the same table (so their hours sit
+            under Planned (h) and Actual (h)), drawn as one block in its own colour; the Leave rows to add stay folded until
+            opened. Sorting orders the rows within each part. */}
+        <DataTable id="time-writing-activities" className="act-table" columns={activityColumns} rows={[...activityRows, ...trainingRows, ...leaveRows]} rowKey={(row) => row.key} exportName={`Time Writing ${label}`} exportOrder={(rows) => absenceLast(rows, (row) => absenceKeys.has(row.key))}
+          rowClassName={(row) => trainingKeys.has(row.key) ? `act-training-row${isTicked(row) ? '' : ' act-off'}` : !absenceKeys.has(row.key) ? undefined : `act-absence${leaveKeys.has(row.key) ? ` act-leave-row${isTicked(row) ? '' : ' act-off'}` : ''}`}
           group={(drawn, line, span) => [
             ...drawn.filter((row) => !absenceKeys.has(row.key)).flatMap(line),
             ...(absenceKeys.size ? [<tr key="absence-head" className="act-absence act-absence-head"><td colSpan={span}>
-              <strong className="act-absence-title">Leave, training and holidays</strong>
-              {leaveRows.length > 0 && <> <button type="button" className="text-button act-leave-toggle" aria-expanded={leaveOpen} onClick={() => setLeaveOpen(!leaveOpen)}>{leaveOpen ? '▾' : '▸'} Leave and training to add ({leaveRows.length})</button> <small>— tick only what you take in {label}</small></>}
+              <strong className="act-absence-title">Leave and holidays</strong>
+              {leaveRows.length > 0 && <> <button type="button" className="text-button act-leave-toggle" aria-expanded={leaveOpen} onClick={() => setLeaveOpen(!leaveOpen)}>{leaveOpen ? '▾' : '▸'} Leave to add ({leaveRows.length})</button> <small>— tick only what you take in {label}</small></>}
               {leaveOpen && holidays && holidays.holidays.length > 0 && <p className="act-sub act-leave-note">Public holidays are not leave: {holidays.holidays.map((entry) => entry.name).join(', ')} {holidays.holidays.length === 1 ? 'is' : 'are'} already added for you (see Holidays below).</p>}
             </td></tr>,
             ...drawn.filter((row) => absenceKeys.has(row.key) && !leaveKeys.has(row.key)).flatMap(line),
