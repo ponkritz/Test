@@ -2157,6 +2157,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-ACT-28 Leave, training and holidays as a section in the opposite theme** — Req ACT-33, ACT-31 — L1 `theme.test.mjs` ("TC-ACT-28: the opposite-theme classes reuse the light and dark token blocks; the theme in effect decides which (ACT-33)"), `my-work.test.mjs` ("TC-ACT-28: the export of Your activities lists the work rows first, then the absence rows, each part in its sorted order (ACT-33)") ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-28: leave, training and holidays after a divider, in the opposite theme, whatever the sort": the row order work → divider → absence rows, also after sorting by Planned (h) and Activity both ways; the CSV export lists the work rows, then the absence rows; on the light page the rows have the dark theme's surface and text colour, on the dark page the light theme's; contrast of text, small line, link, pill and hour field ≥ 4.5:1 in both); browser check with the Time Writing connection: a person with a work month Task, a PTO month Task, a holiday Task assigned to them and leave to add — in light and in dark theme (top bar), and in Auto with the system setting switched, the section after the divider shows in the other theme, readable; sort each column — no absence row above the divider; Columns hides a column in both parts; Export → CSV lists the work rows first, then the absence rows, whatever the sort; Save writes the hours of an absence row as before; the tiles do not change.
 
+**TC-ACT-29 The row of Your activities on top, sticky with the cards** — Req ACT-34, ACT-22, ACT-20, ACT-18, UI-33 — E2E `activities-header-row.e2e.mjs` ("TC-ACT-29: the title of Your activities, ＋ Add a new activity, Close Features, Close Tasks and Save share the row of the page ⚙ and stay under the top bar with the cards": at 1280 and 1920 px the title, ＋ Add a new activity, both check boxes, the save button and the page ⚙ have the same middle (within 4 px), in that order with ⚙ last; the row is above the cards; no heading in the row, the card keeps one heading "Your activities for …" and the intro sentence; both check boxes unticked; scrolled to the end, the row sits right under the top bar and the cards right under the row, every part of the row visible and not covered; at 760 px the row is not sticky and wraps without overflowing; "TC-ACT-29: Save in the top row of Time Writing writes the hours as before": against a mocked dev.azure.com, Nothing to save disabled, an actual hour entered, Save 1 activity in the row writes Completed Work of the month Task (PATCH body checked) and goes back to Nothing to save); `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the row; scrolled, the row and the cards sit under the top bar); browser check: Time Writing at desktop width, light and dark theme — the row holds the title, the buttons, the check boxes and ⚙ on one line; scroll a long month — the row and the cards stay; tick Close Features — the save button becomes Tick Features to close in the same place; at a phone width the row wraps and scrolls with the page.
+
 **TC-ACT-05 Suggestions by state, Add all** — Req ACT-09, ACT-10 — E2E `shell.e2e.mjs` ("TC-ACT-05: suggestions filter by Active / New / Both and Add all moves them into Your activities"); browser check with the Time Writing connection: with a New and an Active Feature of yours without a task, Active / New / Both narrow the suggestions; Add all puts the shown ones in Your activities and Save creates their tasks; the Features keep their state (ATM-28: a New Feature becomes Active only through an Active User Story).
 
 ### 6.26 Planning Overview
@@ -3799,7 +3801,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-19 | TC-ACT-15 |
 | ACT-20 | TC-ACT-15 |
 | ACT-21 | TC-ACT-16 |
-| ACT-22 | TC-ACT-17, TC-ACT-18 |
+| ACT-22 | TC-ACT-17, TC-ACT-18, TC-ACT-29 |
 | ACT-23 | TC-ACT-18 |
 | ACT-24 | TC-ACT-19 |
 | ACT-25 | TC-ACT-19, TC-ACT-20 |
@@ -3811,6 +3813,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-31 | TC-ACT-26, TC-ACT-28 |
 | ACT-32 | TC-ACT-27 |
 | ACT-33 | TC-ACT-28 |
+| ACT-34 | TC-ACT-29 |
 | OVW-01 | TC-OVW-01, TC-OVW-02, TC-OVW-03 |
 | OVW-02 | TC-OVW-02 |
 | OVW-03 | TC-OVW-01 |

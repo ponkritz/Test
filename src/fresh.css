@@ -423,7 +423,7 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
 .page-toolbar-bar>.page-bar{flex:1 1 auto;min-width:0}
 .page-toolbar-bar>.page-bar>*{margin:0}
 .page-toolbar-bar>.page-actions{flex:0 0 auto;margin-left:auto}
-.page-toolbar-bar:has(>.page-bar>.me-bar){align-items:center}
+.page-toolbar-bar:has(>.page-bar>.me-bar),.page-toolbar-bar:has(>.page-bar>.act-bar){align-items:center}
 .release-page{display:flex;flex-direction:column;gap:14px}
 .release-page>.page-toolbar,.release-page>.panel,.release-page .metric-grid,.release-page .result-tabs,.release-page>.notice,.release-page>.windchill-import{margin:0}
 .release-source .view-source-bar{margin:0;justify-content:flex-end}
@@ -593,7 +593,8 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
 .act-deadline-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
 @media (max-width:1100px){.activities-page .act-top .metric-grid:has(> article){grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:640px){.activities-page .act-top .metric-grid:has(> article){grid-template-columns:repeat(2,minmax(0,1fr))}}
-.act-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.act-card-head h3{margin:0}.act-card-head .act-save-top{width:auto;margin:0;padding:9px 18px}
+/* ACT-34: the row of Your activities — its title and actions — is the page's own bar, on the row of the page ⚙. */
+.act-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.act-bar-title{font-size:16px;font-weight:700;color:var(--text)}.act-bar .act-save-top{width:auto;margin:0;padding:9px 18px}
 .setup-step-head .info-trigger,.setup-step-head button[aria-label^="About"]{margin-left:2px}.setup-link{text-decoration:none;display:inline-flex;align-items:center}.setup-links-edit{border-top:1px solid var(--line);padding-top:8px}.setup-links-edit summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--text-2)}.setup-links-grid{display:grid;gap:8px;margin:8px 0}
 /* BKL-29: the New Feature sections (Feature → DoD → User Stories → Estimates for the month), shown one after another. */
 .nf-step{border:1px solid var(--line);border-radius:12px;padding:12px 14px;transition:border-color .2s,box-shadow .2s}
@@ -701,11 +702,10 @@ label.formula-term{justify-content:flex-start}
   .nav-mini .sidebar-footer small{display:none}
   .nav-mini .sidebar-tools .download-link{font-size:0;justify-content:center}.nav-mini .sidebar-tools .download-link span{font-size:16px}
 }
-/* ACT-18 / ACT-19: Close mode in the activities card head; Add a new activity folds to its heading, and while folded
+/* ACT-18 / ACT-19: Close mode in the row of Your activities (ACT-34); Add a new activity folds to its heading, and while folded
    the activities table takes the full width. */
-.act-card-head{gap:12px}
 .act-close-mode{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
-.act-close-mode+.act-save-top{margin-left:0}
+.act-close-mode+.act-save-top,.act-close-mode+.act-close-mode{margin-left:0}
 .act-fold{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
 .act-grid.act-add-folded{grid-template-columns:minmax(0,1fr)}
 /* UI-17: axis names and data labels on every chart; the Data labels box sits in each chart's legend row. */
@@ -921,8 +921,11 @@ html{scroll-padding-bottom:calc(var(--app-footer-h) + 8px)}
 .app-shell>main>.content,.app-shell>main>.data-notices{width:100%;box-sizing:border-box;margin-left:auto;margin-right:auto;flex:0 0 auto}
 .app-shell>main>.content{margin-top:0;margin-bottom:0}
 /* ACT-22: the Time Writing cards stay at the top, under the top bar, however far the page scrolls. */
-.act-top.act-sticky{position:sticky;top:var(--topbar-h,64px);z-index:6;background:var(--bg);padding:10px 0 12px;margin:-10px 0 8px;box-shadow:0 10px 12px -12px #0f2a4a40}
-@media(max-width:800px){.act-top.act-sticky{position:static;box-shadow:none;margin:0 0 20px;padding:0}}
+/* ACT-34: the row of Your activities with the page ⚙ sticks first, the cards right below it (--act-bar-h: the row's
+   measured height). */
+.activities-page>.page-toolbar-bar{position:sticky;top:var(--topbar-h,64px);z-index:7;background:var(--bg);padding:8px 0;margin:-8px 0 10px}
+.act-top.act-sticky{position:sticky;top:calc(var(--topbar-h,64px) + var(--act-bar-h,0px));z-index:6;background:var(--bg);padding:10px 0 12px;margin:-10px 0 8px;box-shadow:0 10px 12px -12px #0f2a4a40}
+@media(max-width:800px){.act-top.act-sticky{position:static;box-shadow:none;margin:0 0 20px;padding:0}.activities-page>.page-toolbar-bar{position:static;padding:0;margin:0 0 18px;align-items:flex-start}}
 /* NAV-49: the footer shows only the version and build; the rest is in Force Update. */
 .app-footer .build-version{font-size:12.5px;color:var(--text);font-weight:600}
 .build-details{display:grid;gap:8px;margin:10px 0 4px;padding-top:10px;border-top:1px solid var(--line-soft)}
