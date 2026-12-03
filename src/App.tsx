@@ -1,5 +1,6 @@
 import { ChartSizeEnvContext } from './useChartSize'
 import { recordJob, runInBackground, subscribeJobs } from './backgroundJobs'
+import { fetchAllResult } from './fetchOrder'
 import { applyStarters, parseStarters, startersBlocked } from './roleStarters'
 import { BrandMark } from './components/BrandMark'
 import { TableDefaultsContext } from './components/tableDesign'
@@ -227,7 +228,7 @@ export default function App() {
       const result = await azure.fetchCloud()
       // PGB-21: then the Time Writing team's members, once per session, for the co-owner list (quietly; no job text).
       readTeam.current()
-      const text = result.skipped || (result.targets ? `${result.ok} of ${result.targets} connection${result.targets === 1 ? '' : 's'} fetched and saved.${result.ok < result.targets ? ' See Admin → Streams for the one that failed.' : ''}` : 'Nothing to fetch.')
+      const text = result.skipped || (result.targets ? fetchAllResult(result.ok, result.targets).text : 'Nothing to fetch.')
       return { text, failed: Boolean(result.skipped) || result.ok < result.targets }
     })
   }, [store.ready, azure, git.connected, setupSynced, gitWaitOver])

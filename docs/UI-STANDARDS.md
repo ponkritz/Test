@@ -19,6 +19,7 @@ section ends with **Today** — the main differences found in the inventory of 2
   border, with the margins of **Look & feel → Page layout** (default 10 / 20 / 10 / 20 px, NAV-50).
 - Optional, in this order under the top bar: one **intro sentence** (`Page intro`), then the **page actions**
   (`Page actions`, right-aligned) for actions on the whole page (Export, Refresh, ＋ New …).
+- A page's own controls row (source, period or filter bar) shares the row of the page actions (`Page` `bar`), ⚙ last.
 - Then **KPI tiles** (§9) when the page has them, then **panels** (§2) top to bottom by importance.
 - No free-standing `h2` / `h3` between panels: a heading always belongs to a panel.
 
@@ -221,7 +222,8 @@ next to the running and finished jobs — not into the page. Warnings about the 
 **Today:** results are shown in the page — 19 hand-built notices and a private `act-message`, ~6 styles each for
 loading, success and empty; the "Who are you in Azure DevOps?" empty state has four different details. The top-bar
 "Background jobs" panel holds the jobs (New Feature, Bulk actions, Time Writing) and the results of the Release pages'
-actions (QV-63); the other pages still show their results in the page.
+actions (QV-63) and the results of fetching Azure DevOps from the top bar (⟳ Time Writing, ↻ Refresh, Fetch all, Save
+preview, Discard; FET-25); the other pages still show their results in the page.
 
 ## 9. KPI tiles and charts
 
@@ -336,6 +338,7 @@ wrong for a real case as an Improvement to the standard.
 
 | Date | Change | Approved by |
 |---|---|---|
+| 2026-12-03 | §1 Page layout: **a page's own controls row** (source, period or filter bar) shares the row of the page actions (`Page` `bar`), ⚙ last — the rule the Release pages, Pulse Check, Team overview and My Tasks [Board] already follow (UI-33, QV-73), now written in the standard. §8 (no change to the rule): the result of ⟳ Time Writing, ↻ Refresh and the other fetches of Azure DevOps is a Background jobs entry, no longer a notice above every page (FET-25). | Product owner, 2026-12-03 |
 | 2026-12-03 | §6 Buttons: **Colour of the settings icons** changed from the accent colour to **orange** — the tokens `--settings-icon`, `--settings-icon-hover` and `--settings-icon-soft` (light and dark), used by `settings-gear` only and different from the accent colour and the amber of warnings; §11: the tokens and their contrast figures (4.30:1 light, 7.69:1 dark on a tile or panel). ("Make the settings icon orange, more visible." — SET-54.) | Product owner, 2026-12-03 |
 | 2026-12-03 | §6 Buttons: **Setting of an item** added — the item ⚙ "Change <setting>" right after the label of a tile or the title of a panel, opening only that setting; **Settings of a page** changed from the Admin sections as tabs to a **list of the individual settings** of the page, each opening its editor in the same pop-up under "← All settings for <page>" (the symbol **←** added for it); **Colour of the settings icons** — every ⚙ that opens settings in the accent colour (`settings-gear`); §9: a `Metric` may carry the item ⚙; §11: the tokens of the settings icons. ("I want to make the setting button in all pages in a very targetted way.. Like If it has a setting the add just that when they press it."; "give those Settings Icon a different color" — SET-46…SET-54.) | Product owner, 2026-12-03 |
 | 2026-11-30 | §6 Buttons: **↑ / ↓** added to the symbols — move a row or item in its list, each a `text-button` named "Move {item} up" / "Move {item} down". §3 Forms: **file upload** is the shared `FileButton` (a real button, keyboard reachable — never a label around a hidden input). §4 Pop-ups: **unsaved changes in a full-size pop-up** — Close / × / Escape ask Keep editing / Discard changes. §4b **Slide viewer** added: Fit to window / Actual size, ← → Home End, "Slide n of N: title" announced, focus back to the opener. First used by the PI Review Meeting (independent review `PM-48`, `PM-11`, `PM-13`, `PM-64`, `PM-83`). | Product owner, 2026-11-30 |
