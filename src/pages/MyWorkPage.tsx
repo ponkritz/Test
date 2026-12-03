@@ -55,7 +55,7 @@ export function MyWorkPage({ azure, store, my, month: headerMonth, onOpenActivit
   const toggle = (key: string) => setExpanded((current) => current.includes(key) ? current.filter((entry) => entry !== key) : [...current, key])
   const { config, pat } = azure
   const month = utcMonthLabel()
-  const absenceEpicId = capacityContext(store.state).absenceEpicId
+  const capacitySettings = capacityContext(store.state), absenceEpicId = capacitySettings.absenceEpicId
   // ATM-34: work under the Team Holidays and Training Epic — its Feature is the person's permanent container of leave
   // and training: no Close Feature, Complete children or ＋ Time Writing Task there, and a training User Story closes alone.
   const inAbsence = underEpic(azure.items, absenceEpicId)
@@ -67,7 +67,7 @@ export function MyWorkPage({ azure, store, my, month: headerMonth, onOpenActivit
   const isTimeWritingUs = (item: AzureWorkItem) => item.workItemType === 'User Story' && storyIds.has(item.id)
   const shown = (searching ? found : found.filter(({ item }) => inBucket(item, typeFilter, storyIds))).toSorted((a, b) => a.item.id - b.item.id)
   const counts: Record<string, number> = bucketCounts(pending, storyIds)
-  const candidates = my.known ? monthTaskCandidates(azure.items, my.me, month, absenceEpicId) : []
+  const candidates = my.known ? monthTaskCandidates(azure.items, my.me, month, absenceEpicId, capacitySettings) : []
   const missing = candidates.filter((row) => row.status === 'needs-task' || row.status === 'needs-story')
   const sharedMissing = missing.filter((row) => row.shared)
   const note = (entry: Log) => setLog((current) => [entry, ...current].slice(0, 8))

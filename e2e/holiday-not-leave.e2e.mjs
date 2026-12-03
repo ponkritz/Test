@@ -1,0 +1,230 @@
+import test, { after, before } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import { seedState } from '../src/seed.ts'
+import { defaultCapacitySettings } from '../src/capacity.ts'
+import { navigate, openPage, startApp, text } from './helpers.mjs'
+
+// ACT-31 (TC-ACT-26; KB-242): a regional holiday whose User Story and month Task are assigned to a person is a holiday,
+// not their leave. Against a mocked dev.azure.com (read only: nothing is saved): Pat Doe (region US) has their own
+// Feature under the Team Holidays and Training Epic and also holds the story and the month Task of the "Public Holiday -
+// USA" Feature, which is mapped as a holiday for everyone in US. Time Writing shows the holiday row as a Public holiday
+// (its hours changed only under Holidays), offers the four leave types under Pat's own Feature only (never under the
+// holiday Feature), lines up the hours of the leave rows with the Planned (h) and Actual (h) columns, and takes the 40 h
+// off the capacity once, as a holiday. ACT-32 (TC-ACT-27): Add a new activity → User Story (and Task) lists the Team
+// Holidays and Training Epic and Pat's own Feature under it — not the holiday Feature, not another person's absence
+// Feature; Time Writing task does not. ACT-33 (TC-ACT-28): the absence rows sit after a divider "Leave, training and
+// holidays", whatever the sort, in the opposite theme (light page: dark rows; dark page: light rows), readable (WCAG AA).
+// Synthetic data only; every step waits for what it needs.
+let app
+before(async () => { app = await startApp() })
+after(async () => { await app.stop() })
+
+const shots = process.env.E2E_SHOTS
+const shot = async (page, name) => { if (!shots) return; mkdirSync(shots, { recursive: true }); await page.screenshot({ path: `${shots}/${name}.png` }) }
+
+const now = new Date()
+const label = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const me = 'pat@example.com', absence = defaultCapacitySettings.absenceEpicId
+const raw = (id, type, title, parent, who, fields = {}) => ({ id, rev: 1, fields: { 'System.TeamProject': 'Quality', 'System.WorkItemType': type, 'System.Title': title, 'System.State': 'Active', 'System.AreaPath': 'Quality', 'System.IterationPath': 'Quality\\PI 1', ...(parent ? { 'System.Parent': parent } : {}), ...(who ? { 'System.AssignedTo': { displayName: who === me ? 'Pat Doe' : 'Sam Roe', uniqueName: who } } : {}), ...fields } })
+const hours = (plan, done) => ({ 'Microsoft.VSTS.Scheduling.OriginalEstimate': plan, ...(done != null ? { 'Microsoft.VSTS.Scheduling.CompletedWork': done } : {}) })
+const world = [
+  raw(100, 'Epic', 'Quality stream'), raw(200, 'Feature', 'Core platform', 100, me), raw(201, 'User Story', 'Core platform - Time Writing', 200, me), raw(202, 'Task', `${label} | Core platform`, 201, me, hours(40)),
+  raw(absence, 'Epic', 'Team Holidays & Trainings'),
+  raw(37783, 'Feature', 'Pat Doe - Absence', absence, me), raw(37790, 'Feature', 'Sam Roe - Absence', absence, 'sam@example.com'),
+  // The regional holiday: the Feature is mapped as a holiday for everyone in US; its story and month Task are Pat's.
+  raw(37802, 'Feature', 'Public Holiday - USA', absence),
+  raw(39904, 'User Story', 'Public Holiday - USA - Time Writing', 37802, me), raw(39908, 'Task', `${label} | Public Holiday - USA`, 39904, me, hours(40, 40)),
+]
+function route(route) {
+  const request = route.request(), path = decodeURIComponent(new URL(request.url()).pathname)
+  const json = (body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
+  if (path.endsWith('/_apis/work/teamsettings/teamfieldvalues')) return json({ field: { referenceName: 'System.AreaPath' }, values: [{ value: 'Quality', includeChildren: true }] })
+  if (path.endsWith('/_apis/work/backlogs/Microsoft.EpicCategory/workItems')) return json({ workItems: [{ target: { id: 100 } }, { target: { id: absence } }] })
+  if (path.endsWith('/_apis/wit/workitemsbatch')) { const ids = JSON.parse(request.postData() ?? '{}').ids ?? []; return json({ value: world.filter((item) => ids.includes(item.id)) }) }
+  if (path.endsWith('/_apis/wit/wiql')) {
+    const query = JSON.parse(request.postData() ?? '{}').query ?? ''
+    const one = /\[System\.Parent\] = (\d+)/.exec(query), many = /\[System\.Parent\] IN \(([\d,\s]+)\)/.exec(query)
+    const parents = one ? [Number(one[1])] : (many?.[1] ?? '').split(',').map(Number), after = Number(/\[System\.Id\] > (\d+)/.exec(query)?.[1] ?? 0)
+    return json({ workItems: world.filter((item) => parents.includes(item.fields['System.Parent']) && item.id > after).map((item) => ({ id: item.id })) })
+  }
+  return json({ value: [] })
+}
+const data = { ...seedState, resourceProfiles: { 'Pat Doe': { listed: true, region: 'US' } }, capacitySettings: { ...defaultCapacitySettings, sharedTime: [{ id: 37802, kind: 'holiday', scope: 'US' }] } }
+const cloud = { id: 'tw', url: 'https://dev.azure.com/example/Quality/_backlogs/backlog/Team%20A/Epics', token: 'x'.repeat(52), reason: 'Time Writing', role: 'time-tracking', showInMenu: true, creatorEmail: me }
+const tile = (page, name) => page.locator('.metric-grid article', { has: page.locator('span', { hasText: new RegExp(`^${name}$`) }) }).first()
+
+async function openTimeWriting() {
+  const opened = await openPage(app, { width: 1440, height: 1000, scale: shots ? 2 : undefined, roles: true, init: ({ list, email, data }) => {
+    localStorage.setItem('demand-planning-work-email-v1', email)
+    localStorage.setItem('demand-planning-azure-connection-profiles-v1', JSON.stringify(list))
+    if (!sessionStorage.getItem('holiday-not-leave-fixture')) { localStorage.setItem('demand-planning-mvp-v1', JSON.stringify(data)); sessionStorage.setItem('holiday-not-leave-fixture', 'loaded') }
+  }, initArg: { list: [cloud], email: me, data } })
+  const { page, context } = opened
+  await context.route('https://dev.azure.com/**', route)
+  const failed = page.getByRole('dialog').filter({ hasText: 'Could not fetch from Azure DevOps' })
+  await page.addLocatorHandler(failed, () => failed.getByRole('button', { name: 'Close', exact: true }).last().click())
+  await page.reload()
+  await page.locator('.sidebar nav').waitFor()
+  await navigate(page, 'Time Writing')
+  return opened
+}
+
+test('TC-ACT-26: a regional holiday assigned to a person is a holiday, not leave — no leave rows under it, hours under the columns, counted once', async () => {
+  const { page, context, errors } = await openTimeWriting()
+  const activities = page.locator('.data-table.act-table')
+  const rowOf = (task) => activities.locator('tbody tr', { has: page.getByRole('link', { name: `#${task}`, exact: true }) })
+  const holiday = rowOf(39908)
+  await holiday.locator('.act-kind').waitFor()
+  // The holiday row of Your activities says what it is: a public holiday for everyone in US, not "Leave".
+  assert.equal((await holiday.locator('.act-kind').textContent()).trim(), 'Public holiday')
+  assert.match(await text(holiday.locator('td small').first()), /For everyone in US: its hours are changed under Holidays below · Added$/)
+  // Its hours change everyone's capacity in US: changed only with Edit hours… under Holidays (CAP-76), not here.
+  assert.equal(await holiday.getByRole('textbox', { name: /^Planned hours for / }).isDisabled(), true)
+  assert.equal(await holiday.getByRole('textbox', { name: /^Actual hours for / }).isDisabled(), true)
+  // Leave and training: the four types under Pat's own Feature, none under the holiday Feature.
+  const fold = activities.getByRole('button', { name: /Leave and training/ })
+  await fold.click()
+  const leave = activities.locator('tbody tr.act-leave-row')
+  await leave.first().waitFor()
+  assert.equal(await leave.count(), 4, 'PTO, Training, Sick Leave and Unplanned Leave once each')
+  for (const kind of ['PTO', 'Training', 'Sick Leave', 'Unplanned Leave']) {
+    const row = leave.filter({ has: page.getByRole('checkbox', { name: `Add Pat Doe | ${kind} | Time Writing`, exact: true }) })
+    assert.equal(await row.count(), 1, `one ${kind} row`)
+    assert.equal(await row.getByRole('link', { name: '#37783', exact: true }).count(), 1, `${kind} goes under Pat's own Feature`)
+  }
+  assert.equal(await leave.getByRole('link', { name: '#37802', exact: true }).count(), 0, 'no leave under the holiday Feature')
+  assert.equal(await text(activities.locator('.act-leave-note')), 'Public holidays are not leave: Public Holiday - USA is already added for you (see Holidays below).')
+  // The hours of a leave row sit under the Planned (h) and Actual (h) columns of the table.
+  const header = (name) => activities.locator('thead th', { hasText: name }).first().boundingBox()
+  const planned = await header('Planned (h)'), actual = await header('Actual (h)')
+  for (const row of [holiday, leave.first()]) {
+    const plannedBox = await row.getByRole('textbox', { name: /^Planned hours for / }).boundingBox(), actualBox = await row.getByRole('textbox', { name: /^Actual hours for / }).boundingBox()
+    assert.ok(plannedBox.x >= planned.x - 1 && plannedBox.x + plannedBox.width <= planned.x + planned.width + 1, `Planned input inside the Planned (h) column (${plannedBox.x}…${plannedBox.x + plannedBox.width} in ${planned.x}…${planned.x + planned.width})`)
+    assert.ok(actualBox.x >= actual.x - 1 && actualBox.x + actualBox.width <= actual.x + actual.width + 1, `Actual input inside the Actual (h) column (${actualBox.x}…${actualBox.x + actualBox.width} in ${actual.x}…${actual.x + actual.width})`)
+  }
+  // The holiday is listed once under Holidays and taken off the capacity once, as a holiday (not as leave).
+  const holidays = page.locator('.content .act-holidays')
+  await holidays.locator('li', { hasText: 'Public Holiday - USA' }).waitFor()
+  assert.equal(await holidays.locator('li').count(), 1)
+  assert.match(await text(holidays), /40 h in total\./)
+  const capacity = await text(tile(page, 'Capacity'))
+  assert.match(capacity, /− 40h holiday/)
+  assert.doesNotMatch(capacity, /leave −|h leave/, 'the holiday is not counted as leave as well')
+  await activities.scrollIntoViewIfNeeded()
+  await shot(page, 'holiday-not-leave')
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
+test('TC-ACT-27: Add a new activity — a User Story can go under my own Feature of Team Holidays & Trainings; never the holiday Feature', async () => {
+  const { page, context, errors } = await openTimeWriting()
+  await page.locator('.data-table.act-table .act-kind').first().waitFor()
+  await page.getByRole('button', { name: '＋ Add a new activity' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add a new activity' })
+  await dialog.waitFor()
+  const epic = dialog.getByRole('combobox', { name: 'Epic' })
+  const epicOptions = async () => (await epic.locator('option').allTextContents()).map((entry) => entry.trim())
+  const featureOptions = async () => {
+    const box = dialog.getByRole('combobox', { name: 'Feature' })
+    await box.click()
+    const list = dialog.getByRole('listbox', { name: 'Feature' })
+    await list.getByRole('option').first().waitFor()
+    const options = (await list.getByRole('option').allInnerTexts()).map((entry) => entry.replace(/\s+/g, ' ').trim())
+    // Escape would also close the pop-up: leaving the field closes its list.
+    await box.evaluate((element) => element.blur())
+    await list.waitFor({ state: 'detached' })
+    return options
+  }
+  // Time Writing task (the default): the absence Epic keeps its own Leave and training list.
+  assert.deepEqual(await epicOptions(), ['All Epics', '#100 Quality stream'])
+  assert.deepEqual(await featureOptions(), ['#200 Core platform Quality stream'])
+  // User Story: the absence Epic and Pat's own Feature under it.
+  await dialog.getByRole('radio', { name: 'User Story' }).check()
+  await epic.locator('option', { hasText: 'Team Holidays & Trainings' }).waitFor({ state: 'attached' })
+  assert.deepEqual(await epicOptions(), ['All Epics', '#100 Quality stream', `#${absence} Team Holidays & Trainings`])
+  assert.deepEqual(await featureOptions(), ['#200 Core platform Quality stream', '#37783 Pat Doe - Absence Team Holidays & Trainings'], 'not the holiday Feature #37802, not Sam Roe - Absence')
+  await epic.selectOption(String(absence))
+  assert.deepEqual(await featureOptions(), ['#37783 Pat Doe - Absence Team Holidays & Trainings'])
+  const box = dialog.getByRole('combobox', { name: 'Feature' })
+  await box.click()
+  await dialog.getByRole('listbox', { name: 'Feature' }).getByRole('option', { name: /#37783/ }).click()
+  await dialog.locator('.act-absence-hint').waitFor()
+  assert.match(await text(dialog.locator('.act-absence-hint')), /count as leave unless it is training: say the type in its title — PTO, Sick Leave, Unplanned Leave or Training\.$/)
+  await shot(page, 'holiday-add-story')
+  // Task: the same Epics; back on Time Writing task the absence Epic goes and counts as no Epic chosen.
+  await dialog.getByRole('radio', { name: 'Task', exact: true }).check()
+  assert.deepEqual(await epicOptions(), ['All Epics', '#100 Quality stream', `#${absence} Team Holidays & Trainings`])
+  await dialog.getByRole('radio', { name: 'Time Writing task' }).check()
+  await epic.locator('option', { hasText: 'Team Holidays & Trainings' }).waitFor({ state: 'detached' })
+  assert.equal(await epic.inputValue(), '')
+  assert.deepEqual(await featureOptions(), ['#200 Core platform Quality stream'])
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
+// WCAG contrast of two computed colours ("rgb(r, g, b)").
+const luminance = (color) => { const [r, g, b] = color.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map((value) => { const c = value / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
+
+test('TC-ACT-28: leave, training and holidays after a divider, in the opposite theme, whatever the sort', async () => {
+  const { page, context, errors } = await openTimeWriting()
+  const activities = page.locator('.data-table.act-table')
+  const divider = activities.locator('tbody tr.act-absence-head')
+  await divider.waitFor()
+  assert.match(await text(divider), /^Leave, training and holidays ▸ Leave and training to add \(4\)/)
+  await activities.getByRole('button', { name: /Leave and training to add/ }).click()
+  await activities.locator('tbody tr.act-leave-row').first().waitFor()
+  // Work rows, the divider, then every absence row (the holiday Task and the four rows to add) — also after a sort.
+  const order = () => activities.locator('tbody tr').evaluateAll((rows) => rows.map((row) => row.classList.contains('act-absence-head') ? 'divider' : row.classList.contains('act-absence') ? 'absence' : 'work'))
+  const expected = ['work', 'divider', 'absence', 'absence', 'absence', 'absence', 'absence']
+  assert.deepEqual(await order(), expected)
+  for (const heading of ['Planned (h)', 'Activity']) {
+    await activities.locator('thead').getByRole('button', { name: heading, exact: true }).click()
+    await activities.locator('thead th[aria-sort="ascending"]', { hasText: heading }).waitFor()
+    assert.deepEqual(await order(), expected, `sorted by ${heading}`)
+    await activities.locator('thead').getByRole('button', { name: new RegExp(`^${heading.replace(/[()]/g, '\\$&')}`) }).click()
+    await activities.locator('thead th[aria-sort="descending"]', { hasText: heading }).waitFor()
+    assert.deepEqual(await order(), expected, `sorted by ${heading}, descending`)
+  }
+  // The export follows the sections too (sorted by Activity, descending): the work rows first, then every absence row.
+  await activities.getByRole('button', { name: /^Export/ }).click()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'CSV (.csv)' }).click()])
+  const exported = (await readFile(await download.path(), 'utf8')).replace(/^\uFEFF/, '').trim().split(/\r?\n/).slice(1)
+  assert.deepEqual(exported.map((line) => line.startsWith('Team Holidays & Trainings,') ? 'absence' : 'work'), ['work', 'absence', 'absence', 'absence', 'absence', 'absence'], exported.join('\n'))
+  // Tick one row to add: its hour fields open.
+  await activities.getByRole('checkbox', { name: 'Add Pat Doe | PTO | Time Writing', exact: true }).check()
+  const colours = () => page.evaluate(() => {
+    const css = (element, property) => getComputedStyle(element)[property]
+    const card = document.querySelector('.act-card'), holiday = [...document.querySelectorAll('.data-table.act-table tbody tr.act-absence:not(.act-absence-head)')].find((row) => row.textContent.includes('Public holiday'))
+    const pto = [...document.querySelectorAll('.data-table.act-table tbody tr.act-leave-row')].find((row) => row.textContent.includes('| PTO |')), field = pto.querySelector('input.act-hours')
+    const pill = holiday.querySelector('.act-kind'), link = holiday.querySelector('a.act-id'), note = holiday.querySelector('td small')
+    return { theme: document.documentElement.getAttribute('data-theme'), cardBg: css(card, 'backgroundColor'), cardText: css(card, 'color'), rowBg: css(holiday.querySelector('td'), 'backgroundColor'), rowText: css(holiday, 'color'), small: css(note, 'color'), link: css(link, 'color'), pillBg: css(pill, 'backgroundColor'), pillText: css(pill, 'color'), fieldBg: css(field, 'backgroundColor'), fieldText: css(field, 'color'), dividerBg: css(document.querySelector('tr.act-absence-head td'), 'backgroundColor') }
+  })
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
+  await activities.locator('tbody tr.act-absence.theme-dark').first().waitFor()
+  const light = await colours()
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+  await activities.locator('tbody tr.act-absence.theme-light').first().waitFor()
+  const dark = await colours()
+  // The rows take the other theme's own tokens: on the light page they look like the dark page, and the reverse.
+  assert.notEqual(light.cardBg, dark.cardBg)
+  assert.equal(light.rowBg, dark.cardBg, 'light page: the rows have the dark surface')
+  assert.equal(light.rowText, dark.cardText, 'light page: the rows have the dark text colour')
+  assert.equal(dark.rowBg, light.cardBg, 'dark page: the rows have the light surface')
+  assert.equal(dark.rowText, light.cardText, 'dark page: the rows have the light text colour')
+  assert.equal(light.dividerBg, light.rowBg)
+  assert.equal(dark.dividerBg, dark.rowBg)
+  for (const [name, set] of [['light', light], ['dark', dark]]) {
+    for (const [what, fore, back] of [['text', set.rowText, set.rowBg], ['small line', set.small, set.rowBg], ['link', set.link, set.rowBg], ['pill', set.pillText, set.pillBg], ['hour field', set.fieldText, set.fieldBg]]) {
+      assert.ok(contrast(fore, back) >= 4.5, `${name} page, ${what}: ${contrast(fore, back).toFixed(2)}:1 (${fore} on ${back})`)
+    }
+  }
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
+  await activities.locator('tbody tr.act-absence.theme-dark').first().waitFor()
+  await activities.scrollIntoViewIfNeeded()
+  await shot(page, 'holiday-section')
+  assert.deepEqual(errors, [])
+  await context.close()
+})

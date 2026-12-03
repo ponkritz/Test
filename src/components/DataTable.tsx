@@ -70,6 +70,8 @@ export interface DataTableProps<T> {
   toolbar?: ReactNode // the table's own controls (search, filters), shown left of the table controls
   status?: ReactNode | ((shown: number) => ReactNode) // e.g. "12 of 40 items"; a function gets the rows left after the column filters
   limit?: number // rows drawn at most (all are exported)
+  // The order of the exported rows when it differs from the sort (e.g. sections the page draws, ACT-33).
+  exportOrder?: (rows: T[]) => T[]
   defaultSort?: { id: string; desc?: boolean }
   sort?: { id: string; desc: boolean } | null // controlled sort (the owner sorts the rows itself)
   onSort?: (sort: { id: string; desc: boolean }) => void
@@ -106,7 +108,7 @@ export interface DataTableProps<T> {
   shownRef?: { current: T[] }
 }
 
-export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName, toolbar, status, limit, defaultSort, sort: controlledSort, onSort, rowClassName, empty, footer, className = '', caption, expand, group, totals, subRows, onRowOpen, rowLabel, selection, groupFilter = false, shownRef }: DataTableProps<T>) {
+export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName, toolbar, status, limit, defaultSort, sort: controlledSort, onSort, rowClassName, empty, footer, className = '', caption, expand, group, totals, subRows, onRowOpen, rowLabel, selection, groupFilter = false, shownRef, exportOrder }: DataTableProps<T>) {
   const defaults = useTableDefaults()
   // UI-20…UI-23: the viewer's own view (this browser), else the view for everyone (shared views defaults in Git), else
   // the table's built-in one.
@@ -248,7 +250,7 @@ export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName
   }) : []
   // UI-25: a grouped-by column is exported even while hidden, so that the file shows the grouping; no extra columns.
   const exported = [...fixed, ...ordered].filter((column) => column.value && (column.export === 'always' || (column.export !== false && (shownColumns.includes(column) || levels.includes(column.id)))))
-  const exportRows = () => [...visible.map((row) => exported.map((column) => column.exportValue ? column.exportValue(row) : valueOf(column, row))), ...(totals?.exportValues ? [totalsRow(exported.map((column) => column.id), totals.exportValues, totals.label ?? 'Total')] : [])]
+  const exportRows = () => [...(exportOrder ? exportOrder(visible) : visible).map((row) => exported.map((column) => column.exportValue ? column.exportValue(row) : valueOf(column, row))), ...(totals?.exportValues ? [totalsRow(exported.map((column) => column.id), totals.exportValues, totals.label ?? 'Total')] : [])]
   const note = useContext(ExportNoteContext)
   const runExport = (format: ExportFormat) => {
     setExporting(false)

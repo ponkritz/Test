@@ -38,3 +38,21 @@ export function chooseTheme(preference: ThemePreference) {
   storeThemePreference(preference); applyTheme(preference)
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(themeEvent, { detail: preference }))
 }
+
+// ACT-33: the theme in effect now — the pinned one, else the system's — and a subscription to its changes (the
+// top-bar choice, the system setting, and anything that sets data-theme directly, such as printing). Used by the parts
+// that show the opposite theme (the class `theme-light` / `theme-dark`, src/index.css).
+export function resolvedTheme(root: HTMLElement = document.documentElement): 'light' | 'dark' {
+  const pinned = root.getAttribute('data-theme')
+  if (pinned === 'light' || pinned === 'dark') return pinned
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
+export function subscribeResolvedTheme(callback: () => void, root: HTMLElement = document.documentElement) {
+  const media = typeof window !== 'undefined' ? window.matchMedia?.('(prefers-color-scheme: dark)') : undefined
+  media?.addEventListener('change', callback)
+  const observer = typeof MutationObserver !== 'undefined' ? new MutationObserver(callback) : undefined
+  observer?.observe(root, { attributes: true, attributeFilter: ['data-theme'] })
+  return () => { media?.removeEventListener('change', callback); observer?.disconnect() }
+}
+// The class that gives an element the opposite of the theme in effect.
+export const oppositeThemeClass = (theme: 'light' | 'dark') => theme === 'light' ? 'theme-dark' : 'theme-light'
