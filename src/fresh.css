@@ -416,13 +416,22 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
 .view-actions-menu .danger-text{color:var(--danger-text)}
 .view-actions-menu label input[type=file]{display:none}
 /* Release pages (UI-STANDARDS §10, QV-62): source bar, counts, Releases | Source data tabs, Releases table. */
+/* UI-33: a page's own controls row (Page `bar`: a source, period or filter bar) shares the row of the page actions —
+   the bar fills the row, the page actions (⚙ last) stay at its right end, both on the line of the controls; no row of
+   its own under a near-empty one. On a phone the bar's controls wrap and ⚙ stays beside their last line. */
+.page-toolbar-bar{flex-wrap:nowrap;align-items:flex-end;column-gap:8px}
+.page-toolbar-bar>.page-bar{flex:1 1 auto;min-width:0}
+.page-toolbar-bar>.page-bar>*{margin:0}
+.page-toolbar-bar>.page-actions{flex:0 0 auto;margin-left:auto}
+.page-toolbar-bar:has(>.page-bar>.me-bar){align-items:center}
 .release-page{display:flex;flex-direction:column;gap:14px}
-.release-page>.panel,.release-page .metric-grid,.release-page .result-tabs{margin:0}
+.release-page>.page-toolbar,.release-page>.panel,.release-page .metric-grid,.release-page .result-tabs,.release-page>.notice,.release-page>.windchill-import{margin:0}
 .release-source .view-source-bar{margin:0;justify-content:flex-end}
+/* QV-73: Show, Product Owner (its label beside the field), ↻ and ⋯ on one line, wrapping right-aligned when narrow. */
+.release-source .view-source-bar>.button-row{flex-wrap:wrap;justify-content:flex-end;align-items:center}
 /* QV-70: the first line of the source bar's ⋯ menu — where the data comes from and when it was fetched; not an action. */
 .view-actions-menu .view-actions-note{margin:0 0 4px;padding:6px 10px 8px;border-bottom:1px solid var(--line);font-size:12px;color:var(--text-2);max-width:340px;overflow-wrap:anywhere}
 .release-source-about p{margin:0 0 8px}
-.release-source .notice,.release-source .windchill-import{margin:12px 0 0}
 .release-counts{display:grid;gap:8px}
 .release-counts .metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .release-counts-info{margin:0}
@@ -442,6 +451,10 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
 .table-panel .data-table th:first-child,.table-panel .data-table td:first-child{padding-left:32px}
 .table-panel .data-table th:last-child,.table-panel .data-table td:last-child{padding-right:32px}
 .table-panel>.write-blocked{display:block;padding:0 32px 8px}
+/* QV-73: a query's summary strip (State / Type / People chips) inside a table panel lines up with the panel's title and
+   toolbar (32px) and follows the heading without a gap of its own; without a heading it keeps the heading's top space. */
+.table-panel .query-view>.view-summary{margin:0 32px 12px}
+.table-panel>.query-view:first-child>.view-summary{margin-top:24px}
 /* Product owner: more room in table panels — between the rows of controls (N window, filters, Columns / Export),
    above the table, and between panels and the tiles above them. */
 .table-panel .data-table{gap:16px}
@@ -449,7 +462,7 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
 .table-panel .data-table-scroll{margin-top:8px}
 .table-panel{margin-bottom:24px}
 .metric-grid+.table-panel,.metric-grid+.panel,div:has(>.metric-grid)+.table-panel{margin-top:4px}
-@media(max-width:700px){.table-panel .panel-heading{padding:16px 24px 12px}.table-panel .data-table>.data-table-toolbar{padding:0 24px}.table-panel .data-table th:first-child,.table-panel .data-table td:first-child{padding-left:24px}.table-panel .data-table th:last-child,.table-panel .data-table td:last-child{padding-right:24px}.table-panel>.write-blocked{padding:0 24px 8px}}
+@media(max-width:700px){.table-panel .query-view>.view-summary{margin:0 24px 12px}.table-panel>.query-view:first-child>.view-summary{margin-top:16px}.table-panel .panel-heading{padding:16px 24px 12px}.table-panel .data-table>.data-table-toolbar{padding:0 24px}.table-panel .data-table th:first-child,.table-panel .data-table td:first-child{padding-left:24px}.table-panel .data-table th:last-child,.table-panel .data-table td:last-child{padding-right:24px}.table-panel>.write-blocked{padding:0 24px 8px}}
 .data-table-controls{display:inline-flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
 .data-table-button{padding:6px 10px}
 .data-table-density{padding:5px 8px;font-size:12px}
