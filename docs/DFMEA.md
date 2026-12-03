@@ -580,7 +580,7 @@ An RPN ≥ 40, or S = 5 with D ≥ 3, needs an action. The **Residual RPN** is t
 
 | | Count |
 |---|---|
-| Failure modes analysed | 528 |
+| Failure modes analysed | 529 |
 | With S = 5 | 13 (DF-01…04, 06, 23, 24, 27, 28, 604, 757, 759) — all with residual D = 1 |
 | Initial RPN ≥ 40 | 4 (DF-01, DF-02, DF-23, DF-59) — DF-01, DF-02, DF-23 reduced to 5, DF-59 to 12 |
 | Residual RPN ≥ 15 | 0 (DF-26 reduced to 12 by reading the Location column first; LIM-04 keeps the correction table as a further option) |
