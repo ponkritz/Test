@@ -120,7 +120,7 @@ export const pageSettingRows: Record<SettingsPage, { id: SettingId; where: strin
     row('profiles', 'How the Capacity tile is worked out'), row('bucketRules', 'Which Tasks count as PTO, sick leave, training or NPRA'), row('sharedTime', 'The card Holidays already added for you'),
     row('locks', 'The tile Plan / Actuals: last day'), row('epicSetup', 'The fields of New Feature'), row('templates', 'The User Stories a new Feature gets'),
   ],
-  mywork: [row('absenceEpic', 'Its Features are not counted in the tile tasks missing'), row('epicSetup', 'The fields of New Feature'), row('templates', 'The User Stories a new Feature gets')],
+  mywork: [row('absenceEpic', 'Its Features are not counted in the tile tasks missing; leave under it is left out of the list, training is shown'), row('epicSetup', 'The fields of New Feature'), row('templates', 'The User Stories a new Feature gets')],
   mydash: [
     row('deductions', 'My hours: the capacity under Planned'), row('hoursPerDay', 'My hours: the capacity'), row('bands', 'My hours: when Utilization turns red'), row('profiles', 'How the capacity is worked out'),
     row('bucketRules', 'Which hours count as absence, training or NPRA'), row('sharedTime', 'Holidays taken off the capacity'), row('absenceEpic', 'My open work: work under it is left out'),
