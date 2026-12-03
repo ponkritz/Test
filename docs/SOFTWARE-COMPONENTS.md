@@ -594,7 +594,7 @@ This document lists every software component of the system: the in-house source 
 | class-rules.test | `tests/class-rules.test.mjs` | Release Classification rules per value: strict reading and round trip, a part for one value only, the usual rules, the value detected from x.0 / x.y / x.y.z / x.y.z.w, today's behaviour without rules, the DP and IOCC bulk rows (TC-DPF-09, TC-DPF-10). | DPF, EPS |
 | story-templates.test | `tests/story-templates.test.mjs` | User Story templates: cleaning, tags, linked stories and where they are used (TC-STT-01, TC-STT-02). | STT |
 | my-story-templates.test | `tests/my-story-templates.test.mjs` | My User Story templates: reading, checks (no PAT), saving per person, View as, the picker with Mine after the shared ones, where they appear (TC-STT-04…TC-STT-06). | STT |
-| bundle-split.test | `tests/bundle-split.test.mjs` | Pages load on demand; the documents only with the Documentation page (TC-PERF-01). | NFR |
+| bundle-split.test | `tests/bundle-split.test.mjs` | Pages (My dashboard included) load on demand; the documents only with the Documentation page (TC-PERF-01). | NFR |
 | sample-guard.test | `tests/sample-guard.test.mjs` | Every write to Azure DevOps refused while the synthetic sample is loaded (TC-SMP-02). | SMP |
 | csp.test | `tests/csp.test.mjs` | The Content-Security-Policy of the built page (TC-CSP-01). | NFR |
 | removed-connections.test | `tests/removed-connections.test.mjs` | Merging the shared connections, finding removed ones in the Git history, the read-only history calls (TC-CON-61). | CON |
@@ -709,6 +709,7 @@ The end-to-end suite (`pnpm test:e2e`, after `pnpm build:web`) drives the built 
 
 | Component | Path | Purpose | Requirement areas |
 |---|---|---|---|
+| main-script-size.e2e | `e2e/main-script-size.e2e.mjs` | Reads the build: the main script `dist/assets/index-*.js` stays under 1,000,000 bytes raw and 300,000 gzip (no browser; TC-PERF-01). | NFR |
 | holiday-hours.e2e | `e2e/holiday-hours.e2e.mjs` | A Team Member changes the hours of their own region's holiday on Time Writing against a mocked dev.azure.com (PATCH body checked); everyone's holiday needs the right (TC-CAP-46). | CAP |
 | month-task-states.e2e | `e2e/month-task-states.e2e.mjs` | Month Task states against a mocked dev.azure.com: own Tasks of a locked month and under a Closed Feature closed at start with their stories (PATCH bodies), hours setting Task, story and Feature Active, Features Working on, nothing written with the sample or on-premises (TC-ACT-18…TC-ACT-20). | ACT |
 | time-writing-sprint.e2e | `e2e/time-writing-sprint.e2e.mjs` | Time Writing items in the current Sprint against a mocked dev.azure.com: a month Task and its story created with the current Sprint (POST bodies), Sprint check moving no Time Writing item and listing one below a State check marked not counted, Backlog Health's tile number without the Time Writing items and their marker, and the one-off move of the items at the project root (PATCH bodies) (TC-BKL-49, TC-BKL-50, TC-ATM-26, TC-CON-112). | BKL, ATM, CON |
