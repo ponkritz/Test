@@ -5,7 +5,8 @@ import { viewerKey, type Dashboard, type Dataset } from './dashboardPages'
 import { emptyChoice, insightsLocalKey, insightsViewerKey, readChoice, type ViewerChoice } from './insightFilters'
 import { hasTable, type OnDemandPage } from './onDemand'
 import { exportStamp } from './printExport'
-import { cutDashboard, cutSummary, cutTablePage, readCut, sampleRefusal, type PublishCut, type PublishedFile } from './publishData'
+import { cutDashboard, cutSummary, cutTablePage, hoursChoicesOf, readCut, sampleRefusal, type PublishCut, type PublishedFile } from './publishData'
+export { rememberHoursChoices, rememberedHoursChoices } from './publishData'
 import { isDue, parseSchedules, scheduleKey, type PublishSchedule } from './publishSchedule'
 import { downloadHtml, targetKind, writeTarget } from './publishTarget'
 import { buildStandaloneHtml } from './standaloneHtml'
@@ -45,7 +46,9 @@ export function prepareTable(page: OnDemandPage, kind: string, cut: PublishCut, 
 export type HoursOf = (months: string[]) => Dataset
 export function prepareDashboard(page: Pick<OnDemandPage, 'name' | 'description'>, dashboard: Dashboard, pageOf: (id: string) => OnDemandPage | null, cut: PublishCut, publishedBy: string, hours?: HoursOf): Prepare {
   const { period, choices } = cut.kind === 'dashboard' ? cut : { period: { years: [], quarters: [], months: [] }, choices: {} }
-  return (now, scheduled) => cutDashboard({ name: page.name, description: page.description, dashboard, pageOf, period, choices, publishedBy, now, at: exportStamp(now), scheduled, hours })
+  // OND-144: the hours choices of the cut (Publish now: the pop-up's; a schedule: those saved with it, else the safe ones).
+  const hoursChoices = hoursChoicesOf(cut)
+  return (now, scheduled) => cutDashboard({ name: page.name, description: page.description, dashboard, pageOf, period, choices, publishedBy, now, at: exportStamp(now), scheduled, hours, hoursChoices })
 }
 
 // The file's text: the data and the viewer (loaded with the first publish; it is not part of the app shell).
