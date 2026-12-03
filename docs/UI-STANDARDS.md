@@ -137,7 +137,7 @@ Approved by the product owner on 2026-11-23.
   "(blank)" last and "n rows", indented 18 px per level. While a filter is set a line names the filtered columns with
   **Clear column filters**. Grouping and filters are part of the table's view (Save view for everyone, with **Start
   collapsed** in its pop-up); which groups are open is per visit.
-- **Row-part highlight** (2026-12-03, CAP-83, UI-34): to mark **some cells of a row** (e.g. a member's actual hours by
+- **Row-part highlight** (2026-12-03, CAP-83, UI-36): to mark **some cells of a row** (e.g. a member's actual hours by
   their status) a column gives the cell a class (`cellClassName` of `DataColumn`) — never a style, never cells picked
   by position. The class is one of the band tints (`band-tint band-tint-warning | over | balanced`, §9); it is drawn
   over the row stripes, only on body rows (not on group or Total rows), follows the column when it is moved or hidden
@@ -252,13 +252,13 @@ actions (QV-63); the other pages still show their results in the page.
   in `--success`, **↓ spare** in `--viz-series-1`, one decimal, "—" without capacity; the % in the column header, not
   the cell (`unit={false}`). A status beside it (e.g. Overloaded) uses the same bands, so status and colour never
   disagree. Never a plain or grey percentage, never another colour rule.
-- **Band tint** (2026-12-03, CAP-83, UI-34): a tile that stands for a state gets it from `Metric`'s **`band`** —
+- **Band tint** (2026-12-03, CAP-83, UI-36): a tile that stands for a state gets it from `Metric`'s **`band`** —
   `warning` (amber), `over` (red), `balanced` (green), `spare` (blue) — which tints its background and border from the
   highlight tokens (`--hl-amber-*`, `--hl-red-*`, `--hl-green-*`, `--hl-blue-*`) and sets the label and hint in
   `--text-2` and a `Util` on it in its text token (`--danger-text`, `--success-text`, `--link`), at least 4.5:1 in both
   themes; the hint names a warning state in words ("Actuals not updated · …"), never by colour alone. No page tints a
   tile with its own class or style.
-- **Two counts in one tile** (2026-12-03, CAP-83, UI-34): two counts of one subject (e.g. *Not updated (people)*:
+- **Two counts in one tile** (2026-12-03, CAP-83, UI-36): two counts of one subject (e.g. *Not updated (people)*:
   Planning and Actuals) are **one** tile, `MetricPair` — one label, two halves of value and short label split by a
   1 px `--line` divider — in the space of one tile (same width and height as its row; the labels cut with … rather
   than grow it), each half a group named "{label}: {half}, {value} ({note})" with the note as its tooltip. Not more
@@ -373,7 +373,7 @@ wrong for a real case as an Improvement to the standard.
 
 | Date | Change | Approved by |
 |---|---|---|
-| 2026-12-03 | §5 Tables: **row-part highlight** (`cellClassName` with a band-tint class; body rows only, over the stripes, never exported); §9 KPI tiles: **band tint** of a tile (`Metric` `band`: warning, over, balanced, spare from the `--hl-*` tokens, text at 4.5:1) and **two counts in one tile** (`MetricPair`, the size of one tile). ("Maybe highlight the whole block for actual hours based on the status.. in team Capacity", "-- KPI Card", "Split the last card … into 2", "Fit both in that same space.." — CAP-83, UI-34.) | Product owner, 2026-12-03 (asked for the highlight and the split tile; the rules written with them) |
+| 2026-12-03 | §5 Tables: **row-part highlight** (`cellClassName` with a band-tint class; body rows only, over the stripes, never exported); §9 KPI tiles: **band tint** of a tile (`Metric` `band`: warning, over, balanced, spare from the `--hl-*` tokens, text at 4.5:1) and **two counts in one tile** (`MetricPair`, the size of one tile). ("Maybe highlight the whole block for actual hours based on the status.. in team Capacity", "-- KPI Card", "Split the last card … into 2", "Fit both in that same space.." — CAP-83, UI-36.) | Product owner, 2026-12-03 (asked for the highlight and the split tile; the rules written with them) |
 | 2026-12-03 | §7 Tabs and filters: **a table's filters** are its `DataTable` `toolbar` — one `button-row` group on the toolbar line, wrapping — with the pages to convert named (Team Capacity's Team workload, Version history; the own wrappers of People, PI Review, My PI Review, Tool Validations); §9 KPI tiles: **tiles per row** (up to four in one row, five or six in rows of five, seven or eight in two even rows of four, nine or more in rows of five; six as 5 + 1 still to convert) and **utilization** always with `Util` in the Utilization bands, a status beside it on the same bands (CAP-81); §11: the utilization colours `--danger` / `--success` / `--viz-series-1`. ("Yes, standardize it - any which way it is fine" — KB-241, CAP-66, CAP-81.) | Product owner, 2026-12-03 |
 | 2026-12-03 | §6 Buttons: **Colour of the settings icons** changed from the accent colour to **orange** — the tokens `--settings-icon`, `--settings-icon-hover` and `--settings-icon-soft` (light and dark), used by `settings-gear` only and different from the accent colour and the amber of warnings; §11: the tokens and their contrast figures (4.30:1 light, 7.69:1 dark on a tile or panel). ("Make the settings icon orange, more visible." — SET-54.) | Product owner, 2026-12-03 |
 | 2026-12-03 | §6 Buttons: **Setting of an item** added — the item ⚙ "Change <setting>" right after the label of a tile or the title of a panel, opening only that setting; **Settings of a page** changed from the Admin sections as tabs to a **list of the individual settings** of the page, each opening its editor in the same pop-up under "← All settings for <page>" (the symbol **←** added for it); **Colour of the settings icons** — every ⚙ that opens settings in the accent colour (`settings-gear`); §9: a `Metric` may carry the item ⚙; §11: the tokens of the settings icons. ("I want to make the setting button in all pages in a very targetted way.. Like If it has a setting the add just that when they press it."; "give those Settings Icon a different color" — SET-46…SET-54.) | Product owner, 2026-12-03 |

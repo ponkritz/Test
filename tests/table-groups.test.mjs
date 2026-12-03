@@ -164,7 +164,7 @@ test('UI-29: Export, “Select every row shown” and Previous / Next take only 
   assert.deepEqual(ids(visibleRows(sites, (key) => isGroupOpen(berlinClosed, key))), ['r1', 'r2', 'r4', 'r6', 'r3'], 'Berlin closed: r1 still under Leeds, r6 under Lyon; r5 (Berlin only) left out')
 })
 
-test('UI-33: a group row with subtotals spans the label over the columns before the first subtotal and gives every later column its cell, following order and hidden columns (TC-UI-29)', () => {
+test('UI-35: a group row with subtotals spans the label over the columns before the first subtotal and gives every later column its cell, following order and hidden columns (TC-UI-31)', () => {
   const sums = { hours: 10, share: '50.0' }
   assert.deepEqual(groupRowLayout(['name', 'role', 'hours', 'status', 'share'], sums), { span: 2, rest: ['hours', 'status', 'share'] })
   // Columns moved: the label then spans only what comes before the first subtotal.

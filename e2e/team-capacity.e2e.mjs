@@ -442,7 +442,7 @@ test('TC-CAP-50: Team Capacity fits the window at 1280 and 1920 px, with even ti
   await context.close()
 })
 
-// CAP-80, UI-33 (TC-CAP-51): Group by on Team workload — no grouping by default; grouped by Region each group row shows
+// CAP-80, UI-35 (TC-CAP-51): Group by on Team workload — no grouping by default; grouped by Region each group row shows
 // its member count and the subtotals of its members under their columns (utilizations from the sums, Status empty), the
 // groups add up to the Total / team row, groups close and open, and the grouping stays after a reload (the table's view).
 // No Filter by column: the page's own filter bar is the one filter. Synthetic data only; every step waits on what it needs.
@@ -522,7 +522,7 @@ test('TC-CAP-51: Team workload groups by Region with subtotals that add up to th
   await context.close()
 })
 
-// CAP-82, CAP-83, UI-34 (TC-CAP-53): Actuals not updated — Sam (12 of 30 h planned, 40 %) is below the default 50 %
+// CAP-82, CAP-83, UI-36 (TC-CAP-53): Actuals not updated — Sam (12 of 30 h planned, 40 %) is below the default 50 %
 // in April's window (from 24 April until the actuals closure on 4 May): his Status pill, his actual-hours block in
 // amber, the Actuals half of the Not updated tile counts him; before the window nothing of it shows ("—" with the
 // window). The threshold is changed from the ⚙ of the Actual work tile: at 60 % the team (27 of 50 h, 54 %) is behind

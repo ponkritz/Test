@@ -25,7 +25,7 @@ import { activeFilters, canCollapseAll, canExpandAll, filterTableRows, groupedOr
 // UI-25…UI-28 (switched on with groupFilter; first the On-Demand Table pages, OND-132): Group by up to four columns with
 // ▸ / ▾ per group and Expand all / Collapse all, and Filter by column — both part of the table's view (own and for
 // everyone), "Start collapsed" in the view for everyone; which groups are open is the viewer's, for this visit.
-// UI-33: a table with groupTotals shows each group's subtotals in its group row, under their columns (Team Capacity, CAP-80).
+// UI-35: a table with groupTotals shows each group's subtotals in its group row, under their columns (Team Capacity, CAP-80).
 
 export interface DataColumn<T> {
   id: string
@@ -48,7 +48,7 @@ export interface DataColumn<T> {
   align?: 'left' | 'right' | 'center'
   // On the column's cells and its heading (e.g. a column hidden on a phone).
   className?: string
-  // UI-34: a class for one row's cell (e.g. a band tint of a block of columns); it follows the column when moved or hidden;
+  // UI-36: a class for one row's cell (e.g. a band tint of a block of columns); it follows the column when moved or hidden;
   // not on the Total or group rows, and nothing of it is exported.
   cellClassName?: (row: T) => string | undefined
   title?: (row: T) => string | undefined
@@ -105,10 +105,10 @@ export interface DataTableProps<T> {
   // UI-25…UI-28: Group by, Expand all / Collapse all and Filter by column for this table (OND-132: the On-Demand Table
   // pages). Another table gets them with this one prop.
   groupFilter?: boolean
-  // UI-33: with groupFilter, false offers Group by only — no Filter by column — for a page whose own filter bar the tiles
+  // UI-35: with groupFilter, false offers Group by only — no Filter by column — for a page whose own filter bar the tiles
   // and Total row follow (Team Capacity, CAP-80); a column filter saved in a view is then ignored.
   filterByColumn?: boolean
-  // UI-33: a group's subtotals, a value per column id (as totals.values): the group row then shows ▸ / ▾, the value and
+  // UI-35: a group's subtotals, a value per column id (as totals.values): the group row then shows ▸ / ▾, the value and
   // the count in the first shown columns and each subtotal under its column, following order and hidden columns. Not
   // exported (Export writes the rows and the Total row, UI-25). Without it a group row is one line across the table.
   groupTotals?: (rows: T[]) => Record<string, ReactNode>
@@ -254,7 +254,7 @@ export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName
     if (line.kind === 'row') return rowLines(line.row, indexes.get(line.row) ?? -1, `${line.group}|`)
     const { group, open } = line, count = group.rows.length, label = byId.get(group.columnId)?.label ?? group.columnId
     const sums = groupTotals?.(group.rows)
-    // UI-33: with subtotals the label spans the columns before the first subtotal; each later column has its own cell.
+    // UI-35: with subtotals the label spans the columns before the first subtotal; each later column has its own cell.
     const { span, rest } = sums ? groupRowLayout(shownColumns.map((column) => column.id), sums) : { span: shownColumns.length, rest: [] }
     return [<tr key={`g:${group.key}`} className={`data-table-group data-table-group-${Math.min(group.depth, 3)}`} data-group-depth={group.depth}><td colSpan={span}>
       <button type="button" className="text-button data-table-group-toggle" style={{ marginLeft: group.depth * 18 }} aria-expanded={open} onClick={() => setGroupState(toggleGroup(groupState, group.key))}>{open ? '▾' : '▸'} {label}: {group.value || '(blank)'}</button>{' '}

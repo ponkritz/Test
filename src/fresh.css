@@ -1409,7 +1409,7 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
    tokens only) over the stripes. */
 .team-capacity-striped tbody tr.tvl-hl-amber:not(.matrix-total):nth-child(n) td { background: var(--hl-amber-bg); }
 
-/* UI-34 (UI-STANDARDS §9, §11): a band tint — a whole KPI tile (Metric band) or a block of table cells (cellClassName)
+/* UI-36 (UI-STANDARDS §9, §11): a band tint — a whole KPI tile (Metric band) or a block of table cells (cellClassName)
    tinted by the state of its figure with the row-highlight tokens: warning amber (not updated), over red, balanced
    green, spare blue. On a tint the label and hint use --text-2 and a utilization keeps its arrow in its band's text
    colour (--danger-text, --success-text, --link): at least 4.5:1 on every tint in both themes. */
@@ -1424,7 +1424,7 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 .metric-grid .band-tint .util-spare,.data-table td.band-tint .util-spare{color:var(--link)}
 /* CAP-83: Team Capacity's actual-hours block (Actual work, Actual utilization, Actual free) tinted per row, over the stripes and the hover. */
 .team-capacity-striped tbody tr:not(.matrix-total):nth-child(n) td.band-tint{background:var(--band-bg)}
-/* UI-34: a pair tile — two counts side by side in one tile of the row's size, a thin divider between them. */
+/* UI-36: a pair tile — two counts side by side in one tile of the row's size, a thin divider between them. */
 .metric-grid article.metric-pair{display:flex;flex-direction:column;min-width:0}
 .metric-pair-parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .metric-pair-part{min-width:0}
