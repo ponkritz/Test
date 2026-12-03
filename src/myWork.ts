@@ -88,6 +88,15 @@ export function absenceStoryType(story: Pick<AzureWorkItem, 'title' | 'workItemT
   return undefined
 }
 export const absenceStoryTitle = (name: string, type: AbsenceStoryType) => `${name.trim()} | ${type} | Time Writing`
+// ACT-30: what a leave or training row of Time Writing is — the type of its User Story (else of the Task itself): PTO,
+// Sick Leave, Unplanned Leave or Training; "Leave" only when neither title says which. `detail` is the User Story's own
+// title when it says more than the standard "<Name> | <Type> | Time Writing" (a named training, for example).
+export function absenceRowLabel(story: Pick<AzureWorkItem, 'title' | 'workItemType' | 'tags'> | undefined, task?: Pick<AzureWorkItem, 'title' | 'workItemType' | 'tags'>, training = false): { label: AbsenceStoryType | 'Leave'; detail?: string } {
+  const label = (story && absenceStoryType(story)) ?? (task && absenceStoryType(task)) ?? (training ? 'Training' : 'Leave')
+  const title = story?.title.trim() ?? ''
+  const standard = /\|\s*(pto|training|sick leave|unplanned leave)\s*\|\s*time writing\s*$/i.test(title) || /^[^|]*\|\s*time writing\s*$/i.test(title)
+  return title && !standard ? { label, detail: title } : { label }
+}
 const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" }
 // The Description as plain text: tags dropped, the common entities decoded, spaces collapsed.
 const plainText = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/&(amp|lt|gt|quot|apos|nbsp|#39);/g, (_, name: string) => entities[name]).replace(/\s+/g, ' ')
