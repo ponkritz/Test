@@ -464,6 +464,8 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-CON-111 "Also save a copy to Git" for Download HTML in Conduct** — Req CON-151, PIR-188, PIR-47 — L1 `pi-meeting-arrange.test.mjs` ("CON-151 (D5): Download HTML in Conduct asks before the Git copy — \"Also save a copy to Git\", ticked by default, off and disabled with the reason where the copy cannot be saved (TC-CON-111)"): ticked by default; unticked gives no copy; where `meetingSaveBlock` gives a reason the box is unticked and disabled with that reason; the deck passes the box to Download HTML only (not to Download .pptx) and the hook writes the copy only when ticked; E2E `pi-meeting-arrange.e2e.mjs` (TC-PIR-187: the box is ticked by default and that download keeps one copy in Git; unticked, the next download saves none and the page says "No copy saved to Git (“Also save a copy to Git” was not ticked).") ; browser check: in View as or without Git storage the box is unticked and disabled and the reason is shown next to it.
 
+**TC-CON-112 Backlog Health lists Time Writing items, not counted** — Req CON-152, CON-40 — L1 `time-writing-sprint.test.mjs` ("CON-152: Backlog Health lists Time Writing items in In older Sprints and Unassigned after the counted rows, marked in the export, and leaves them out of the counts (TC-CON-112)", "ATM-33, CON-152: splitCounted keeps the order and parts the listed rows into counted and Time Writing (not counted); the note and the marker"): a Time Writing story and month Task in an ended Sprint are listed in In older Sprints after the work rows, unassigned ones in Unassigned; the counts take only the work rows; the CSV and Export Work Item Type read "… · Time Writing · not counted"; E2E `time-writing-sprint.e2e.mjs` ("TC-BKL-50: …"): the In older Sprints tile shows 1 with "+ 2 Time Writing, not counted", the tab reads "In older Sprints (1)", #220 and #221 are listed after #210 with the pill "Time Writing · not counted", the table count reads "1 item (+ 2 Time Writing, not counted)"; browser check: the tile turns red only for counted rows; Export CSV carries the marker in Work Item Type.
+
 ### 6.3 Fetch and auto-save
 
 **TC-FET-01 Query fetch with parents** — Req FET-02, FET-03
@@ -702,6 +704,8 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-ATM-25 Expand an Auto Time Writing US: Month Tasks and highlight** — Req ATM-32 — L1 `my-work.test.mjs` ("TC-ATM-25: a Time Writing User Story opens to its Month Tasks, any assignee, Removed and other projects left out (ATM-32)"); E2E `board-time-writing-bucket.e2e.mjs` ("TC-ATM-25: My Tasks [Board] lists the Time Writing User Stories in "Auto Time Writing US" and highlights one when expanded"); browser check in light and dark theme: + opens the story's Month Tasks, the story and its Tasks get the accent background and left bar, the label reads "Auto Time Writing US · expanded" and the button Collapse … (aria-expanded true); − removes the highlight; a Time Writing story opened under its Feature (All, ＋ on the Feature) is highlighted the same way.
 
+**TC-ATM-26 Sprint check lists Time Writing items, not counted** — Req ATM-33, ATM-07, ATM-29, ATM-30 — L1 `time-writing-sprint.test.mjs` ("ATM-33, CON-152: a Time Writing item is a Time Writing story or a month Task — the one predicate (TC-ATM-26, TC-CON-112)", "ATM-33: Sprint check counts no Time Writing item — not moved, no state rule triggered or satisfied — but lists them in the State checks tree (TC-ATM-26)", "ATM-33: an Active Feature whose only Active User Story is its Time Writing story is flagged; the tree lists that story (TC-ATM-26)"); E2E `time-writing-sprint.e2e.mjs` ("TC-BKL-50: …"): a Time Writing story in a past Sprint is not in the Move list; an Active Time Writing story under a New Feature gives no "should be Active too" check; the Active Feature #500 whose only Active story is its Time Writing story #501 is the one check, and Choose a User Story lists #501 with the pill "Time Writing · not counted" and no button, and the work story #502 with Set User Story to Active; the State checks neither check a Time Writing story nor count it or a month Task as a child; a Time Writing story in a later PI causes no PI mismatch; a work User Story holding a month Task counts as work.
+
 **TC-ATM-03 Close an item** — Req ATM-06 — **UAT**
 - Steps:
   1. On a New User Story press Set User Story to Active, then Close User Story; on a New Feature press Set Feature to Active, then Close Feature. A Resolved story or Feature shows "Set to Active first".
@@ -856,6 +860,10 @@ Cases marked **UAT** are also run in acceptance testing.
 **TC-BKL-47 Hours in the Close pop-up** — Req BKL-58, BKL-39 — L1 `close-list.test.mjs` ("BKL-58: the hours typed in the pop-up are saved before the Task closes; a Task whose hours fail stays open with its parents (TC-BKL-47)"): the changed hours of a month Task are written before its close, only the values that differ; a Task whose hours fail is left open with its story and Feature, and the failure names it; E2E `shell.e2e.mjs` ("TC-BKL-47, TC-BKL-48: Close shows the hours of each Time Writing Task being closed and a confirmation that stands out until ticked"): Close on a Feature of My Tasks [Board] shows one Original Estimate and Completed Work pair per ticked month Task (yours; another person's is not ticked). Browser check: a locked month's field is read only with the reason; a letter or a negative number shows the error and disables Close.
 
 **TC-BKL-48 The hours confirmation stands out** — Req BKL-59 — E2E `shell.e2e.mjs` ("TC-BKL-47, TC-BKL-48: Close shows the hours of each Time Writing Task being closed and a confirmation that stands out until ticked"): the confirmation is a highlighted group "Confirm your Time Writing hours", not ticked; "Tick “I have updated my Time Writing hours” to close." is next to Close; ticking it turns the box calm and the reason goes. Browser check: light and dark theme, the box is readable and stands out.
+
+**TC-BKL-49 Time Writing story and month Task created in the current PI + Sprint** — Req BKL-60, BKL-28, BKL-14, BKL-56 — L1 `time-writing-sprint.test.mjs` ("BKL-60: the place of a new Time Writing item is the Sprint of today under its PI; without one the project root, with a note (TC-BKL-49)", "BKL-60: ensureMonthTask creates the Time Writing story and the month Task in the current PI + Sprint; the iterations are read once per connection (TC-BKL-49)", "BKL-60: without a current Sprint, or with the iterations unreadable, the items go to the project root and the result says so — the creation never fails for it (TC-BKL-49)", "BKL-60 (BKL-28: one rule): a month Task under a chosen story, and a leave story with its Task, go to the current Sprint as well (TC-BKL-49)"); E2E `time-writing-sprint.e2e.mjs` ("TC-BKL-50: … TC-BKL-49: a new month Task and its Time Writing story are created in the current Sprint (POST bodies checked)"): against a mocked dev.azure.com serving a past and a current Sprint under PI 99, adding a suggested Feature on Time Writing sends the validated and the real create of "<Feature> - Time Writing" and "<Month> \| <Feature>" with System.IterationPath = the current Sprint, and the result names no fallback; browser check: with a team without a Sprint around today, ＋ Time Writing Task says the Task is at the project root, and the Edit form still keeps the iteration locked.
+
+**TC-BKL-50 Move Time Writing items to the current Sprint** — Req BKL-61, ATM-33 — **UAT** — L1 `time-writing-sprint.test.mjs` ("BKL-61: the one-off move takes my open Time Writing stories and month Tasks of this month and later still at the project root (TC-BKL-50)"); E2E `time-writing-sprint.e2e.mjs` ("TC-BKL-50: Sprint check moves my open Time Writing items at the project root to the current PI + Sprint (PATCH bodies checked) and lists Time Writing items marked not counted (TC-ATM-26, TC-CON-112); TC-BKL-49: a new month Task and its Time Writing story are created in the current Sprint (POST bodies checked)"): on Sprint check the panel Time Writing items at the project root names 3 items (1 story, 2 month Tasks); Move Time Writing items to the current Sprint… opens the pop-up naming PI 99 › Sprint 99.2 and listing #201–#203 only; Move 3 items runs in Background jobs ("3 of 3 moved …"), each PATCH to dev.azure.com sets only System.IterationPath; afterwards the panel says nothing is left. Browser check: without `work.move`, with the sample or without a PAT the button is disabled with the reason; a team without a current Sprint gets "No current Sprint found." and Move disabled.
 
 **TC-BKL-14 Release number without "v" in Feature titles** — Req BKL-24 — L1 `release-source.test.mjs` ("Create Feature title from a release: \"Stream | Name | Release\" without a \"v\", mapping back to the release (BKL-24)"), `dp-board-match.test.mjs`, `cp-reporting.test.mjs`; browser check: Create Feature on a DP, CP and Windchill row pre-fills the title with the number and no "v".
 
@@ -3154,7 +3162,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CON-37 | TC-CON-20 |
 | CON-38 | TC-CON-21 |
 | CON-39 | TC-CON-19 |
-| CON-40 | TC-SCR-01 |
+| CON-40 | TC-SCR-01, TC-CON-112 |
 | FET-01, FET-04 | TC-CON-03 |
 | FET-02, FET-03 | TC-FET-01 |
 | FET-05, FET-06, FET-13 | TC-FET-02 |
@@ -3186,7 +3194,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ATM-01…03 | TC-ATM-01 |
 | ATM-04, ATM-05 | TC-ATM-02, TC-ATM-24 |
 | ATM-06 | TC-ATM-03, TC-ATM-08 |
-| ATM-07…09 | TC-ATM-04, TC-ATM-20 |
+| ATM-07…09 | TC-ATM-04, TC-ATM-20, TC-ATM-26 |
 | ATM-10…12 | TC-ATM-05 |
 | ATM-13, ATM-14 | TC-ATM-06 |
 | ATM-15, ATM-16 | TC-ATM-07 |
@@ -3206,11 +3214,12 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ATM-30 | TC-ATM-23, TC-PIR-32 |
 | ATM-31 | TC-ATM-24 |
 | ATM-32 | TC-ATM-25 |
+| ATM-33 | TC-ATM-26, TC-BKL-50 |
 | BKL-01…03, BKL-12 | TC-BKL-01, TC-BKL-34 |
 | BKL-04…09, BKL-11 | TC-BKL-02 |
 | BKL-10 | TC-BKL-03, TC-ATM-11 |
 | BKL-13 | TC-BKL-04 |
-| BKL-14 | TC-BKL-05, TC-BKL-16, TC-BKL-18 |
+| BKL-14 | TC-BKL-05, TC-BKL-16, TC-BKL-18, TC-BKL-49 |
 | BKL-15 | TC-BKL-06 |
 | BKL-16 | TC-BKL-07 |
 | BKL-17 | TC-BKL-08 |
@@ -3224,7 +3233,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | BKL-25 | TC-BKL-15 |
 | BKL-26 | TC-BKL-16 |
 | BKL-27 | TC-BKL-17 |
-| BKL-28 | TC-BKL-18 |
+| BKL-28 | TC-BKL-18, TC-BKL-49 |
 | BKL-29 | TC-BKL-19 |
 | BKL-30 | TC-BKL-19 |
 | BKL-31 | TC-BKL-20, TC-BKL-21 |
@@ -3252,10 +3261,12 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | BKL-53 | TC-BKL-42 |
 | BKL-54 | TC-BKL-43 |
 | BKL-55 | TC-BKL-44, TC-BKL-46 |
-| BKL-56 | TC-BKL-45 |
+| BKL-56 | TC-BKL-45, TC-BKL-49 |
 | BKL-57 | TC-BKL-46 |
 | BKL-58 | TC-BKL-47 |
 | BKL-59 | TC-BKL-48 |
+| BKL-60 | TC-BKL-49 |
+| BKL-61 | TC-BKL-50 |
 | QV-01, QV-02 | TC-QV-01 |
 | QV-03, QV-05 | TC-QV-02 |
 | QV-04 | TC-FET-07 |
@@ -4121,6 +4132,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CON-144 | TC-CON-105 |
 | CON-150 | TC-CON-110 |
 | CON-151 | TC-CON-111, TC-PIR-187 |
+| CON-152 | TC-CON-112 |
 | GIT-29 | TC-GIT-24 |
 | GIT-30 | TC-GIT-25, TC-CON-79 |
 | GIT-31 | TC-GIT-26 |
@@ -4195,8 +4207,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09 |
 | UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-30, TC-BKL-31, TC-BKL-33, TC-NAV-51 |
 | UC-05 | TC-MON-07, TC-FET-11 |
-| UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32 |
-| UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48 |
+| UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32 |
+| UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50 |
 | UC-08 | TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19 |, TC-UI-20…25, TC-CON-72, TC-CON-74 |
 | UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48 |
 | UC-10 | TC-OV-11 (Months, Streams), TC-OV-13 |
@@ -4210,14 +4222,14 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-18 | TC-SMP-01, TC-ATM-06, TC-GIT-04, TC-SMP-02 |
 | UC-19 | TC-INS-04, TC-CI-01, TC-CI-02, TC-CI-03, TC-CI-07, TC-CI-08, TC-DOC-03 |
 | UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04, TC-DOC-05 |
-| UC-21 | TC-SCR-01, TC-NAV-53, TC-NAV-54, TC-NAV-55, TC-CON-105 |
+| UC-21 | TC-SCR-01, TC-NAV-53, TC-NAV-54, TC-NAV-55, TC-CON-105, TC-CON-112 |
 | UC-22 | TC-ACC-01, TC-ACC-02, TC-CON-57, TC-CON-58, TC-CON-63, TC-CON-64, TC-CON-65, TC-CON-66, TC-PGB-06, TC-GIT-15, TC-MYD-07, TC-CON-70, TC-CON-71, TC-LST-07, TC-CON-73, TC-CON-90, TC-CON-91, TC-CON-92, TC-CON-93, TC-CON-94, TC-CON-95, TC-CON-110 |
 | UC-23 | *(Retired — QE Mapping removed, see TC-NAV-54)* TC-QEM-01…10 |
 | UC-24 | TC-PCK-01…10 |
 | UC-25 | TC-WSP-01…07 |
 | UC-26 | TC-MYD-01…05, TC-QV-31, TC-QV-47, TC-QV-48, TC-QV-32, TC-QV-33, TC-QV-34, TC-QV-35, TC-QV-36, TC-QV-37, TC-MYD-06, TC-UI-17, TC-MYD-07, TC-MYD-08, TC-MYD-09, TC-QV-49, TC-MYD-10, TC-MYD-11, TC-MYD-15, TC-MYD-16, TC-CON-102 |
 | UC-27 | TC-HIS-01…11, TC-PIR-158 |
-| UC-28 | TC-ACT-01…12, TC-ACT-24, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-ATM-21 |
+| UC-28 | TC-ACT-01…12, TC-ACT-24, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-ATM-21, TC-BKL-49 |
 | UC-29 | TC-OVW-01…03 |
 | UC-30 | TC-CVA-01…03 |
 | UC-31 | TC-KPT-01…03 |
