@@ -137,6 +137,15 @@ Approved by the product owner on 2026-11-23.
   "(blank)" last and "n rows", indented 18 px per level. While a filter is set a line names the filtered columns with
   **Clear column filters**. Grouping and filters are part of the table's view (Save view for everyone, with **Start
   collapsed** in its pop-up); which groups are open is per visit.
+- **Group by on the filters' line** (2026-12-03, UI-37): a table with **Group by only** (`filterByColumn={false}`)
+  whose filters are its `toolbar` (§7) has **Group by**, **then by** and **Expand all / Collapse all** on the line of
+  the filters, right after **Reset filters** — not on a row of their own; they wrap onto the next line where they do not
+  fit, and the fields there are at least 110 px wide (as the Insights filter row) so that the filters and Group by share
+  the line at 1280 px. It comes with `DataTable` — no page places Group by itself. A table with Filter by column, or
+  without a filter bar, keeps the Group by row under the toolbar.
+- **Default grouping** (2026-12-03, UI-37): no grouping unless the product owner names one for a table (`defaultGroupBy`,
+  e.g. Team Capacity: Role, then Region); it shows in the Group by pick lists, and any grouping the person or a view for
+  everyone chose — **No grouping** included — wins over it.
 - **Row-part highlight** (2026-12-03, CAP-83, UI-36): to mark **some cells of a row** (e.g. a member's actual hours by
   their status) a column gives the cell a class (`cellClassName` of `DataColumn`) — never a style, never cells picked
   by position. The class is one of the band tints (`band-tint band-tint-warning | over | balanced`, §9); it is drawn
@@ -204,8 +213,8 @@ both ⟳ and ↻, both ✕ and ×, both ＋ and +.
   Columns / Wrap text / density / Export, wrapping onto a further line when it does not fit — never a separate bar
   between the panel heading and the table. Its fields filter the rows given to the table, so the table's count, the
   page's tiles and a Total row follow them. Filter by column (§5) is extra, for a table without such a bar.
-  **To convert** (each in its own change): Team Capacity's **Team workload** and **Version history** (a filter bar
-  above the table); People, PI Review, My PI Review and Tool Validations already pass theirs as `toolbar` but in their
+  **To convert** (each in its own change): **Version history** (a filter bar above the table; Team Capacity's **Team
+  workload** converted 2026-12-03, with Group by on its line, §5); People, PI Review, My PI Review and Tool Validations already pass theirs as `toolbar` but in their
   own wrappers (`people-filters`, `pir-filters`, `tool-filter-bar`) instead of the `button-row` group.
 - **Period**: the top-bar month is the default everywhere. A page that needs another period offers one control,
   **Show: Selected month / All months**, or one period picker — the same on every page.
@@ -361,6 +370,9 @@ What a person gets without choosing (the UI/UX reviewer lists every one in its *
 - **First tab / section**: the overview or the most used one; the last choice is remembered per page.
 - **Sort**: newest first for dated lists, by number for work items (Feature number), by name otherwise; the default
   sort shows in the header.
+- **Grouping** of a table: none, unless the product owner names one for that table (Team Capacity's Team workload: Role,
+  then Region, CAP-80); it shows in the Group by pick lists and a chosen grouping or No grouping wins (§5). A grouping
+  only changes how the person's own view is laid out, so it is no "pre-ticked" choice that writes for others.
 - **Period**: the top-bar month.
 - A default that matters is **visible** on the page (not only in a tooltip), and the same on every page that shows the
   same thing.
@@ -373,6 +385,7 @@ wrong for a real case as an Improvement to the standard.
 
 | Date | Change | Approved by |
 |---|---|---|
+| 2026-12-03 | §5 Tables: **Group by on the filters' line** — a table with Group by only and its filters as its `toolbar` has Group by, then by and Expand all / Collapse all on the filters' line after Reset filters, wrapping (fields at least 110 px there); **Default grouping** — none unless named for a table, a chosen grouping or No grouping wins; §7: Team Capacity's Team workload converted to the `toolbar` filter bar (its Product owner filter removed); §12: **Grouping** among the defaults. ("group by in team capacity can be moved to the same row as Filters", "By default - Group it by Role and then by Region on Team Capacity.", "remove Product Owner filter in team capacity" — UI-37, CAP-80, CAP-66.) | Product owner, 2026-12-03 |
 | 2026-12-03 | §5 Tables: **row-part highlight** (`cellClassName` with a band-tint class; body rows only, over the stripes, never exported); §9 KPI tiles: **band tint** of a tile (`Metric` `band`: warning, over, balanced, spare from the `--hl-*` tokens, text at 4.5:1) and **two counts in one tile** (`MetricPair`, the size of one tile). ("Maybe highlight the whole block for actual hours based on the status.. in team Capacity", "-- KPI Card", "Split the last card … into 2", "Fit both in that same space.." — CAP-83, UI-36.) | Product owner, 2026-12-03 (asked for the highlight and the split tile; the rules written with them) |
 | 2026-12-03 | §7 Tabs and filters: **a table's filters** are its `DataTable` `toolbar` — one `button-row` group on the toolbar line, wrapping — with the pages to convert named (Team Capacity's Team workload, Version history; the own wrappers of People, PI Review, My PI Review, Tool Validations); §9 KPI tiles: **tiles per row** (up to four in one row, five or six in rows of five, seven or eight in two even rows of four, nine or more in rows of five; six as 5 + 1 still to convert) and **utilization** always with `Util` in the Utilization bands, a status beside it on the same bands (CAP-81); §11: the utilization colours `--danger` / `--success` / `--viz-series-1`. ("Yes, standardize it - any which way it is fine" — KB-241, CAP-66, CAP-81.) | Product owner, 2026-12-03 |
 | 2026-12-03 | §6 Buttons: **Colour of the settings icons** changed from the accent colour to **orange** — the tokens `--settings-icon`, `--settings-icon-hover` and `--settings-icon-soft` (light and dark), used by `settings-gear` only and different from the accent colour and the amber of warnings; §11: the tokens and their contrast figures (4.30:1 light, 7.69:1 dark on a tile or panel). ("Make the settings icon orange, more visible." — SET-54.) | Product owner, 2026-12-03 |

@@ -110,7 +110,9 @@ test('TC-CAP-37: Team Capacity filters reconcile Task hours and show each member
     }
     await reset()
   }
-  for (const [label, option, plan, actual] of [['Stream', 'Platform', 20, 15], ['Product owner', 'Jo Example', 30, 12]]) {
+  // CAP-66 (changed 3 Dec 2026): no Product owner filter — Stream is the one filter of the work hours.
+  assert.equal(await filters.getByRole('button', { name: /^Product owner/ }).count(), 0, 'no Product owner filter')
+  for (const [label, option, plan, actual] of [['Stream', 'Platform', 20, 15], ['Stream', 'Services', 30, 12]]) {
     await toggleFilter(page, label, option)
     await checkTile(page, 'Planned work (h)', plan)
     await checkTile(page, 'Actual work (h)', actual)
@@ -157,6 +159,9 @@ test('TC-CAP-37: Team Capacity stripes follow displayed rows in both themes and 
   const sheets = page.locator('.team-capacity-striped')
   const workload = sheets.first()
   const taskA = `April ${year} | Core`, taskB = extra.title
+  // The stripes of the plain list: No grouping instead of the default Role / Region (CAP-80; the group rows, TC-CAP-51).
+  await workload.getByRole('combobox', { name: 'Group by' }).selectOption({ label: 'No grouping' })
+  await workload.locator('tr.data-table-group').first().waitFor({ state: 'detached' })
 
   async function checkColors(table, expectedNames, withTotal) {
     await page.mouse.move(1, 1)
@@ -401,6 +406,9 @@ test('TC-CAP-50: Team Capacity fits the window at 1280 and 1920 px, with even ti
       lined: Math.abs(fields[0].left - title.left) <= 1 && (!notice || Math.abs(notice.left - title.left) <= 1),
       resetOnFieldLine: fields.some((field) => Math.abs(field.bottom - reset.bottom) <= 1 && Math.abs(field.height - reset.height) <= 1),
       controlHeights: controls.filter((rect) => rect.height > 20).map((rect) => Math.round(rect.height)),
+      // UI-37: Group by on the filters' line — its pick list with the same vertical middle as a filter field.
+      groupByOnFieldLine: (() => { const select = document.querySelector('.team-capacity-striped [role="group"][aria-label="Group the table"] select[aria-label="Group by"]').getBoundingClientRect(), middle = select.top + select.height / 2
+        return fields.some((field) => Math.abs(field.top + field.height / 2 - middle) <= 3) && select.left > reset.right && select.right <= panel.right + 1 })(),
       rows, widths: [...new Set(tiles.map((tile) => Math.round(tile.width)))].length,
     }
   })
@@ -411,6 +419,7 @@ test('TC-CAP-50: Team Capacity fits the window at 1280 and 1920 px, with even ti
     assert.equal(shown.inPanel, true, `${width} px: filters, Reset filters, the table controls and the tiles stay inside the page`)
     assert.equal(shown.lined, true, `${width} px: the filter bar and the notice line up with the panel title`)
     assert.equal(shown.resetOnFieldLine, true, `${width} px: Reset filters on the fields' line, as tall as a field`)
+    assert.equal(shown.groupByOnFieldLine, true, `${width} px: Group by after Reset filters on the filters' line`)
     assert.deepEqual([...new Set(shown.controlHeights)], [36], `${width} px: Columns, the density pick list and Export share one height`)
     assert.deepEqual(shown.rows, [4, 4], `${width} px: eight tiles in two rows of four`)
     assert.equal(shown.widths, 1, `${width} px: every tile as wide as the others`)
@@ -442,10 +451,11 @@ test('TC-CAP-50: Team Capacity fits the window at 1280 and 1920 px, with even ti
   await context.close()
 })
 
-// CAP-80, UI-35 (TC-CAP-51): Group by on Team workload — no grouping by default; grouped by Region each group row shows
+// CAP-80, UI-35, UI-37 (TC-CAP-51): Group by on Team workload — grouped by Role, then Region by default (changed 3 Dec
+// 2026), Group by on the filters' line; grouped by Region each group row shows
 // its member count and the subtotals of its members under their columns (utilizations from the sums, Status empty), the
-// groups add up to the Total / team row, groups close and open, and the grouping stays after a reload (the table's view).
-// No Filter by column: the page's own filter bar is the one filter. Synthetic data only; every step waits on what it needs.
+// groups add up to the Total / team row, groups close and open, and the grouping stays after a reload (the table's view) —
+// also a deliberate No grouping, which the default does not replace. No Filter by column: the page's own filter bar is the one filter. Synthetic data only; every step waits on what it needs.
 test('TC-CAP-51: Team workload groups by Region with subtotals that add up to the Total / team row, and groups close and open', async () => {
   const lee = 'Lee Example'
   const extra = item(207, 'Task', `April ${year} | Service update tests`, 202, lee, 12, 9)
@@ -461,12 +471,17 @@ test('TC-CAP-51: Team workload groups by Region with subtotals that add up to th
   const bar = table.getByRole('group', { name: 'Group the table' })
   const groupBy = bar.getByRole('combobox', { name: 'Group by' })
   await table.getByRole('cell', { name: lee, exact: true }).waitFor()
-  // Default: no grouping; Group by offers Role, Region and Status only; no Filter by column (the page's filter bar is the one filter).
-  assert.equal(await groupBy.inputValue(), '', 'no grouping by default')
-  assert.equal(await table.locator('tr.data-table-group').count(), 0)
+  // Default: grouped by Role, then Region, the groups open; Group by offers Role, Region and Status only; no Filter by
+  // column (the page's filter bar is the one filter).
+  assert.equal(await groupBy.inputValue(), 'role', 'grouped by Role by default')
+  assert.equal(await bar.getByRole('combobox', { name: 'Group level 2' }).inputValue(), 'region', 'then by Region by default')
+  assert.deepEqual(await table.locator('tr.data-table-group').evaluateAll((rows) => rows.map((row) => row.cells[0].textContent.trim())),
+    ['▾ Role: QE 2 rows', '▾ Region: India 1 row', '▾ Region: US 1 row', '▾ Role: QMS 1 row', '▾ Region: US 1 row'], 'Role, then Region within it, open')
+  await table.getByRole('cell', { name: sam, exact: true }).waitFor()
   assert.deepEqual(await groupBy.locator('option').allTextContents(), ['No grouping', 'Role', 'Region', 'Status'])
   assert.equal(await table.getByRole('button', { name: 'Filter by column' }).count(), 0, 'no Filter by column')
   await groupBy.selectOption({ label: 'Region' })
+  await table.locator('tr.data-table-group').getByRole('button', { name: '▾ Role: QE' }).waitFor({ state: 'detached' })
   await table.locator('tr.data-table-group').nth(1).waitFor()
   // Every row of the table body as { group, cells by column label } (a group row's label cell spans the first columns).
   const read = () => table.evaluate((box) => {
@@ -518,6 +533,13 @@ test('TC-CAP-51: Team workload groups by Region with subtotals that add up to th
   await groupBy.selectOption({ label: 'No grouping' })
   await table.locator('tr.data-table-group').first().waitFor({ state: 'detached' })
   await table.getByRole('cell', { name: lee, exact: true }).waitFor()
+  // A deliberate No grouping is kept: after a reload the plain list, not the default Role / Region.
+  await page.reload()
+  await navigate(page, 'Team Capacity')
+  await chooseMonth(page, `${year}-04`)
+  await table.getByRole('cell', { name: lee, exact: true }).waitFor()
+  assert.equal(await groupBy.inputValue(), '', 'No grouping kept after a reload')
+  assert.equal(await table.locator('tr.data-table-group').count(), 0)
   assert.deepEqual(errors, [])
   await context.close()
 })

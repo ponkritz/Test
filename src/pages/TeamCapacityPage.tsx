@@ -8,7 +8,6 @@ import { EmptyState, Metric, MetricPair, Metrics, Notice, Page, Pill, TablePanel
 import { Util } from '../components/Util'
 import { bandOf, type Bands } from '../dashboard'
 import { recordJob } from '../backgroundJobs'
-import type { EpicSetupFile } from '../epicSetup'
 import { formatDate, formatHours, monthName } from '../format'
 import { linkProfile } from '../people'
 import { capacitySums, taskSums, teamCapacity, teamCapacityStatuses, type CapacitySums, type TeamCapacityFilter, type TeamCapacityStatus, type TeamCapacityTask } from '../teamCapacity'
@@ -23,7 +22,7 @@ import { usePageSettingsGear, useSettingGear } from '../usePageSettingsGear'
 // CAP-71: team — the members of the Time Writing connection's team, read once per session by the app (none with the sample).
 // CAP-79: azure — the report pages' items (the Historical hours merged in before historyCutoff by HIS-05, once in App);
 // historyCutoff — the first month from Azure DevOps when a history file exists.
-type Props = { azure: AzureWorkspace; store: PageProps['store']; month: string; epicFile?: EpicSetupFile | null; git?: GitStorage; team?: readonly { name: string }[]; historyCutoff?: string }
+type Props = { azure: AzureWorkspace; store: PageProps['store']; month: string; git?: GitStorage; team?: readonly { name: string }[]; historyCutoff?: string }
 // KB-241: a utilization in the colours of the Settings bands, as on Team overview (Util: ↑ red over, green balanced, ↓ blue spare).
 const utilOf = (hours: number, capacity: number) => capacity > 0 ? hours / capacity * 100 : null
 // A table cell: the unit is in the header (UI-STANDARDS §5) — the share with one decimal, '—' without capacity.
@@ -39,7 +38,7 @@ type Row = ReturnType<typeof teamCapacity>['rows'][number]
 const countedFromText = (row: Pick<Row, 'countedFrom' | 'countedFromSource' | 'profileName'>) => row.countedFromSource === 'none' ? 'Not set (no default)'
   : `${formatDate(row.countedFrom)} (${row.countedFromSource === 'default' ? 'default' : row.profileName ? `saved as ${row.profileName}` : 'own'})`
 const datesText = (entry: { joinedOn?: string; leftOn?: string }) => [entry.joinedOn && `from ${formatDate(entry.joinedOn)}`, entry.leftOn && `left on ${formatDate(entry.leftOn)}`].filter(Boolean).join(', ')
-export function TeamCapacityPage({ azure, store, month, epicFile, git, team, historyCutoff }: Props) {
+export function TeamCapacityPage({ azure, store, month, git, team, historyCutoff }: Props) {
   // SET-50, SET-52: the page ⚙ and the item ⚙s of the tiles a shared setting drives (null without the right, SET-53).
   const settingsGear = usePageSettingsGear(), gear = useSettingGear()
   const [filter, setFilter] = useState<TeamCapacityFilter>({})
@@ -69,7 +68,7 @@ export function TeamCapacityPage({ azure, store, month, epicFile, git, team, his
     gap: sums.remainingHours, actual: sums.actualHours, actualUtil: utilCell(sums.actualHours, sums.capacityHours),
     actualFree: sums.capacityHours - sums.actualHours,
   })
-  const model = useMemo(() => teamCapacity({ items: azure.items, month, settings, people, epicFile }, filter), [azure.items, month, settings, people, epicFile, filter])
+  const model = useMemo(() => teamCapacity({ items: azure.items, month, settings, people }, filter), [azure.items, month, settings, people, filter])
   const check = model.actualsWindow
   // CAP-82: the Status column's ⓘ, with this month's window and threshold.
   const statusHint = `Planning not updated: available hours, no planned work. Actuals not updated: actual work below ${model.actualsBelow}% of the month's planned work — checked only from ${formatDate(check.from)} (the last seven days of the month) until the actuals closure on ${formatDate(check.until)} (Month locks); set in Utilization bands (Admin → Capacity & time). Otherwise the plan utilization against the Utilization bands: Overloaded, Balanced, Capacity; No capacity without available hours.`
@@ -148,16 +147,7 @@ export function TeamCapacityPage({ azure, store, month, epicFile, git, team, his
         { label: 'Actuals', value: check.open ? String(model.actualsNotUpdated) : '—', note: check.open ? `Actuals not updated: ${model.actualsNotUpdated} of ${totals.people} people — actual work below ${model.actualsBelow}% of planned work (checked until ${formatDate(check.until)})` : `Actuals not updated is checked from ${formatDate(check.from)} until ${formatDate(check.until)}` },
       ]} />
     </Metrics>
-    <TablePanel title="Team workload" count={`${model.rows.length} of ${model.options.people.length} people`} info={`Everyone in the team for the month: the members of the Time Writing connection's team, the people with Tasks in the month and the people added in People — not those marked Not part of the team, in a role not counted, or not employed in the month (Time tracking started, Left on). PTO uses completed work when recorded, including zero, otherwise the original estimate. Stream and Product Owner filters narrow work hours; capacity remains the person's own. Planning not updated (highlighted): the person has available hours in the month but no planned work — no Original Estimate on a month Task of any stream, whatever the Stream and Product Owner filters; someone with no available hours (e.g. a month of leave) is not flagged.${historyInfo}`}>
-      <div className="button-row" role="group" aria-label="Team capacity filters">
-        <MultiSelect label="Region" options={options(model.options.regions)} value={[...(filter.regions ?? [])]} onChange={values => setFilter(current => ({ ...current, regions: values as Region[] }))} />
-        <MultiSelect label="Role" options={options(model.options.roles)} value={[...(filter.roles ?? [])]} onChange={values => setFilter(current => ({ ...current, roles: values as ResourceRole[] }))} />
-        <MultiSelect label="Team member" options={options(model.options.people)} value={[...(filter.people ?? [])]} onChange={values => setFilter(current => ({ ...current, people: values }))} search />
-        <MultiSelect label="Stream" options={model.options.streams} value={[...(filter.streams ?? [])]} onChange={values => setFilter(current => ({ ...current, streams: values }))} search />
-        <MultiSelect label="Product owner" options={model.options.owners} value={[...(filter.owners ?? [])]} onChange={values => setFilter(current => ({ ...current, owners: values }))} search />
-        <MultiSelect label="Status" options={options(teamCapacityStatuses)} value={[...(filter.statuses ?? [])]} onChange={values => setFilter(current => ({ ...current, statuses: values as TeamCapacityStatus[] }))} />
-        <button type="button" className="ghost" onClick={() => setFilter({})}>Reset filters</button>
-      </div>
+    <TablePanel title="Team workload" count={`${model.rows.length} of ${model.options.people.length} people`} info={`Everyone in the team for the month: the members of the Time Writing connection's team, the people with Tasks in the month and the people added in People — not those marked Not part of the team, in a role not counted, or not employed in the month (Time tracking started, Left on). PTO uses completed work when recorded, including zero, otherwise the original estimate. The Stream filter narrows work hours; capacity remains the person's own. Planning not updated (highlighted): the person has available hours in the month but no planned work — no Original Estimate on a month Task of any stream, whatever the Stream filter; someone with no available hours (e.g. a month of leave) is not flagged.${historyInfo}`}>
       {model.unmatchedProfiles.length > 0 && <Notice tone="warning" className="team-capacity-unmatched">
         <p>Dates saved for names with no work in Azure DevOps: {model.unmatchedProfiles.map(entry => `${entry.name} (${datesText(entry)})`).join(', ')}. They count for no one: a person Azure DevOps lists under another name is counted from the default (see Counted from). Link the saved name to that person with Same person as… (also in Admin → People & access → People, Status Not in Azure DevOps).</p>
         <WriteBlocked reason={blocked} />
@@ -167,9 +157,17 @@ export function TeamCapacityPage({ azure, store, month, epicFile, git, team, his
       {linked && git?.connected && git.dirty && <GitSyncBar git={git} />}
       <DataTable className="team-capacity-striped" id="team-capacity" columns={columns} rows={model.rows} rowKey={row => row.name} exportName="Team capacity"
         rowClassName={row => row.planningNotUpdated ? 'tvl-hl tvl-hl-amber' : undefined}
-        // CAP-80: Group by (no grouping by default) with each group's subtotals; no Filter by column — the filter bar
-        // above is the page's one filter, which the tiles and the Total / team row follow.
-        groupFilter filterByColumn={false} groupTotals={rows => figures(capacitySums(rows))}
+        // CAP-66, CAP-80, UI-37: the page's one filter (the tiles and the Total / team row follow it) as the table's
+        // toolbar, Group by on its line; grouped by Role, then Region until a view says otherwise; group subtotals.
+        toolbar={<div className="button-row" role="group" aria-label="Team capacity filters">
+          <MultiSelect label="Region" options={options(model.options.regions)} value={[...(filter.regions ?? [])]} onChange={values => setFilter(current => ({ ...current, regions: values as Region[] }))} />
+          <MultiSelect label="Role" options={options(model.options.roles)} value={[...(filter.roles ?? [])]} onChange={values => setFilter(current => ({ ...current, roles: values as ResourceRole[] }))} />
+          <MultiSelect label="Team member" options={options(model.options.people)} value={[...(filter.people ?? [])]} onChange={values => setFilter(current => ({ ...current, people: values }))} search />
+          <MultiSelect label="Stream" options={model.options.streams} value={[...(filter.streams ?? [])]} onChange={values => setFilter(current => ({ ...current, streams: values }))} search />
+          <MultiSelect label="Status" options={options(teamCapacityStatuses)} value={[...(filter.statuses ?? [])]} onChange={values => setFilter(current => ({ ...current, statuses: values as TeamCapacityStatus[] }))} />
+          <button type="button" className="ghost" onClick={() => setFilter({})}>Reset filters</button>
+        </div>}
+        groupFilter filterByColumn={false} defaultGroupBy={['role', 'region']} groupTotals={rows => figures(capacitySums(rows))}
         totals={{ label: 'Total / team', values: figures(totals), exportValues: {
         gross: totals.grossHours, pto: totals.ptoHours, holiday: totals.holidayHours, deductions: totals.sharedHours,
         available: totals.capacityHours, planned: totals.plannedHours, planUtil: share(totals.plannedHours, totals.capacityHours),
