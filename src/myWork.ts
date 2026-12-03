@@ -92,10 +92,12 @@ export const absenceStoryTitle = (name: string, type: AbsenceStoryType) => `${na
 // Sick Leave, Unplanned Leave or Training; "Leave" only when neither title says which. `detail` is the User Story's own
 // title when it says more than the standard "<Name> | <Type> | Time Writing" (a named training, for example).
 export function absenceRowLabel(story: Pick<AzureWorkItem, 'title' | 'workItemType' | 'tags'> | undefined, task?: Pick<AzureWorkItem, 'title' | 'workItemType' | 'tags'>, training = false): { label: AbsenceStoryType | 'Leave'; detail?: string } {
-  const label = (story && absenceStoryType(story)) ?? (task && absenceStoryType(task)) ?? (training ? 'Training' : 'Leave')
+  // A row counted as training (CAP-32: a training word or tag on the Task or its story) always reads Training, as its colour does.
+  const label = training ? 'Training' : (story && absenceStoryType(story)) ?? (task && absenceStoryType(task)) ?? 'Leave'
   const title = story?.title.trim() ?? ''
   // Standard: "<Name> <sep> [<Type> <sep>] Time Writing" with the separators Time Writing stories use (|, -, _).
-  const standard = /^.+?\s[|_-]\s*((pto|training|sick leave|unplanned leave)\s*[|_-]\s*)?time writing\s*$/i.test(title)
+  const sep = String.raw`(?:\s*\|\s*|\s[-_]\s*)`
+  const standard = new RegExp(`^.+?${sep}(?:(?:pto|training|sick leave|unplanned leave)${sep})?time writing\\s*$`, 'i').test(title)
   return title && !standard ? { label, detail: title } : { label }
 }
 const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" }
