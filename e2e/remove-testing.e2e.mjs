@@ -25,7 +25,7 @@ test('TC-NAV-56: no Testing heading, Planning Overview or Capacity vs Actual in 
   // Step 1: the menu — the stored pins of the two pages fall away, the other pin shows as before; no Testing heading.
   await page.locator('.sidebar .nav-pinned button', { hasText: 'Snapshots' }).waitFor()
   assert.deepEqual(await labels(page, 'PINNED'), ['Snapshots'], 'only the pin of a page that still exists')
-  const headings = (await page.locator('.sidebar nav .nav-group').allInnerTexts()).map((entry) => entry.replace(/\s+/g, ' ').trim().toUpperCase())
+  const headings = (await page.locator('.sidebar nav .nav-group').allInnerTexts()).map((entry) => entry.replace(/[▾▸]/g, '').replace(/\s+/g, ' ').trim().toUpperCase())
   assert.ok(headings.includes('MY WORK') && headings.includes('DATA & GOVERNANCE'), `the other headings are there: ${headings.join(', ')}`)
   assert.equal(headings.some((entry) => /TESTING/.test(entry)), false, `no Testing heading: ${headings.join(', ')}`)
   assert.equal(await page.locator('.sidebar nav button', { hasText: removed }).count(), 0, 'neither page in the menu')
@@ -63,8 +63,8 @@ test('TC-NAV-56: no Testing heading, Planning Overview or Capacity vs Actual in 
   const customize = page.getByRole('dialog', { name: 'Customize menu' })
   await customize.getByRole('checkbox', { name: 'Pin Snapshots' }).waitFor()
   assert.equal(await customize.getByRole('checkbox', { name: 'Pin Snapshots' }).isChecked(), true)
-  const groups = (await customize.locator('tr.menu-group').allInnerTexts()).map((entry) => entry.trim())
-  assert.ok(groups.includes('My Work') && !groups.includes('Testing'), `no Testing group: ${groups.join(', ')}`)
+  const groups = (await customize.locator('tr.menu-group').allInnerTexts()).map((entry) => entry.trim().toUpperCase())
+  assert.ok(groups.includes('MY WORK') && !groups.includes('TESTING'), `no Testing group: ${groups.join(', ')}`)
   assert.equal(await customize.getByRole('checkbox', { name: /Planning Overview|Capacity vs Actual/ }).count(), 0)
   assert.doesNotMatch(await text(customize), removed)
   // A change made now is saved over the old entries without an error: Pulse Check pinned beside Snapshots.

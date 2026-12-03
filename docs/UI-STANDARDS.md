@@ -42,7 +42,7 @@ a Notice as intro); the Windchill pages (S&S IT, ECP) have no `Page` wrapper.
   eyebrow; what the chart measures, its type, its filters and the rows counted go in ⓘ; a neutral **"Filtered"** pill
   when its own filters or a filter row narrow it; warnings that affect the numbers stay visible on the chart.
 
-**Today:** about 12 hand-built cards (Planning Overview, Capacity vs Actual, Time Writing, Dashboard sections);
+**Today:** hand-built cards (Time Writing, Dashboard sections);
 ~35 headings outside panels; 13 loose ⓘ and one fake ⓘ (a tooltip on `<small>`).
 
 ## 3. Forms
