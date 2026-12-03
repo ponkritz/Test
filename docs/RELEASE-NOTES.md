@@ -2,6 +2,16 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.18.1 — 2026-12-03
+
+**Fixed**
+- **Release pages without the empty space at the top** — on DP, CP, IOCC, Content, Tool Validations, S&S IT, ECP and custom streams, Show: Selected month / All months, the Product Owner filter (its label now beside the field), ↻, ⋯ and ⚙ Settings for {page} sit on one row, with the warnings about the data under it and the tiles straight after; no row holding only ⚙ any more. In the Releases panel the State / Type / People strip lines up with the title and the table toolbar (QV-73, QV-70, KB-243).
+- **Pulse Check, Team overview and My Tasks [Board]** — their period and streams bar, filter row or "Work assigned to" shares the row of the page ⚙ instead of a second row under it (UI-33, KB-243).
+
+TC-QV-55, TC-UI-29.
+
+PR #68.
+
 ## v15.18.0 — 2026-12-03
 
 **Changed**
