@@ -129,6 +129,7 @@ export const pageSettingRows: Record<SettingsPage, { id: SettingId; where: strin
   teamcapacity: [
     row('deductions', 'The tile and column Standard deductions (h)'), row('hoursPerDay', 'Full capacity (h)'), row('sharedTime', 'Holidays (h)'), row('bucketRules', 'PTO (h): which Tasks are PTO'),
     row('capacityRoles', 'Who is left out of the capacity'), row('absenceEpic', 'Leave under it counts as PTO'),
+    row('bands', 'Status, the utilization colours and Actuals not updated (the Actual work tile)'),
   ],
   pulse: [row('counts', 'Releases: the counts of CP, DP and IOCC'), row('pack', 'The Monthly pack tab'), row('profiles', 'Last month: how the utilization is worked out'), row('npra', 'Last month: the Maximum of the NPRA table')],
   // SET-51: a Release Details page — its stream's row of Stream mapping, its Release counts (CP, DP, IOCC) and the
@@ -147,7 +148,7 @@ export const itemSettings: Record<SettingsPage, Record<string, SettingId>> = {
     plannedUtilization: 'bands', unplannedCapacity: 'deductions', health: 'thr:health', forecast: 'thr:forecast', accuracy: 'thr:accuracy', momentum: 'thr:momentum',
     resilience: 'thr:resilience', unusual: 'thr:unusual', monitor: 'thr:monitor', profileLine: 'profiles',
   },
-  teamcapacity: { deductions: 'deductions', fullCapacity: 'hoursPerDay', holidays: 'sharedTime', pto: 'bucketRules' },
+  teamcapacity: { deductions: 'deductions', fullCapacity: 'hoursPerDay', holidays: 'sharedTime', pto: 'bucketRules', actual: 'bands' },
   pulse: { releases: 'counts', pack: 'pack', npra: 'npra' },
   release: { counts: 'counts' },
 }
