@@ -1278,8 +1278,8 @@ tbody tr.tvl-hl-red td{background:var(--hl-red-bg)}tbody tr.tvl-hl-red td:first-
 .pir-setup-shows{display:grid;gap:6px;border:0;margin:0;min-width:0;padding:0 0 0 12px;border-left:2px solid var(--line)}.pir-setup-shows legend{font-size:11px;color:var(--muted);font-weight:700;padding:0}.pir-setup-shows label{display:grid}.pir-setup-shows small{font-size:11px;color:var(--muted)}
 @media(max-width:760px){.pir-setup-editor,.pir-setup-extra{grid-template-columns:1fr}}
 .pir-setup-gear{padding:6px 10px;font-size:14px;line-height:1;border-radius:8px}
-/* SET-54: every ⚙ that opens settings (the item ⚙, the page ⚙, ⚙ PI Review Setup) is drawn in the accent colour —
-   tokens only, so light and dark both work; a disabled one keeps the muted colour of every disabled button. */
+/* SET-54: every ⚙ that opens settings (the item ⚙, the page ⚙, ⚙ PI Review Setup) is drawn in orange, the
+   settings-icon tokens of index.css (changed 3 Dec 2026: was the accent colour) — tokens only, so light and dark both work; a disabled one keeps the muted colour of every disabled button. */
 .ghost.settings-gear:not(:disabled){color:var(--settings-icon);border-color:var(--settings-icon)}
 .ghost.settings-gear:not(:disabled):hover,.ghost.settings-gear:not(:disabled):focus-visible{color:var(--settings-icon-hover);border-color:var(--settings-icon-hover);background:var(--settings-icon-soft)}
 /* SET-46: the item ⚙ "Change <setting>" — small, right after the label of a tile or the title of a panel; no box of its

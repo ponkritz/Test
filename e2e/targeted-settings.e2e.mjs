@@ -10,7 +10,7 @@ import { loadSample, menuOf, navigate, openPage, openSection, profileItem, roles
 // "Change <setting>" right after a tile / panel whose value depends on a shared setting opens a pop-up with only that
 // setting (the editor Admin uses, one store, one save); the page ⚙ "Settings for <page>" lists the page's settings with
 // their current value and where they count; both are shown only with a right that changes the setting (View as: the
-// viewed role, read only, nothing saved) and are drawn in the accent colour in both themes. No ⚙ in the Monthly pack
+// viewed role, read only, nothing saved) and are drawn in orange (the settings-icon tokens) in both themes. No ⚙ in the Monthly pack
 // .pptx, a published HTML file or the printed page. The signed-in person is a person of the sample who counts for the
 // capacity (Chen Wei, QE), so the tiles of Time Writing, My Tasks [Board] and My dashboard are shown; Planning Overview
 // and Capacity vs Actual (Testing) are in the menu of the Admin role only (ACT-01), so those scenarios open as Admin.
@@ -601,14 +601,14 @@ test('TC-SET-39: View as a Team Member shows no ⚙; View as a role with the rig
   await context.close()
 })
 
-// SET-54: colours. "rgb(79, 70, 229)" → [79, 70, 229]; the WCAG 2 contrast ratio of two colours.
+// SET-54: colours. "rgb(217, 72, 15)" → [217, 72, 15]; the WCAG 2 contrast ratio of two colours.
 const rgb = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number)
 const luminance = (value) => { const [r, g, b] = rgb(value).map((channel) => { const part = channel / 255; return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
 const contrast = (first, second) => { const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a); return (light + 0.05) / (dark + 0.05) }
 // The colour tokens of the theme in use, resolved by the browser.
 const tokens = (page) => page.evaluate(() => {
   const probe = document.createElement('span'); document.body.append(probe)
-  const resolved = Object.fromEntries(['--accent', '--accent-hover', '--accent-soft'].map((name) => { probe.style.color = `var(${name})`; return [name, getComputedStyle(probe).color] }))
+  const resolved = Object.fromEntries(['--settings-icon', '--settings-icon-hover', '--settings-icon-soft', '--accent', '--warning'].map((name) => { probe.style.color = `var(${name})`; return [name, getComputedStyle(probe).color] }))
   probe.remove()
   return resolved
 })
@@ -638,13 +638,15 @@ async function setTheme(page, theme) {
   assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-theme')), theme, `the ${theme} theme is on`)
 }
 
-test('TC-SET-40: every settings ⚙ is drawn in the accent colour in the light and the dark theme; a disabled one stays muted', async () => {
+test('TC-SET-40: every settings ⚙ is drawn in orange in the light and the dark theme; a disabled one stays muted', async () => {
   const { page, context, errors } = await open()
-  const accents = {}
+  const oranges = {}
   for (const theme of ['light', 'dark']) {
     await setTheme(page, theme)
     const token = await tokens(page)
-    accents[theme] = token['--accent']
+    oranges[theme] = token['--settings-icon']
+    assert.notEqual(token['--settings-icon'], token['--accent'], `${theme}: not the accent colour`)
+    assert.notEqual(token['--settings-icon'], token['--warning'], `${theme}: not the amber of warnings`)
     // The item ⚙ of the Capacity tile and the page ⚙ on Time Writing; the ⚙ PI Review Setup on My PI Review.
     for (const [name, gearOf, kind] of [
       ['Time Writing', () => change(tile(page, 'Capacity'), 'Standard deductions'), 'item'],
@@ -657,39 +659,39 @@ test('TC-SET-40: every settings ⚙ is drawn in the accent colour in the light a
       const label = `${theme} · ${await gear.getAttribute('aria-label')}`
       assert.match(await gear.getAttribute('class'), /(^| )settings-gear( |$)/, `${label}: the shared class`)
       await page.mouse.move(0, 0)
-      const rest = await settled(page, gear, token['--accent'], `${label}: the glyph in --accent`)
+      const rest = await settled(page, gear, token['--settings-icon'], `${label}: the glyph in --settings-icon`)
       assert.equal(rest.disabled, false)
-      if (kind === 'item') assert.equal(rest.glyph, token['--accent'], `${label}: its CSS glyph too`)
-      else { assert.ok(rest.borderWidth > 0, `${label}: it has a border`); assert.equal(rest.border, token['--accent'], `${label}: the border in --accent`) }
+      if (kind === 'item') assert.equal(rest.glyph, token['--settings-icon'], `${label}: its CSS glyph too`)
+      else { assert.ok(rest.borderWidth > 0, `${label}: it has a border`); assert.equal(rest.border, token['--settings-icon'], `${label}: the border in --settings-icon`) }
       assert.ok(contrast(rest.color, rest.background) >= 3, `${label}: contrast ${contrast(rest.color, rest.background).toFixed(2)}:1 of ${rest.color} on ${rest.background} is at least 3:1`)
       // Another secondary (ghost) button of the page that can be used has another colour.
       const other = page.locator('main button.ghost:not(.settings-gear):not(:disabled)').first()
       await other.waitFor()
       assert.notEqual((await drawn(other)).color, rest.color, `${label}: not the colour of the other secondary buttons`)
-      // Pointer over it, and reached with the keyboard: --accent-hover on --accent-soft.
+      // Pointer over it, and reached with the keyboard: --settings-icon-hover on --settings-icon-soft.
       await gear.hover()
-      const hover = await settled(page, gear, token['--accent-hover'], `${label}: --accent-hover on --accent-soft on hover`, token['--accent-soft'])
+      const hover = await settled(page, gear, token['--settings-icon-hover'], `${label}: --settings-icon-hover on --settings-icon-soft on hover`, token['--settings-icon-soft'])
       assert.ok(contrast(hover.color, hover.own) >= 3, `${label}: hover contrast ${contrast(hover.color, hover.own).toFixed(2)}:1`)
       await page.mouse.move(0, 0)
-      await settled(page, gear, token['--accent'], `${label}: back to --accent`)
+      await settled(page, gear, token['--settings-icon'], `${label}: back to --settings-icon`)
       await page.keyboard.press('Tab')
       await gear.focus()
       assert.equal(await gear.evaluate((element) => element.matches(':focus-visible')), true, `${label}: keyboard focus`)
-      await settled(page, gear, token['--accent-hover'], `${label}: --accent-hover on --accent-soft on keyboard focus`, token['--accent-soft'])
+      await settled(page, gear, token['--settings-icon-hover'], `${label}: --settings-icon-hover on --settings-icon-soft on keyboard focus`, token['--settings-icon-soft'])
       await gear.blur()
     }
-    // Every settings ⚙ shown on Time Writing (the page ⚙ and the three item ⚙s) has the accent colour.
+    // Every settings ⚙ shown on Time Writing (the page ⚙ and the three item ⚙s) is orange.
     await navigate(page, 'Time Writing')
     await change(tile(page, 'Capacity'), 'Standard deductions').waitFor()
     await page.locator('.act-holidays').waitFor()
     await page.mouse.move(0, 0)
     const all = page.locator('.settings-gear')
     assert.equal(await all.count(), 4)
-    for (let index = 0; index < 4; index++) await settled(page, all.nth(index), token['--accent'], `${theme}: ⚙ ${index + 1} of Time Writing in --accent`)
+    for (let index = 0; index < 4; index++) await settled(page, all.nth(index), token['--settings-icon'], `${theme}: ⚙ ${index + 1} of Time Writing in --settings-icon`)
   }
-  assert.notEqual(accents.light, accents.dark, 'each theme has its own accent')
+  assert.notEqual(oranges.light, oranges.dark, 'each theme has its own orange')
   // No settings ⚙ is ever rendered disabled by the app (a person without the right gets no ⚙ at all, SET-53), so the
-  // muted colour of a disabled ⚙ is covered by the L1 rule test (the accent rules apply only :not(:disabled)).
+  // muted colour of a disabled ⚙ is covered by the L1 rule test (the colour rules apply only :not(:disabled)).
   assert.deepEqual(errors, [])
   await context.close()
 })
