@@ -151,7 +151,7 @@ export const itemSettings: Record<SettingsPage, Record<string, SettingId>> = {
   mydash: { planned: 'deductions', utilization: 'bands', openWork: 'absenceEpic' },
   overview: {
     plannedUtilization: 'bands', unplannedCapacity: 'deductions', health: 'thr:health', forecast: 'thr:forecast', accuracy: 'thr:accuracy', momentum: 'thr:momentum',
-    resilience: 'thr:resilience', unusual: 'thr:unusual', monitor: 'thr:monitor', profileLine: 'profiles', delivery: 'counts',
+    resilience: 'thr:resilience', unusual: 'thr:unusual', monitor: 'thr:monitor', profileLine: 'profiles',
   },
   teamcapacity: { deductions: 'deductions', fullCapacity: 'hoursPerDay', holidays: 'sharedTime', pto: 'bucketRules' },
   planover: { capacityRisk: 'bands' },

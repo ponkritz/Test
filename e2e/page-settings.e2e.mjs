@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { loadSample, navigate, openPage, startApp } from './helpers.mjs'
 
-// SET-46…SET-53 (formerly SET-32…SET-36; TC-SET-18, TC-SET-19, TC-SET-20): the settings of a page in a pop-up on the page
+// SET-46, SET-51…SET-53 (TC-SET-38, TC-SET-39, TC-SET-37; formerly TC-SET-18, TC-SET-19, TC-SET-20 of SET-32…SET-36): the settings of a page in a pop-up on the page
 // itself. A Tool Owner sees ⚙ Settings for Time Writing at the top right, opens it — the list of the settings used on the
 // page, each one click away with the same editor as Admin — changes the default last day to update the plan under Month
 // locks, and Admin → Capacity & time → Month locks shows the same change (one store, one save); ← All settings goes back
@@ -40,7 +40,7 @@ async function open(roles, { streams = false } = {}) {
   return opened
 }
 
-test('TC-SET-18: a Tool Owner opens ⚙ Settings for Time Writing, changes a Month lock day there and Admin shows the same change; ← All settings and Open in Admin → work', async () => {
+test('TC-SET-38: a Tool Owner opens ⚙ Settings for Time Writing, changes a Month lock day there and Admin shows the same change; ← All settings and Open in Admin → work', async () => {
   const { page, context, errors } = await open(true)
   await navigate(page, 'Time Writing')
   // SET-52: Time Writing's page ⚙ is at the top right and lists the settings used on the page.
@@ -102,7 +102,7 @@ test('TC-SET-18: a Tool Owner opens ⚙ Settings for Time Writing, changes a Mon
   await context.close()
 })
 
-test('TC-SET-19: a Team Member sees no ⚙ settings on Time Writing, My Tasks [Board] or a Release Details page', async () => {
+test('TC-SET-39: a Team Member sees no ⚙ settings on Time Writing, My Tasks [Board] or a Release Details page', async () => {
   const { page, context, errors } = await open('Team Member', { streams: true })
   for (const name of ['Time Writing', 'My Tasks [Board]', 'DP']) {
     await navigate(page, name)
@@ -115,7 +115,7 @@ test('TC-SET-19: a Team Member sees no ⚙ settings on Time Writing, My Tasks [B
   await context.close()
 })
 
-test('TC-SET-20: on Release Details → DP the ⚙ lists DP’s row of Stream mapping, its Release counts and its Release Classification', async () => {
+test('TC-SET-37: on Release Details → DP the ⚙ lists DP’s row of Stream mapping, its Release counts and its Release Classification', async () => {
   const { page, context, errors } = await open(true, { streams: true })
   await navigate(page, 'DP')
   await gear(page, 'DP').click()

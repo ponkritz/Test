@@ -58,6 +58,7 @@ Copy the legend items and SVG markup from `WorkloadCharts.tsx` (it uses `LegendB
 ## Checklist
 
 - [ ] `Metrics` / `Metric`; delta ▲ / ▼ with the difference.
+- [ ] A new tile / panel driven by a shared setting gets its `setting` (the item ⚙: `setting={gear('key')}`) and a catalogue entry in `src/pageSettings.ts` (`itemSettings` for its page, the setting in `settingsCatalogue` and in the page's `pageSettingRows`).
 - [ ] `ChartFrame` with legend, Data labels, Table / Chart.
 - [ ] Actual / Planned / Capacity colours from the tokens.
 - [ ] Sizes and resize from the shared chart-size code.
