@@ -2140,6 +2140,13 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 - Steps: 1. Open **My Work → Time Writing** for that person and read the pill of each leave and training row in **Your activities**. 2. Read the small line under each of those rows. 3. Read the pills in the **Leave and training** suggestions. 4. Compare the tiles and the rows' Planned (h) / Actual (h) with the values noted.
 - Expected: the two rows of the one Feature show the pills **PTO** and **Sick Leave** (no longer the same text); a story or Task naming unplanned leave shows **Unplanned Leave**; the training row shows **Training**; the type is read from the User Story title, else from the Task's own title, and the User Story wins when both name one; the pill reads **Leave** only on the row where neither title says which. The small line under the training row shows "GMP refresher course" before "Added"; rows whose story title is "<Name> | <Type> | Time Writing" or "<Name> | Time Writing" — also written with - or _ as the separator — show no title there. The Leave and training suggestions show the type in their pill too. Leave pills keep one colour, Training the other. Capacity, Planned hours, Actual hours and every row's hours are unchanged, and no item in Azure DevOps is changed.
 
+**TC-ACT-26 A regional holiday assigned to a person is a holiday, not leave** — Req ACT-31, ATM-24, ATM-27, ACT-30, CAP-11 — L1 `my-work.test.mjs` ("TC-ACT-26: a holiday Feature assigned to a person is not their leave Feature — its four leave rows go, their own Feature keeps its four (ACT-31)"; "TC-ACT-26: a Feature mapped as holidays outside the absence Epic is never a missing month Task; a common activity still is (ACT-31)"; "TC-ACT-26: the holiday Task assigned to a person is counted once — the region's holiday, never also their leave (ACT-31, CAP-11)") ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-26: a regional holiday assigned to a person is a holiday, not leave — no leave rows under it, hours under the columns, counted once"); browser check with the Time Writing connection, as below.
+- Pre: a person of region US with their own Feature under the Team Holidays and Training Epic; a Feature "Public Holiday - USA" under the same Epic mapped as a holiday for everyone in US (Admin → Capacity & time → Holidays and common activities), its Time Writing User Story and this month's Task (40 h planned and actual) assigned to that person; a second person of region US.
+- Steps: 1. Open **My Work → Time Writing** for the first person. 2. Read the holiday row in **Your activities** (pill, small line, Planned (h), Actual (h)). 3. Open **▸ Leave and training** and count its rows, noting the Feature of each. 4. Compare the left and right edges of a leave row's hour fields with the Planned (h) and Actual (h) columns. 5. Read the Holidays block and the Capacity tile; open Team Capacity for both people.
+- Expected: the holiday row reads **Public holiday** and "For everyone in US: its hours are changed under Holidays below · Added", its hour fields are read-only; the Leave and training list has the four types (PTO, Training, Sick Leave, Unplanned Leave) under the person's own Feature only, none under the holiday Feature; the leave rows' hour fields sit in the Planned (h) and Actual (h) columns; "Public holidays are not leave: Public Holiday - USA is already added for you (see Holidays below)." shows under the heading; the Holidays block lists the holiday once (40 h) and the Capacity tile reads "… − 40h holiday" (no leave) — the same 40 h off for the second person, once.
+
+**TC-ACT-27 A User Story or Task under my own Feature of Team Holidays and Training** — Req ACT-32, ACT-04, ACT-08, ACT-17 — L1 `my-work.test.mjs` ("TC-ACT-27: Add a new activity — User Story and Task list the absence Epic and the person's own Feature under it; never the holiday Feature or someone else's; Time Writing task and Feature do not (ACT-32)") ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-27: Add a new activity — a User Story can go under my own Feature of Team Holidays & Trainings; never the holiday Feature"); browser check with the Time Writing connection: as in TC-ACT-26, plus another person's Feature under the Epic. **＋ Add a new activity**: Time Writing task lists no Team Holidays and Training Epic and no Feature under it; **User Story** and **Task** list the Epic and only the person's own Feature under it (not the holiday Feature, not the other person's); choosing it shows the hint to say the type in the title; add a User Story "GMP refresher training" — it is created under that Feature, assigned to the person, in the Sprint chosen, and shows in Leave and training as **Training** (New task).
+
 **TC-ACT-05 Suggestions by state, Add all** — Req ACT-09, ACT-10 — E2E `shell.e2e.mjs` ("TC-ACT-05: suggestions filter by Active / New / Both and Add all moves them into Your activities"); browser check with the Time Writing connection: with a New and an Active Feature of yours without a task, Active / New / Both narrow the suggestions; Add all puts the shown ones in Your activities and Save creates their tasks; the Features keep their state (ATM-28: a New Feature becomes Active only through an Active User Story).
 
 ### 6.26 Planning Overview
@@ -3396,10 +3403,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ATM-21 | TC-ATM-13 |
 | ATM-22 | TC-ATM-14 |
 | ATM-23 | TC-ATM-15 |
-| ATM-24 | TC-ATM-16, TC-CAP-06 |
+| ATM-24 | TC-ATM-16, TC-CAP-06, TC-ACT-26 |
 | ATM-25 | TC-ATM-17 |
 | ATM-26 | TC-ATM-18 |
-| ATM-27 | TC-ATM-19 |
+| ATM-27 | TC-ATM-19, TC-ACT-26 |
 | ATM-28 | TC-ATM-21 |
 | ATM-29 | TC-ATM-22 |
 | ATM-30 | TC-ATM-23, TC-PIR-32 |
@@ -3757,11 +3764,11 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-01 | retired: see NAV-56 (TC-NAV-56; TC-ACT-01 no longer tests a Testing heading) |
 | ACT-02 | TC-ACT-01, TC-ACT-09, TC-ACT-24 |
 | ACT-03 | TC-ACT-02 |
-| ACT-04 | TC-ACT-03, TC-ACT-09 |
+| ACT-04 | TC-ACT-03, TC-ACT-09, TC-ACT-27 |
 | ACT-05 | TC-ACT-02, TC-ACT-06, TC-ACT-09 |
 | ACT-06 | TC-ACT-02, TC-ACT-03 |
 | ACT-07 | TC-ACT-01 |
-| ACT-08 | TC-ACT-04, TC-BKL-17 |
+| ACT-08 | TC-ACT-04, TC-BKL-17, TC-ACT-27 |
 | ACT-09 | TC-ACT-05 |
 | ACT-10 | TC-ACT-05, TC-ACT-07, TC-ATM-21 |
 | ACT-11 | TC-ACT-06, TC-ACT-09 |
@@ -3770,7 +3777,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-14 | TC-ACT-10 |
 | ACT-15 | TC-ACT-11 |
 | ACT-16 | TC-ACT-12 |
-| ACT-17 | TC-ACT-13 |
+| ACT-17 | TC-ACT-13, TC-ACT-27 |
 | ACT-18 | TC-ACT-14 |
 | ACT-19 | TC-ACT-15 |
 | ACT-20 | TC-ACT-15 |
@@ -3783,7 +3790,9 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-27 | TC-ACT-21 |
 | ACT-28 | TC-ACT-23 |
 | ACT-29 | TC-ACT-24 |
-| ACT-30 | TC-ACT-25 |
+| ACT-30 | TC-ACT-25, TC-ACT-26 |
+| ACT-31 | TC-ACT-26 |
+| ACT-32 | TC-ACT-27 |
 | OVW-01 | TC-OVW-01, TC-OVW-02, TC-OVW-03 |
 | OVW-02 | TC-OVW-02 |
 | OVW-03 | TC-OVW-01 |
