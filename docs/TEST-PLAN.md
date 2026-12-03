@@ -364,6 +364,8 @@ Cases marked **UAT** are also run in acceptance testing.
   - Step 5: no settings list is offered for the two pages; the line "Also used by …" of Standard deductions reads "Also used by My dashboard, Team overview and Team Capacity."; the four settings noted in the Pre have the same values as before (no shared setting changed, nothing deleted from the Git data repository).
   - Step 6: the layout is read without an error, its `testing` group entry is dropped and the page placed in it is listed under **On-Demand** (PGB-04); the pin, the hidden entry and the count of `planover` / `capactual` are left out while the Snapshots pin is kept; the registry has no group `testing` and no page `planover` or `capactual`.
 
+**TC-NAV-57 The Person pickers leave out the people not part of the team** — Req NAV-57, NAV-47, PIR-24, CAP-33 — L1 `person-not-team.test.mjs` ("TC-NAV-57: a person marked Not part of the team is left out of the Person list; Left, Active and people without a profile stay (NAV-57)"; "TC-NAV-57: the profile is found by the rule of capacity — another spelling of the same name counts (NAV-57)"; "TC-NAV-57: the viewer themselves stays listed even when marked Not part of the team (NAV-57)"); E2E `person-not-team.e2e.mjs` ("TC-NAV-57: a person marked Not part of the team is no longer offered by the Person pickers; a person already chosen stays shown": synthetic sample with a work email no sample item carries; Fatima Zahra offered by the top bar's Person on My Tasks [Board] and by My PI Review's Person, then chosen in the top bar; marked Not part of the team in her People drawer; the top bar still shows her as chosen, its list starts with Me, keeps Chen Wei and no longer offers her — typing "Fatima" finds no one; another person can be picked; My PI Review's list is the same as before without her); browser check with real data: mark a colleague Not part of the team and Save to Git — Time Writing, Sprint check, Team / Individual and My PI Review no longer offer them; a colleague who Left is still offered; Restore brings them back.
+
 **TC-NAV-50 Pages fill the width inside a border, with set margins** — Req NAV-50 — L1 `page-layout.test.mjs` ("NAV-50: the page margins default to 10 / 20 / 10 / 20 px with a border"; "NAV-50: each side is kept between 0 and 64 px; anything else falls back to its default"; "NAV-50: a saved layout is read back; a broken saved value gives the defaults"; "NAV-50: applying sets one CSS variable per side and turns the border off only when asked"); E2E `shell.e2e.mjs` ("TC-NAV-50: every page fills the width beside the menu inside a border, with the margins of Look & feel, also when the menu is folded"); browser check in the desktop app: fold the menu — the page widens; set Left to 40 — the gap grows at once.
 
 **TC-NAV-45 My page usage** — Req NAV-45 — L1 `usage-counts.test.mjs` ("NAV-45: page usage is off until turned on; nothing is counted or stored while off (TC-NAV-45)"; "NAV-45: on, each opening of a page counts; off deletes the counts; most used first (TC-NAV-45)"; "NAV-45: a tampered or broken entry is read safely (TC-NAV-45)"); E2E `shell.e2e.mjs` ("TC-NAV-45: My page usage is off by default; turned on, it counts the pages opened in this browser; off deletes the counts"); inspection: an exported JSON backup and a Git snapshot contain no usage counts.
@@ -3281,6 +3283,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | NAV-54 | TC-NAV-54 |
 | NAV-55 | TC-NAV-55 |
 | NAV-56 | TC-NAV-56 |
+| NAV-57 | TC-NAV-57 |
 | CON-01…03 | TC-CON-01 |
 | CON-04…08, CON-19 | TC-CON-02 |
 | CON-09 | TC-CON-03 |
@@ -4408,7 +4411,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 | Use case | Test cases |
 |---|---|
-| UC-01 | TC-NAV-01…06, TC-NAV-33, TC-NAV-37, TC-UI-01, TC-UI-02, TC-UI-03, TC-CON-36, TC-CON-38, TC-NAV-38, TC-NAV-39, TC-NAV-40, TC-NAV-41, TC-NAV-42, TC-NAV-45, TC-NAV-46, TC-NAV-47, TC-NAV-48, TC-UI-09, TC-UI-10, TC-UI-11, TC-UI-12, TC-NAV-50, TC-SET-08, TC-NAV-51, TC-NAV-52, TC-NAV-53, TC-NAV-54, TC-NAV-56 |
+| UC-01 | TC-NAV-01…06, TC-NAV-33, TC-NAV-37, TC-UI-01, TC-UI-02, TC-UI-03, TC-CON-36, TC-CON-38, TC-NAV-38, TC-NAV-39, TC-NAV-40, TC-NAV-41, TC-NAV-42, TC-NAV-45, TC-NAV-46, TC-NAV-47, TC-NAV-48, TC-UI-09, TC-UI-10, TC-UI-11, TC-UI-12, TC-NAV-50, TC-SET-08, TC-NAV-51, TC-NAV-52, TC-NAV-53, TC-NAV-54, TC-NAV-56, TC-NAV-57 |
 | UC-02 | TC-CON-01…07, TC-CON-17…19, TC-CON-44, TC-CON-28, TC-NAV-02, TC-NAV-34, TC-QV-14, TC-QV-16, TC-QV-23, TC-QV-24, TC-CON-46, TC-QV-25, TC-CON-47, TC-QV-38, TC-QV-39, TC-QV-40, TC-FET-11, TC-STR-02, TC-STR-03, TC-CON-75, TC-CON-76, TC-CON-77, TC-CON-78, TC-CON-79, TC-CON-80, TC-CON-100, TC-CON-101, TC-CON-103 |
 | UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09 |
 | UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-30, TC-BKL-31, TC-BKL-33, TC-NAV-51 |
