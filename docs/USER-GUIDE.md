@@ -599,7 +599,7 @@ Every page creates a Feature with the same **New Feature** form: QMS-0025, My Ta
 
 #### Edit My dashboard
 
-Its built-in sections — My hours, My open work, My streams and releases, Release counts and Signed by me — are its **default blocks**. You can add up to 20 blocks of your own and arrange everything.
+Its built-in sections — My hours, My open work and My streams and releases — are its **default blocks**. (Release counts and Signed by me are no longer on My dashboard; the release counts are on the CP / DP / IOCC pages and in Pulse Check.) You can add up to 20 blocks of your own and arrange everything.
 
 **Add a block**
 

@@ -1,10 +1,4 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { ReleaseCountsPanel } from '../components/ReleaseCounts'
-import { SignedByMe } from '../components/SignedByMe'
-import { azureSignatures, isSignatureField, windchillSignatures } from '../mySignatures'
-import { streamPatterns } from '../releaseSource'
-import { allStreams, profileForStream, streamArea, windchillOptionsForView, windchillStreamExports } from '../streams'
-import { viewSource } from '../viewSources'
 import type { WindchillWorkspace } from '../useWindchill'
 import { capacityContext, capacityGap, capacityModel, itemsForPerson, problemBreakdown, type CapacitySettings } from '../capacity'
 import { absenceRuleText, capacityParts, capacityText, monthRange, narrowPeriod, offeredMonths, offeredQuarters, periodMonths, periodOf, periodQuarters, periodYears, personMonths, streamTotals, totals, type Period } from '../dashboard'
@@ -164,19 +158,6 @@ export function MyDashboardPage({ month, azure, store, my, navigate, views, canS
   // Releases behind my Features: my open or closed Features whose Target Date falls in the month.
   const due = azure.items.filter((item) => item.workItemType === 'Feature' && isMine(item, my.me) && item.targetDate?.slice(0, 7) === month).sort((a, b) => (a.targetDate ?? '').localeCompare(b.targetDate ?? ''))
   const label = monthName(month)
-  // MYD-13: the documents I signed in every stream that has the data (Azure DevOps views and Windchill exports).
-  const signer = { names, ...(my.me.email ? { email: my.me.email } : {}) }
-  const releaseConnections = azure.connectionProfiles.filter((entry) => entry.role === 'release-source').length
-  const streamData = arranged.shown.includes('signed') ? allStreams().map((stream) => {
-    if (stream.source === 'azure') {
-      const profile = profileForStream(stream, azure.connectionProfiles)
-      const source = profile ? viewSource(store.state, profile.id, profile.role, profile.query, releaseConnections) : undefined
-      return { stream: stream.name, has: Boolean(source?.items.some((item) => Object.keys(item.fields ?? {}).some(isSignatureField))), signed: source ? azureSignatures(source.items, stream.name, signer, stream.rule, streamPatterns(store.state.releaseSourceSettings, stream.name), undefined, streamArea(stream)) : [] }
-    }
-    const exports = windchill ? windchillStreamExports(windchill.views).filter((entry) => entry.stream === stream && entry.view) : []
-    const found = exports.flatMap((entry) => { const source = windchill!.sources.find((item) => item.viewId === entry.view!.id); return source ? [{ source, view: entry.view! }] : [] })
-    return { stream: stream.name, has: found.some(({ source }) => source.columns.some(isSignatureField)), signed: found.flatMap(({ source, view }) => windchillSignatures(source.rows, source.columns, stream.name, signer, windchillOptionsForView(view))) }
-  }).filter((entry, index, all) => all.findIndex((other) => other.stream === entry.stream) === index) : []
   const open = (page: PageId, text: string) => <button type="button" className="text-button" onClick={() => navigate(page)}>{text} →</button>
   const sectionNode: Record<string, ReactNode> = {
     hours: <TablePanel title={`My hours · ${label}`} info={<ul><li>Planned = Original Estimate and recorded = Completed Work of your month Time Writing Tasks, without leave and holidays (they come off the capacity instead); capacity = your working days less absence, as on the Dashboard and Time Writing.</li>{rows.some((row) => row.month === month) && <li>Capacity {label}: {capacityText(capacityParts(rows.filter((row) => row.month === month)), formatHours)} = {formatHours(now.capacity)}h ({absenceRuleText}).</li>}<li>Overrun = hours recorded above the estimate; ad-hoc = hours on Tasks tagged ad-hoc.</li></ul>} action={open('activities', 'Time Writing')}>
@@ -208,8 +189,6 @@ export function MyDashboardPage({ month, azure, store, my, navigate, views, canS
         {due.map((item) => <tr key={item.key}><td><a href={item.url} target="_blank" rel="noreferrer">#{item.id}</a> {item.title}</td><td><Pill tone={isPending(item) ? 'open' : 'neutral'}>{item.state}</Pill></td><td>{item.targetDate ? formatDate(item.targetDate) : '—'}</td></tr>)}
       </tbody></table></div>}
     </TablePanel>,
-    releasecounts: <ReleaseCountsPanel state={store.state} profiles={azure.connectionProfiles} month={month} />,
-    signed: <SignedByMe signed={streamData.flatMap((entry) => entry.signed)} streams={streamData.map((entry) => entry.stream)} missing={streamData.filter((entry) => !entry.has).map((entry) => entry.stream)} month={month} />,
   }
 
   const labelOf = (id: string) => mySections.find((section) => section.id === id)?.label ?? mine.blocks.find((block) => block.id === id)?.title ?? id
