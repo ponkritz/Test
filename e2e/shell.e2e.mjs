@@ -914,7 +914,7 @@ test('TC-CON-56: Storage → Shared setup in Git offers Back up and clean up; re
   await context.close()
 })
 
-test('TC-MYD-01: My dashboard — my hours, my open work, my streams and what I signed; Pulse Check offers quarter, half-year and year', async () => {
+test('TC-MYD-01: My dashboard — my hours, my open work and my streams, no Release counts or Signed by me; Pulse Check offers quarter, half-year and year', async () => {
   const { page, context, errors } = await openPage(app, { init: () => { localStorage.setItem('demand-planning-my-name-v1', 'Ana Costa') } })
   assert.equal(await text(page.locator('header.topbar h1')), 'Home', 'the start page is Home (NAV-42)')
   await loadSample(page)
@@ -924,11 +924,9 @@ test('TC-MYD-01: My dashboard — my hours, my open work, my streams and what I 
   const shown = await text(content)
   assert.match(shown, /Ana Costa/)
   assert.match(shown, /My hours.*Planned.*Recorded.*Utilization.*My open work.*Ready to close.*My streams and releases/s)
-  // MYD-13 (TC-MYD-06): Signed by me with its period — quick picks set From / To; the streams are listed.
-  await content.getByRole('heading', { name: /^Signed by me · / }).waitFor()
-  await content.getByRole('button', { name: 'This year' }).click()
-  assert.equal(await content.getByLabel('From month').inputValue(), `${(await content.getByLabel('To month').inputValue()).slice(0, 4)}-01`)
-  assert.match(await text(content.getByRole('table', { name: 'Signed by me per stream' })), /DP.*CP.*IOCC.*Content.*All streams/s)
+  // MYD-31 (TC-MYD-16): Release counts and Signed by me were removed from My dashboard for everyone.
+  assert.deepEqual(await content.locator('.layout-section').evaluateAll((sections) => sections.map((section) => section.getAttribute('data-section'))), ['hours', 'work', 'streams'])
+  assert.doesNotMatch(shown, /Release counts ·|Signed by me/)
   await content.getByRole('button', { name: 'My Tasks [Board] →' }).first().click()
   assert.equal(await text(page.locator('header.topbar h1')), 'My Tasks [Board]', 'a count leads to its detail')
   // Pulse Check: Quarter shows the quarter against the one before.
@@ -953,7 +951,7 @@ test('TC-MYD-04: a person hides and moves the sections of My dashboard and pins 
   await content.getByRole('button', { name: 'Move My streams and releases up' }).click()
   await content.getByRole('button', { name: 'Done' }).click()
   const order = async () => content.locator('.layout-section').evaluateAll((sections) => sections.map((section) => section.getAttribute('data-section')))
-  assert.deepEqual(await order(), ['streams', 'hours', 'releasecounts', 'signed'], 'hidden section gone, moved section first')
+  assert.deepEqual(await order(), ['streams', 'hours'], 'hidden section gone, moved section first')
   await profileItem(page, 'Customize menu')
   await page.getByRole('checkbox', { name: 'Pin Pulse Check' }).check()
   await page.getByRole('button', { name: 'Done' }).click()
@@ -961,7 +959,7 @@ test('TC-MYD-04: a person hides and moves the sections of My dashboard and pins 
   await page.reload()
   await page.locator('.sidebar nav').waitFor()
   await navigate(page, 'My dashboard')
-  assert.deepEqual(await order(), ['streams', 'hours', 'releasecounts', 'signed'], 'kept after a reload')
+  assert.deepEqual(await order(), ['streams', 'hours'], 'kept after a reload')
   assert.match(await text(page.locator('.nav-pinned')), /Pulse Check/)
   assert.deepEqual(errors, [])
   await context.close()
@@ -1601,7 +1599,7 @@ test('TC-QV-38: Stream mapping → Epics to match Features in — per stream, ch
   await context.close()
 })
 
-test('TC-QV-39: an Admin enters CP release counts for a month without data; My dashboard shows them as entered, the others as placeholders', async () => {
+test('TC-QV-39: an Admin enters CP release counts for a month without data; Pulse Check shows them as entered, the others as placeholders', async () => {
   const { page, context, errors } = await openPage(app, { roles: 'Admin', init: () => { localStorage.setItem('demand-planning-my-name-v1', 'Ana Costa') } })
   await loadSample(page)
   await navigate(page, /Streams$/)
@@ -1614,11 +1612,16 @@ test('TC-QV-39: an Admin enters CP release counts for a month without data; My d
   await admin.getByLabel('Entered Supported releases').fill('5')
   await admin.getByRole('button', { name: 'Save counts' }).click()
   assert.match(await text(admin.getByRole('table', { name: 'Entered release counts' })), /CP.*3.*5/s)
-  await navigate(page, 'My dashboard')
-  await page.locator('.content').getByRole('heading', { name: /^Release counts · / }).waitFor()
-  const table = await text(page.locator('.content').getByRole('table', { name: 'Release counts' }))
-  if (month === new Date().toISOString().slice(0, 7)) assert.match(table, /CP 3 5 Entered by an Admin/)
-  assert.match(table, /DP — — No data/)
+  // MYD-31: no longer on My dashboard — Pulse Check's Current month releases (the header month) shows them.
+  await navigate(page, 'Pulse Check')
+  await page.getByRole('tab', { name: /^Current month releases ·/ }).click()
+  const quadrant = (stream) => page.locator('.release-quadrant').filter({ has: page.locator('h2', { hasText: new RegExp(`^${stream}$`) }) })
+  await quadrant('DP').waitFor()
+  if (month === new Date().toISOString().slice(0, 7)) {
+    assert.match(await text(quadrant('CP').locator('.quadrant-counts')), /^3 completed 5 supported$/)
+    assert.match(await text(quadrant('CP')), /Entered by an Admin: no data/)
+  }
+  assert.match(await text(quadrant('DP')), /No data \(.*\): an Admin can enter the counts/)
   assert.deepEqual(errors, [])
   await context.close()
 })
