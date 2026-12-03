@@ -895,7 +895,7 @@ OVR-01 to OVR-08 describe the earlier Overview (Team / Individual switch, "This 
 |---|---|---|---|---|
 | SET-01 | Settings shall provide section links: Azure DevOps, Storage, Capacity & periods, Resources, Master data, Audit. | D | S | UC-14 |
 | SET-02 | Capacity settings shall provide: Absence Epic ID (default 37778), funded hours per working day (default 8), overloaded above % (default 100), has capacity below % (default 80). | D | M | UC-14 |
-| SET-03 | When availableBelow ≥ overloadedAt, the app shall store the defaults 80 and 100. An invalid value shall be replaced by its default. See OI-05. | T | M | UC-14 |
+| SET-03 | **Capacity settings read from storage** — when capacity settings are read from the browser store, from Git or from an imported backup (not typed in an editor) and availableBelow ≥ overloadedAt, the app shall use the defaults 80 and 100; a stored value that is missing, not a number or below its minimum shall be replaced by its default, so the calculations always have a valid set. Values entered in an editor are never replaced: the editor refuses them with the reason (SET-47). See OI-05. | T | M | UC-14 |
 | SET-04 | Saving capacity settings shall write an audit "Update"/"CapacitySettings". | T | S | UC-14 |
 | SET-05 | Period control shall lock or unlock planning and actuals separately for the selected month, with a reason. Each toggle shall be audited ("Lock planning", "Unlock planning", "Lock actuals", "Unlock actuals"). | T | M | UC-14 |
 | SET-06 | "Extend until" shall set the planning or actuals extension to the end of the chosen date in UTC (NAV-51). See OI-01. | T | M | UC-14 |
