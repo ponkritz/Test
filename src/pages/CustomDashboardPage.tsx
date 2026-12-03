@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { usePageTabs } from '../usePageTabs'
+import { withBlockBox, withBlockSize } from '../dashboardBlockLayout'
 import { OlderCopies } from '../components/OlderCopies'
 import { useUnsavedEdit } from '../pageEdits'
 import { recordJob } from '../backgroundJobs'
@@ -7,7 +9,7 @@ import { BlockDialog, BlockPanel, KpiTile } from '../components/DashboardBlocks'
 import { MultiSelect } from '../components/MultiSelect'
 import { ChartGrid, SizeDialog, SizeFields } from '../components/ChartSize'
 import { ViewActions } from '../components/ViewActions'
-import { blockChartId, factoryOf, parseGridBox, sizeFromOptions, sizeText, withGridBox, withSizeOptions, type ChartSize, type GridBox } from '../chartSize'
+import { blockChartId, factoryOf, parseGridBox, sizeFromOptions, sizeText, type ChartSize } from '../chartSize'
 import { matchRowHeights, packLayout, resizePanel, rowOf, type Layout } from '../chartGrid'
 import { useChartSizes } from '../useChartSize'
 import { EmptyState, Metrics, Modal, Notice, Page, Panel, SaveQueueStatus, WriteBlocked } from '../components/ui'
@@ -23,7 +25,7 @@ import { canBuildDashboard, deleteReason, findGroup, gitReasonOf, hideReason, is
 import { PublishDialog } from '../components/PublishDialog'
 import { prepareDashboard, useSchedules } from '../publishRun'
 import { formatDateTime } from '../format'
-import { cleanOptions, hasOptions, insightKindOf as kindOf, renamePage, type OnDemandPage, withoutHidden } from '../onDemand'
+import { hasOptions, insightKindOf as kindOf, renamePage, type OnDemandPage, withoutHidden } from '../onDemand'
 import { noneKey, noneLabel } from '../onDemandInsights'
 import { useWriteBlock } from '../useCan'
 import { changeOtherDashboard, useDashboardPage } from '../useDashboardPage'
@@ -204,6 +206,8 @@ export function CustomDashboardPage({ git, store, pageId, menu, viewer, views, o
   }
   const run = (action: () => Promise<void>) => { void action().catch(() => undefined) }
 
+  // PGB-33…PGB-38: the page's own tabs, ＋ Add insights… and ＋ Add tab… (a block added to this dashboard: read again).
+  const tabsUi = usePageTabs({ page, embedded, onOpen, onInsightsAdded: () => void dash.reload() })
   if (!page) return <Page embedded={embedded}><EmptyState title="This page is no longer there." detail="It was removed, or Git has not been read yet." /></Page>
   const firstSource = datasets.find((entry) => !entry.problem)
   const addBlock = () => setEditing({ block: blankBlock(firstSource!, dashId('b'), 'kpi', activeTab && activeTab.id !== tabs[0]?.id ? activeTab.id : ''), isNew: true })
@@ -265,6 +269,7 @@ export function CustomDashboardPage({ git, store, pageId, menu, viewer, views, o
         { key: 'hide', label: hidden ? 'Show page' : 'Hide page', disabled: Boolean(hidingReason), title: hidingReason || undefined, onClick: toggleHidden },
         { key: 'delete', label: 'Delete page…', danger: true, disabled: Boolean(removeReason), title: removeReason || undefined, onClick: () => setPageDialog('remove') },
       ]),
+      ...tabsUi.items,
       { key: 'pdf', label: 'Export PDF…', disabled: !dashboard.blocks.length, title: dashboard.blocks.length ? undefined : 'No blocks to export yet.', onClick: () => setExporting(true) },
       { key: 'publish', label: 'Publish interactive HTML…', disabled: Boolean(publishReason) || !dashboard.blocks.length, title: publishReason || (dashboard.blocks.length ? undefined : 'No blocks to publish yet.'), onClick: () => setPublishing(true) },
       ...(git.connected ? [{ key: 'reload', label: '↻ Reload from Git', onClick: () => { void dash.reload(); void store.reload() } }] : []),
@@ -283,7 +288,8 @@ export function CustomDashboardPage({ git, store, pageId, menu, viewer, views, o
     {/* OND-79: a failed scheduled publish of this dashboard, with the way to put it right. */}
     {schedule && schedule.mode !== 'off' && schedule.lastOk === false && <Notice tone="warning" className="od-publish-failed">The scheduled publish of {page.name}{schedule.lastRun ? ` at ${formatDateTime(schedule.lastRun)}` : ''} failed: {schedule.lastText} {!publishReason && <button type="button" className="ghost" onClick={() => setPublishing(true)}>Publish interactive HTML…</button>}</Notice>}
     <SaveQueueStatus state={dash.queue} onRetry={() => void dash.retry()} />
-
+    {tabsUi.notice}
+    {tabsUi.wrap(<>
     {/* DSH-13: the filter row on one line, its status at the end. */}
     <div className="ins-bar"><div className="dash-filters compact-filters" role="group" aria-label="Dashboard filters">
       <MultiSelect label="Year" emptyLabel={String(currentYear)} options={years.map((year) => [String(year), String(year)])} value={viewed.period.years.map(String)} onChange={(value) => setPeriod({ ...viewed.period, years: value.map(Number) })} />
@@ -329,6 +335,8 @@ export function CustomDashboardPage({ git, store, pageId, menu, viewer, views, o
       {!panels.length && <EmptyState title={tabs.length ? `No charts or tables on ${activeTab?.name}.` : 'No charts or tables yet.'} detail={tiles.length ? undefined : noData.detail} />}
       <Panel className="dsh-about" eyebrow={(group?.name ?? 'On-Demand').toUpperCase()} title="About this dashboard" detail={`${dashboard.blocks.length} block${dashboard.blocks.length === 1 ? '' : 's'}${tabs.length ? ` on ${tabs.length} tab${tabs.length === 1 ? '' : 's'}` : ''}, read only, the same for everyone.`} info={<DashboardInfo path={dash.path} history={dash.history} owners={owners} />}><span /></Panel>
     </>}
+    </>)}
+    {tabsUi.dialogs}
 
     {editing && <BlockDialog datasets={datasets} dashboard={dashboard} block={editing.block} isNew={editing.isNew} preview={narrow} onCancel={() => setEditing(null)}
       onSave={async (entry, colors) => { const next = upsertBlock(dashboard, entry); if (colors) next.colors = colors; else delete next.colors; await saveDashboard(next, editing.isNew ? 'Add block' : 'Edit block', `Dashboard ${page.name}: ${editing.isNew ? 'add' : 'change'} the ${blockTypeLabel(entry.type)} ${entry.title}`); setEditing(null) }} />}
@@ -363,25 +371,6 @@ export function CustomDashboardPage({ git, store, pageId, menu, viewer, views, o
       setPageDialog(null); const next = store.pages.find((entry) => entry.id !== page.id); if (next) onOpen(next.id)
     }} />}
   </Page></ExportNoteContext.Provider>
-}
-
-// CHT-17: a block with the owners' size written into its options (a factory value left out; a KPI tile takes none).
-function withBlockSize(block: DashboardBlock, size: ChartSize): DashboardBlock {
-  const kind = kindOf(block.type)
-  const options = block.type === 'kpi' ? undefined : cleanOptions(block.type, block.measure, withSizeOptions(block.options, size, factoryOf(kind), false, kind))
-  const out: DashboardBlock = { ...block }
-  if (options) out.options = options
-  else delete out.options
-  return out
-}
-
-// CHT-47: a block with the builders' place on the grid (and the nearest presets for older apps).
-function withBlockBox(block: DashboardBlock, box: GridBox): DashboardBlock {
-  const options = block.type === 'kpi' ? block.options : cleanOptions(block.type, block.measure, withGridBox(block.options, box, kindOf(block.type)))
-  const out: DashboardBlock = { ...block }
-  if (options) out.options = options
-  else delete out.options
-  return out
 }
 
 function DashboardInfo({ path, history, owners }: { path: string; history: string; owners: string[] }) {
