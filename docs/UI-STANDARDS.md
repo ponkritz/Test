@@ -19,6 +19,7 @@ section ends with **Today** — the main differences found in the inventory of 2
   border, with the margins of **Look & feel → Page layout** (default 10 / 20 / 10 / 20 px, NAV-50).
 - Optional, in this order under the top bar: one **intro sentence** (`Page intro`), then the **page actions**
   (`Page actions`, right-aligned) for actions on the whole page (Export, Refresh, ＋ New …).
+- A page's own controls row (source, period or filter bar) shares the row of the page actions (`Page` `bar`), ⚙ last.
 - Then **KPI tiles** (§9) when the page has them, then **panels** (§2) top to bottom by importance.
 - No free-standing `h2` / `h3` between panels: a heading always belongs to a panel.
 
@@ -234,7 +235,8 @@ next to the running and finished jobs — not into the page. Warnings about the 
 **Today:** results are shown in the page — 19 hand-built notices and a private `act-message`, ~6 styles each for
 loading, success and empty; the "Who are you in Azure DevOps?" empty state has four different details. The top-bar
 "Background jobs" panel holds the jobs (New Feature, Bulk actions, Time Writing) and the results of the Release pages'
-actions (QV-63); the other pages still show their results in the page.
+actions (QV-63) and the results of fetching Azure DevOps from the top bar (⟳ Time Writing, ↻ Refresh, Fetch all, Save
+preview, Discard; FET-25); the other pages still show their results in the page.
 
 ## 9. KPI tiles and charts
 
@@ -373,6 +375,7 @@ wrong for a real case as an Improvement to the standard.
 
 | Date | Change | Approved by |
 |---|---|---|
+| 2026-12-03 | §1 Page layout: **a page's own controls row** (source, period or filter bar) shares the row of the page actions (`Page` `bar`), ⚙ last — the rule the Release pages, Pulse Check, Team overview and My Tasks [Board] already follow (UI-33, QV-73), now written in the standard. §8 (no change to the rule): the result of ⟳ Time Writing, ↻ Refresh and the other fetches of Azure DevOps is a Background jobs entry, no longer a notice above every page (FET-25). | Product owner, 2026-12-03 |
 | 2026-12-03 | §5 Tables: **row-part highlight** (`cellClassName` with a band-tint class; body rows only, over the stripes, never exported); §9 KPI tiles: **band tint** of a tile (`Metric` `band`: warning, over, balanced, spare from the `--hl-*` tokens, text at 4.5:1) and **two counts in one tile** (`MetricPair`, the size of one tile). ("Maybe highlight the whole block for actual hours based on the status.. in team Capacity", "-- KPI Card", "Split the last card … into 2", "Fit both in that same space.." — CAP-83, UI-36.) | Product owner, 2026-12-03 (asked for the highlight and the split tile; the rules written with them) |
 | 2026-12-03 | §7 Tabs and filters: **a table's filters** are its `DataTable` `toolbar` — one `button-row` group on the toolbar line, wrapping — with the pages to convert named (Team Capacity's Team workload, Version history; the own wrappers of People, PI Review, My PI Review, Tool Validations); §9 KPI tiles: **tiles per row** (up to four in one row, five or six in rows of five, seven or eight in two even rows of four, nine or more in rows of five; six as 5 + 1 still to convert) and **utilization** always with `Util` in the Utilization bands, a status beside it on the same bands (CAP-81); §11: the utilization colours `--danger` / `--success` / `--viz-series-1`. ("Yes, standardize it - any which way it is fine" — KB-241, CAP-66, CAP-81.) | Product owner, 2026-12-03 |
 | 2026-12-03 | §6 Buttons: **Colour of the settings icons** changed from the accent colour to **orange** — the tokens `--settings-icon`, `--settings-icon-hover` and `--settings-icon-soft` (light and dark), used by `settings-gear` only and different from the accent colour and the amber of warnings; §11: the tokens and their contrast figures (4.30:1 light, 7.69:1 dark on a tile or panel). ("Make the settings icon orange, more visible." — SET-54.) | Product owner, 2026-12-03 |

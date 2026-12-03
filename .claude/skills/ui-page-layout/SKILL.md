@@ -22,7 +22,8 @@ description: How to lay out a page of the Demand Planning app — the Page wrapp
   2. **page actions** (whole-page actions: Export, Refresh ↻, ＋ New …, ⚙ last) → `actions`, right-aligned by `Page`
      - the page's **own controls row** (a Release page's source bar, a period or filter bar, "Work assigned to") →
        `bar`: `Page` puts it on the **same row** as the page actions, first and filling the row, ⚙ last at the right
-       (UI-33). Never render such a bar as the first child under a row that holds only ⚙.
+       (UI-STANDARDS §1: "A page's own controls row (source, period or filter bar) shares the row of the page actions
+       (`Page` `bar`), ⚙ last."; UI-33). Never render such a bar as the first child under a row that holds only ⚙.
   3. **KPI tiles** → `<Metrics>` (see `ui-kpi-charts`)
   4. **panels**, top to bottom by importance (see `ui-panels`)
 - No free-standing `h2` / `h3` between panels; a heading always belongs to a panel.
