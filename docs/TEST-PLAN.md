@@ -464,6 +464,8 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-CON-111 "Also save a copy to Git" for Download HTML in Conduct** — Req CON-151, PIR-188, PIR-47 — L1 `pi-meeting-arrange.test.mjs` ("CON-151 (D5): Download HTML in Conduct asks before the Git copy — \"Also save a copy to Git\", ticked by default, off and disabled with the reason where the copy cannot be saved (TC-CON-111)"): ticked by default; unticked gives no copy; where `meetingSaveBlock` gives a reason the box is unticked and disabled with that reason; the deck passes the box to Download HTML only (not to Download .pptx) and the hook writes the copy only when ticked; E2E `pi-meeting-arrange.e2e.mjs` (TC-PIR-187: the box is ticked by default and that download keeps one copy in Git; unticked, the next download saves none and the page says "No copy saved to Git (“Also save a copy to Git” was not ticked).") ; browser check: in View as or without Git storage the box is unticked and disabled and the reason is shown next to it.
 
+**TC-CON-112 Backlog Health lists Time Writing items, not counted** — Req CON-152, CON-40 — L1 `time-writing-sprint.test.mjs` ("CON-152: Backlog Health lists Time Writing items in In older Sprints and Unassigned after the counted rows, marked in the export, and leaves them out of the counts (TC-CON-112)", "ATM-33, CON-152: splitCounted keeps the order and parts the listed rows into counted and Time Writing (not counted); the note and the marker"): a Time Writing story and month Task in an ended Sprint are listed in In older Sprints after the work rows, unassigned ones in Unassigned; the counts take only the work rows; the CSV and Export Work Item Type read "… · Time Writing · not counted"; E2E `time-writing-sprint.e2e.mjs` ("TC-BKL-50: …"): the In older Sprints tile shows 1 with "+ 2 Time Writing, not counted", the tab reads "In older Sprints (1)", #220 and #221 are listed after #210 with the pill "Time Writing · not counted", the table count reads "1 item (+ 2 Time Writing, not counted)"; browser check: the tile turns red only for counted rows; Export CSV carries the marker in Work Item Type.
+
 ### 6.3 Fetch and auto-save
 
 **TC-FET-01 Query fetch with parents** — Req FET-02, FET-03
@@ -702,6 +704,8 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-ATM-25 Expand an Auto Time Writing US: Month Tasks and highlight** — Req ATM-32 — L1 `my-work.test.mjs` ("TC-ATM-25: a Time Writing User Story opens to its Month Tasks, any assignee, Removed and other projects left out (ATM-32)"); E2E `board-time-writing-bucket.e2e.mjs` ("TC-ATM-25: My Tasks [Board] lists the Time Writing User Stories in "Auto Time Writing US" and highlights one when expanded"); browser check in light and dark theme: + opens the story's Month Tasks, the story and its Tasks get the accent background and left bar, the label reads "Auto Time Writing US · expanded" and the button Collapse … (aria-expanded true); − removes the highlight; a Time Writing story opened under its Feature (All, ＋ on the Feature) is highlighted the same way.
 
+**TC-ATM-26 Sprint check lists Time Writing items, not counted** — Req ATM-33, ATM-07, ATM-29, ATM-30 — L1 `time-writing-sprint.test.mjs` ("ATM-33, CON-152: a Time Writing item is a Time Writing story or a month Task — the one predicate (TC-ATM-26, TC-CON-112)", "ATM-33: Sprint check counts no Time Writing item — not moved, no state rule triggered or satisfied — but lists them in the State checks tree (TC-ATM-26)", "ATM-33: an Active Feature whose only Active User Story is its Time Writing story is flagged; the tree lists that story (TC-ATM-26)"); E2E `time-writing-sprint.e2e.mjs` ("TC-BKL-50: …"): a Time Writing story in a past Sprint is not in the Move list; an Active Time Writing story under a New Feature gives no "should be Active too" check; the Active Feature #500 whose only Active story is its Time Writing story #501 is the one check, and Choose a User Story lists #501 with the pill "Time Writing · not counted" and no button, and the work story #502 with Set User Story to Active; the State checks neither check a Time Writing story nor count it or a month Task as a child; a Time Writing story in a later PI causes no PI mismatch; a work User Story holding a month Task counts as work.
+
 **TC-ATM-03 Close an item** — Req ATM-06 — **UAT**
 - Steps:
   1. On a New User Story press Set User Story to Active, then Close User Story; on a New Feature press Set Feature to Active, then Close Feature. A Resolved story or Feature shows "Set to Active first".
@@ -856,6 +860,10 @@ Cases marked **UAT** are also run in acceptance testing.
 **TC-BKL-47 Hours in the Close pop-up** — Req BKL-58, BKL-39 — L1 `close-list.test.mjs` ("BKL-58: the hours typed in the pop-up are saved before the Task closes; a Task whose hours fail stays open with its parents (TC-BKL-47)"): the changed hours of a month Task are written before its close, only the values that differ; a Task whose hours fail is left open with its story and Feature, and the failure names it; E2E `shell.e2e.mjs` ("TC-BKL-47, TC-BKL-48: Close shows the hours of each Time Writing Task being closed and a confirmation that stands out until ticked"): Close on a Feature of My Tasks [Board] shows one Original Estimate and Completed Work pair per ticked month Task (yours; another person's is not ticked). Browser check: a locked month's field is read only with the reason; a letter or a negative number shows the error and disables Close.
 
 **TC-BKL-48 The hours confirmation stands out** — Req BKL-59 — E2E `shell.e2e.mjs` ("TC-BKL-47, TC-BKL-48: Close shows the hours of each Time Writing Task being closed and a confirmation that stands out until ticked"): the confirmation is a highlighted group "Confirm your Time Writing hours", not ticked; "Tick “I have updated my Time Writing hours” to close." is next to Close; ticking it turns the box calm and the reason goes. Browser check: light and dark theme, the box is readable and stands out.
+
+**TC-BKL-49 Time Writing story and month Task created in the current PI + Sprint** — Req BKL-60, BKL-28, BKL-14, BKL-56 — L1 `time-writing-sprint.test.mjs` ("BKL-60: the place of a new Time Writing item is the Sprint of today under its PI; without one the project root, with a note (TC-BKL-49)", "BKL-60: ensureMonthTask creates the Time Writing story and the month Task in the current PI + Sprint; the iterations are read once per connection (TC-BKL-49)", "BKL-60: without a current Sprint, or with the iterations unreadable, the items go to the project root and the result says so — the creation never fails for it (TC-BKL-49)", "BKL-60 (BKL-28: one rule): a month Task under a chosen story, and a leave story with its Task, go to the current Sprint as well (TC-BKL-49)"); E2E `time-writing-sprint.e2e.mjs` ("TC-BKL-50: … TC-BKL-49: a new month Task and its Time Writing story are created in the current Sprint (POST bodies checked)"): against a mocked dev.azure.com serving a past and a current Sprint under PI 99, adding a suggested Feature on Time Writing sends the validated and the real create of "<Feature> - Time Writing" and "<Month> \| <Feature>" with System.IterationPath = the current Sprint, and the result names no fallback; browser check: with a team without a Sprint around today, ＋ Time Writing Task says the Task is at the project root, and the Edit form still keeps the iteration locked.
+
+**TC-BKL-50 Move Time Writing items to the current Sprint** — Req BKL-61, ATM-33 — **UAT** — L1 `time-writing-sprint.test.mjs` ("BKL-61: the one-off move takes my open Time Writing stories and month Tasks of this month and later still at the project root (TC-BKL-50)"); E2E `time-writing-sprint.e2e.mjs` ("TC-BKL-50: Sprint check moves my open Time Writing items at the project root to the current PI + Sprint (PATCH bodies checked) and lists Time Writing items marked not counted (TC-ATM-26, TC-CON-112); TC-BKL-49: a new month Task and its Time Writing story are created in the current Sprint (POST bodies checked)"): on Sprint check the panel Time Writing items at the project root names 3 items (1 story, 2 month Tasks); Move Time Writing items to the current Sprint… opens the pop-up naming PI 99 › Sprint 99.2 and listing #201–#203 only; Move 3 items runs in Background jobs ("3 of 3 moved …"), each PATCH to dev.azure.com sets only System.IterationPath; afterwards the panel says nothing is left. Browser check: without `work.move`, with the sample or without a PAT the button is disabled with the reason; a team without a current Sprint gets "No current Sprint found." and Move disabled.
 
 **TC-BKL-14 Release number without "v" in Feature titles** — Req BKL-24 — L1 `release-source.test.mjs` ("Create Feature title from a release: \"Stream | Name | Release\" without a \"v\", mapping back to the release (BKL-24)"), `dp-board-match.test.mjs`, `cp-reporting.test.mjs`; browser check: Create Feature on a DP, CP and Windchill row pre-fills the title with the number and no "v".
 
@@ -1033,7 +1041,7 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-QV-38 Epics to match Features in** — Req QV-57 — L1 `feature-epics.test.mjs` ("QV-57: per stream, the Epics a release is matched in — checked when read, shared in Git (TC-QV-38)"; "QV-57: the board match searches only the Features and User Stories under the chosen Epics (TC-QV-38)"); E2E `shell.e2e.mjs` ("TC-QV-38: Stream mapping → Epics to match Features in — per stream, chosen from the board, cleared back to the whole board"); browser check with the QMS-0025 board and a stream view: choose the stream's Epics, Save to Git — the Board column matches only Features under them (a same-named Feature in another Epic is no longer offered) and Create Feature's existing-match check follows; Clear — the whole board again; another user loads the setting from Git.
 
-**TC-QV-39 Release counts with entered placeholders** — Req QV-58 — L1 `release-counts.test.mjs` ("QV-58: entered release counts — CP, DP and IOCC only, months YYYY-MM, whole numbers (TC-QV-39)"; "QV-58: a stream without data takes the entered counts, marked; without them it is a placeholder; data always wins (TC-QV-39)"); E2E `shell.e2e.mjs` ("TC-QV-39: an Admin enters CP release counts for a month without data; My dashboard shows them as entered, the others as placeholders"); browser check: with CP not fetched, enter CP Completed 3 / Supported 5 for the month — My dashboard, the CP page, Pulse Check and the Monthly pack show 3 / 5 as entered; fetch CP — its real counts replace them; DP without data and without entered counts shows — and the reason.
+**TC-QV-39 Release counts with entered placeholders** — Req QV-58 — L1 `release-counts.test.mjs` ("QV-58: entered release counts — CP, DP and IOCC only, months YYYY-MM, whole numbers (TC-QV-39)"; "QV-58: a stream without data takes the entered counts, marked; without them it is a placeholder; data always wins (TC-QV-39)"); E2E `shell.e2e.mjs` ("TC-QV-39: an Admin enters CP release counts for a month without data; Pulse Check shows them as entered, the others as placeholders"); browser check: with CP not fetched, enter CP Completed 3 / Supported 5 for the month — the CP page, Pulse Check and the Monthly pack show 3 / 5 as entered (not My dashboard, MYD-31); fetch CP — its real counts replace them; DP without data and without entered counts shows — and the reason.
 
 **TC-QV-40 IOCC bulk Features and bulk creation Epics** — Req QV-59, DPF-04, CNB-01, ADM-05 — L1 `bulk-epics.test.mjs` ("QV-59: the bulk creation Epic per stream — mine over shared; none built in for any stream (TC-QV-40)"; "QV-59: without a mapped bulk creation Epic, Create Features says why and where to map it (TC-QV-40)"; "QV-59: IOCC releases in bulk — the Epic setup’s DoD and stories (no Release / PU sets, DPF-09), QE by the release name from the QE page (TC-QV-40)"), `content-bulk.test.mjs` (no Content Epic built in); E2E `shell.e2e.mjs` ("TC-QV-40: Stream mapping → Bulk creation Epics — shared and my own Epic per stream, mine used": every stream "not set" at first, no built-in hint), `documents-and-data.e2e.mjs` ("TC-QV-40: no bulk creation Epic is built in — without one mapped, Create Features is disabled with the reason and opens Bulk creation Epics; a shared mapping saved there is used": DP and Content Create Features disabled with "No DP bulk creation Epic is set: map it in Admin → Streams → Bulk creation.", Open Bulk creation Epics opens the section, a shared DP Epic saved there enables Create Features and its pop-up works under that Epic); browser check with the QMS-0025 board and IOCC: set the IOCC bulk Epic (shared), its Feature setup (Release / PU sets, QE Mapping columns), tick IOCC releases, Create Features — each Feature is created under that Epic with its set's DoD and stories, assigned to the mapped QE; set my own DP Epic — DP's Create Features uses it, others keep the shared one. ; L1 `bulk-epics.test.mjs` ("QV-59: a shared bulk creation Epic is saved straight to Git — only with a writable Git connection, else the reason (TC-QV-40)"); E2E `shell.e2e.mjs` ("TC-QV-40: Admin → Overview flags a stream without a bulk creation Epic for attention; Save to Git on a shared Epic commits it straight to Git")
 
@@ -1216,7 +1224,11 @@ TC-OVR-01 to TC-OVR-03 tested the earlier Overview and are **retired** with OVR-
 
 **TC-CAP-44 Standard deductions in the v3 calculation** — Req CAP-74, CAP-67, ACT-28 — L1 `standard-deductions.test.mjs` ("CAP-74: v3 takes the standard deductions off every capacity figure, pro-rated by the working days employed; v2 does not (TC-CAP-44)"): with Travel 2 h, Breaks 6 h and Meetings 4 h in November 2026 (21 working days) and v3 the default, a person employed the whole month has 168 − 12 = 156 h, a joiner on 16 Nov (11 days) 88 − 6.29 = 81.71 h, on Time Writing (hint "168h contractual − 12h standard deductions") and on Team Capacity alike; with v2 (the default) nothing is taken off; none set: 0; a typed formula reads [Standard deductions]; `team-capacity.test.mjs` ("Team Capacity uses recorded zero for PTO and applies mapped holidays and shared hours by person"): with v3 the default, a member employed 11 of 22 days has half the 6 h deductions. Browser check: Admin → Capacity & time → Calculation profiles → Edit offers "Standard deductions" in the Bottom (not ticked on v1 and v2); making v3 the default changes Time Writing's Capacity tile and Team Capacity's Standard deductions column.
 
-**TC-CAP-45 Calculation versions** — Req CAP-75, CAP-42, CAP-53 — L1 `standard-deductions.test.mjs` ("CAP-75: the built-in calculation profiles are v1 Old Calculation, v2 Current (the default) and v3 with standard deductions (TC-CAP-45)"): the three built-ins in version order; v2 is the default without a choice and for a default saved as the former "Current (v4)"; v3's formula sentence ends "− Absence − Standard deductions"; a profile of one's own keeps "Standard deductions" only when ticked; `calculation-profiles.test.mjs` ("CAP-41/42: the default profile is \"Current (v4)\" (CAP-38) until another one is chosen"); E2E `shell.e2e.mjs` ("TC-CAP-25: a built-in calculation profile can be edited, shows as changed, drives the cards, and resets to the built-in one"): three built-in rows, v2 edited in place.
+**TC-CAP-45 Calculation versions** — Req CAP-75, CAP-42, CAP-53 — L1 `standard-deductions.test.mjs` ("CAP-75: the built-in calculation profiles are v1 Old Calculation, v2 Current and v3 with standard deductions (TC-CAP-45)"): the three built-ins in version order; a default saved as the former "Current (v4)" is v2; v3's formula sentence ends "− Absence − Standard deductions"; a profile of one's own keeps "Standard deductions" only when ticked; `calculation-profiles.test.mjs` ("CAP-41/42: the default profile is v3 (CAP-77) until another one is chosen; v2 when chosen"); E2E `shell.e2e.mjs` ("TC-CAP-25: a built-in calculation profile can be edited, shows as changed, drives the cards, and resets to the built-in one"): three built-in rows, the default v3 edited in place.
+
+**TC-CAP-47 v3 is the default calculation** — Req CAP-77, CAP-74, CAP-42 — L1 `standard-deductions.test.mjs` ("CAP-77: v3 (with standard deductions) is the default without a choice; v2 chosen is kept (TC-CAP-47)"): without a choice the default is v3 and the standard deductions come off (Time Writing 168 h − 12 h = 156 h; Team Capacity pro-rated); v3 needs no stored entry, v2 chosen is kept; `calculation-profiles.test.mjs` ("CAP-41/42: the default profile is v3 (CAP-77) until another one is chosen; v2 when chosen"); E2E `shell.e2e.mjs` ("TC-CAP-16: Settings → Calculation profiles — built-ins, a copied profile edited and made the default for every page"): the v3 row shows Default, v2 does not; `team-capacity.e2e.mjs` ("TC-CAP-37: Team Capacity filters reconcile Task hours and show each member’s shared deductions after reload"): the deductions come off Team Capacity with no profile chosen.
+
+**TC-CAP-48 A v2 default saved before v3 reads as v3** — Req CAP-78, CAP-77 — L1 `standard-deductions.test.mjs` ("CAP-78: a v2 default saved before v3 became the default reads as v3 once; a choice made since is kept (TC-CAP-48)"): a stored v2 default without the mark is dropped, the default is v3 and Time Writing's capacity takes the deductions off (168 h − 12 h = 156 h); v2 with the mark is kept and stays kept when read back; v1 is not changed; `calculation-profiles.test.mjs` ("CAP-41/42 …"): v2 made the default with Make default is kept.
 
 **TC-CAP-46 Change a holiday's hours on Time Writing** — Req CAP-76, CAP-73, CAP-60, MON-06, MON-07 — **UAT** — L1 `regional-holidays.test.mjs` ("CAP-76: a holiday’s hours can be changed for your own region; everyone’s or another region’s need the right to edit the holidays; not after the actuals lock (TC-CAP-46)", "CAP-76: the new holiday hours follow Time Writing’s lock rules and are checked (TC-CAP-46)", "CAP-76: each listed holiday keeps its own Original Estimate and Completed Work (TC-CAP-46)"); E2E `holiday-hours.e2e.mjs` ("TC-CAP-46: Time Writing — a Team Member changes the hours of their own region’s holiday; everyone’s holiday needs the right to edit the holidays"): against a mocked dev.azure.com, a Team Member in the Netherlands changes Kings Day from 8 h to 4 h (a negative value is refused, Save hours disabled); one PATCH to dev.azure.com for that Task only, with Original Estimate and Completed Work before the planning lock, Completed Work only after it; the list shows 4 h; everyone's Year-end shutdown is disabled with the reason.
 
@@ -1626,6 +1638,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   - The IDs resolve: the requirement row exists and the test case exists and names that requirement.
 
 **TC-DOC-04 User guide with screenshots and clips** — Req DOC-12, DOC-13, DOC-14 — L1 `user-guide.test.mjs` ("DOC-13: every screenshot, clip and poster the guide shows is a file of docs/user-guide, and every file there is shown"; "DOC-13: every clip has a poster, a title and a caption, and its steps are written out next to it"; "DOC-13: the guide's pictures and clips stay small"; "DOC-12: every chapter is listed in Contents, and every link in the guide lands on a heading"; "DOC-12: the guide describes the features of its build: no placeholder is left, and My dashboard editing, Save view for everyone and the chart editor's tabs have their sections"; "DOC-12, DOC-14: the user guide is the first document of the Documentation page, and every picture is made by the screenshot script"), `markdown.test.mjs` ("DOC-13: images are inline parts with their alt text, and a video line is a block of plain values, never markup"), `csp.test.mjs` (media-src); E2E `documents-and-data.e2e.mjs` ("TC-DOC-04: the user guide is the first tab and the profile menu's User guide opens it; its screenshots load from the build and its clips play from the build"); inspection: `pnpm build:web && pnpm docs:shots && pnpm docs:videos` remakes every picture and clip and stops on anything but made-up data.
+
+**TC-DOC-05 Version history** — Req DOC-15, DOC-01 — L1 `version-history.test.mjs` ("DOC-15: the release notes as rows — date, version, kind, title, text and PR per change, in the file’s order (TC-DOC-05)", "DOC-15: one row per release — its date, kinds, changes and PR, newest first (TC-DOC-05)", "DOC-15: change titles and inline markdown (TC-DOC-05)", "DOC-15: every version of this build’s release notes is in the Version history, the newest first (TC-DOC-05)"); E2E `documents-and-data.e2e.mjs` ("TC-DOC-05: Documentation → Version history — date, version and changes, one row per release, newest first; filter by kind and search", "TC-DOC-01: the Documentation page has one tab per document in docs/, each rendered without raw Markdown"): the tab right before Release notes; columns Date, Version, Kind, Changes, PR; the first row is the version of package.json; search "#49" gives one row, v15.5.0 with its two changes (Added, Changed); Kind Added keeps it, Kind Fixed leaves none; Reset filters brings all back; the Release notes stay a document.
 - Steps:
   1. Open the profile menu and choose **User guide**.
   2. Scroll through the guide; open a section from "On this page".
@@ -1844,7 +1858,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 ### 6.24 My dashboard and team insights
 
-**TC-MYD-01 My dashboard** — Req MYD-01…MYD-04 — E2E `shell.e2e.mjs` ("TC-MYD-01: My dashboard — my hours, my open work, my streams and what I signed; Pulse Check offers quarter, half-year and year"); browser check: without a work email or chosen name it asks who you are; with one, the hours match Monthly Time Writing for the month and the counts match My Tasks [Board].
+**TC-MYD-01 My dashboard** — Req MYD-01…MYD-04 — E2E `shell.e2e.mjs` ("TC-MYD-01: My dashboard — my hours, my open work and my streams, no Release counts or Signed by me; Pulse Check offers quarter, half-year and year"); browser check: without a work email or chosen name it asks who you are; with one, the hours match Monthly Time Writing for the month and the counts match My Tasks [Board].
 
 **TC-MYD-02 Team insights for selected roles** — Req MYD-05 — L1 `access.test.mjs` ("Team insights: My dashboard for every role, the team insights for Tool Owner, Admin, People Manager and (CON-150) Scrum Master; older files keep them for the first three (MYD-05, TC-MYD-02)"); browser check (Git storage with access.json): a Team Member sees My dashboard but not the Dashboard or Pulse Check; a People Manager and (CON-150, TC-CON-110) a Scrum Master see both; unticking Team insights for Scrum Master in Role rights hides them from Scrum Masters.
 
@@ -1854,9 +1868,9 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-MYD-05 Team overview tiles and tabs** — Req MYD-10, MYD-11, MYD-12 — E2E `shell.e2e.mjs` ("TC-MYD-05: Team overview shows six headline tiles; each opens its analysis, with a trail back; Delivery opens Pulse Check"); unit tests of the calculations as before (`dashboard.test.mjs`, `insights.test.mjs`); inspection: the menu offers no Insights workspace and `src/workspace.ts` is gone.
 
-**TC-MYD-06 Releases and documents signed by me in a period** — Req MYD-13 — E2E `shell.e2e.mjs` ("TC-MYD-01: My dashboard is the start page: my hours, my open work, my streams and what I signed; Pulse Check offers quarter, half-year and year": the Signed by me panel, This year sets From / To, the streams listed); L1 `my-signatures.test.mjs` ("MYD-13: signature fields are Author, Reviewer or Approver names — not their dates, functions or roles (TC-MYD-06)"; "MYD-13: documents and releases I signed per stream in a from–to period; a release counts once (TC-MYD-06)"; "MYD-13: a Windchill export counts the documents I signed by its Author / Reviewer / Approver columns (TC-MYD-06)"); browser check with the stream views fetched (with their Author / Reviewer / Approver fields) and the Windchill exports imported: My dashboard → Signed by me shows releases and documents per stream for Last 12 months; choose From / To or This quarter — the figures follow; the document list names the stream, release, field and date; a stream without such fields is named.
+**TC-MYD-06 Releases and documents signed by me in a period** — *(Retired — see TC-MYD-16)* Req MYD-13 — the Signed by me section of My dashboard was removed for everyone (MYD-31), with `src/components/SignedByMe.tsx`, `src/mySignatures.ts` and their tests `my-signatures.test.mjs`; its former E2E step in `shell.e2e.mjs` (TC-MYD-01) now checks that the section is gone.
 
-**TC-MYD-07 My dashboard with blocks of my own from every data source** — Req MYD-14, MYD-15, MYD-16, MYD-17, MYD-18, MYD-23, MYD-24 — **UAT** — E2E `my-dashboard.e2e.mjs` ("TC-MYD-07: My dashboard with blocks of my own from every data source — added, moved, resized, kept, private, per role, reset": the synthetic sample and a mocked GitHub; the default My dashboard shows its five sections in order and no block; ＋ Add block… adds a bar of Azure DevOps work by State, a KPI tile of this month's releases (Releases per stream, filter Month = this month), a line of the Average of Utilization % per month (Capacity and utilization) and a narrative over the Azure DevOps work; Customize moves the bar above Signed by me and makes it full width; a block's ⋯ Move down; the entry `my-dashboard` is kept with the personal views and a reload keeps everything; another person — with Ana's personal views file in Git — sees the default My dashboard; a Team Member (no Team insights) with the same layout sees "Not available for your role." on the capacity block and no figures; Reset to the default My dashboard brings the five sections back and removes the blocks); also run at 4x CPU slowdown (CI-12); UAT: on My dashboard choose ＋ Add block… — the Data source list offers the table pages, Time Writing hours, Azure DevOps work, Releases per stream, Capacity and utilization, QE Mapping, KPI tracker values, Historical hours and each Windchill export (those your role may not see marked "(not available)"); add a KPI tile of Capacity and utilization (Sum of Available hours, period one month) — it equals Team overview's capacity of that month with no filter; add a summary table of Releases per stream by Stream, filtered to Completed, for one month — each stream equals Pulse Check's Completed releases of that month; click a bar of Azure DevOps work — the rows behind it list each item's #ID as a link to Azure DevOps; resize a block by its corner; ask a colleague to open My dashboard — they see their own; an Admin's View as of you shows the default My dashboard; Reset to the default My dashboard.
+**TC-MYD-07 My dashboard with blocks of my own from every data source** — Req MYD-14, MYD-15, MYD-16, MYD-17, MYD-18, MYD-23, MYD-24 — **UAT** — E2E `my-dashboard.e2e.mjs` ("TC-MYD-07: My dashboard with blocks of my own from every data source — added, moved, resized, kept, private, per role, reset": the synthetic sample and a mocked GitHub; the default My dashboard shows its three sections (My hours, My open work, My streams and releases) in order and no block; ＋ Add block… adds a bar of Azure DevOps work by State, a KPI tile of this month's releases (Releases per stream, filter Month = this month), a line of the Average of Utilization % per month (Capacity and utilization) and a narrative over the Azure DevOps work; Customize moves the bar above My streams and releases and makes it full width; a block's ⋯ Move down; the entry `my-dashboard` is kept with the personal views and a reload keeps everything; another person — with Ana's personal views file in Git — sees the default My dashboard; a Team Member (no Team insights) with the same layout sees "Not available for your role." on the capacity block and no figures; Reset to the default My dashboard brings the three sections back and removes the blocks); also run at 4x CPU slowdown (CI-12); UAT: on My dashboard choose ＋ Add block… — the Data source list offers the table pages, Time Writing hours, Azure DevOps work, Releases per stream, Capacity and utilization, QE Mapping, KPI tracker values, Historical hours and each Windchill export (those your role may not see marked "(not available)"); add a KPI tile of Capacity and utilization (Sum of Available hours, period one month) — it equals Team overview's capacity of that month with no filter; add a summary table of Releases per stream by Stream, filtered to Completed, for one month — each stream equals Pulse Check's Completed releases of that month; click a bar of Azure DevOps work — the rows behind it list each item's #ID as a link to Azure DevOps; resize a block by its corner; ask a colleague to open My dashboard — they see their own; an Admin's View as of you shows the default My dashboard; Reset to the default My dashboard.
 
 **TC-MYD-08 The data sources of My dashboard** — Req MYD-15, MYD-16, MYD-17, MYD-18, MYD-19, MYD-20, MYD-21, MYD-22 — L1 `dashboard-sources.test.mjs` ("MYD-15: the registry — every kind declares its fields and the area it needs; keys follow one pattern; a role without the area gets “Not available for your role.” and no rows (TC-MYD-08)", "MYD-16: Azure DevOps work — Features, User Stories and Tasks with their fields, #ID links; only my own for a role with My Tasks but not the backlogs (TC-MYD-08)", "MYD-17: Releases per stream — a row per release Pulse Check counts; Completed and Supported per stream and month equal Pulse Check’s, entered counts included (TC-MYD-08)", "MYD-18: Capacity and utilization — Team overview’s figures per person and month; totals equal Team overview’s (TC-MYD-08)", "MYD-20…MYD-22: KPI tracker values, historical hours and Windchill exports as sources with their natural fields (TC-MYD-08)"); inspection (MYD-22): Pulse Check and the Monthly pack are covered by the release and capacity sources; browser check: with the KPI tracker copy in Git, a block over KPI tracker values shows "Load the KPI tracker to see this." with **Load the KPI tracker** until chosen, then the values; the same for the QE Mapping and the historical hours.
 
@@ -1867,6 +1881,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-MYD-11 The app’s Azure DevOps queries on My dashboard** — Req MYD-26, MYD-15, MYD-23 — L1 `azure-query-sources.test.mjs` ("DSH-17, MYD-26: the app’s own queries — one source per query, named by its stream, tab or view, from the fetched data (TC-DSH-17)", "DSH-23, MYD-26: rights and why not — Release Details for the streams and Tool Validations, a My view its owner only; no PAT, viewing as (TC-DSH-23)"), `dashboard-sources.test.mjs` ("MYD-15: the registry — …"); browser check: My dashboard → ＋ Add block → the Data source list offers each stream’s query, the Tool Validations queries and your My views; a bar chart over your My view by State; before the first fetch the source says "Not fetched yet …" with Fetch from Azure DevOps; a role without Release Details sees the stream queries "(not available)".
 
 **TC-MYD-15 A My dashboard block of the removed QE Mapping source** — Req MYD-30 — L1 `dashboard-sources.test.mjs` ("MYD-30: a stored block of the removed QE Mapping source (qe:…) is kept and says its data source was removed, whatever the role (TC-MYD-15)"); E2E `remove-qe-mapping.e2e.mjs` ("TC-MYD-15: a My dashboard block of the removed QE Mapping says its data source was removed; Remove block… removes it").
+
+**TC-MYD-16 Release counts and Signed by me removed from My dashboard** — Req MYD-31 — L1 `my-dashboard.test.mjs` ("MYD-31: Release counts and Signed by me are gone for everyone; a saved layout that still names them loads cleanly, without a warning (TC-MYD-16)"); E2E `shell.e2e.mjs` ("TC-MYD-01: My dashboard — my hours, my open work and my streams, no Release counts or Signed by me; Pulse Check offers quarter, half-year and year": only the sections hours, work and streams; "TC-MYD-04: a person hides and moves the sections of My dashboard and pins a page to the menu; both survive a reload"; "TC-QV-39: an Admin enters CP release counts for a month without data; Pulse Check shows them as entered, the others as placeholders"), `my-dashboard.e2e.mjs` ("TC-MYD-07: My dashboard with blocks of my own from every data source — added, moved, resized, kept, private, per role, reset": no Release counts or Signed by me heading); browser check: with a personal views file written before the change (its `mydash` order and hidden list naming `releasecounts` and `signed`, and a size for each), My dashboard opens with My hours, My open work, My streams and releases and the person's blocks in their order, no warning notice; Customize lists neither section; View as a Team Member shows the default My dashboard without them; the CP / DP / IOCC pages, Pulse Check and Admin → Streams → Release counts still show the release counts.
 
 **TC-HIS-01 Historical hours page** — Req HIS-01 — E2E `shell.e2e.mjs` ("TC-HIS-01: Settings → Historical hours explains the import and needs Git storage to upload"); browser check with Git storage and the real planning workbook: Upload Excel… reads TransformedData; the counts (rows May–Sep 2026, people, recorded hours, rows not imported with their reasons) match the workbook; Save to Git writes `history-hours.json` to the data repository (not to the app's repository); the page shows the source, cut-off and the Azure DevOps Tasks left out; Remove history removes the file.
 
@@ -3146,7 +3162,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CON-37 | TC-CON-20 |
 | CON-38 | TC-CON-21 |
 | CON-39 | TC-CON-19 |
-| CON-40 | TC-SCR-01 |
+| CON-40 | TC-SCR-01, TC-CON-112 |
 | FET-01, FET-04 | TC-CON-03 |
 | FET-02, FET-03 | TC-FET-01 |
 | FET-05, FET-06, FET-13 | TC-FET-02 |
@@ -3178,7 +3194,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ATM-01…03 | TC-ATM-01 |
 | ATM-04, ATM-05 | TC-ATM-02, TC-ATM-24 |
 | ATM-06 | TC-ATM-03, TC-ATM-08 |
-| ATM-07…09 | TC-ATM-04, TC-ATM-20 |
+| ATM-07…09 | TC-ATM-04, TC-ATM-20, TC-ATM-26 |
 | ATM-10…12 | TC-ATM-05 |
 | ATM-13, ATM-14 | TC-ATM-06 |
 | ATM-15, ATM-16 | TC-ATM-07 |
@@ -3198,11 +3214,12 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ATM-30 | TC-ATM-23, TC-PIR-32 |
 | ATM-31 | TC-ATM-24 |
 | ATM-32 | TC-ATM-25 |
+| ATM-33 | TC-ATM-26, TC-BKL-50 |
 | BKL-01…03, BKL-12 | TC-BKL-01, TC-BKL-34 |
 | BKL-04…09, BKL-11 | TC-BKL-02 |
 | BKL-10 | TC-BKL-03, TC-ATM-11 |
 | BKL-13 | TC-BKL-04 |
-| BKL-14 | TC-BKL-05, TC-BKL-16, TC-BKL-18 |
+| BKL-14 | TC-BKL-05, TC-BKL-16, TC-BKL-18, TC-BKL-49 |
 | BKL-15 | TC-BKL-06 |
 | BKL-16 | TC-BKL-07 |
 | BKL-17 | TC-BKL-08 |
@@ -3216,7 +3233,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | BKL-25 | TC-BKL-15 |
 | BKL-26 | TC-BKL-16 |
 | BKL-27 | TC-BKL-17 |
-| BKL-28 | TC-BKL-18 |
+| BKL-28 | TC-BKL-18, TC-BKL-49 |
 | BKL-29 | TC-BKL-19 |
 | BKL-30 | TC-BKL-19 |
 | BKL-31 | TC-BKL-20, TC-BKL-21 |
@@ -3244,10 +3261,12 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | BKL-53 | TC-BKL-42 |
 | BKL-54 | TC-BKL-43 |
 | BKL-55 | TC-BKL-44, TC-BKL-46 |
-| BKL-56 | TC-BKL-45 |
+| BKL-56 | TC-BKL-45, TC-BKL-49 |
 | BKL-57 | TC-BKL-46 |
 | BKL-58 | TC-BKL-47 |
 | BKL-59 | TC-BKL-48 |
+| BKL-60 | TC-BKL-49 |
+| BKL-61 | TC-BKL-50 |
 | QV-01, QV-02 | TC-QV-01 |
 | QV-03, QV-05 | TC-QV-02 |
 | QV-04 | TC-FET-07 |
@@ -3364,6 +3383,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CAP-74 | TC-CAP-44 |
 | CAP-75 | TC-CAP-45, TC-CAP-16, TC-CAP-25 |
 | CAP-76 | TC-CAP-46 |
+| CAP-77 | TC-CAP-47, TC-CAP-16, TC-CAP-37 |
+| CAP-78 | TC-CAP-48 |
 | BAS-01…04 | TC-BAS-01 |
 | BAS-05…07 | TC-BAS-02 |
 | BAS-08…10 | TC-BAS-03 |
@@ -3426,6 +3447,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | DOC-04, DOC-06…08 | TC-DOC-02 |
 | DOC-09…11 | TC-DOC-03 |
 | DOC-12…14 | TC-DOC-04 |
+| DOC-15 | TC-DOC-05 |
 | UI-01, UI-02 | TC-UI-01 |
 | UI-03, UI-04 | TC-INS-03 |
 | UI-05 | TC-UI-02 |
@@ -3522,6 +3544,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | MYD-25 | TC-MYD-10 |
 | MYD-26 | TC-MYD-11 |
 | MYD-30 | TC-MYD-15 |
+| MYD-31 | TC-MYD-16 |
 | HIS-01 | TC-HIS-01 |
 | HIS-02 | TC-HIS-02, TC-PIR-158 |
 | HIS-03 | TC-HIS-02 |
@@ -4109,6 +4132,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CON-144 | TC-CON-105 |
 | CON-150 | TC-CON-110 |
 | CON-151 | TC-CON-111, TC-PIR-187 |
+| CON-152 | TC-CON-112 |
 | GIT-29 | TC-GIT-24 |
 | GIT-30 | TC-GIT-25, TC-CON-79 |
 | GIT-31 | TC-GIT-26 |
@@ -4183,10 +4207,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09 |
 | UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-30, TC-BKL-31, TC-BKL-33, TC-NAV-51 |
 | UC-05 | TC-MON-07, TC-FET-11 |
-| UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32 |
-| UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48 |
+| UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32 |
+| UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50 |
 | UC-08 | TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19 |, TC-UI-20…25, TC-CON-72, TC-CON-74 |
-| UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46 |
+| UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48 |
 | UC-10 | TC-OV-11 (Months, Streams), TC-OV-13 |
 | UC-11 | TC-BAS-01…04 |
 | UC-12 | TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-GIT-08, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44 |
@@ -4197,15 +4221,15 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-17 | TC-DSK-01…03, TC-INS-02 |
 | UC-18 | TC-SMP-01, TC-ATM-06, TC-GIT-04, TC-SMP-02 |
 | UC-19 | TC-INS-04, TC-CI-01, TC-CI-02, TC-CI-03, TC-CI-07, TC-CI-08, TC-DOC-03 |
-| UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04 |
-| UC-21 | TC-SCR-01, TC-NAV-53, TC-NAV-54, TC-NAV-55, TC-CON-105 |
+| UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04, TC-DOC-05 |
+| UC-21 | TC-SCR-01, TC-NAV-53, TC-NAV-54, TC-NAV-55, TC-CON-105, TC-CON-112 |
 | UC-22 | TC-ACC-01, TC-ACC-02, TC-CON-57, TC-CON-58, TC-CON-63, TC-CON-64, TC-CON-65, TC-CON-66, TC-PGB-06, TC-GIT-15, TC-MYD-07, TC-CON-70, TC-CON-71, TC-LST-07, TC-CON-73, TC-CON-90, TC-CON-91, TC-CON-92, TC-CON-93, TC-CON-94, TC-CON-95, TC-CON-110 |
 | UC-23 | *(Retired — QE Mapping removed, see TC-NAV-54)* TC-QEM-01…10 |
 | UC-24 | TC-PCK-01…10 |
 | UC-25 | TC-WSP-01…07 |
-| UC-26 | TC-MYD-01…05, TC-QV-31, TC-QV-47, TC-QV-48, TC-QV-32, TC-QV-33, TC-QV-34, TC-QV-35, TC-QV-36, TC-QV-37, TC-MYD-06, TC-UI-17, TC-MYD-07, TC-MYD-08, TC-MYD-09, TC-QV-49, TC-MYD-10, TC-MYD-11, TC-MYD-15, TC-CON-102 |
+| UC-26 | TC-MYD-01…05, TC-QV-31, TC-QV-47, TC-QV-48, TC-QV-32, TC-QV-33, TC-QV-34, TC-QV-35, TC-QV-36, TC-QV-37, TC-MYD-06, TC-UI-17, TC-MYD-07, TC-MYD-08, TC-MYD-09, TC-QV-49, TC-MYD-10, TC-MYD-11, TC-MYD-15, TC-MYD-16, TC-CON-102 |
 | UC-27 | TC-HIS-01…11, TC-PIR-158 |
-| UC-28 | TC-ACT-01…12, TC-ACT-24, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-ATM-21 |
+| UC-28 | TC-ACT-01…12, TC-ACT-24, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-ATM-21, TC-BKL-49 |
 | UC-29 | TC-OVW-01…03 |
 | UC-30 | TC-CVA-01…03 |
 | UC-31 | TC-KPT-01…03 |
