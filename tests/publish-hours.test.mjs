@@ -6,7 +6,7 @@ import { periodMonths } from '../src/dashboard.ts'
 import { capacityContext } from '../src/capacity.ts'
 import { sampleDataset, sampleProfiles } from '../src/sampleData.ts'
 import { buildStandaloneHtml } from '../src/standaloneHtml.ts'
-import { cutDashboard, cutLine, hoursHidden, hoursSampleRefusal, hoursSmallGroupsNote, hoursTotalsNote, sourcePage, withheldTitle } from '../src/publishData.ts'
+import { cutDashboard, cutLine, hoursChoicesText, hoursHidden, hoursNamesNote, hoursSampleNote, hoursSmallShownNote, safeHoursChoices, readCut, readHoursChoices, hoursChoicesOf, rememberHoursChoices, rememberedHoursChoices, hoursSampleRefusal, hoursSmallGroupsNote, hoursTotalsNote, sourcePage, withheldTitle } from '../src/publishData.ts'
 import { formatShown, formatValue } from '../src/onDemandInsights.ts'
 import { pivotData, pivotExport } from '../src/pivotTable.ts'
 import { asInsight, summaryCsv, summaryRows } from '../src/dashboardPages.ts'
@@ -36,6 +36,7 @@ const board = {
 const cut = (dashboard, choices = {}, data = lines) => cutDashboard({ name: 'Hours', description: '', dashboard, pageOf: () => null, period, choices, publishedBy: 'Publisher', now, at: 'now', hours: () => hoursDataset(data) })
 const published = (file) => pageDataset(sourcePage(file.sources[0]))
 const rounded = (data) => ({ categories: data.categories.map((entry) => entry.label), series: data.series.map((entry) => entry.label), values: data.values.map((row) => row.map((value) => value == null ? null : Math.round(value * 100) / 100)) })
+const safeText = 'Time Writing hours: totals only, without names; figures from fewer than 3 people hidden; sample hours refused.'
 const round2 = (value) => value == null || Number.isNaN(value) ? value : Math.round(value * 100) / 100
 // The distinct people with hours (planned or booked) in the lines that pass `keep`.
 const peopleIn = (keep, measure = 'booked') => new Set(lines.filter((line) => keep(line) && line[measure]).map((line) => line.person)).size
@@ -73,7 +74,7 @@ test('OND-143: a Stream × Month block over the Time Writing hours is published 
   assert.ok(Number.isNaN(kpiValue(published(file).page, file.dashboard.blocks[1]).value), 'the tile over every stream and month includes a withheld figure')
   assert.equal(formatValue(kpiValue(published(file).page, file.dashboard.blocks[1]).value), hoursHidden)
   // The header and the pop-up say what was left out and why, that the hours are totals without names, and the rule.
-  assert.deepEqual(file.meta.notes, ['4 blocks over the Time Writing hours per team member are not published: they show, filter or average hours by team member, region or role.', hoursTotalsNote, hoursSmallGroupsNote])
+  assert.deepEqual(file.meta.notes, [safeText, '4 blocks over the Time Writing hours per team member are not published: they show, filter or average hours by team member, region or role.', hoursTotalsNote, hoursSmallGroupsNote])
   assert.equal(cutLine(file), `Data published: Period: 2026 (whole year) · Stream: Content, DP · ${source.rows.length} of ${source.all} rows`)
   // No synthetic person's name anywhere in the file (its data and the whole HTML).
   const html = await buildStandaloneHtml(file, { js: 'void 0', css: 'body{}' })
@@ -87,7 +88,7 @@ test('OND-143: a Team member, Region or Role ticked by the publisher in the filt
     assert.deepEqual(file.dashboard.blocks, [], column)
     assert.deepEqual(file.sources, [])
     assert.deepEqual(file.dashboard.filters, [])
-    assert.deepEqual(file.meta.notes, ['6 blocks over the Time Writing hours per team member are not published: the filter row narrows them to a team member, region or role.'], column)
+    assert.deepEqual(file.meta.notes, [safeText, '6 blocks over the Time Writing hours per team member are not published: the filter row narrows them to a team member, region or role.'], column)
     assert.ok(!JSON.stringify(file).includes(value), `${value} is not in the file`)
   }
   // Not ticked: the filter is simply not offered in the file; the hours of everyone are published as totals.
@@ -113,7 +114,7 @@ test('OND-143: a title or colour pin that names a team member is not published �
   assert.deepEqual(hours.rows.map((row) => [row.cells['tw-feature'], row.cells['tw-booked']]), [[withheldTitle, hoursHidden], ['DP | Release | v2', hoursHidden]])
   assert.deepEqual(file.dashboard.colors, { DP: 2 }, 'the pin named after a team member is dropped')
   for (const name of ['Zoe Lind', 'zoe.lind@example.com', 'Max Berg']) assert.ok(!JSON.stringify(file).includes(name), name)
-  assert.deepEqual(file.meta.notes, ['1 block over the Time Writing hours per team member is not published: it shows, filters or averages hours by team member, region or role.', hoursTotalsNote, hoursSmallGroupsNote])
+  assert.deepEqual(file.meta.notes, [safeText, '1 block over the Time Writing hours per team member is not published: it shows, filters or averages hours by team member, region or role.', hoursTotalsNote, hoursSmallGroupsNote])
   // A publisher who may not see Team overview publishes no hours (DSH-16), and says why.
   const denied = cutDashboard({ name: 'Hours', description: '', dashboard, pageOf: () => null, period, choices: {}, publishedBy: 'Publisher', now, at: 'now', hours: () => ({ ...hoursDataset([]), problem: 'Not available for your role.' }) })
   assert.deepEqual([denied.dashboard.blocks, denied.sources], [[], []])
@@ -263,7 +264,86 @@ test('OND-143: with the synthetic Azure DevOps sample loaded, the blocks over th
   assert.deepEqual(file.dashboard.blocks.map((entry) => entry.id), ['Topics'], 'only the block over the table page')
   assert.deepEqual(file.sources.map((source) => source.id), ['notes'])
   assert.deepEqual(file.dashboard.filters, [])
-  assert.deepEqual(file.meta.notes, [`6 blocks over the Time Writing hours are not published: ${hoursSampleRefusal}`])
+  assert.deepEqual(file.meta.notes, [safeText, `6 blocks over the Time Writing hours are not published: ${hoursSampleRefusal}`])
   assert.equal(hoursSampleRefusal, 'Sample data is shown for the Time Writing hours: load your Azure DevOps data to publish them.')
   for (const name of people) assert.ok(!JSON.stringify(file).includes(name), name)
+})
+
+// OND-144 (product owner, 3 Dec 2026: "For interactive publish, let the user decide") — the publisher's choices for the
+// hours, the safe ones (OND-143) the default.
+const choose = (hoursChoices, data = smallData(), dashboard = smallBoard) => cutDashboard({ name: 'Hours', description: '', dashboard, pageOf: () => null, period, choices: {}, publishedBy: 'Publisher', now, at: 'now', hours: () => data, ...(hoursChoices ? { hoursChoices } : {}) })
+
+test('OND-144: without a choice the safe ones are used — totals only, small groups hidden, sample refused — and the file’s header states them (TC-OND-145)', async () => {
+  assert.deepEqual(safeHoursChoices, { names: false, hideSmall: true, sample: false })
+  assert.deepEqual(readHoursChoices(undefined), safeHoursChoices)
+  assert.deepEqual(readHoursChoices({ names: 'yes', hideSmall: 0, sample: 1 }), safeHoursChoices, 'anything but true / false read back as the safe choice')
+  const file = choose()
+  assert.deepEqual(file, choose(safeHoursChoices))
+  assert.deepEqual(file.meta.hours, safeHoursChoices)
+  assert.equal(file.meta.notes[0], hoursChoicesText(safeHoursChoices))
+  assert.equal(file.meta.notes[0], 'Time Writing hours: totals only, without names; figures from fewer than 3 people hidden; sample hours refused.')
+  // A schedule saved without choices (before OND-144) reads back without them: its runs use the safe ones.
+  assert.equal(readCut({ kind: 'dashboard', period: period, choices: {} }).hours, undefined)
+  assert.deepEqual(readCut({ kind: 'dashboard', period, choices: {}, hours: { names: true, hideSmall: false, sample: true } }).hours, { names: true, hideSmall: false, sample: true })
+  assert.deepEqual(hoursChoicesOf(readCut({ kind: 'dashboard', period, choices: {} })), safeHoursChoices)
+  const scheduled = choose(hoursChoicesOf(readCut({ kind: 'dashboard', period, choices: {} })))
+  assert.deepEqual(scheduled.meta.hours, safeHoursChoices)
+  assert.ok(!JSON.stringify(scheduled).includes('Zoe Lind'))
+  // Remembered per dashboard on this computer (local storage), read strictly.
+  const store = new Map()
+  globalThis.localStorage = { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, String(value)), removeItem: (key) => store.delete(key) }
+  try {
+    assert.deepEqual(rememberedHoursChoices('hours-board'), safeHoursChoices)
+    rememberHoursChoices('hours-board', { names: true, hideSmall: true, sample: false })
+    assert.deepEqual(rememberedHoursChoices('hours-board'), { names: true, hideSmall: true, sample: false })
+    assert.deepEqual(rememberedHoursChoices('other-board'), safeHoursChoices, 'per dashboard, not for every dashboard')
+  } finally { delete globalThis.localStorage }
+})
+
+test('OND-144: By team member publishes every block over the hours with each person’s hours and name, equal to the app’s; the header warns (TC-OND-145)', () => {
+  const named = { names: true, hideSmall: true, sample: false }
+  const board = { ...smallBoard, filters: [...smallBoard.filters, { id: 'f2', source: hoursSource, column: 'tw-person' }], blocks: [...smallBoard.blocks, block('By team member', 'table', { category: 'tw-person' }), block('Average booked', 'kpi', { measure: 'average' })] }
+  const file = choose(named, smallData(), board)
+  assert.deepEqual(file.dashboard.blocks.map((entry) => entry.id), board.blocks.map((entry) => entry.id), 'no block left out')
+  assert.deepEqual(file.dashboard.filters.map((filter) => filter.column), ['tw-stream', 'tw-person'])
+  assert.deepEqual(file.meta.hours, named)
+  assert.deepEqual(file.meta.notes, [hoursChoicesText(named), hoursNamesNote])
+  assert.equal(file.meta.notes[0], 'Time Writing hours: by team member, with names; sample hours refused.')
+  const [source] = file.sources
+  assert.equal(source.rows.length, small.length, 'one row per person, stream, Feature and month')
+  assert.ok(JSON.stringify(file).includes('Zoe Lind') && JSON.stringify(file).includes('13.37'))
+  assert.ok(!source.rows.some((row) => Object.values(row.cells).includes(hoursHidden)), 'nothing hidden with names')
+  const app = hoursDataset(small, { profiles })
+  for (const id of ['By team member', 'Average booked', 'Booked by month and stream']) {
+    const original = board.blocks.find((entry) => entry.id === id)
+    const { shown, page } = viewOf(file, id)
+    const expected = narrowRows(app, original, months, board.filters, {}).page
+    if (original.type === 'kpi') assert.equal(round2(kpiValue(page, shown).value), round2(kpiValue(expected, original).value), id)
+    else assert.deepEqual(rounded(blockData(page, shown)), rounded(blockData(expected, original)), id)
+  }
+})
+
+test('OND-144: with Hide figures from fewer than 3 people switched off, small groups keep their hours and the header says so (TC-OND-145)', () => {
+  const open = { names: false, hideSmall: false, sample: false }
+  const file = choose(open)
+  const alpha = file.sources[0].rows.find((row) => row.cells['tw-stream'] === 'Alpha' && row.cells['tw-month'] === '2026-09-01')
+  assert.equal(alpha.cells['tw-booked'], String(round2(alphaSep)))
+  assert.ok(!JSON.stringify(file.sources).includes(hoursHidden))
+  assert.deepEqual(file.meta.notes, [hoursChoicesText(open), hoursTotalsNote, hoursSmallShownNote])
+  assert.equal(file.meta.notes[0], 'Time Writing hours: totals only, without names; figures from fewer than 3 people shown; sample hours refused.')
+  assert.ok(!JSON.stringify(file).includes('Zoe Lind'), 'still without names')
+})
+
+test('OND-144: Publish the sample hours puts them in the file marked as sample data (TC-OND-145)', () => {
+  const sample = { names: false, hideSmall: true, sample: true }
+  const file = choose(sample, { ...hoursDataset(lines), sample: true }, board)
+  assert.deepEqual(file.dashboard.blocks.map((entry) => entry.id), ['Booked by stream and month', 'Planned hours'])
+  assert.equal(file.meta.sample, true)
+  assert.deepEqual(file.meta.notes.slice(0, 2), [hoursChoicesText(sample), hoursSampleNote])
+  assert.equal(file.meta.notes[0], 'Time Writing hours: totals only, without names; figures from fewer than 3 people hidden; sample hours published, marked as sample data.')
+  // Refused (the default): not in the file, no Sample data banner.
+  const refused = choose(undefined, { ...hoursDataset(lines), sample: true }, board)
+  assert.deepEqual([refused.dashboard.blocks, refused.meta.sample], [[], undefined])
+  // Live data is never marked as sample, whatever the choice.
+  assert.equal(choose(sample).meta.sample, undefined)
 })
