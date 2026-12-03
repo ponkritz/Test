@@ -2,6 +2,19 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.11.0 — 2026-12-03
+
+**Changed**
+- **Settings right where they count** — a tile, panel or figure that depends on a shared setting has a small ⚙ next to its name that opens **only that one setting** in a pop-up (e.g. Time Writing's and Team Capacity's Standard deductions, the Month locks from Time Writing's "last day" tile, each Team overview insight's own thresholds), shown only to people whose role may change it; in **View as** the ⚙ follows the viewed rights and every editor in its pop-up is read only — nothing is saved (SET-46, SET-48…SET-51, SET-53). The item ⚙ is not printed and is never part of an export, a snapshot or the Monthly pack.
+- **Settings for <page> lists the page's settings** — the ⚙ at the top right of Time Writing, My Tasks [Board], My dashboard, Team overview, Team Capacity, Planning Overview, Capacity vs Actual, Pulse Check and each Release Details page lists the individual settings used on that page, each one click away, instead of whole Admin sections as tabs (SET-52; SET-32…SET-36 retired).
+- **One editor per setting** — the Capacity and absence form is split into Standard deductions, Funded hours per day, Team Holidays and Training Epic, Utilization bands and NPRA maximum, each edited and saved on its own (**Edit…** per row in Admin → Capacity & time → Capacity), the same in Admin and in the pop-ups; a save writes only that setting, with one Changes entry that states the value as stored (not rounded), and a typed value that cannot be saved is refused with the reason instead of being replaced by a built-in value (SET-47). Only capacity values read from the browser store, Git or a backup are still replaced by their defaults (SET-03 reworded, OI-05).
+- **Settings icons in the accent colour** — every ⚙ that opens settings (the ⚙ next to a tile or title, the ⚙ at the top right of a page, ⚙ PI Review Setup) is drawn in the app's accent colour, in the light and the dark theme, so it stands out from the other buttons (SET-54).
+- **UI standard** — UI-STANDARDS §6 gains "Setting of an item" and "Colour of the settings icons"; "Settings of a page" is a list instead of tabs (§9, §11 and the UI skills follow).
+
+DF-515…DF-518, DF-771…DF-776; SM-310, SM-461, SM-462; TC-SET-31…TC-SET-40 (TC-SET-17…TC-SET-20 retired); LIM-394, LIM-205, LIM-206, OI-05, OI-22.
+
+PR #56.
+
 ## v15.10.0 — 2026-12-03
 
 **Added**
