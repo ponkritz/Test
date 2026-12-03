@@ -83,8 +83,10 @@ test('TC-CAP-35, TC-ACT-23: planned leave comes off the capacity at once and sta
 
 // ACT-30: the same person also has a Sick Leave story and a named training under the same Feature this month.
 // The suggestions under "Leave and training" say their type too.
+// The Feature is named for the person only: one named "… Leave and training" is read as a Training-only Feature of the
+// older layout (ATM-26) and would be offered no other type.
 const kindsWorld = [
-  ...world,
+  ...world.filter((item) => item.id !== 300), raw(300, 'Feature', 'Lea Lead - Absence', absenceEpic),
   raw(321, 'User Story', 'Lea Lead | Sick Leave | Time Writing', 300), raw(322, 'Task', `${label} | Lea Lead | Sick Leave`, 321, hours(8)),
   raw(331, 'User Story', 'GMP refresher training', 300), raw(332, 'Task', `${label} | Lea Lead | GMP refresher`, 331, hours(4)),
   // A second PTO story without a Task this month: a "New task" suggestion. No Unplanned Leave story: a "New story and task" one.
@@ -107,7 +109,7 @@ test('TC-ACT-25: two leave rows under one Feature show PTO and Sick Leave, a nam
   await named.locator('.act-kind').waitFor()
   for (const row of [pto, sick, training, named]) {
     assert.equal(await row.count(), 1)
-    assert.equal(await text(row.locator('strong')), '#300Lea Lead - Leave and training', 'the rows share their Feature: only the pill and the small line tell them apart')
+    assert.equal(await text(row.locator('strong')), '#300Lea Lead - Absence', 'the rows share their Feature: only the pill and the small line tell them apart')
   }
   const kind = async (row) => (await row.locator('.act-kind').textContent()).trim()
   // The two leave rows no longer both say "Leave": each names the type of its User Story.
