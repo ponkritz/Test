@@ -77,10 +77,71 @@ const standaloneViewer = (): Plugin => ({
   },
 })
 
+// Know the tool (proof of concept): a window of its own (know-the-tool.html), opened from the app's profile menu. Its
+// script and styles (src/know/main.tsx) come from a second Vite build into one script and one stylesheet, so nothing
+// of it is in the app's own files; the page carries the same Content-Security-Policy. The dev server serves the three
+// files from the same build (built on first use; restart it after changing the window).
+const knowFiles = { html: 'know-the-tool.html', js: 'know-the-tool.js', css: 'know-the-tool.css' }
+let knowBuild: Promise<{ js: string; css: string }> | null = null
+function buildKnow() {
+  knowBuild ??= (async () => {
+    const result = await build({
+      configFile: false, root: fileURLToPath(new URL('.', import.meta.url)), logLevel: 'warn', mode: 'production',
+      plugins: [react()],
+      define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+      build: {
+        write: false, copyPublicDir: false, emptyOutDir: false, sourcemap: false, minify: true, cssMinify: true, reportCompressedSize: false,
+        lib: { entry: 'src/know/main.tsx', formats: ['iife'], name: 'KnowTheTool', fileName: () => knowFiles.js, cssFileName: 'know-the-tool' },
+        rollupOptions: { output: { inlineDynamicImports: true } },
+      },
+    })
+    const outputs = (Array.isArray(result) ? result : [result]).flatMap((entry) => 'output' in entry ? entry.output : [])
+    const js = outputs.filter((entry) => entry.type === 'chunk').map((entry) => entry.type === 'chunk' ? entry.code : '').join('\n')
+    const css = outputs.filter((entry) => entry.type === 'asset' && entry.fileName.endsWith('.css')).map((entry) => entry.type === 'asset' ? String(entry.source) : '').join('\n')
+    if (!js || !css) throw new Error('The Know the tool window did not build: no script or no styles.')
+    return { js, css }
+  })()
+  return knowBuild
+}
+const knowHtml = (csp: string | null) => `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+${csp ? `    <meta http-equiv="Content-Security-Policy" content="${csp}" />\n` : ''}    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Know the tool · I&amp;D Quality Demand Planning</title>
+    <link rel="stylesheet" href="./${knowFiles.css}" />
+    <script defer src="./${knowFiles.js}"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
+`
+const knowTheToolWindow = (): Plugin => ({
+  name: 'know-the-tool-window',
+  configureServer(server) {
+    server.middlewares.use((request, response, next) => {
+      const file = request.url?.split('?')[0].replace(/^\//, '')
+      if (file !== knowFiles.html && file !== knowFiles.js && file !== knowFiles.css) { next(); return }
+      buildKnow().then(({ js, css }) => {
+        response.setHeader('Content-Type', file === knowFiles.html ? 'text/html' : file === knowFiles.js ? 'text/javascript' : 'text/css')
+        response.setHeader('Cache-Control', 'no-store')
+        response.end(file === knowFiles.html ? knowHtml(null) : file === knowFiles.js ? js : css)
+      }, next)
+    })
+  },
+  async generateBundle() {
+    const { js, css } = await buildKnow()
+    this.emitFile({ type: 'asset', fileName: knowFiles.html, source: knowHtml(contentSecurityPolicy) })
+    this.emitFile({ type: 'asset', fileName: knowFiles.js, source: js })
+    this.emitFile({ type: 'asset', fileName: knowFiles.css, source: css })
+  },
+})
+
 export default defineConfig({
   base: './',
   define: { __APP_BUILD__: JSON.stringify(metadata) },
-  plugins: [react(), standaloneViewer(), {
+  plugins: [react(), standaloneViewer(), knowTheToolWindow(), {
     name: 'app-build-metadata',
     generateBundle() { this.emitFile({ type: 'asset', fileName: 'build-info.json', source: JSON.stringify(metadata, null, 2) }) },
     transformIndexHtml() { return [{ tag: 'meta', attrs: { name: 'app-build-id', content: metadata.buildId }, injectTo: 'head' }] },

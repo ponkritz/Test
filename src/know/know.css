@@ -1,0 +1,18 @@
+/* Know the tool (POC) — the separate window only: the page, the question box, the note, the answer — each page or
+   setting a row with its icon, label, description and Open →; example questions as links. Colours from the tokens. */
+.know-tool-page.content{padding:16px 16px 32px;max-width:720px}
+.know-tool-page .panel{margin-bottom:12px;padding:14px 16px}
+.know-tool-page .panel-heading{margin-bottom:8px}
+.panel form.know-tool-ask{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.know-tool-ask input{width:100%;min-width:0}
+.know-tool-ask + .notice{margin:12px 0 0}
+.know-tool-lead{font-size:13px;color:var(--text);margin:0 0 12px}
+.know-tool-results{list-style:none;padding:0;margin:0}
+.know-tool-results li{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:start;padding:8px 0;border-bottom:1px solid var(--line-soft)}
+.know-tool-results li:last-child{border-bottom:0}
+.know-tool-results strong{display:block;font-size:13px;color:var(--text)}
+.know-tool-results small{display:block;font-size:12px;color:var(--text-2);margin-top:2px}
+.know-tool-icon{color:var(--accent);text-align:center;font-size:14px}
+.know-tool-results .text-button{white-space:nowrap}
+.know-tool-examples{list-style:none;padding:0;margin:0;display:grid;gap:2px}
+.know-tool-examples .text-button{font-size:13px;text-align:left}

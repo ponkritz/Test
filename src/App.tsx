@@ -58,6 +58,8 @@ import { featureOwner } from './epicOwners'
 import { usePiFormSetup } from './usePiFormSetup'
 import { formSetupBlock } from './piReviewSetup'
 import { SettingsSearch } from './components/SettingsSearch'
+import { settingsIndex, type SettingsEntry } from './adminOverview'
+import { knowWindowFeatures, knowWindowFile, knowWindowName, knowWindowSearch, readKnowMessage, settingKey } from './knowWindow'
 import { EpicSetupContext, useEpicSetup } from './useEpicSetup'
 import { OnPremContext } from './onPremValues'
 import { myPatternsVersion, subscribeMyPatterns } from './myNamingPatterns'
@@ -325,6 +327,19 @@ export default function App() {
   const [menuEditor, setMenuEditor] = useState(false)
   // ADM-03: Search settings, from Ctrl K / ⌘ K anywhere.
   const [searchOpen, setSearchOpen] = useState(false)
+  // Know the tool (POC): what the app can do, answered in a window of its own (know-the-tool.html) from the app's menu.
+  const knowWindow = useRef<Window | null>(null)
+  const knowOpen = useRef<(message: NonNullable<ReturnType<typeof readKnowMessage>>) => void>(() => undefined)
+  // Only a message from that window, from this app's own origin, naming a known page or setting the viewer may open.
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || !knowWindow.current || event.source !== knowWindow.current) return
+      const message = readKnowMessage(event.data)
+      if (message) { knowOpen.current(message); window.focus() }
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [])
   useEffect(() => { const onKey = (event: KeyboardEvent) => { if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') { event.preventDefault(); setSearchOpen(true) } }; window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey) }, [])
   const featureSetup = useFeatureSetup(git, azure.creatorEmail)
   const epicSetup = useEpicSetup(git)
@@ -522,6 +537,23 @@ export default function App() {
   const openSettings = (asked: SettingsTab, askedSection?: string) => { const { tab, section } = resolveSettings(asked, askedSection); if (section) saveSettingsSection(tab, section); saveSettingsTab(tab); setSettingsTab(tab); setSettingsVisit((visit) => visit + 1); setPage('admin') }
   // Azure DevOps connections: the Stream mapping section of Admin → Streams.
   const openConnection = () => openSettings('connections', 'mapping')
+  knowOpen.current = (message) => {
+    if ('page' in message) { if (allowed(message.page)) { if (message.page === 'admin') openSettings('home'); else setPage(message.page) } }
+    else if (settingAllowed(message.setting)) openSettings(message.setting.tab, message.setting.section)
+  }
+  // Know the tool (POC): the window gets the ids of the pages and settings the viewer may open in its address (no token,
+  // no name); a second click brings the same window to the front (opened again when what may be opened changed).
+  const openKnowTheTool = () => {
+    const url = new URL(`${knowWindowFile}${knowWindowSearch(pages.filter((item) => !item.hidden && allowed(item.id)).map((item) => item.id), settingsIndex.filter(settingAllowed).map(settingKey))}`, window.location.href).href
+    const open = knowWindow.current
+    let same = false
+    try { same = Boolean(open && !open.closed && open.location.href === url) } catch { /* the window went elsewhere: open it again */ }
+    if (same) { open?.focus(); return }
+    knowWindow.current = window.open(url, knowWindowName, knowWindowFeatures)
+    if (!knowWindow.current) recordJob('know-the-tool', 'Know the tool', { text: 'The Know the tool window could not open: this browser or the desktop app blocks new windows here.', failed: true })
+  }
+  // ADM-03: the settings the viewer may open (Search settings, and Know the tool).
+  const settingAllowed = (entry: SettingsEntry) => (entry.tab === 'my' || entry.tab === 'look' || settingsPagesFor(access.can).some((item) => item.key === entry.tab)) && sectionAllowed(entry.tab, entry.section, (action) => access.can(action) || (action === 'lists.manage' && ownsAPage(menu.layout, viewedEmail)))
   // Get started: the setup steps with their live status; the pop-up opens by itself while a required step is open,
   // unless dismissed in this browser. The Setup button in the top bar reopens it.
   const steps = setupSteps({
@@ -636,6 +668,7 @@ export default function App() {
     { key: 'view', label: startView === 'tiles' ? 'Classic view' : 'Tile view', icon: startView === 'tiles' ? '☰' : '⌂', detail: startView === 'tiles' ? 'Open on My dashboard, without Home (the classic view)' : 'Open on Home, the tiles of every area', onClick: () => switchView(startView === 'tiles' ? 'classic' : 'tiles') },
     ...(access.canViewAs ? [{ key: 'viewas', label: 'View as…', icon: '👁', onClick: () => setViewAsOpen(true) }] : []),
     { key: 'search', label: 'Search settings', icon: '⌕', detail: 'Ctrl K', onClick: () => setSearchOpen(true) },
+    { key: 'know', label: 'Know the tool', icon: 'ⓘ', detail: 'What this app can do, and where to find it', onClick: openKnowTheTool },
     { key: 'menu', label: 'Customize menu', icon: '☰', onClick: () => setMenuEditor(true) },
     ...(allowed('docs') ? [{ key: 'guide', label: 'User guide', icon: '?', detail: 'How to use the app, with screenshots and short clips', onClick: openUserGuide }] : []),
   ]
@@ -808,7 +841,7 @@ export default function App() {
       })}</nav>
     </aside>
     {/* SET-27, SET-28: only the pages and sections the viewer may open; My settings and Look & feel for everyone. */}
-    {searchOpen && <SettingsSearch allowed={(entry) => (entry.tab === 'my' || entry.tab === 'look' || settingsPagesFor(access.can).some((item) => item.key === entry.tab)) && sectionAllowed(entry.tab, entry.section, (action) => access.can(action) || (action === 'lists.manage' && ownsAPage(menu.layout, viewedEmail)))} onOpen={openSettings} onClose={() => setSearchOpen(false)} />}
+    {searchOpen && <SettingsSearch allowed={settingAllowed} onOpen={openSettings} onClose={() => setSearchOpen(false)} />}
     {menuEditor && <MenuCustomizer pages={[...pages.filter((item) => !item.hidden && item.id !== 'admin' && allowed(item.id)).map(({ id, label, group }) => ({ id, label, group: group as string })), ...(allowed('ondemand') ? onDemand.pages.filter((entry) => !isHidden(menu.layout, entry.id)).map((entry) => ({ id: `ondemand:${entry.id}`, label: entry.name, group: groupNameOf(placementOf(menu.layout, entry.id).group) })) : [])]} menu={personalViews.menu} onChange={personalViews.setMenu} onClose={() => setMenuEditor(false)} />}
     <main>
       <header className="topbar" ref={topbarRef}><button type="button" className="menu-button" aria-label={navOpen ? 'Close menu' : 'Open menu'} aria-expanded={navOpen} aria-controls="primary-navigation" onClick={() => setNavOpen((open) => !open)}>{navOpen ? '✕' : '☰'}</button><h1 title={page === 'ondemand' && onDemandPage ? onDemandPage.description || `${onDemandPage.name}, in ${groupNameOf(placementOf(menu.layout, onDemandPage.id).group)}` : meta.detail}>{page === 'board' ? view.name : page === 'windchill' && windchillView ? windchillView.name : page === 'admin' ? settingsLabel(settingsTab) : page === 'ondemand' && onDemandPage ? onDemandPage.name : meta.label}</h1><div className="topbar-slot" ref={setHeaderSlot} /><div className="topbar-actions">{openSteps > 0 && <button type="button" className="ghost setup-button" title="What to configure and how" onClick={() => setGuideOpen(true)}>Setup · {steps.filter((step) => step.required && step.state === 'done').length}/{steps.filter((step) => step.required).length}</button>}<JobsIndicator /><DataStatus azure={azure} />{(meta.usesMonth || (page === 'board' && view.readOnly)) && <label className="month-picker"><span className="sr-only">Month</span><input type="month" aria-label="Month" value={month} onChange={(event) => /^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value) && setMonth(event.target.value)} /></label>}{personPage && <label className="topbar-person">Person<PersonPicker label="Person" value={my.chosenName} people={my.people} onChange={my.setName} meLabel={azure.creatorEmail.trim() ? 'Me' : 'Choose a person…'} /></label>}<ThemeToggle /><ProfileMenu name={my.self.me.name ?? ''} email={azure.creatorEmail.trim()} actions={profileActions} /></div></header>
