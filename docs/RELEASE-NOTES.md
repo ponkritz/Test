@@ -2,6 +2,13 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.14.0 — 2026-12-03
+
+**Removed**
+- **The Testing menu, Planning Overview and Capacity vs Actual** — at the product owner's request (3 Dec 2026: "Delete the menu Testing and both the pages under it.") the **Testing** heading, shown to the Admin role only, and its two trial pages are gone: not in the menu, on Home, in the search, in Customize menu or among the pages with a ⚙. A pin, a hidden-page entry or a page count kept for them from an earlier version is left out without an error. Nothing is deleted from the Git data repository and no shared setting changes: Utilization bands, Standard deductions, Funded hours per day and Holidays and common activities stay as they are for the pages that still use them (NAV-56; ACT-01, OVW-01…OVW-08, CVA-01…CVA-06, UC-29, UC-30, UR-26, UR-27, SR-30 and SR-31 retired; SET-50, SET-52, FET-23, CAP-68, CAP-74, UC-28, UR-25 and SR-29 changed). The built-in menu group Testing is removed as well: an older shared menu layout that still names it is read without an error, its group entry is dropped and a page placed in it is listed under On-Demand (PGB-02, PGB-04 changed). Test case TC-NAV-56; TC-OVW-01…03 and TC-CVA-01…03 retired; DFMEA DF-779 (DF-55, DF-56 retired; DF-54, DF-62, DF-138 changed); security SM-463 (SM-34, SM-35 retired; SM-33 changed).
+
+PR #61.
+
 ## v15.13.0 — 2026-12-03
 
 **Changed**
