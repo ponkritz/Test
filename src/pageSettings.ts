@@ -128,7 +128,7 @@ export const pageSettingRows: Record<SettingsPage, { id: SettingId; where: strin
   overview: [
     row('bands', 'Planned utilization and the overloaded / has capacity counts'), row('deductions', 'Unplanned capacity and every capacity figure'), row('hoursPerDay', 'Every capacity figure'),
     row('profiles', 'The Utilization tab’s profile and formula'), row('capacityRoles', 'Who is left out of the capacity'), row('bucketRules', 'Which hours count as absence, training or NPRA'),
-    row('sharedTime', 'Holidays and common activities in the hours'), ...insightRows, row('counts', 'Releases and documents per stream'),
+    row('sharedTime', 'Holidays and common activities in the hours'), ...insightRows, row('counts', 'The Delivery tile'),
   ],
   teamcapacity: [
     row('deductions', 'The tile and column Standard deductions (h)'), row('hoursPerDay', 'Full capacity (h)'), row('sharedTime', 'Holidays (h)'), row('bucketRules', 'PTO (h): which Tasks are PTO'),
