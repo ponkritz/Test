@@ -24,7 +24,7 @@ A stream leaves out a part it cannot have; it never reorders them.
    - ↻;
    - ⋯ — its first line (not an action) is "source · when fetched or imported"; **About this source…** at the end opens a pop-up with that line and the data details.
    - No view name, source, fetched time or ⓘ in the bar. Warnings about the data shown go **below** the bar.
-   - The bar is `ReleaseSourceBar` passed as the `Page` **`bar`** (QV-73, UI-33), so it shares one row with the page
+   - The bar is `ReleaseSourceBar` passed as the `Page` **`bar`** (UI-STANDARDS §1, QV-73, UI-33), so it shares one row with the page
      ⚙ (`actions`, last); the Product Owner filter sits in the bar with its label beside the field. The warnings are the
      page's first children, under that row — never children of the bar.
 2. **Counts** — `Metrics`: Releases in the month, Completed, Supported (as the stream counts them), with ⓘ "What was counted".

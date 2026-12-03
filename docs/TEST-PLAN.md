@@ -501,8 +501,8 @@ Cases marked **UAT** are also run in acceptance testing.
   3. Press Discard.
   4. Fetch again and press "Save preview — replace Azure cache".
 - Expected:
-  - Step 2: the saved items are unchanged, the FET-05 message shows, and the chip reads "Unsaved result".
-  - Step 3: "Preview discarded. Previously saved work items are unchanged."
+  - Step 2: the saved items are unchanged, the FET-05 message shows (the preview notice above the page), and the chip reads "Unsaved result".
+  - Step 3: Background jobs lists "Discard preview" — "Preview discarded. Previously saved work items are unchanged." (FET-25).
   - Step 4: the cache is now empty and the audit shows "Sync".
   - Changing the connection before step 4 gives the FET-06 message instead.
 
@@ -535,9 +535,11 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-FET-09 Start-up fetch does not wait for slow Git** — Req FET-21, FET-20 — E2E `shell.e2e.mjs` ("TC-FET-09: the start-up fetch does not wait for slow Git and shows in the top bar"); browser check: with Git storage and many on-prem views, opening the app shows "Fetch Azure DevOps at start" in the top bar right after the connection setup is read, with "1 of 1 connection fetched" or the reason (no PAT here, on-premises); with no connection set up nothing is shown.
 
-**TC-FET-10 Fetch Time Writing from the top bar** — Req FET-22 — L1 `app-frame.test.mjs` ("FET-22: Refresh fetches the Time Writing connection first, then the read-only ones; a duplicate Time Writing connection is left out (TC-FET-10)"); browser check with a Time Writing connection and its PAT: ⟳ Time Writing in the top bar fetches it and says it was saved (as Admin → Streams → Fetch does); ↻ Refresh with an on-prem view and no VPN still updates Time Writing first.
+**TC-FET-10 Fetch Time Writing from the top bar** — Req FET-22 — L1 `app-frame.test.mjs` ("FET-22: Refresh fetches the Time Writing connection first, then the read-only ones; a duplicate Time Writing connection is left out (TC-FET-10)"); browser check with a Time Writing connection and its PAT: ⟳ Time Writing in the top bar fetches it and says it was saved in Background jobs (FET-25; as Admin → Streams → Fetch does); ↻ Refresh with an on-prem view and no VPN still updates Time Writing first.
 
 **TC-FET-11 Finished states and the close date** — Req FET-23, FET-24, DSK-04 — L1 `closed-history.test.mjs` ("Owner decision 10: finished is Closed, Resolved, Completed or Done — not Removed, Cut, Active"; "Owner decision 10: a finished item without a Closed Date takes its State Change Date, else Resolved Date"; "Owner decision 10: the history gives the change that moved the item into a finished state, the last such one"; "Owner decision 10: history is read only for finished items without a date, at most the limit, and kept per revision"; "Owner decision 10: the desktop proxy reads a work item's history with one GET, nothing else"); browser check with a Time Writing connection: a Resolved Feature with no Closed Date counts in Pulse Check in the month it was resolved, not the month it was last edited.
+
+**TC-FET-12 Fetch results in Background jobs** — Req FET-25, FET-22, FET-09 — L1 `app-frame.test.mjs` ("FET-25: the result of a fetch is a Background jobs entry, not a notice above every page; partly done counts as failed (TC-FET-12)"); E2E `month-task-states.e2e.mjs` ("TC-FET-12: the result of ⟳ Time Writing and of ↻ Refresh is a Background jobs entry, not a notice above the page"); browser check: ⟳ Time Writing adds "Fetch Time Writing · {connection}" — "Time Writing fetched from Azure DevOps and saved." to Background jobs and no notice above the page; ↻ Refresh adds "Fetch all connections" — "1 of 1 connection fetched and saved."; with a refused PAT the entry needs a look and the error notice about the kept data stays above the page; Discard of an empty preview adds "Discard preview".
 
 **TC-FET-08 Cloud fetch at start** — Req FET-20, CON-45 — browser check with Azure DevOps mocked: with a cloud Time Writing connection and an on-prem connection, opening the app sends the cloud fetch once and nothing to the on-prem server; a rejected PAT shows the usual error and keeps the saved data. Settings shows one tab at a time, the shared tabs only with "manage shared settings", and reopens on the last tab; "Fetch work items from Azure DevOps →" opens the Azure DevOps tab. Live check needed: the QMS-0025 data refreshes after Force Update. **UAT**
 
@@ -1467,6 +1469,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-GIT-44 No token or PAT in the part files** — Req GIT-45 — L1 `planning-split.test.mjs` ("GIT-45: no token or PAT in any part file (TC-GIT-44)"); E2E `planning-split.e2e.mjs` ("TC-GIT-42: …": no part file holds the Git token or the PAT); browser check: after a save, search the seven files and the commit in GitHub for the token's first characters — not found.
 
+**TC-GIT-45 A GitHub request that never answers is given up and said in plain words** — Req GIT-46, GIT-27 — L1 `page-tabs.test.mjs` ("GIT-46: a GitHub request without an answer is given up after the time limit and reported in plain words (TC-GIT-45)"); browser check: block api.github.com so the request hangs (a proxy that drops answers), press Save to Git — after 2 minutes the save is tried once more, then the message "GitHub did not answer within 2 minutes (network, VPN or proxy): … is not saved. Your change is kept here …" with Retry; nothing is stuck "Saving…".
+
 ### 6.12 Snapshots (requires TD-04)
 
 **TC-SNP-01 SharePoint central storage** — Req SNP-01…03 — *(Retired with SNP-01…03: SharePoint is in the backlog; nothing to run.)*
@@ -2173,12 +2177,14 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-ACT-26 A regional holiday assigned to a person is a holiday, not leave** — Req ACT-31, ATM-24, ATM-27, ACT-30, CAP-11 — L1 `my-work.test.mjs` ("TC-ACT-26: a holiday Feature assigned to a person is not their leave Feature — its four leave rows go, their own Feature keeps its four (ACT-31)"; "TC-ACT-26: a Feature mapped as holidays outside the absence Epic is never a missing month Task; a common activity still is (ACT-31)"; "TC-ACT-26: the holiday Task assigned to a person is counted once — the region's holiday, never also their leave (ACT-31, CAP-11)") ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-26: a regional holiday assigned to a person is a holiday, not leave — no leave rows under it, hours under the columns, counted once"); browser check with the Time Writing connection, as below.
 - Pre: a person of region US with their own Feature under the Team Holidays and Training Epic; a Feature "Public Holiday - USA" under the same Epic mapped as a holiday for everyone in US (Admin → Capacity & time → Holidays and common activities), its Time Writing User Story and this month's Task (40 h planned and actual) assigned to that person; a second person of region US.
-- Steps: 1. Open **My Work → Time Writing** for the first person. 2. Read the holiday row in **Your activities** (pill, small line, Planned (h), Actual (h)). 3. Open **▸ Leave and training** and count its rows, noting the Feature of each. 4. Compare the left and right edges of a leave row's hour fields with the Planned (h) and Actual (h) columns. 5. Read the Holidays block and the Capacity tile; open Team Capacity for both people.
-- Expected: the holiday row reads **Public holiday** and "For everyone in US: its hours are changed under Holidays below · Added", its hour fields are read-only; the Leave and training list has the four types (PTO, Training, Sick Leave, Unplanned Leave) under the person's own Feature only, none under the holiday Feature; the leave rows' hour fields sit in the Planned (h) and Actual (h) columns; "Public holidays are not leave: Public Holiday - USA is already added for you (see Holidays below)." shows under the heading; the Holidays block lists the holiday once (40 h) and the Capacity tile reads "… − 40h holiday" (no leave) — the same 40 h off for the second person, once.
+- Steps: 1. Open **My Work → Time Writing** for the first person. 2. Read the holiday row in **Your activities** (pill, small line, Planned (h), Actual (h)). 3. Open **▸ Leave to add** under the divider "Leave and holidays" and count its rows, noting the Feature of each; find the training rows above the divider. 4. Compare the left and right edges of a leave row's hour fields with the Planned (h) and Actual (h) columns. 5. Read the Holidays block and the Capacity tile; open Team Capacity for both people.
+- Expected: the holiday row reads **Public holiday** and "For everyone in US: its hours are changed under Holidays below · Added", its hour fields are read-only; the Leave to add list has the leave types without a story of the person (in the E2E: PTO, Sick Leave, Unplanned Leave) under the person's own Feature only, none under the holiday Feature, and Training is not in it — a training story without a Task this month is a Training row to add above the divider (ACT-33); the leave rows' hour fields sit in the Planned (h) and Actual (h) columns; "Public holidays are not leave: Public Holiday - USA is already added for you (see Holidays below)." shows under the heading; the Holidays block lists the holiday once (40 h) and the Capacity tile reads "… − 40h holiday" (no leave) — the same 40 h off for the second person, once.
 
 **TC-ACT-27 A User Story or Task under my own Feature of Team Holidays and Training** — Req ACT-32, ACT-04, ACT-08, ACT-17 — L1 `my-work.test.mjs` ("TC-ACT-27: Add a new activity — User Story and Task list the absence Epic and the person's own Feature under it; never the holiday Feature or someone else's; Time Writing task and Feature do not (ACT-32)") ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-27: Add a new activity — a User Story can go under my own Feature of Team Holidays & Trainings; never the holiday Feature"); browser check with the Time Writing connection: as in TC-ACT-26, plus another person's Feature under the Epic. **＋ Add a new activity**: Time Writing task lists no Team Holidays and Training Epic and no Feature under it; **User Story** and **Task** list the Epic and only the person's own Feature under it (not the holiday Feature, not the other person's); choosing it shows the hint to say the type in the title; add a User Story "GMP refresher training" — it is created under that Feature, assigned to the person, in the Sprint chosen, and shows in Leave and training as **Training** (New task).
 
-**TC-ACT-28 Leave, training and holidays as a section in the opposite theme** — Req ACT-33, ACT-31 — L1 `theme.test.mjs` ("TC-ACT-28: the opposite-theme classes reuse the light and dark token blocks; the theme in effect decides which (ACT-33)"), `my-work.test.mjs` ("TC-ACT-28: the export of Your activities lists the work rows first, then the absence rows, each part in its sorted order (ACT-33)") ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-28: leave, training and holidays after a divider, in the opposite theme, whatever the sort": the row order work → divider → absence rows, also after sorting by Planned (h) and Activity both ways; the CSV export lists the work rows, then the absence rows; on the light page the rows have the dark theme's surface and text colour, on the dark page the light theme's; contrast of text, small line, link, pill and hour field ≥ 4.5:1 in both); browser check with the Time Writing connection: a person with a work month Task, a PTO month Task, a holiday Task assigned to them and leave to add — in light and in dark theme (top bar), and in Auto with the system setting switched, the section after the divider shows in the other theme, readable; sort each column — no absence row above the divider; Columns hides a column in both parts; Export → CSV lists the work rows first, then the absence rows, whatever the sort; Save writes the hours of an absence row as before; the tiles do not change.
+**TC-ACT-28 Leave and holidays as one grouped block in a contrasting colour, training with the work rows** — Req ACT-33, ACT-31 — L1 `theme.test.mjs` ("TC-ACT-28: the leave and holidays block takes one highlight token of the palette, tokens only (ACT-33)"), `my-work.test.mjs` ("TC-ACT-28: the export of Your activities lists the work and training rows first, then the leave and holiday rows, each part in its sorted order (ACT-33)": only leave-kind rows — leave and public holidays — are in the block, training and work are not) ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-28: leave and holidays after a divider, as one block in a contrasting colour, training with the work rows, whatever the sort": the divider reads "Leave and holidays ▸ Leave to add (3)"; above the divider the work row, the training Task of the month and the Training row to add (both with the Training pill), below it only the Public holiday and the PTO, Sick Leave and Unplanned Leave rows — also after sorting by Planned (h) and Activity both ways; the Training row to add is not ticked; the CSV export lists the work and training rows, then the leave and holiday rows; in light and in dark theme the divider and every cell of every leave and holiday row share one background that differs from the work rows' and from the card's, the work rows have no background of their own, the card's text colour and no edge, the divider has its 3 px top line and the divider and every row of the block the 4 px edge in that line's colour, and the block's colour changes with the theme; contrast of text, small line, link, pill and hour field ≥ 4.5:1 in both); browser check with the Time Writing connection: a person with a work month Task, a training month Task, a training story without a Task, a PTO month Task, a holiday Task assigned to them and leave to add — in light and in dark theme (top bar), and in Auto with the system setting switched, the training rows sit with the work rows (unticked when to add), the divider and the leave and holiday rows below it read as one purple-tinted group with a purple edge, the work rows look as before, everything readable; sort each column — no leave or holiday row above the divider, no training row below it; Columns hides a column in both parts; Export → CSV lists the work and training rows first, then the leave and holiday rows, whatever the sort; Save writes the hours of a training and of a leave row as before; the tiles and the capacity do not change.
+
+**TC-ACT-29 The row of Your activities on top, sticky with the cards** — Req ACT-34, ACT-22, ACT-20, ACT-18, UI-33 — E2E `activities-header-row.e2e.mjs` ("TC-ACT-29: the title of Your activities, ＋ Add a new activity, Close Features, Close Tasks and Save share the row of the page ⚙ and stay under the top bar with the cards": at 1280 and 1920 px the title, ＋ Add a new activity, both check boxes, the save button and the page ⚙ have the same middle (within 4 px), in that order with ⚙ last; the row is above the cards; no heading in the row, the card keeps one heading "Your activities for …" and the intro sentence; both check boxes unticked; scrolled to the end, the row sits right under the top bar and the cards right under the row, every part of the row visible and not covered; at 760 px the row is not sticky and wraps without overflowing; "TC-ACT-29: Save in the top row of Time Writing writes the hours as before": against a mocked dev.azure.com, Nothing to save disabled, an actual hour entered, Save 1 activity in the row writes Completed Work of the month Task (PATCH body checked) and goes back to Nothing to save); `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the row; scrolled, the row and the cards sit under the top bar); browser check: Time Writing at desktop width, light and dark theme — the row holds the title, the buttons, the check boxes and ⚙ on one line; scroll a long month — the row and the cards stay; tick Close Features — the save button becomes Tick Features to close in the same place; at a phone width the row wraps and scrolls with the page.
 
 **TC-ACT-05 Suggestions by state, Add all** — Req ACT-09, ACT-10 — E2E `shell.e2e.mjs` ("TC-ACT-05: suggestions filter by Active / New / Both and Add all moves them into Your activities"); browser check with the Time Writing connection: with a New and an Active Feature of yours without a task, Active / New / Both narrow the suggestions; Add all puts the shown ones in Your activities and Save creates their tasks; the Features keep their state (ATM-28: a New Feature becomes Active only through an Active User Story).
 
@@ -2557,6 +2563,20 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-PGB-22 The custom query validated when read — exactly one query, only its keys, the WIQL capped** — Req PGB-29, PGB-27 — L1 `page-type.test.mjs` ("PGB-29: the page file keeps a saved query or a custom query — exactly one, only their keys, the WIQL capped; a bad one read only with its reason (TC-PGB-22)"); browser check: hand-edit a custom query page's file in Git with `ASOF` in its text — the page opens read only with "The table's custom query is not valid — …" and "The rows cannot be read.", nothing is sent to Azure DevOps; add a `query` reference next to `wiql` — "The table's source has both a saved query and a custom query …"; a saved-query page (TC-PGB-18) and a page without `source` work as before.
 
 **TC-PGB-23 Change query… — the query changes, the table's source stays fixed** — Req PGB-31, PGB-26, PGB-28 — L1 `page-type.test.mjs` ("PGB-31: Change query… — the query of a Table (Query) page changes (saved ↔ custom, or the WIQL edited), the table’s source stays fixed (TC-PGB-23)", "PGB-26: Edit page — the family and the table source are fixed, only Insights switches (TC-PGB-19)"); E2E `query-table-pages.e2e.mjs` ("TC-PGB-21, TC-PGB-23: …"); browser check: on a custom query page as its owner ⋯ → Change query… — "Query now" names the custom query, its WIQL opens for editing; drop a column from the SELECT and Save to Git — the table follows, the chart over another column stays, Background jobs names the page file; switch to Saved query, pick a saved query, Save to Git — the page reads it; Edit page still disables Table (Build your own) with the reason; as a person without the page's setup right Change query… is disabled with the reason; a Build your own page has no Change query….
+
+**TC-PGB-24 The Add page pop-up is never left busy — a refused start file is said, Close leaves a save GitHub never answers** — Req PGB-32, GIT-46 — E2E `page-tabs-insights.e2e.mjs` ("TC-PGB-24: the Add page pop-up is never left busy — …"); browser check: Pages & reports → ＋ Add page…, Start from a file with an empty CSV — the reason under the field and Add page disabled; press Enter in Page name — the notice "Choose a file the app can read, or clear Start from a file." and Cancel still works (before KB-244 the pop-up stayed "Saving to Git…" with Cancel disabled); clear the file, add a dashboard with the network cut (DevTools → Offline after pressing Add page) — the button reads "Saving to Git…", the other one **Close** with "Close leaves it saving: the result is in Background jobs."; Close shuts the pop-up; within 2 minutes Background jobs says GitHub did not answer (GIT-46).
+
+**TC-PGB-25 Who may add tabs and insights** — Req PGB-33 — L1 `page-tabs.test.mjs` ("PGB-33: who may change a page’s tabs and insights — the page’s setup right, a dashboard’s build right; never a tab, a sample or without Git (TC-PGB-25)"); browser check: as a Team Member (no co-ownership, no role right) the page's ⋯ shows ＋ Add tab… and ＋ Add insights… disabled with the reason; as a co-owner of the group they are enabled; with the sample loaded or View as on, disabled with the reason; a tab page's ⋯ has no ＋ Add tab….
+
+**TC-PGB-26 A tab added to an existing page, renamed, reordered and removed** — Req PGB-34, PGB-35, PGB-33 — **UAT** — L1 `page-tabs.test.mjs` ("PGB-34, PGB-35: tab names unique on the page (and not the page’s own), add / rename / move / remove (TC-PGB-26)"); E2E `page-tabs-insights.e2e.mjs` ("TC-PGB-26: a tab is added to an existing page (a table of its own), renamed and removed — …"); UAT: as the Tool Owner open a table page → ⋯ → ＋ Add tab…, name "Actions", Page type Table (Build your own) → Add tab — the page shows the tabs "{page}" and "Actions", Actions chosen, an empty table there; GitHub has a new hidden page "{page} · Actions" naming the host and the host's file lists the tab; add a second tab "Charts" as an On-Demand Dashboard; ⋯ → Tabs… — rename Actions to "Follow-up", move Charts up, Save to Git — the tab row follows; a name already used or the page's own name is refused with the reason; remove Follow-up — the tab is gone, its page stays in Git hidden (Admin → Pages & menu shows it); reload — the tabs and the chosen tab come back.
+
+**TC-PGB-27 ＋ Add insights — the user picks the page the insights go to** — Req PGB-36, PGB-33, PGB-34 — **UAT** — L1 `page-tabs.test.mjs` ("PGB-36: Add insights offers the pages the viewer may change and says where the insights go (TC-PGB-27)"); E2E `page-tabs-insights.e2e.mjs` ("TC-PGB-27: ＋ Add insights on a page — the user picks the page the insights go to: …"); UAT: on a table page ⋯ → ＋ Add insights… — Add to page lists the pages you may change, this page chosen, with a line saying it gets a tab "Insights"; Add insights… opens the block editor with this page's rows chosen; add a bar chart by a Dropdown column — the page opens on its new Insights tab with the chart; again from the same page choose an On-Demand Dashboard in Add to page, add a KPI tile over another table page — that dashboard opens with the tile; Background jobs names each file saved; as a Team Member the pages you may not change are not listed.
+
+**TC-PGB-28 The page file keeps its tabs; older files load as before** — Req PGB-37 — L1 `page-tabs.test.mjs` ("PGB-37: a page without tabs is written byte for byte as before; tabs and tabOf round trip through the page file (TC-PGB-28)", "PGB-37: the tabs are validated when the file is read — bad ids, repeats, the page itself, at most 8; tabOf not itself (TC-PGB-28)", "PGB-37, PGB-38: two saves of the tabs merge by id, the order of the save that changed it; an older app that drops the field does not keep the tabs (TC-PGB-28, TC-PGB-29)"); browser check: open a page file saved before this version — it loads unchanged and has no tabs; after adding a tab the host's file holds `tabs` and the tab's file `tabOf`, nothing else changed.
+
+**TC-PGB-29 Tabs dropped by an older app version are put back** — Req PGB-38 — L1 `page-tabs.test.mjs` ("PGB-37, PGB-38: two saves of the tabs merge by id, the order of the save that changed it; an older app that drops the field does not keep the tabs (TC-PGB-28, TC-PGB-29)"); browser check: remove the `tabs` field of a host page's file in GitHub (as an older version saving it would) and reload — the page warns that the tabs are no longer on it and names them; as its owner Put the tabs back — the tabs come back in their order, Background jobs names the file; as a Team Member the button is replaced by the reason.
+
+**TC-PGB-30 Charts on Team Capacity — added, moved and sized for everyone, kept after a reload** — Req PGB-39, CHT-47 — **UAT** — L1 `page-tabs.test.mjs` ("PGB-39: Team Capacity’s rows as a data source, its builders, its file; a dashboard file keeps blocks over it (TC-PGB-30)"); E2E `page-tabs-insights.e2e.mjs` ("TC-PGB-30: charts are added to Team Capacity over its rows, moved and sized for everyone, and kept after a reload"); UAT: as the Tool Owner on Team Capacity (a month with planned and actual work) Insights → ＋ Add chart…, a bar chart of Planned work (h) by Team member — it shows the table's rows; add a second of Actual work (h); filter the table by Region — the charts follow; Arrange on the page, drag the second chart to the left and size the first taller with its corner, Done arranging; reload — the charts, their place and size are kept; `dashboards/builtin-teamcapacity.json` holds only the blocks; as a Team Member the charts show read only, ＋ Add chart… disabled with the reason.
 
 ### 6.31 On-Demand Dashboard pages
 
@@ -3412,6 +3432,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | FET-21 | TC-FET-09 |
 | FET-22 | TC-FET-10 |
 | FET-23, FET-24 | TC-FET-11 |
+| FET-25 | TC-FET-12 |
 | TWN-01…06 | TC-TWN-01 |
 | TWN-07, TWN-08 | TC-TWN-02 |
 | TWN-09 | TC-TWN-03, TC-ATM-05 |
@@ -3829,7 +3850,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-19 | TC-ACT-15 |
 | ACT-20 | TC-ACT-15 |
 | ACT-21 | TC-ACT-16 |
-| ACT-22 | TC-ACT-17, TC-ACT-18 |
+| ACT-22 | TC-ACT-17, TC-ACT-18, TC-ACT-29 |
 | ACT-23 | TC-ACT-18 |
 | ACT-24 | TC-ACT-19 |
 | ACT-25 | TC-ACT-19, TC-ACT-20 |
@@ -3841,6 +3862,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-31 | TC-ACT-26, TC-ACT-28 |
 | ACT-32 | TC-ACT-27 |
 | ACT-33 | TC-ACT-28 |
+| ACT-34 | TC-ACT-29 |
 | OVW-01 | TC-OVW-01, TC-OVW-02, TC-OVW-03 |
 | OVW-02 | TC-OVW-02 |
 | OVW-03 | TC-OVW-01 |
@@ -4067,6 +4089,14 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PGB-29 | TC-PGB-21, TC-PGB-22 |
 | PGB-30 | TC-PGB-21 |
 | PGB-31 | TC-PGB-23 |
+| PGB-32 | TC-PGB-24 |
+| PGB-33 | TC-PGB-25, TC-PGB-26, TC-PGB-27 |
+| PGB-34 | TC-PGB-26, TC-PGB-27 |
+| PGB-35 | TC-PGB-26 |
+| PGB-36 | TC-PGB-27 |
+| PGB-37 | TC-PGB-28 |
+| PGB-38 | TC-PGB-29 |
+| PGB-39 | TC-PGB-30 |
 | DSH-01 | TC-DSH-01, TC-DSH-02, TC-DSH-10 |
 | DSH-02 | TC-DSH-01, TC-DSH-09 |
 | DSH-03 | TC-DSH-01, TC-DSH-08, TC-DSH-11, TC-DSH-16, TC-TVL-12, TC-DSH-17 |
@@ -4135,7 +4165,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CHT-44 | TC-CHT-34 |
 | CHT-45 | TC-CHT-34 |
 | CHT-46 | TC-CHT-34, TC-CHT-35, TC-CHT-37 |
-| CHT-47 | TC-CHT-35, TC-CHT-36, TC-CHT-37 |
+| CHT-47 | TC-CHT-35, TC-CHT-36, TC-CHT-37, TC-PGB-30 |
 | CHT-48 | TC-CHT-36, TC-CHT-37 |
 | CHT-49 | TC-CHT-35, TC-CHT-37 |
 | CHT-50 | TC-CHT-36 |
@@ -4402,6 +4432,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | GIT-36 | TC-GIT-28, TC-GIT-31 |
 | GIT-37 | TC-GIT-29, TC-GIT-31 |
 | GIT-38 | TC-GIT-29, TC-GIT-31 |
+| GIT-46 | TC-GIT-45, TC-PGB-24 |
 | SET-20 | TC-SET-10, TC-CON-79 |
 | SET-21 | TC-SET-11 |
 | SET-22 | TC-SET-11 |
@@ -4466,7 +4497,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 |---|---|
 | UC-01 | TC-NAV-01…06, TC-NAV-33, TC-NAV-37, TC-UI-01, TC-UI-02, TC-UI-03, TC-CON-36, TC-CON-38, TC-NAV-38, TC-NAV-39, TC-NAV-40, TC-NAV-41, TC-NAV-42, TC-NAV-45, TC-NAV-46, TC-NAV-47, TC-NAV-48, TC-UI-09, TC-UI-10, TC-UI-11, TC-UI-12, TC-NAV-50, TC-SET-08, TC-NAV-51, TC-NAV-52, TC-NAV-53, TC-NAV-54, TC-NAV-56, TC-NAV-57 |
 | UC-02 | TC-CON-01…07, TC-CON-17…19, TC-CON-44, TC-CON-28, TC-NAV-02, TC-NAV-34, TC-QV-14, TC-QV-16, TC-QV-23, TC-QV-24, TC-CON-46, TC-QV-25, TC-CON-47, TC-QV-38, TC-QV-39, TC-QV-40, TC-FET-11, TC-STR-02, TC-STR-03, TC-CON-75, TC-CON-76, TC-CON-77, TC-CON-78, TC-CON-79, TC-CON-80, TC-CON-100, TC-CON-101, TC-CON-103 |
-| UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09 |
+| UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09, TC-FET-12 |
 | UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-30, TC-BKL-31, TC-BKL-33, TC-NAV-51 |
 | UC-05 | TC-MON-07, TC-FET-11 |
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32 |
@@ -4475,7 +4506,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32, TC-UI-33 |
 | UC-10 | TC-OV-11 (Months, Streams), TC-OV-13 |
 | UC-11 | TC-BAS-01…04 |
-| UC-12 | TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-GIT-08, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44 |
+| UC-12 | TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-GIT-08, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44, TC-GIT-45 |
 | UC-13 | TC-SNP-01…03 |
 | UC-14 | TC-SET-01…07, TC-CAP-02, TC-CAP-03, TC-NAV-34, TC-CAP-07, TC-CAP-09, TC-CAP-30, TC-CAP-31, TC-CAP-32, TC-CAP-33, TC-CAP-34, TC-UI-15…17 |, TC-UI-20, TC-SET-09, TC-SET-10, TC-SET-11, TC-SET-12, TC-SET-13, TC-SET-14, TC-SET-15, TC-SET-16, TC-SET-17…20 (retired), TC-SET-21…24, TC-SET-27, TC-SET-28, TC-SET-26, TC-SET-31…40 |
 | UC-15 | TC-STO-01…04, TC-SNP-04 |
@@ -4501,7 +4532,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-35 | TC-ADM-01, TC-ADM-02, TC-ADM-03 |
 | UC-36 | TC-STT-01, TC-STT-02, TC-STT-03, TC-STT-04, TC-STT-05, TC-STT-06 |
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…145, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
-| UC-38 | TC-PGB-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
+| UC-38 | TC-PGB-01…30, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
 | UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…269 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |

@@ -142,6 +142,9 @@ export function mentions(description: string | undefined, me: Me) {
 export type SharedTimeSettings = Partial<Pick<CapacitySettings, 'sharedTime' | 'absenceEpicId'>>
 // ACT-33: work rows first, then the absence rows, each part keeping the order it had (the sort) — the export of
 // Your activities follows the section split of the screen.
+// ACT-33 (product owner, 3 Dec 2026): the "Leave and holidays" block of Time Writing holds the leave and public holiday
+// rows only (kind 'leave'; a public holiday row is a leave-kind row); work and training rows stay above the divider.
+export const inLeaveBlock = (row: { kind: 'work' | 'leave' | 'training' }) => row.kind === 'leave'
 export const absenceLast = <T>(rows: T[], isAbsence: (row: T) => boolean): T[] => [...rows.filter((row) => !isAbsence(row)), ...rows.filter(isAbsence)]
 
 export function sharedTimeAbove(item: AzureWorkItem, chain: AzureWorkItem[], settings: SharedTimeSettings = {}) {

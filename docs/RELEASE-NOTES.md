@@ -2,6 +2,41 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.21.2 — 2026-12-03
+
+**Changed**
+- **Time Writing: Your activities on the top row** — the title **Your activities for <month>**, **＋ Add a new activity**, **Close Features**, **Close Tasks** and the save button now share the page's top row with the page ⚙ (last at the right) instead of leaving that row empty; the row is part of the sticky header, with the cards right below it, however far you scroll. The intro sentence and the table stay in the card; every button, check box and Save work as before. On narrow screens the row wraps and scrolls with the page (ACT-34, ACT-22, ACT-20).
+- **Time Writing: leave and holidays in their own colour, not the dark theme** — the divider, now **Leave and holidays**, and the rows below it are drawn as one group in a purple tint with a purple edge down the left, in both the light and the dark theme, instead of the opposite theme; your work rows look as before (ACT-33, product owner, 3 Dec 2026).
+- **Time Writing: training stays with your work rows** — only leave and public holidays sit below the divider; your training Tasks of the month and the Training rows to add (unticked, with their Training pill) are listed and sorted with the work rows above it. The fold is now **▸ Leave to add (n)**. Export lists the work and training rows first, then leave and holidays. Hours, Save and capacity are unchanged (ACT-33, product owner, 3 Dec 2026).
+
+ACT-33, ATM-24, ACT-31; DF-795, DF-787; TC-ACT-29, TC-ACT-28, TC-ACT-26.
+
+PR #72.
+
+## v15.21.1 — 2026-12-03
+
+**Changed**
+- **Fetch results in Background jobs** — the result of **⟳ Time Writing** ("Time Writing fetched from Azure DevOps and saved."), of **↻ Refresh** / **Fetch all** ("n of m connections fetched and saved."), of the single-backlog Refresh and of **Save preview** / **Discard** is an entry of the top-bar Background jobs, named after what was fetched, no longer a notice above every page; a failed fetch is an entry that needs a look. Warnings about the data shown stay above the page. Nothing that is fetched or saved changed (FET-25, FET-22; KB-245, LIM-399).
+- **UI standard §1** — a page's own controls row (source, period or filter bar) shares the row of the page actions (`Page` `bar`), ⚙ last; approved by the product owner on 3 Dec 2026 (UI-33).
+
+TC-FET-12, TC-FET-10, TC-FET-02.
+
+PR #71.
+
+## v15.21.0 — 2026-12-03
+
+**Added**
+- **Tabs on an existing page** — a page's ⋯ → ＋ Add tab… adds a tab with its own name and page type (a table, a Table (Query) or an On-Demand Dashboard, kept as a hidden page with the page's co-owners); ⋯ → Tabs… renames, reorders and removes tabs. The tabs are saved in the page's file in Git; files without them load as before, and tabs an older app version dropped are named with Put the tabs back (PGB-33…PGB-35, PGB-37, PGB-38; LIM-398).
+- **＋ Add insights** — on a page's ⋯, choose the page the insights go to, then build the block in the dashboard block editor: a dashboard gets the block, a table page gets it in its Insights tab (PGB-36).
+- **Charts on Team Capacity** — the Tool Owner and the roles allowed to build dashboards add KPI tiles and charts over the Team workload rows (with its filters) and arrange them on the page — moved and sized for everyone, saved in `dashboards/builtin-teamcapacity.json` (PGB-39).
+
+**Fixed**
+- **The Add page pop-up stuck on "Saving to Git…"** — a start file the app cannot read is named before anything is saved, every way out of the save clears the busy state, and Close leaves a save that goes on in Background jobs (KB-244; PGB-32). Every GitHub request without an answer is given up after 2 minutes and said in plain words (GIT-46).
+
+DF-788…DF-793, SM-470…SM-472; TC-PGB-24…TC-PGB-30, TC-GIT-45.
+
+PR #70.
+
 ## v15.20.0 — 2026-12-03
 
 **Added**
