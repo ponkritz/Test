@@ -85,8 +85,9 @@ test('TC-ACT-26: a regional holiday assigned to a person is a holiday, not leave
   await holiday.locator('.act-kind').waitFor()
   // The holiday row of Your activities says what it is: a public holiday for everyone in US, not "Leave".
   assert.equal((await holiday.locator('.act-kind').textContent()).trim(), 'Public holiday')
-  assert.match(await text(holiday.locator('td small').first()), /For everyone in US: its hours are changed under Holidays below · Added$/)
-  // Its hours change everyone's capacity in US: changed only with Edit hours… under Holidays (CAP-76), not here.
+  assert.match(await text(holiday.locator('td small').first()), /^Public Holiday - USA · for everyone in US · Added Edit hours…$/)
+  // Its hours change everyone's capacity in US: changed only with Edit hours… (CAP-76; in the block, ACT-37), not in the hour fields.
+  assert.equal(await holiday.getByRole('button', { name: 'Edit the hours of Public Holiday - USA' }).isEnabled(), true)
   assert.equal(await holiday.getByRole('textbox', { name: /^Planned hours for / }).isDisabled(), true)
   assert.equal(await holiday.getByRole('textbox', { name: /^Actual hours for / }).isDisabled(), true)
   // Leave to add: the three leave types without a story under Pat's own Feature, none under the holiday Feature
