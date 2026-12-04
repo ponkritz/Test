@@ -17,7 +17,7 @@ This document lists every software component of the system: the in-house source 
 |---|---|---|---|
 | main | `src/main.tsx` | Entry point: applies the remembered theme before first paint, then renders App inside StrictMode and the ErrorBoundary. | UI |
 | App | `src/App.tsx` | App shell: sidebar (foldable to icons), header, month picker and page routing; loads shared setup from Git at start, removes duplicate connections, fetches cloud connections, saves on-prem fetches to Git. | NAV, CON, FET, GIT, OND, PGB, DSH, TVL, LST |
-| index | `src/index.css` | Global styles and colour tokens for light and dark themes (also the due date highlight palette of Tool Validations, TVL-28); the purple highlight tint is also the colour of Time Writing's leave and holidays block (ACT-33). | UI, TVL, ACT |
+| index | `src/index.css` | Global styles and colour tokens for light and dark themes (also the due date highlight palette of Tool Validations, TVL-28); the purple highlight line and Time Writing's own leave block background `--act-leave-bg` (the purple tint in light, a lighter purple in dark) colour its leave and holidays block (ACT-33, ACT-36). | UI, TVL, ACT |
 | App | `src/App.css` | Layout styles for the shell, sidebar, top bar, panels, tables, forms, modals and responsive breakpoints. | UI |
 | fresh | `src/fresh.css` | Final "fresh look" style layer (white sidebar, soft canvas, borderless cards) built on the index.css tokens; the full-size pop-up (UI-30). | UI, TVL |
 | exports | `src/exports.css` | Styles of the Live \| Sample toggle and its banner on table pages, the PDF pop-up and print view (print CSS) and the publish pop-up, kept apart from the chart styles. | OND, UI |

@@ -178,7 +178,7 @@ test('TC-ACT-27: Add a new activity — a User Story can go under my own Feature
 const luminance = (color) => { const [r, g, b] = color.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map((value) => { const c = value / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
 const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
 
-test('TC-ACT-28: leave and holidays after a divider, as one block in a contrasting colour with a rounded outline on all sides, training with the work rows, whatever the sort', async () => {
+test('TC-ACT-28: leave and holidays after a divider, as one block in a contrasting colour with a rounded outline on all sides and a lighter purple in the dark theme, training with the work rows, whatever the sort', async () => {
   const { page, context, errors } = await openTimeWriting()
   const activities = page.locator('.data-table.act-table')
   const divider = activities.locator('tbody tr.act-absence-head')
@@ -278,6 +278,9 @@ test('TC-ACT-28: leave and holidays after a divider, as one block in a contrasti
       assert.ok(contrast(fore, back) >= 4.5, `${name} page, ${what}: ${contrast(fore, back).toFixed(2)}:1 (${fore} on ${back})`)
     }
   }
+  // ACT-36: in the dark theme the block is a lighter purple (#433265), its text still at ≥ 4.5:1 (checked above).
+  assert.equal(dark.rowBg, 'rgb(67, 50, 101)', 'dark: the lighter purple of the leave block')
+  assert.equal(light.rowBg, 'rgb(241, 233, 251)', 'light: the purple tint as before')
   await inTheme('light')
   await activities.scrollIntoViewIfNeeded()
   await shot(page, 'holiday-section')

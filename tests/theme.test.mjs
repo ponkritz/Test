@@ -28,7 +28,7 @@ test('relative freshness labels', () => {
 // ACT-33 (product owner, 3 Dec 2026: "a different colour … contrast and grouped", not the dark theme): Time Writing's
 // "Leave and holidays" divider and its leave and holiday rows share one highlight token of the palette, as one block with a
 // coloured edge; no colour of its own, and no opposite-theme classes left in the token blocks.
-test('TC-ACT-28: the leave and holidays block takes one highlight token of the palette, tokens only, a rounded outline on all sides (ACT-33, ACT-35)', async () => {
+test('TC-ACT-28: the leave and holidays block takes one highlight token of the palette, tokens only, a rounded outline on all sides, a lighter purple in the dark theme (ACT-33, ACT-35, ACT-36)', async () => {
   const { readFileSync } = await import('node:fs')
   const read = (file) => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const index = read('index.css'), app = read('App.css'), fresh = read('fresh.css'), page = read('pages/MyActivitiesPage.tsx')
@@ -36,7 +36,9 @@ test('TC-ACT-28: the leave and holidays block takes one highlight token of the p
   assert.equal(index.match(/--hl-purple-bg:#[0-9a-f]{6}/g)?.length, 3)
   assert.equal(index.match(/--hl-purple-line:#[0-9a-f]{6}/g)?.length, 3)
   const section = fresh.split('\n').filter((line) => line.includes('act-absence')).join('\n')
-  assert.match(section, /\.act-table tr\.act-absence td\{background:var\(--hl-purple-bg\)/, 'one background for the divider and every absence row')
+  // ACT-36: the block's own background token — the purple tint in the light theme, a lighter purple in both dark blocks.
+  assert.deepEqual(index.match(/--act-leave-bg:#[0-9a-f]{6}/g), ['--act-leave-bg:#f1e9fb', '--act-leave-bg:#433265', '--act-leave-bg:#433265'])
+  assert.match(section, /\.act-table tr\.act-absence td\{background:var\(--act-leave-bg\)/, 'one background for the divider and every absence row')
   // ACT-35: one 2 px outline in the line token on all four sides, with rounded corners.
   assert.match(section, /tr\.act-absence\{[^}]*--act-edge:var\(--hl-purple-line\)/, 'the outline takes the line token')
   assert.match(section, /tr\.act-absence td:first-child\{box-shadow:inset 2px 0 0 var\(--act-edge\)\}/, 'the left edge down the block')
