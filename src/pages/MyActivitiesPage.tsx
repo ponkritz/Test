@@ -538,27 +538,20 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
           rowClassName={(row) => trainingKeys.has(row.key) ? `act-training-row${isTicked(row) ? '' : ' act-off'}` : !absenceKeys.has(row.key) ? undefined : `act-absence${leaveKeys.has(row.key) ? ` act-leave-row${isTicked(row) ? '' : ' act-off'}` : ''}`}
           group={(drawn, line, span) => [
             ...drawn.filter((row) => !absenceKeys.has(row.key)).flatMap(line),
-            ...(absenceKeys.size ? [<tr key="absence-head" className="act-absence act-absence-head"><td colSpan={span}>
-              <strong className="act-absence-title">Leave and holidays</strong>
+            ...(absenceKeys.size || holidays ? [<tr key="absence-head" className="act-absence act-absence-head"><td colSpan={span}>
+              {/* ACT-38: the holidays are shown once — as rows of this block (ACT-37); the card "Holidays already added for
+                  you" is gone, its ⚙ (SET-46), its line and its total are here. */}
+              <strong className="act-absence-title">Leave and holidays</strong>{gear('holidays')}
               {leaveRows.length > 0 && <> <button type="button" className="text-button act-leave-toggle" aria-expanded={leaveOpen} onClick={() => setLeaveOpen(!leaveOpen)}>{leaveOpen ? '▾' : '▸'} Leave to add ({leaveRows.length})</button> <small>— tick only what you take in {label}</small></>}
-              {leaveOpen && holidays && holidays.holidays.length > 0 && <p className="act-sub act-leave-note">Public holidays are not leave: {holidays.holidays.map((entry) => entry.name).join(', ')} {holidays.holidays.length === 1 ? 'is' : 'are'} already added for you (see Holidays below).</p>}
+              {holidays && <p className="act-sub act-leave-note">{holidays.holidays.length ? <>Public holidays{holidays.region ? ` · ${holidays.region}` : ''}: {formatHours(holidays.hours)} h, added for everyone{holidays.region ? ` in ${holidays.region}` : ''} and already taken off your capacity — <strong>do not add them as leave.</strong></> : `No public holidays ${holidays.region ? `for ${holidays.region} ` : ''}in ${label}.`}</p>}
             </td></tr>,
             ...drawn.filter((row) => absenceKeys.has(row.key) && !leaveKeys.has(row.key)).flatMap(line),
             ...(leaveOpen ? drawn.filter((row) => leaveKeys.has(row.key)).flatMap(line) : [])] : []),
           ]} />
         {!existing.length && !toAdd.some((row) => row.kind === 'work' && isTicked(row)) && <p className="act-sub">No {label} tasks yet. Add one from the suggestions or with Add a new activity.</p>}
+        {holidays && !holidays.region && <Notice tone="warning">Your region is not set in Admin → People &amp; access → People, so only the holidays for everyone are counted for you{holidays.others ? ` (${holidays.others} regional holiday${holidays.others === 1 ? '' : 's'} this month are not)` : ''}. Ask an Admin to set it.</Notice>}
         {conflicts.length > 0 && <p className="act-sub">{conflicts.length} Feature{conflicts.length === 1 ? ' has' : 's have'} more than one possible story: <button type="button" className="act-link" onClick={() => onOpen('bulk')}>choose in Sprint check</button>.</p>}
       </section>
-      {holidays && <section className="act-card act-block act-holidays" aria-labelledby="act-holidays">
-        {/* The card is named by the title's text only (the span), not by the name of the ⚙ that follows it (SET-46). */}
-        <h3><span id="act-holidays">Holidays already added for you in {label}{holidays.region ? ` · ${holidays.region}` : ''}</span>{gear('holidays')}</h3>
-        <p className="act-sub"><strong>Do not add these as leave:</strong> they are added for everyone{holidays.region ? ` in ${holidays.region}` : ''} and already taken off your capacity.</p>
-        {holidays.holidays.length ? <ul className="act-holiday-list" aria-label={`Holidays in ${label}`}>
-          {holidays.holidays.map((entry) => <li key={entry.id}><a href={entry.url} target="_blank" rel="noreferrer" title={`Open #${entry.id} in Azure DevOps`}>{entry.name}</a> <small className="muted">· {formatHours(entry.hours)} h · {entry.scope === 'everyone' ? 'everyone' : entry.scope}</small>{holidayButton(entry)}</li>)}
-        </ul> : <p className="act-sub">No holidays {holidays.region ? `for ${holidays.region} ` : ''}in {label}.</p>}
-        {holidays.holidays.length > 0 && <p className="act-sub">{formatHours(holidays.hours)} h in total.</p>}
-        {!holidays.region && <Notice tone="warning">Your region is not set in Admin → People &amp; access → People, so only the holidays for everyone are counted for you{holidays.others ? ` (${holidays.others} regional holiday${holidays.others === 1 ? '' : 's'} this month are not)` : ''}. Ask an Admin to set it.</Notice>}
-      </section>}
       {toAdd.some((row) => row.kind === 'work' && !isTicked(row)) && <section className="act-card act-block" aria-labelledby="act-suggest">
             <h3 id="act-suggest">Suggested missing items <small className="muted">({suggestions.length})</small></h3>
             <p className="act-sub">Your open Features without a {label} task. Nothing is added until you choose Add and then Save.</p>
