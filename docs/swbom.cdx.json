@@ -6,7 +6,7 @@
     "component": {
       "type": "application",
       "name": "demandplanning",
-      "version": "15.24.1"
+      "version": "15.25.0"
     },
     "tools": [
       {
