@@ -178,7 +178,7 @@ test('TC-ACT-27: Add a new activity — a User Story can go under my own Feature
 const luminance = (color) => { const [r, g, b] = color.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number).map((value) => { const c = value / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
 const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
 
-test('TC-ACT-28: leave and holidays after a divider, as one block in a contrasting colour, training with the work rows, whatever the sort', async () => {
+test('TC-ACT-28: leave and holidays after a divider, as one block in a contrasting colour with a rounded outline on all sides, training with the work rows, whatever the sort', async () => {
   const { page, context, errors } = await openTimeWriting()
   const activities = page.locator('.data-table.act-table')
   const divider = activities.locator('tbody tr.act-absence-head')
@@ -229,8 +229,15 @@ test('TC-ACT-28: leave and holidays after a divider, as one block in a contrasti
     return {
       cardBg: css(card, 'backgroundColor'), cardText: css(card, 'color'),
       workOwnBg: css(work.querySelector('td'), 'backgroundColor'), workBg: seen(work.querySelector('td')), workText: css(work, 'color'), workEdge: css(work.querySelector('td'), 'boxShadow'),
-      dividerBg: seen(head.querySelector('td')), dividerTop: css(head.querySelector('td'), 'borderTopColor'), dividerTopWidth: css(head.querySelector('td'), 'borderTopWidth'),
-      absenceBgs: absence.flatMap((row) => [...row.querySelectorAll('td')].map((cell) => seen(cell))), edges: [head, ...absence].map((row) => css(row.querySelector('td'), 'boxShadow')),
+      dividerBg: seen(head.querySelector('td')),
+      absenceBgs: absence.flatMap((row) => [...row.querySelectorAll('td')].map((cell) => seen(cell))),
+      // ACT-35: the outline of the block — the line colour, the divider's shadows and corners, each absence row's first and
+      // last cell, and the corners of the last row.
+      line: (() => { const swatch = document.createElement('span'); swatch.style.color = 'var(--hl-purple-line)'; document.body.append(swatch); const value = css(swatch, 'color'); swatch.remove(); return value })(),
+      head: { shadow: css(head.querySelector('td'), 'boxShadow'), radius: [css(head.querySelector('td'), 'borderTopLeftRadius'), css(head.querySelector('td'), 'borderTopRightRadius')] },
+      sides: absence.map((row) => [css(row.querySelector('td:first-child'), 'boxShadow'), css(row.querySelector('td:last-child'), 'boxShadow')]),
+      bottom: (() => { const last = absence.at(-1), first = last.querySelector('td:first-child'), end = last.querySelector('td:last-child'), middle = last.querySelector('td:nth-child(2)')
+        return { first: css(first, 'boxShadow'), end: css(end, 'boxShadow'), middle: css(middle, 'boxShadow'), radius: [css(first, 'borderBottomLeftRadius'), css(end, 'borderBottomRightRadius')], last: last === rows.at(-1) } })(),
       rowBg: seen(holiday.querySelector('td')), rowText: css(holiday, 'color'), small: css(note, 'color'), link: css(link, 'color'), pillBg: css(pill, 'backgroundColor'), pillText: css(pill, 'color'), fieldBg: css(field, 'backgroundColor'), fieldText: css(field, 'color'),
     }
   })
@@ -255,9 +262,18 @@ test('TC-ACT-28: leave and holidays after a divider, as one block in a contrasti
     for (const bg of set.absenceBgs) assert.equal(bg, set.dividerBg, `${name}: one background for the divider and the absence rows`)
     assert.notEqual(set.dividerBg, set.workBg, `${name}: the block differs from the work rows`)
     assert.notEqual(set.dividerBg, set.cardBg, `${name}: the block differs from the card`)
-    // Grouped: the coloured edge runs down the divider and every absence row, in the colour of the line above the divider.
-    assert.equal(set.dividerTopWidth, '3px', `${name}: the divider heads the block`)
-    for (const edge of set.edges) assert.equal(edge, `${set.dividerTop} 4px 0px 0px 0px inset`, `${name}: the edge of the block`)
+    // Grouped (ACT-35): one 2 px outline in the line colour on all four sides of the block, with rounded corners — the top,
+    // left and right of the divider, the left and right of every absence row, the bottom of the last row.
+    const edge = (x, y) => `${set.line} ${x}px ${y}px 0px 0px inset`
+    for (const part of [edge(2, 0), edge(-2, 0), edge(0, 2)]) assert.ok(set.head.shadow.includes(part), `${name}: the divider has ${part} (${set.head.shadow})`)
+    assert.deepEqual(set.head.radius, ['10px', '10px'], `${name}: the top corners rounded`)
+    for (const [left, right] of set.sides) {
+      assert.ok(left.includes(edge(2, 0)), `${name}: the left edge on every absence row (${left})`)
+      assert.ok(right.includes(edge(-2, 0)), `${name}: the right edge on every absence row (${right})`)
+    }
+    assert.equal(set.bottom.last, true, `${name}: the block ends the table`)
+    for (const cell of [set.bottom.first, set.bottom.middle, set.bottom.end]) assert.ok(cell.includes(edge(0, -2)), `${name}: the bottom edge under the last row (${cell})`)
+    assert.deepEqual(set.bottom.radius, ['10px', '10px'], `${name}: the bottom corners rounded`)
     for (const [what, fore, back] of [['text', set.rowText, set.rowBg], ['small line', set.small, set.rowBg], ['link', set.link, set.rowBg], ['pill', set.pillText, set.pillBg], ['hour field', set.fieldText, set.fieldBg]]) {
       assert.ok(contrast(fore, back) >= 4.5, `${name} page, ${what}: ${contrast(fore, back).toFixed(2)}:1 (${fore} on ${back})`)
     }
