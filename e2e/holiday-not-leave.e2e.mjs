@@ -106,7 +106,7 @@ test('TC-ACT-26: a regional holiday assigned to a person is a holiday, not leave
     assert.equal(await row.getByRole('link', { name: '#37783', exact: true }).count(), 1, `${kind} goes under Pat's own Feature`)
   }
   assert.equal(await leave.getByRole('link', { name: '#37802', exact: true }).count(), 0, 'no leave under the holiday Feature')
-  assert.equal(await text(activities.locator('.act-leave-note')), 'Public holidays are not leave: Public Holiday - USA is already added for you (see Holidays below).')
+  assert.equal(await text(activities.locator('.act-leave-note')), 'Public holidays · US: 40 h, added for everyone in US and already taken off your capacity — do not add them as leave.')
   // The hours of a leave row sit under the Planned (h) and Actual (h) columns of the table.
   const header = (name) => activities.locator('thead th', { hasText: name }).first().boundingBox()
   const planned = await header('Planned (h)'), actual = await header('Actual (h)')
@@ -115,11 +115,10 @@ test('TC-ACT-26: a regional holiday assigned to a person is a holiday, not leave
     assert.ok(plannedBox.x >= planned.x - 1 && plannedBox.x + plannedBox.width <= planned.x + planned.width + 1, `Planned input inside the Planned (h) column (${plannedBox.x}…${plannedBox.x + plannedBox.width} in ${planned.x}…${planned.x + planned.width})`)
     assert.ok(actualBox.x >= actual.x - 1 && actualBox.x + actualBox.width <= actual.x + actual.width + 1, `Actual input inside the Actual (h) column (${actualBox.x}…${actualBox.x + actualBox.width} in ${actual.x}…${actual.x + actual.width})`)
   }
-  // The holiday is listed once under Holidays and taken off the capacity once, as a holiday (not as leave).
-  const holidays = page.locator('.content .act-holidays')
-  await holidays.locator('li', { hasText: 'Public Holiday - USA' }).waitFor()
-  assert.equal(await holidays.locator('li').count(), 1)
-  assert.match(await text(holidays), /40 h in total\./)
+  // ACT-38: the holiday is shown once — its row in the block, no separate card — and taken off the capacity once, as a holiday (not as leave).
+  assert.equal(await page.locator('.act-holidays').count(), 0, 'no separate holidays card')
+  assert.equal(await page.locator('.content .act-kind', { hasText: 'Public holiday' }).count(), 1, 'one holiday row')
+  assert.equal((await text(page.locator('.content'))).split('Public Holiday - USA ·').length - 1, 1, 'the holiday named once on the page (its row)')
   const capacity = await text(tile(page, 'Capacity'))
   assert.match(capacity, /− 40h holiday/)
   assert.doesNotMatch(capacity, /leave −|h leave/, 'the holiday is not counted as leave as well')

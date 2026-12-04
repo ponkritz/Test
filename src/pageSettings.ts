@@ -113,7 +113,7 @@ const insightRows = [
 export const pageSettingRows: Record<SettingsPage, { id: SettingId; where: string }[]> = {
   activities: [
     row('deductions', 'The Capacity tile'), row('hoursPerDay', 'The Capacity tile: working days × hours per day'), row('absenceEpic', 'Leave under it counts as absence'),
-    row('profiles', 'How the Capacity tile is worked out'), row('bucketRules', 'Which Tasks count as PTO, sick leave, training or NPRA'), row('sharedTime', 'The card Holidays already added for you'),
+    row('profiles', 'How the Capacity tile is worked out'), row('bucketRules', 'Which Tasks count as PTO, sick leave, training or NPRA'), row('sharedTime', 'The public holidays of the Leave and holidays block'),
     row('locks', 'The tile Plan / Actuals: last day'), row('epicSetup', 'The fields of New Feature'), row('templates', 'The User Stories a new Feature gets'),
   ],
   mywork: [row('absenceEpic', 'Its Features are not counted in the tile tasks missing; leave under it is left out of the list, training is shown'), row('epicSetup', 'The fields of New Feature'), row('templates', 'The User Stories a new Feature gets')],
