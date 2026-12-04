@@ -669,3 +669,42 @@ test('TC-CAP-55: Plan status and Actual status in two columns, Planning not comp
   assert.deepEqual(errors, [])
   await context.close()
 })
+
+// UI-38: an open filter list is never cut off by its panel — with no rows left (the panel at its shortest) the Status
+// list shows whole, its last option visible and on top, over the Insights panel below.
+test('TC-UI-34: a filter list opened over a short or empty table is shown whole, not cut off by the panel', async () => {
+  const { page, context, errors } = await openPage(app, { width: 1440, roles: true, ...initial })
+  await outsideWindow(page)
+  await navigate(page, 'Team Capacity')
+  await chooseMonth(page, `${year}-04`)
+  await page.locator('.team-capacity-striped').first().waitFor()
+  await toggleFilter(page, 'Status', 'Actual: Overloaded')
+  await toggleFilter(page, 'Status', 'Plan: Planning not updated')
+  await page.getByText('No people match the selected filters.').first().waitFor()
+  await page.getByRole('button', { name: /^Status: / }).click()
+  const list = page.getByRole('listbox', { name: 'Status', exact: true })
+  await list.waitFor()
+  const last = list.getByRole('checkbox').last()
+  await last.scrollIntoViewIfNeeded()
+  const seen = await list.evaluate((element) => {
+    const options = [...element.querySelectorAll('input[type="checkbox"]')], box = element.getBoundingClientRect()
+    const panel = element.closest('.panel').getBoundingClientRect()
+    const shown = options.map((option) => { const r = option.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return element.contains(hit) })
+    return { shown, below: box.bottom > panel.bottom, overflow: getComputedStyle(element.closest('.panel')).overflowY }
+  })
+  assert.ok(seen.below, 'the list reaches past the short panel (the case that was cut off)')
+  assert.equal(seen.overflow, 'visible', 'the panel lets the open list out')
+  // Every option of the list can be seen and clicked (on top of what follows), the last one included.
+  for (let at = 0; at < seen.shown.length; at += 1) {
+    await list.getByRole('checkbox').nth(at).scrollIntoViewIfNeeded()
+    assert.equal(await list.getByRole('checkbox').nth(at).evaluate((option) => { const r = option.getBoundingClientRect(); return option.closest('[role="listbox"]').contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }), true, `option ${at + 1} visible`)
+  }
+  await last.click()
+  assert.equal(await last.isChecked(), true)
+  // Closed again, the panel scrolls its overflow as before.
+  await page.keyboard.press('Escape')
+  await list.waitFor({ state: 'detached' })
+  assert.equal(await page.locator('.table-panel').filter({ has: page.getByRole('group', { name: 'Team capacity filters' }) }).evaluate((panel) => getComputedStyle(panel).overflowY), 'auto')
+  assert.deepEqual(errors, [])
+  await context.close()
+})

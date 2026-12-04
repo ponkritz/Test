@@ -1372,6 +1372,10 @@ tbody tr.tvl-hl-red td{background:var(--hl-red-bg)}tbody tr.tvl-hl-red td:first-
 /* The fields as narrow as the Insights filter row (.compact-filters) so that at 1280 px the filters, Reset filters and
    Group by fit on one line (CAP-84: 104 px, with Plan status and Actual status in Group by); a field still grows with its content. */
 .data-table-filter-line .multi-button{min-width:104px}
+/* UI-38 (product owner, 4 Dec 2026, Team Capacity with no rows: "Fix the drop down being cut off"): a panel scrolls its
+   overflow (.table-panel; .panel on small screens), which cut off an open filter list, person list or actions menu at the
+   panel's edge when the table was short or empty. While one is open the panel lets it out, over what follows. */
+.panel:has(.multi-list,.person-options,.view-actions-menu){overflow:visible}
 .data-table .data-table-filters th{padding:4px 6px;background:var(--surface-2)}
 .data-table-filters input,.data-table-filters select{width:100%;min-width:60px;padding:3px 6px;font-size:12px}
 .data-table-group td{background:var(--surface-2);font-weight:600;vertical-align:middle}
