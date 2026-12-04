@@ -75,7 +75,7 @@ export type BandTint = 'warning' | 'over' | 'balanced' | 'spare'
 export function Metric({ label, value, hint, tone, setting, band }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'positive' | 'negative'; setting?: ReactNode; band?: BandTint }) {
   return <article className={band ? `band-tint band-tint-${band}` : undefined} data-band={band}><span>{label}{setting}</span><strong className={tone ?? ''}>{value}</strong>{hint && <small>{hint}</small>}</article>
 }
-// UI-36 (UI-STANDARDS §9): one tile holding two counts side by side (e.g. Not updated: Planning | Actuals) — the same
+// UI-36 (UI-STANDARDS §9): one tile holding two counts side by side (e.g. Not completed: Planning | Actuals) — the same
 // width and height as the other tiles of its row: the shared title, then each half its number and a short label, a
 // thin divider between them. Each half is a group named "{title}: {label}" with its value and its note (title), so a
 // screen reader and a tooltip give the full sentence the short label leaves out.
