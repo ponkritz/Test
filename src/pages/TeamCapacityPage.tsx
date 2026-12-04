@@ -10,7 +10,7 @@ import { bandOf, type Bands } from '../dashboard'
 import { recordJob } from '../backgroundJobs'
 import { formatDate, formatHours, monthName } from '../format'
 import { linkProfile } from '../people'
-import { capacitySums, taskSums, teamCapacity, teamCapacityStatuses, type CapacitySums, type TeamCapacityFilter, type TeamCapacityStatus, type TeamCapacityTask } from '../teamCapacity'
+import { capacitySums, taskSums, teamCapacity, teamCapacityActualStatuses, teamCapacityPlanStatuses, type CapacitySums, type TeamCapacityActualStatus, type TeamCapacityFilter, type TeamCapacityPlanStatus, type TeamCapacityStatus, type TeamCapacityTask } from '../teamCapacity'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import type { GitStorage } from '../useGitStorage'
 import { useWriteBlock } from '../useCan'
@@ -31,8 +31,9 @@ const utilOf = (hours: number, capacity: number) => capacity > 0 ? hours / capac
 // A table cell: the unit is in the header (UI-STANDARDS §5) — the share with one decimal, '—' without capacity.
 const share = (hours: number, capacity: number) => capacity > 0 ? Math.round(hours / capacity * 1000) / 10 : '—'
 // KB-241: the statuses in the Pill tones of the same statuses on Team overview (MonthOverview): Overloaded red, Balanced green,
-// Capacity blue, No capacity grey; Planning not updated amber (CAP-72, the row is highlighted too).
-const statusTone: Record<TeamCapacityStatus, Tone> = { 'Planning not updated': 'warning', 'Actuals not updated': 'warning', 'Overloaded': 'danger', 'Balanced': 'open', 'Capacity': 'info', 'No capacity': 'neutral' }
+// Capacity blue, No capacity grey; Planning not updated amber (CAP-72, the row is highlighted too); CAP-84: Planning not
+// completed amber too (the row is not highlighted: some work is planned).
+const statusTone: Record<TeamCapacityStatus, Tone> = { 'Planning not updated': 'warning', 'Planning not completed': 'warning', 'Actuals not updated': 'warning', 'Overloaded': 'danger', 'Balanced': 'open', 'Capacity': 'info', 'No capacity': 'neutral' }
 const hours = (value: number | undefined) => value == null ? '—' : formatHours(value)
 const kindLabel: Record<TeamCapacityTask['kind'], string> = { work: 'Work', pto: 'PTO', holiday: 'Holiday', shared: 'Common activity', other: 'Other (NPRA, training)' }
 type Row = ReturnType<typeof teamCapacity>['rows'][number]
@@ -40,6 +41,13 @@ type Row = ReturnType<typeof teamCapacity>['rows'][number]
 // name it is saved under when CAP-68 found it under another), "(default)" for the default one.
 const countedFromText = (row: Pick<Row, 'countedFrom' | 'countedFromSource' | 'profileName'>) => row.countedFromSource === 'none' ? 'Not set (no default)'
   : `${formatDate(row.countedFrom)} (${row.countedFromSource === 'default' ? 'default' : row.profileName ? `saved as ${row.profileName}` : 'own'})`
+// CAP-84: one Status filter for both statuses (the filters and Group by stay on one line, UI-37): "Plan: …" and "Actual: …"
+// options; a row matches when it has one of the chosen Plan statuses (any without) and one of the chosen Actual statuses.
+const statusOptions: [string, string][] = [...teamCapacityPlanStatuses.map((status): [string, string] => [`plan:${status}`, `Plan: ${status}`]), ...teamCapacityActualStatuses.map((status): [string, string] => [`actual:${status}`, `Actual: ${status}`])]
+const statusFilterOf = (values: string[]) => ({
+  planStatuses: values.filter(value => value.startsWith('plan:')).map(value => value.slice(5) as TeamCapacityPlanStatus),
+  actualStatuses: values.filter(value => value.startsWith('actual:')).map(value => value.slice(7) as TeamCapacityActualStatus),
+})
 const datesText = (entry: { joinedOn?: string; leftOn?: string }) => [entry.joinedOn && `from ${formatDate(entry.joinedOn)}`, entry.leftOn && `left on ${formatDate(entry.leftOn)}`].filter(Boolean).join(', ')
 export function TeamCapacityPage({ azure, store, month, git, team, historyCutoff }: Props) {
   // SET-50, SET-52: the page ⚙ and the item ⚙s of the tiles a shared setting drives (null without the right, SET-53).
@@ -62,7 +70,7 @@ export function TeamCapacityPage({ azure, store, month, git, team, historyCutoff
     const band = bandOf(utilOf(actual, capacity), bands)
     return band === 'over' ? 'over' : band === 'balanced' ? 'balanced' : band === 'spare' && spare ? 'spare' : undefined
   }
-  const actualBlock = (row: Row) => { const tint = actualTint(row.status === 'Actuals not updated', row.actualHours, row.capacityHours, false); return tint ? `band-tint band-tint-${tint}` : undefined }
+  const actualBlock = (row: Row) => { const tint = actualTint(row.actualStatus === 'Actuals not updated', row.actualHours, row.capacityHours, false); return tint ? `band-tint band-tint-${tint}` : undefined }
   // The figures of the Total / team row and (CAP-80) of a group row: the hour sums, the utilizations recomputed from them
   // (sum of planned or actual ÷ sum of available, in the cells' colours); Status and the text columns stay empty.
   const figures = (sums: CapacitySums) => ({
@@ -71,12 +79,15 @@ export function TeamCapacityPage({ azure, store, month, git, team, historyCutoff
     gap: sums.remainingHours, actual: sums.actualHours, actualUtil: utilCell(sums.actualHours, sums.capacityHours),
     actualFree: sums.capacityHours - sums.actualHours,
   })
+  const statusValue = [...(filter.planStatuses ?? []).map(status => `plan:${status}`), ...(filter.actualStatuses ?? []).map(status => `actual:${status}`)]
   const model = useMemo(() => teamCapacity({ items: azure.items, month, settings, people }, filter), [azure.items, month, settings, people, filter])
   const check = model.actualsWindow
-  // CAP-82: the Status column's ⓘ, with this month's window and threshold.
-  const statusHint = `Planning not updated: available hours, no planned work. Actuals not updated: actual work below ${model.actualsBelow}% of the month's planned work — checked only from ${formatDate(check.from)} (the last seven days of the month) until the actuals closure on ${formatDate(check.until)} (Month locks); set in Utilization bands (Admin → Capacity & time). Otherwise the plan utilization against the Utilization bands: Overloaded, Balanced, Capacity; No capacity without available hours.`
+  // CAP-84: the ⓘ of the Plan status and Actual status columns, with this month's window and thresholds.
+  const bandsText = `the Utilization bands (Admin → Capacity & time): Overloaded above ${settings.overloadedAt}%, Capacity below ${settings.availableBelow}%, Balanced between`
+  const planStatusHint = `Planning not updated: available hours, no planned work. Planning not completed: planned work above 0 h but below ${model.planBelow}% of the available hours (set in Utilization bands). Otherwise the plan utilization against ${bandsText}; No capacity without available hours.`
+  const actualStatusHint = `Actuals not updated: actual work below ${model.actualsBelow}% of the month's planned work — checked only from ${formatDate(check.from)} (the last seven days of the month) until the actuals closure on ${formatDate(check.until)} (Month locks); set in Utilization bands. Otherwise the actual utilization against ${bandsText}; No capacity without available hours.`
   const columns: DataColumn<Row>[] = [
-    // CAP-80: Group by Role, Region or Status (no role / region: "(blank)", last); not by a person, a date or a figure.
+    // CAP-80: Group by Role, Region, Plan status or Actual status (CAP-84) (no role / region: "(blank)", last); not by a person, a date or a figure.
     { id: 'person', label: 'Team member', value: row => row.name, groupable: false },
     { id: 'role', label: 'Role', value: row => row.role ?? '—', shown: row => row.role ?? '' },
     { id: 'region', label: 'Region', value: row => row.region ?? '—', shown: row => row.region ?? '' },
@@ -89,11 +100,14 @@ export function TeamCapacityPage({ azure, store, month, git, team, historyCutoff
     { id: 'planned', label: 'Planned work (h)', value: row => row.plannedHours, align: 'right', groupable: false },
     { id: 'planUtil', label: 'Plan utilization (%)', value: row => share(row.plannedHours, row.capacityHours), render: row => utilCell(row.plannedHours, row.capacityHours), align: 'right', groupable: false },
     { id: 'gap', label: 'Free / gap (h)', value: row => row.remainingHours, align: 'right', groupable: false },
+    // CAP-84: Plan status after the plan figures (the id 'status' kept, so a saved view grouped by Status keeps working);
+    // CAP-72: "Planning not updated" in the warning pill (the row is highlighted too).
+    { id: 'status', label: 'Plan status', hint: planStatusHint, value: row => row.planStatus, render: row => <Pill tone={statusTone[row.planStatus]}>{row.planStatus}</Pill> },
     { id: 'actual', label: 'Actual work (h)', value: row => row.actualHours, align: 'right', groupable: false, cellClassName: actualBlock },
     { id: 'actualUtil', label: 'Actual utilization (%)', value: row => share(row.actualHours, row.capacityHours), render: row => utilCell(row.actualHours, row.capacityHours), align: 'right', groupable: false, cellClassName: actualBlock },
     { id: 'actualFree', label: 'Actual free (h)', value: row => row.capacityHours - row.actualHours, align: 'right', groupable: false, cellClassName: actualBlock },
-    // CAP-72: "Planning not updated" in the warning pill (the row is highlighted too); KB-241: every status in its Pill tone.
-    { id: 'status', label: 'Status', hint: statusHint, value: row => row.status, render: row => <Pill tone={statusTone[row.status]}>{row.status}</Pill> },
+    // CAP-84: Actual status after the actual figures (Plan status after Free / gap). KB-241: every status in its Pill tone.
+    { id: 'actualStatus', label: 'Actual status', hint: actualStatusHint, value: row => row.actualStatus, render: row => <Pill tone={statusTone[row.actualStatus]}>{row.actualStatus}</Pill>, cellClassName: actualBlock },
   ]
   const taskColumns: DataColumn<TeamCapacityTask>[] = [
     // CAP-79: an imported row is plain text marked (Historical hours) — it is not in Azure DevOps.
@@ -167,7 +181,7 @@ export function TeamCapacityPage({ azure, store, month, git, team, historyCutoff
           <MultiSelect label="Role" options={options(model.options.roles)} value={[...(filter.roles ?? [])]} onChange={values => setFilter(current => ({ ...current, roles: values as ResourceRole[] }))} />
           <MultiSelect label="Team member" options={options(model.options.people)} value={[...(filter.people ?? [])]} onChange={values => setFilter(current => ({ ...current, people: values }))} search />
           <MultiSelect label="Stream" options={model.options.streams} value={[...(filter.streams ?? [])]} onChange={values => setFilter(current => ({ ...current, streams: values }))} search />
-          <MultiSelect label="Status" options={options(teamCapacityStatuses)} value={[...(filter.statuses ?? [])]} onChange={values => setFilter(current => ({ ...current, statuses: values as TeamCapacityStatus[] }))} />
+          <MultiSelect label="Status" options={statusOptions} value={statusValue} onChange={values => setFilter(current => ({ ...current, ...statusFilterOf(values) }))} />
           <button type="button" className="ghost" onClick={() => setFilter({})}>Reset filters</button>
         </div>}
         groupFilter filterByColumn={false} defaultGroupBy={['role', 'region']} groupTotals={rows => figures(capacitySums(rows))}
