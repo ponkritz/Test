@@ -27,7 +27,7 @@ export function builtinInsightsReason(viewer: Viewer, git: { connected: boolean;
 
 // ---- Team Capacity (CAP-65…CAP-72): one row per team member of the top bar's month ----
 export interface TeamCapacityChartRow {
-  name: string; role?: string; region?: string; status: string
+  name: string; role?: string; region?: string; planStatus: string; actualStatus: string
   grossHours: number; ptoHours: number; holidayHours: number; sharedHours: number; capacityHours: number
   plannedHours: number; actualHours: number; remainingHours: number
 }
@@ -35,7 +35,9 @@ export const teamCapacityFields: SourceField[] = [
   { id: 'member', name: 'Team member', type: 'category' },
   { id: 'role', name: 'Role', type: 'category' },
   { id: 'region', name: 'Region', type: 'category' },
-  { id: 'status', name: 'Status', type: 'category' },
+  // CAP-84: 'status' is the Plan status (the id kept, so a saved insight on Status keeps working), beside the Actual status.
+  { id: 'status', name: 'Plan status', type: 'category' },
+  { id: 'actualStatus', name: 'Actual status', type: 'category' },
   { id: 'gross', name: 'Full capacity (h)', type: 'number' },
   { id: 'pto', name: 'PTO (h)', type: 'number' },
   { id: 'holiday', name: 'Holiday (h)', type: 'number' },
@@ -52,7 +54,7 @@ const util = (hours: number, capacity: number) => capacity > 0 ? num(hours / cap
 // The rows the page shows (after its filters): the chart data is the table's.
 export function teamCapacityDataset(rows: readonly TeamCapacityChartRow[], monthLabel: string): Dataset {
   return fieldsDataset(builtinSource('teamcapacity'), 'Team Capacity', 'this page', `The team members of ${monthLabel} as the table shows them, with its filters`, teamCapacityFields, rows.map((row) => ({ key: row.name, cells: {
-    member: row.name, role: row.role ?? '', region: row.region ?? '', status: row.status,
+    member: row.name, role: row.role ?? '', region: row.region ?? '', status: row.planStatus, actualStatus: row.actualStatus,
     gross: num(row.grossHours), pto: num(row.ptoHours), holiday: num(row.holidayHours), deductions: num(row.sharedHours), available: num(row.capacityHours),
     planned: num(row.plannedHours), gap: num(row.remainingHours), actual: num(row.actualHours),
     planUtil: util(row.plannedHours, row.capacityHours), actualUtil: util(row.actualHours, row.capacityHours),

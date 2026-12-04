@@ -95,7 +95,7 @@ test('TC-CAP-37: Team Capacity filters reconcile Task hours and show each member
   const net = gross - 10
   assert.deepEqual(await total.getByRole('cell').allTextContents(), [
     'Total / team', '', '', '', String(gross), '0', '0', '10', String(net), '50', utilText(50 / net * 100),
-    String(net - 50), '27', utilText(27 / net * 100), String(net - 27), '',
+    String(net - 50), '', '27', utilText(27 / net * 100), String(net - 27), '',
   ])
   const reset = () => filters.getByRole('button', { name: 'Reset filters' }).click()
   for (const [label, option, planned] of [['Region', 'India', 20], ['Role', 'QMS', 30], ['Team member', ada, 20]]) {
@@ -362,8 +362,8 @@ test('TC-CAP-37: every team member is listed and a member without planned work i
   assert.equal(await adaRow.evaluate((row) => row.classList.contains('tvl-hl-amber')), false, 'planned work: not highlighted')
   await notUpdated(page, 'Planning', 1)
   assert.equal(await nia.count(), 0, 'not listed before her Time tracking started')
-  // The Status filter shows the people whose planning is not updated first and only.
-  await toggleFilter(page, 'Status', 'Planning not updated')
+  // The Status filter (CAP-84: its Plan options) shows the people whose planning is not updated first and only.
+  await toggleFilter(page, 'Status', 'Plan: Planning not updated')
   await adaRow.waitFor({ state: 'detached' })
   assert.equal(await ben.count(), 1)
   await page.getByRole('group', { name: 'Team capacity filters' }).getByRole('button', { name: 'Reset filters' }).click()
@@ -443,9 +443,13 @@ test('TC-CAP-50: Team Capacity fits the window at 1280 and 1920 px, with even ti
     const hint = await tone(tile(page, 'Planned work (h)').locator('small .util'))
     assert.match(hint.cls, /^util util-(over|balanced|spare)$/, 'the tile hint is a utilization in its band')
     assert.equal(hint.color, await token(hint.cls.endsWith('over') ? 'danger' : hint.cls.endsWith('spare') ? 'viz-series-1' : 'success'), `${scheme}: the tile hint keeps its band colour`)
-    assert.equal(await rowOf(sam).locator('.pill').getAttribute('class'), 'pill pill-danger', 'Overloaded in the danger pill')
-    assert.equal(await text(rowOf(sam).locator('.pill')), 'Overloaded')
-    assert.equal(await rowOf(ada).locator('.pill').getAttribute('class'), 'pill pill-info', 'Capacity in the info pill')
+    // CAP-84: the Plan status is the first pill of a row, the Actual status the second.
+    assert.equal(await rowOf(sam).locator('.pill').first().getAttribute('class'), 'pill pill-danger', 'Overloaded in the danger pill')
+    assert.equal(await text(rowOf(sam).locator('.pill').first()), 'Overloaded')
+    assert.equal(await rowOf(ada).locator('.pill').first().getAttribute('class'), 'pill pill-warning', 'Planning not completed (20 h, below 50 % of the available hours) in the warning pill')
+    assert.equal(await text(rowOf(ada).locator('.pill').first()), 'Planning not completed')
+    assert.equal(await rowOf(ada).locator('.pill').last().getAttribute('class'), 'pill pill-info', 'the Actual status Capacity in the info pill')
+    assert.equal(await text(rowOf(ada).locator('.pill').last()), 'Capacity')
   }
   assert.deepEqual(errors, [])
   await context.close()
@@ -453,7 +457,7 @@ test('TC-CAP-50: Team Capacity fits the window at 1280 and 1920 px, with even ti
 
 // CAP-80, UI-35, UI-37 (TC-CAP-51): Group by on Team workload — grouped by Role, then Region by default (changed 3 Dec
 // 2026), Group by on the filters' line; grouped by Region each group row shows
-// its member count and the subtotals of its members under their columns (utilizations from the sums, Status empty), the
+// its member count and the subtotals of its members under their columns (utilizations from the sums, the statuses empty), the
 // groups add up to the Total / team row, groups close and open, and the grouping stays after a reload (the table's view) —
 // also a deliberate No grouping, which the default does not replace. No Filter by column: the page's own filter bar is the one filter. Synthetic data only; every step waits on what it needs.
 test('TC-CAP-51: Team workload groups by Region with subtotals that add up to the Total / team row, and groups close and open', async () => {
@@ -471,14 +475,14 @@ test('TC-CAP-51: Team workload groups by Region with subtotals that add up to th
   const bar = table.getByRole('group', { name: 'Group the table' })
   const groupBy = bar.getByRole('combobox', { name: 'Group by' })
   await table.getByRole('cell', { name: lee, exact: true }).waitFor()
-  // Default: grouped by Role, then Region, the groups open; Group by offers Role, Region and Status only; no Filter by
+  // Default: grouped by Role, then Region, the groups open; Group by offers Role, Region, Plan status and Actual status only; no Filter by
   // column (the page's filter bar is the one filter).
   assert.equal(await groupBy.inputValue(), 'role', 'grouped by Role by default')
   assert.equal(await bar.getByRole('combobox', { name: 'Group level 2' }).inputValue(), 'region', 'then by Region by default')
   assert.deepEqual(await table.locator('tr.data-table-group').evaluateAll((rows) => rows.map((row) => row.cells[0].textContent.trim())),
     ['▾ Role: QE 2 rows', '▾ Region: India 1 row', '▾ Region: US 1 row', '▾ Role: QMS 1 row', '▾ Region: US 1 row'], 'Role, then Region within it, open')
   await table.getByRole('cell', { name: sam, exact: true }).waitFor()
-  assert.deepEqual(await groupBy.locator('option').allTextContents(), ['No grouping', 'Role', 'Region', 'Status'])
+  assert.deepEqual(await groupBy.locator('option').allTextContents(), ['No grouping', 'Role', 'Region', 'Plan status', 'Actual status'])
   assert.equal(await table.getByRole('button', { name: 'Filter by column' }).count(), 0, 'no Filter by column')
   await groupBy.selectOption({ label: 'Region' })
   await table.locator('tr.data-table-group').getByRole('button', { name: '▾ Role: QE' }).waitFor({ state: 'detached' })
@@ -503,7 +507,7 @@ test('TC-CAP-51: Team workload groups by Region with subtotals that add up to th
       for (const label of hourColumns) assert.ok(Math.abs(Number(row.cells[label]) - sum(members, label)) < 1e-9, `${row.cells['Team member']}: ${label} is the sum of its members`)
       assert.equal(row.cells['Plan utilization (%)'], utilText(sum(members, 'Planned work (h)') / sum(members, 'Available (h)') * 100), 'plan utilization from the sums')
       assert.equal(row.cells['Actual utilization (%)'], utilText(sum(members, 'Actual work (h)') / sum(members, 'Available (h)') * 100), 'actual utilization from the sums')
-      assert.equal(row.cells.Status, '', 'no Status in a group row')
+      assert.deepEqual([row.cells['Plan status'], row.cells['Actual status']], ['', ''], 'no status in a group row')
     }
     for (const label of hourColumns) assert.ok(Math.abs(Number(total.cells[label]) - groups.reduce((hours, { row }) => hours + Number(row.cells[label]), 0)) < 1e-9, `the groups add up to the Total / team ${label}`)
   }
@@ -545,7 +549,7 @@ test('TC-CAP-51: Team workload groups by Region with subtotals that add up to th
 })
 
 // CAP-82, CAP-83, UI-36 (TC-CAP-53): Actuals not updated — Sam (12 of 30 h planned, 40 %) is below the default 50 %
-// in April's window (from 24 April until the actuals closure on 4 May): his Status pill, his actual-hours block in
+// in April's window (from 24 April until the actuals closure on 4 May): his Actual status pill (CAP-84), his actual-hours block in
 // amber, the Actuals half of the Not updated tile counts him; before the window nothing of it shows ("—" with the
 // window). The threshold is changed from the ⚙ of the Actual work tile: at 60 % the team (27 of 50 h, 54 %) is behind
 // too and the tile turns amber; at 30 % nobody is. The pair tile is as wide and as tall as its row neighbours.
@@ -563,13 +567,13 @@ test('TC-CAP-53: Actuals not updated in its window — the pill, the amber actua
   await rowOf(sam).getByRole('cell', { name: 'Capacity', exact: true }).waitFor()
   await page.getByRole('group', { name: new RegExp(`^Not updated \\(people\\): Actuals, — \\(Actuals not updated is checked from April 24, ${year} until May 4, ${year}\\)$`) }).waitFor()
   assert.equal(await table.getByText('Actuals not updated', { exact: true }).count(), 0)
-  // In the window (28 April): Sam is flagged — pill, amber block of his three actual-hours cells; Ada (75 %) is not.
+  // In the window (28 April): Sam is flagged — pill, amber block of his three actual-hours cells and his Actual status; Ada (75 %) is not.
   await page.clock.setFixedTime(new Date(Date.UTC(year, 3, 28, 12)))
   await chooseMonth(page, `${year}-05`)
   await chooseMonth(page, `${year}-04`)
   await rowOf(sam).getByRole('cell', { name: 'Actuals not updated', exact: true }).waitFor()
-  assert.equal(await rowOf(sam).locator('.pill').getAttribute('class'), 'pill pill-warning')
-  assert.deepEqual(await blockOf(sam), ['band-tint band-tint-warning', 'band-tint band-tint-warning', 'band-tint band-tint-warning'], 'Actual work, Actual utilization and Actual free in amber')
+  assert.equal(await rowOf(sam).locator('.pill').last().getAttribute('class'), 'pill pill-warning', 'the Actual status pill')
+  assert.deepEqual(await blockOf(sam), ['band-tint band-tint-warning', 'band-tint band-tint-warning', 'band-tint band-tint-warning', 'band-tint band-tint-warning'], 'Actual work, Actual utilization, Actual free and Actual status (CAP-84) in amber')
   assert.deepEqual(await blockOf(ada), [], 'spare and updated: no tint')
   await notUpdated(page, 'Actuals', 1)
   await notUpdated(page, 'Planning', 0)
@@ -616,6 +620,52 @@ test('TC-CAP-53: Actuals not updated in its window — the pill, the amber actua
   await page.setViewportSize({ width: 390, height: 900 })
   assert.equal(await page.locator('.metric-pair').evaluate((tile) => tile.scrollWidth <= tile.clientWidth + 1 && [...tile.querySelectorAll('.metric-pair-part')].every((part) => part.getBoundingClientRect().right <= tile.getBoundingClientRect().right + 1)), true, '390 px: nothing runs out of the tile')
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, '390 px: no sideways scroll')
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
+// CAP-84 (TC-CAP-54, TC-CAP-55 UAT): Plan status and Actual status in two columns. In April (outside the Actuals not
+// updated window) Ada has 20 h planned and Sam 30 h of 176 h available (11 % and 17 %): both below the default 50 % —
+// Planning not completed — and both spare on their actual hours (Capacity). At 15 % (set from the ⚙ of the Actual work
+// tile, with the Utilization bands) only Ada is; Sam's Plan status is the band (Capacity). The Status filter's Plan and
+// Actual options narrow by each status; Group by offers both. Synthetic data; every step waits on what it needs.
+test('TC-CAP-55: Plan status and Actual status in two columns, Planning not completed below its threshold, one Status filter for both', async () => {
+  const { page, context, errors } = await openPage(app, { width: 1280, roles: true, ...initial })
+  await outsideWindow(page)
+  await navigate(page, 'Team Capacity')
+  await chooseMonth(page, `${year}-04`)
+  const table = page.locator('.team-capacity-striped').first()
+  const rowOf = (name) => table.getByRole('row').filter({ has: page.getByRole('cell', { name, exact: true }) })
+  const statuses = (name) => rowOf(name).locator('.pill').allTextContents()
+  await rowOf(ada).locator('.pill').nth(1).waitFor()
+  const headers = await table.locator('thead tr:first-child th').evaluateAll((cells) => cells.map((cell) => cell.querySelector('.sort-button')?.textContent.replace(/ [▴▾]$/, '') ?? ''))
+  assert.equal(headers.indexOf('Plan status'), headers.indexOf('Free / gap (h)') + 1, 'Plan status after the plan figures')
+  assert.equal(headers.indexOf('Actual status'), headers.indexOf('Actual free (h)') + 1, 'Actual status after the actual figures')
+  assert.equal(headers.includes('Status'), false, 'no single Status column any more')
+  assert.deepEqual(await statuses(ada), ['Planning not completed', 'Capacity'])
+  assert.deepEqual(await statuses(sam), ['Planning not completed', 'Capacity'])
+  // 15 %: Ada (11 %) still below, Sam (17 %) not — his Plan status is the band of his plan utilization.
+  await tile(page, 'Actual work (h)').getByRole('button', { name: 'Change Utilization bands', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Utilization bands', exact: true })
+  await dialog.getByLabel('Planning not completed below (% of available)').fill('15')
+  await dialog.getByRole('button', { name: 'Save Utilization bands', exact: true }).click()
+  await dialog.getByText('Utilization bands saved here.', { exact: false }).waitFor()
+  await page.keyboard.press('Escape')
+  await dialog.waitFor({ state: 'detached' })
+  await rowOf(sam).locator('.pill').first().filter({ hasText: /^Capacity$/ }).waitFor()
+  assert.deepEqual(await statuses(ada), ['Planning not completed', 'Capacity'])
+  // The Status filter: a Plan option keeps only Ada; adding an Actual option keeps the people with both.
+  await toggleFilter(page, 'Status', 'Plan: Planning not completed')
+  await rowOf(sam).waitFor({ state: 'detached' })
+  assert.equal(await rowOf(ada).count(), 1)
+  await toggleFilter(page, 'Status', 'Actual: Overloaded')
+  await rowOf(ada).waitFor({ state: 'detached' })
+  await page.getByRole('group', { name: 'Team capacity filters' }).getByRole('button', { name: 'Reset filters' }).click()
+  await rowOf(sam).waitFor()
+  // Group by the Actual status: both under Capacity.
+  const groupBy = table.getByRole('group', { name: 'Group the table' }).getByRole('combobox', { name: 'Group by' })
+  await groupBy.selectOption({ label: 'Actual status' })
+  await table.locator('tr.data-table-group').getByRole('button', { name: '▾ Actual status: Capacity' }).waitFor()
   assert.deepEqual(errors, [])
   await context.close()
 })

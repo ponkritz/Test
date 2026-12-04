@@ -57,7 +57,7 @@ function normalizeTeamCapacityDeductions(value: unknown): TeamCapacityDeductions
   return deductions.travel || deductions.breaks || deductions.meetings ? deductions : undefined
 }
 
-export interface CapacitySettings { teamCapacityDeductions?: TeamCapacityDeductions; actualsNotUpdatedBelow?: number; planLockDay?: number; actualsLockDay?: number; monthLocks?: Record<string, MonthLock>; absenceEpicId: number; hoursPerDay: number; overloadedAt: number; availableBelow: number; npraHoursPerMonth: number; defaultJoinedOn?: string; sharedTime?: SharedTimeRule[]; standardHours?: StandardHourLine[]; oldCalcExcludedScopes?: SharedTimeScope[]; profiles?: Record<string, ResourceProfile>
+export interface CapacitySettings { teamCapacityDeductions?: TeamCapacityDeductions; actualsNotUpdatedBelow?: number; planningNotCompletedBelow?: number; planLockDay?: number; actualsLockDay?: number; monthLocks?: Record<string, MonthLock>; absenceEpicId: number; hoursPerDay: number; overloadedAt: number; availableBelow: number; npraHoursPerMonth: number; defaultJoinedOn?: string; sharedTime?: SharedTimeRule[]; standardHours?: StandardHourLine[]; oldCalcExcludedScopes?: SharedTimeScope[]; profiles?: Record<string, ResourceProfile>
   // CAP-41/42: custom calculation profiles and the default profile's id; CAP-43: the locked figures per month.
   calculationProfiles?: CalculationProfile[]; defaultProfileId?: string; defaultChosenWithV3?: boolean; figureLocks?: Record<string, FigureLock[]>
   // CAP-52: the names of the figures per calculation profile (cards, columns, formula); undefined = the built-in names.
@@ -78,6 +78,10 @@ export interface CapacityRoles { excludedResourceRoles: ResourceRole[]; excluded
 export const defaultActualsNotUpdatedBelow = 50
 const actualsBelowOf = (value: unknown) => { const number = Number(value); return value != null && value !== '' && Number.isInteger(number) && number >= 1 && number <= 100 ? number : undefined }
 export const actualsNotUpdatedBelowOf = (settings: Pick<CapacitySettings, 'actualsNotUpdatedBelow'>) => actualsBelowOf(settings.actualsNotUpdatedBelow) ?? defaultActualsNotUpdatedBelow
+// CAP-84: Team Capacity's "Planning not completed" — a member's own planned work above 0 but below this % of their available
+// hours; a whole number from 1 to 100, kept in the shared capacity settings only once set (a settings file without it reads 50).
+export const defaultPlanningNotCompletedBelow = 50
+export const planningNotCompletedBelowOf = (settings: Pick<CapacitySettings, 'planningNotCompletedBelow'>) => actualsBelowOf(settings.planningNotCompletedBelow) ?? defaultPlanningNotCompletedBelow
 export const defaultCapacitySettings: CapacitySettings = { absenceEpicId: 37778, hoursPerDay: 8, overloadedAt: 100, availableBelow: 80, npraHoursPerMonth: 20, defaultJoinedOn: '2026-05-01' }
 // An NPRA Task: tagged itself, or under a tagged Story / Feature / Epic (the absence Epic and mapped shared time win).
 // CAP-46: the tags come from the bucket rules (built-in: NPRA, Training).
@@ -194,7 +198,8 @@ export function normalizeCapacitySettings(value: unknown): CapacitySettings {
   const defaultProfileId = typeof raw.defaultProfileId === 'string' && [currentProfileId, oldProfileId, deductionsProfileId, ...calculationProfiles.map((profile) => profile.id)].includes(raw.defaultProfileId) && raw.defaultProfileId !== deductionsProfileId && (raw.defaultProfileId !== currentProfileId || raw.defaultChosenWithV3 === true) ? raw.defaultProfileId : undefined
   const figureLocks = normalizeFigureLocks(raw.figureLocks)
   const actualsNotUpdatedBelow = actualsBelowOf((value as { actualsNotUpdatedBelow?: unknown } | null)?.actualsNotUpdatedBelow)
-  const withLocks = { ...settings, ...locks, ...(deductions ? { teamCapacityDeductions: deductions } : {}), ...(Array.isArray(standard) ? { standardHours: normalizeStandardHours(standard) } : {}), ...(oldCalcExcludedScopes.length ? { oldCalcExcludedScopes } : {}), ...(calculationProfiles.length ? { calculationProfiles } : {}), ...(defaultProfileId ? { defaultProfileId, ...(raw.defaultChosenWithV3 === true ? { defaultChosenWithV3: true } : {}) } : {}), ...(Object.keys(figureLocks).length ? { figureLocks } : {}), ...(bucketRules ? { bucketRules } : {}), ...(insightThresholds ? { insightThresholds } : {}), ...(capacityRoles ? { capacityRoles } : {}), ...(profileTerms ? { profileTerms } : {}), ...(actualsNotUpdatedBelow != null ? { actualsNotUpdatedBelow } : {}) }
+  const planningNotCompletedBelow = actualsBelowOf((value as { planningNotCompletedBelow?: unknown } | null)?.planningNotCompletedBelow)
+  const withLocks = { ...settings, ...locks, ...(deductions ? { teamCapacityDeductions: deductions } : {}), ...(Array.isArray(standard) ? { standardHours: normalizeStandardHours(standard) } : {}), ...(oldCalcExcludedScopes.length ? { oldCalcExcludedScopes } : {}), ...(calculationProfiles.length ? { calculationProfiles } : {}), ...(defaultProfileId ? { defaultProfileId, ...(raw.defaultChosenWithV3 === true ? { defaultChosenWithV3: true } : {}) } : {}), ...(Object.keys(figureLocks).length ? { figureLocks } : {}), ...(bucketRules ? { bucketRules } : {}), ...(insightThresholds ? { insightThresholds } : {}), ...(capacityRoles ? { capacityRoles } : {}), ...(profileTerms ? { profileTerms } : {}), ...(actualsNotUpdatedBelow != null ? { actualsNotUpdatedBelow } : {}), ...(planningNotCompletedBelow != null ? { planningNotCompletedBelow } : {}) }
   return withLocks.availableBelow < withLocks.overloadedAt ? withLocks : { ...withLocks, availableBelow: defaultCapacitySettings.availableBelow, overloadedAt: defaultCapacitySettings.overloadedAt }
 }
 const lockDay = (value: unknown) => { const day = Number(value); return Number.isInteger(day) && day >= 1 && day <= 28 ? day : undefined }

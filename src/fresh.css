@@ -1366,8 +1366,8 @@ tbody tr.tvl-hl-red td{background:var(--hl-red-bg)}tbody tr.tvl-hl-red td:first-
 .data-table-filter-line{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 10px;flex:1 1 auto;min-width:0}
 .data-table-filter-line>[role="group"]{display:contents}
 /* The fields as narrow as the Insights filter row (.compact-filters) so that at 1280 px the filters, Reset filters and
-   Group by fit on one line; a field still grows with its content. */
-.data-table-filter-line .multi-button{min-width:110px}
+   Group by fit on one line (CAP-84: 104 px, with Plan status and Actual status in Group by); a field still grows with its content. */
+.data-table-filter-line .multi-button{min-width:104px}
 .data-table .data-table-filters th{padding:4px 6px;background:var(--surface-2)}
 .data-table-filters input,.data-table-filters select{width:100%;min-width:60px;padding:3px 6px;font-size:12px}
 .data-table-group td{background:var(--surface-2);font-weight:600;vertical-align:middle}

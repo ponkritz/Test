@@ -74,8 +74,9 @@ test('TC-CAP-49: Team Capacity shows the Historical hours for a month before the
   await checkTile(page, 'Planned work (h)', 42)
   await checkTile(page, 'Actual work (h)', 35)
   assert.deepEqual((await rowOf(page, lou).getByRole('cell').allTextContents()).slice(0, 3), [lou, 'QE', 'India'], 'a leaver of the history listed in a month employed, with the profile of People')
-  assert.match(await text(rowOf(page, ada).getByRole('cell').last()), /^(Capacity|Balanced|Overloaded)$/, 'imported planned hours: not Planning not updated')
-  assert.equal(await text(rowOf(page, sam).getByRole('cell').last()), 'Planning not updated', 'no imported row: flagged as before')
+  // CAP-84: the Plan status is the first pill of a row, the Actual status the second.
+  assert.match(await text(rowOf(page, ada).locator('.pill').first()), /^(Planning not completed|Capacity|Balanced|Overloaded)$/, 'imported planned hours: not Planning not updated')
+  assert.equal(await text(rowOf(page, sam).locator('.pill').first()), 'Planning not updated', 'no imported row: flagged as before')
   // CAP-83: the Planning half of the Not updated (people) tile.
   await page.getByRole('group', { name: /^Not updated \(people\): Planning, 1 / }).waitFor()
   // Ada's detail: the imported row, marked, no link; the Epic ID of the real Epic, no stand-in Feature ID.
