@@ -244,7 +244,7 @@ test('TC-SET-33: no ⚙ in the Monthly pack .pptx, in an HTML export or on the p
   await navigate(page, 'Time Writing')
   const capacity = tile(page, 'Capacity')
   await change(capacity, 'Standard deductions').waitFor()
-  await page.locator('.act-holidays').waitFor()
+  await page.locator('.act-absence-head').waitFor()
   const shown = (selector) => page.locator(selector).evaluateAll((list) => list.map((button) => `${button.getAttribute('aria-label')}: ${getComputedStyle(button).display === 'none' ? 'hidden' : 'shown'}`))
   assert.deepEqual(await shown('.settings-gear'), ['Settings for Time Writing: shown', 'Change Standard deductions: shown', 'Change Month locks: shown', 'Change Holidays and common activities: shown'])
   const onScreen = await text(capacity)
@@ -275,9 +275,10 @@ test('TC-SET-34: the item ⚙s of Time Writing and My Tasks [Board] open Month l
   assert.equal(await locks.getByRole('button', { name: 'Lock now', exact: true }).count(), 2)
   assert.equal(await locks.getByLabel('Travel (h)').count(), 0, 'no other setting')
   await closeSetting(page, locks, 'Change Month locks')
-  // Step 2: the holidays card → Holidays and common activities, without the bucket rules of the same Admin section.
-  const holidaysCard = page.locator('.act-holidays')
-  assert.match(await text(holidaysCard.locator('h3')), new RegExp(`^Holidays already added for you in ${label}( · \\w[\\w ]*)?$`), 'the ⚙ adds nothing to the card’s title')
+  // Step 2: the Leave and holidays block (ACT-38: the holidays are shown there only) → Holidays and common activities,
+  // without the bucket rules of the same Admin section.
+  const holidaysCard = page.locator('.act-absence-head')
+  assert.equal(await text(holidaysCard.locator('.act-absence-title')), 'Leave and holidays', 'the ⚙ adds nothing to the block’s title')
   const holidays = await openSetting(page, change(holidaysCard, 'Holidays and common activities'), 'Holidays and common activities', 'Time Writing')
   await holidays.getByRole('button', { name: '＋ Map an Epic or Feature…', exact: true }).waitFor()
   assert.deepEqual(await holidays.locator('.page-settings-body .panel-heading h2').evaluateAll((list) => list.map((heading) => heading.childNodes[0].textContent.trim())), ['Holidays and common activities'], 'that list and nothing else')
@@ -666,7 +667,7 @@ test('TC-SET-40: every settings ⚙ is drawn in orange in the light and the dark
     // Every settings ⚙ shown on Time Writing (the page ⚙ and the three item ⚙s) is orange.
     await navigate(page, 'Time Writing')
     await change(tile(page, 'Capacity'), 'Standard deductions').waitFor()
-    await page.locator('.act-holidays').waitFor()
+    await page.locator('.act-absence-head').waitFor()
     await page.mouse.move(0, 0)
     const all = page.locator('.settings-gear')
     assert.equal(await all.count(), 4)
