@@ -94,6 +94,17 @@ function cutTile(tile: CollectedTile, choices: PeopleChoices): PublishedTile {
   return { label: tile.label, value: hide ? hiddenText : tile.value, ...(tile.parts ? { parts: tile.parts.map((part) => ({ label: part.label, value: hide ? hiddenText : part.value })) } : {}) }
 }
 
+// PUB-11: the id of a report page's file target (the chosen file remembered per page: the browser's file picker takes an
+// id of letters, digits, _ and -, the desktop app [a-z0-9-] up to 40 characters). "report--" keeps it apart from the
+// On-Demand page ids (made from a name, never with two hyphens in a row); the hash of the key keeps two keys apart whose
+// letters are the same (a stream "S&S IT" and "S S IT").
+export function reportTargetId(key: string): string {
+  let hash = 0x811c9dc5
+  for (const char of key) { hash ^= char.codePointAt(0)!; hash = Math.imul(hash, 0x01000193) >>> 0 }
+  const slug = key.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24).replace(/-+$/, '') || 'page'
+  return `report--${slug}-${hash.toString(36)}`
+}
+
 // PUB-11: the published file of a report page.
 export function cutReportPage(page: CollectedPage, { name, group, month, filters, publishedBy, now, at, choices = safePeopleChoices }: { name: string; group: string; month?: string; filters: PageFilter[]; publishedBy: string; now: Date; at: string; choices?: PeopleChoices }): PublishedFile {
   const people = hasPeople(page)

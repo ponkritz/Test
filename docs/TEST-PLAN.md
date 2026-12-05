@@ -3344,6 +3344,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PUB-06 Publish Team overview, end to end** — Req PUB-01, PUB-02, PUB-03, PUB-04, PUB-05, PUB-06, PUB-08, PUB-11, PUB-12, PUB-13, PUB-15, OND-73 — **UAT** — E2E `publish-report-page.e2e.mjs` ("TC-PUB-06: Team overview is published as totals without names — the tables of team members left out, a stream of 1 person “fewer than 3 people” — and with names on request; the file works offline; a People Manager may not publish": against a fake dev.azure.com with synthetic month Tasks — DP stream booked by 3 people, CP stream by 1 — Team overview's Capacity and workload tab published with the safe choices: the pop-up lists the tables of team members left out and the no-schedule text, the file holds the five group tables and no synthetic name, CP's row reads "fewer than 3 people"; opened from file:// with every request refused it draws the tiles and tables; By team member, with names, overwrites the same file with the names and the warning banner; a People Manager's button is disabled with the reason; also run at a 4x slower CPU) ; browser check: Team Capacity, the KPI tracker, a stream's Release page, Snapshots and Backlog Health each offer the button and publish their own file.
 
+**TC-PUB-07 A report page's file target id** — Req PUB-11, OND-73 — L1 `publish-report.test.mjs` ("PUB-11, OND-73: a report page’s file target id is one the browser’s file picker and the desktop app accept, one per page and stream, never an On-Demand page’s (TC-PUB-07)": every report page and stream — e.g. "S&S IT", a long or accented name — gets an id the browser's file picker and the desktop app accept, one per page and stream, starting `report--` so never an On-Demand page's; KB-248) ; E2E `publish-report-page.e2e.mjs` (TC-PUB-06: the picker stub refuses an id the browser refuses, as Chromium does).
+
 ## 7. Requirements coverage matrix
 
 | Requirement | Test cases |
@@ -4038,7 +4040,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | OND-70 | TC-OND-56, TC-OND-58, TC-OND-59 |
 | OND-71 | TC-OND-55, TC-OND-58 |
 | OND-72 | TC-OND-56, TC-OND-57, TC-OND-58 |
-| OND-73 | TC-OND-63, TC-OND-64, TC-OND-94, TC-OND-95, TC-PUB-06 |
+| OND-73 | TC-OND-63, TC-OND-64, TC-OND-94, TC-OND-95, TC-PUB-06, TC-PUB-07 |
 | OND-74 | TC-OND-60, TC-OND-63 |
 | OND-75 | TC-OND-64 |
 | OND-76 | TC-OND-62, TC-OND-63, TC-OND-94 |
@@ -4550,7 +4552,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PUB-08 | TC-PUB-02, TC-PUB-03, TC-PUB-06 |
 | PUB-09 | TC-PUB-02, TC-PUB-04 |
 | PUB-10 | TC-PUB-02, TC-PUB-03 |
-| PUB-11 | TC-PUB-05, TC-PUB-06 |
+| PUB-11 | TC-PUB-05, TC-PUB-06, TC-PUB-07 |
 | PUB-12 | TC-PUB-06 |
 | PUB-13 | TC-PUB-04, TC-PUB-06 |
 | PUB-14 | TC-PUB-04 |
@@ -4601,7 +4603,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-39 | TC-TVL-01…33 |
 | UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…269 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
-| UC-42 | TC-PUB-01…06 |
+| UC-42 | TC-PUB-01…07 |
 
 ## 8. Result record
 
