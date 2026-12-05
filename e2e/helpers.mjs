@@ -217,3 +217,10 @@ export async function actionRow(page, gearName) {
     }
   }, gearName)
 }
+
+// SET-55: Git storage (repository, Git PAT, Load everything) is in My settings → Servers and PATs.
+export async function openGitStorage(page) {
+  await profileItem(page, 'My settings')
+  await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Servers and PATs' }).click()
+  await page.locator('.connection-panel', { hasText: 'Git storage' }).first().waitFor()
+}
