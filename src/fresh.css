@@ -1469,3 +1469,5 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 .metric-pair-part{min-width:0}
 .metric-pair-part+.metric-pair-part{border-left:1px solid var(--line);padding-left:12px}
 .metric-pair-part small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* UI-39 (KB-249): in a pop-up's field row the person picker fills its column and never runs into the next field. */
+.modal label .person-picker{display:block;min-width:0}.modal label .person-picker input{min-width:0;width:100%}
