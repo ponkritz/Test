@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { exportStamp } from '../printExport'
 import { collectPage } from '../publishCollect'
-import { cutReportPage, readPageFilters, hasPeople, minPeople, noScheduleNote, otherNamesNote, rememberPeopleChoices, rememberedPeopleChoices, reportCounts, type CollectedPage, type PageFilter, type PeopleChoices } from '../publishReport'
+import { cutReportPage, readPageFilters, hasPeople, minPeople, noScheduleNote, otherNamesNote, rememberPeopleChoices, rememberedPeopleChoices, reportCounts, reportTargetId, type CollectedPage, type PageFilter, type PeopleChoices } from '../publishReport'
 import { runPublish } from '../publishRun'
 import { chooseTarget, currentTarget, targetKind } from '../publishTarget'
 import { publishFileName } from '../standaloneHtml'
@@ -31,7 +31,7 @@ export function PublishPageButton({ page }: { page: PublishPage }) {
 }
 
 function PublishReportDialog({ page, collected, filters, onClose }: { page: PublishPage; collected: CollectedPage; filters: PageFilter[]; onClose: () => void }) {
-  const id = `report:${page.key}`
+  const id = reportTargetId(page.key)
   const how = targetKind()
   const [target, setTarget] = useState<string | null | undefined>(undefined)
   const [again, setAgain] = useState(false)
@@ -42,8 +42,9 @@ function PublishReportDialog({ page, collected, filters, onClose }: { page: Publ
   const choose = (change: Partial<PeopleChoices>) => setChoice((current) => ({ ...current, ...change }))
   useEffect(() => { let live = true; void currentTarget(id).then((value) => { if (live) setTarget(value) }, () => { if (live) setTarget(null) }); return () => { live = false } }, [id])
   const prepare = (now: Date) => cutReportPage(collected, { name: page.name, group: page.group, month: page.month, filters, publishedBy: page.publishedBy, now, at: exportStamp(now), choices: choice })
+  const [opened] = useState(() => new Date())
   // eslint-disable-next-line react-hooks/exhaustive-deps -- worked out again only when the choices change
-  const preview = useMemo(() => prepare(new Date()), [choice.names, choice.hideSmall])
+  const preview = useMemo(() => prepare(opened), [opened, choice.names, choice.hideSmall])
   const { tables, rows, tiles } = reportCounts(preview)
   // PUB-14: nothing to publish, or the synthetic sample.
   const problem = page.sample ? `Sample data is shown: load your Azure DevOps data to publish ${page.name}.` : !collected.tiles.length && !collected.tables.length ? `Nothing to publish on ${page.name}: it shows no table or tile.` : ''

@@ -18,7 +18,6 @@ after(async () => { await app.stop() })
 
 const synthetic = ['Ana Costa', 'Ben Okafor', 'Chen Wei', 'Diya Sharma', 'Emil Novak', 'Fatima Zahra']
 const hidden = 'fewer than 3 people'
-const hours = (id, title, type, extra = {}) => ({ id, title, type, source: 'hours:time-writing', measure: 'sum', value: 'tw-booked', sort: 'value', period: 'tw-month', ...extra })
 // The fake Time Writing data: month Tasks of this month under a "… - Time Writing" User Story of each Feature.
 const now = new Date()
 const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -54,8 +53,9 @@ const init = ({ email, list }) => {
   localStorage.setItem('demand-planning-git-token-v1', 'test-token')
   localStorage.setItem('demand-planning-work-email-v1', email)
   window.__written = []
-  window.showSaveFilePicker = async (options) => ({ kind: 'file', name: options.suggestedName, queryPermission: async () => 'granted', requestPermission: async () => 'granted',
-    createWritable: async () => { const parts = []; return { write: async (data) => { parts.push(typeof data === 'string' ? data : await data.text()) }, close: async () => { window.__written.push(parts.join('')) } } } })
+  // As the browser: an id of letters, digits, _ and - only, up to 32 characters (else a TypeError).
+  window.showSaveFilePicker = async (options) => { if (options.id !== undefined && !/^[A-Za-z0-9_-]{0,32}$/.test(options.id)) throw new TypeError(`Failed to execute 'showSaveFilePicker' on 'Window': ID '${options.id}' contains invalid characters.`); return ({ kind: 'file', name: options.suggestedName, queryPermission: async () => 'granted', requestPermission: async () => 'granted',
+    createWritable: async () => { const parts = []; return { write: async (data) => { parts.push(typeof data === 'string' ? data : await data.text()) }, close: async () => { window.__written.push(parts.join('')) } } } }) }
 }
 async function open({ azure = false, role = 'Tool Owner' } = {}) {
   const { page, context, errors } = await openPage(app, { init, initArg: { email: 'tool.owner@example.com', list: azure ? [connection] : null } })
