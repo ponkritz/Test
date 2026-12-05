@@ -3348,6 +3348,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PUB-08 All of Team overview in one file** — Req PUB-16, PUB-04, PUB-15, PUB-12 — L1 `publish-report.test.mjs` ("PUB-16: the tables and tiles of each ticked tab follow the page’s own, in tab order, named “Tab — Table” (TC-PUB-08)": the page’s tiles and tables first, then each part’s in the order given, a part’s tile and table names prefixed with its tab, nothing else changed) ; E2E `publish-report-page.e2e.mjs` ("TC-PUB-06: … a People Manager may not publish; TC-PUB-08: all its tabs in one file, the tabs ticked in the pop-up": every tab listed under Tabs and ticked; the file holds the 9 tables of Capacity and workload, Streams, Plan quality and Old Calculation named “Tab — Table” in tab order and the filter "Tabs: Overview, …, Definitions"; the left-out notes name their tab (e.g. "Utilization — Utilization December 2026 is left out: …"); every tab unticked disables Publish now with "Tick at least one tab of Team overview to publish."; only Capacity and workload ticked writes only its tables and "Tabs: Capacity and workload"); browser check: on Team overview open Streams, choose a filter, Publish interactive HTML… — the file shows every ticked tab's tables with the filter, and the tab you had open as you see it.
 
+**TC-PUB-09 The publish pop-up holds the essentials only** — Req PUB-17, PUB-12, PUB-08, PUB-13 — E2E `publish-report-page.e2e.mjs` ("TC-PUB-06: … all its tabs in one file, the tabs ticked in the pop-up": the warning reads "9 tables (13 rows) and 6 tiles."; one "Filters: Period: …" line; one "Not in the file: charts, …" line naming the tables left out with their tab; no explanation of the viewer, the schedule or other names; "Team overview.html — chosen on Publish now."; with names "Each team member’s figures, with names, will be in the file."); browser check: open Publish interactive HTML… on Team Capacity and Team overview — only the counts, filters, what is not in the file, People's figures, the file and the buttons are shown.
+
 ## 7. Requirements coverage matrix
 
 | Requirement | Test cases |
@@ -4551,15 +4553,16 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PUB-05 | TC-PUB-06 |
 | PUB-06 | TC-PUB-06 |
 | PUB-07 | TC-PUB-02 |
-| PUB-08 | TC-PUB-02, TC-PUB-03, TC-PUB-06 |
+| PUB-08 | TC-PUB-02, TC-PUB-03, TC-PUB-06, TC-PUB-09 |
 | PUB-09 | TC-PUB-02, TC-PUB-04 |
 | PUB-10 | TC-PUB-02, TC-PUB-03 |
 | PUB-11 | TC-PUB-05, TC-PUB-06, TC-PUB-07 |
-| PUB-12 | TC-PUB-06, TC-PUB-08 |
-| PUB-13 | TC-PUB-04, TC-PUB-06 |
+| PUB-12 | TC-PUB-06, TC-PUB-08, TC-PUB-09 |
+| PUB-13 | TC-PUB-04, TC-PUB-06, TC-PUB-09 |
 | PUB-14 | TC-PUB-04 |
 | PUB-15 | TC-PUB-02, TC-PUB-06, TC-PUB-08 |
 | PUB-16 | TC-PUB-08 |
+| PUB-17 | TC-PUB-09 |
 
 ### Use-case coverage
 
@@ -4606,7 +4609,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-39 | TC-TVL-01…33 |
 | UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…269 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
-| UC-42 | TC-PUB-01…08 |
+| UC-42 | TC-PUB-01…09 |
 
 ## 8. Result record
 

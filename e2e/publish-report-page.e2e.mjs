@@ -121,11 +121,13 @@ test('TC-PUB-06: Team overview is published as totals without names — the tabl
   const tabs = dialog.getByRole('group', { name: 'Tabs' })
   const tabNames = ['Overview', 'Capacity and workload', 'Streams', 'Plan quality', 'Utilization', 'Old Calculation', 'Definitions']
   for (const name of tabNames) assert.equal(await tabs.getByRole('checkbox', { name, exact: true }).isChecked(), true, `${name} is ticked`)
-  await dialog.getByText('Capacity and workload — Forecast by team member is left out: it shows figures per team member (Totals only).').waitFor()
-  await dialog.getByText('Capacity and workload — Workload by person is left out: it shows figures per team member (Totals only).').waitFor()
-  await dialog.getByText('Utilization — Utilization December 2026 is left out: it shows figures per team member (Totals only).').waitFor()
-  await dialog.getByText(/^This file contains 9 tables \(13 rows\) and 6 tiles of Team overview as shown, with your filters\./).waitFor()
-  await dialog.getByText('Report pages are published now only: publish again to update the file.').waitFor()
+  // PUB-17: the essentials only — the counts, the filters, what is not in the file, the file.
+  await dialog.getByText('9 tables (13 rows) and 6 tiles.', { exact: true }).waitFor()
+  await dialog.getByText(/^Filters: Period: /).waitFor()
+  const notIn = await dialog.getByText(/^Not in the file: charts, /).innerText()
+  for (const name of ['Capacity and workload — Forecast by team member', 'Capacity and workload — Workload by person', 'Utilization — Utilization December 2026']) assert.ok(notIn.includes(name), `${name} is named as not in the file`)
+  assert.equal(await dialog.getByText(/published now only|Names in the other tables|offline file in the viewer/).count(), 0, 'no explanations in the pop-up')
+  await dialog.getByText(/^Team overview\.html — chosen on Publish now\.$/).waitFor()
   // PUB-08: the safe choices first.
   const people = dialog.getByRole('group', { name: 'People’s figures' })
   assert.equal(await people.getByRole('radio', { name: 'Totals only' }).isChecked(), true)
@@ -164,7 +166,7 @@ test('TC-PUB-06: Team overview is published as totals without names — the tabl
   assert.equal(await dialog.getByRole('button', { name: 'Publish now' }).isDisabled(), true)
   await tabs.getByRole('checkbox', { name: 'Capacity and workload', exact: true }).check()
   await dialog.getByRole('radio', { name: 'By team member, with names' }).check()
-  await dialog.getByText(/This file will contain the figures of named team members/).waitFor()
+  await dialog.getByText('Each team member’s figures, with names, will be in the file.').waitFor()
   assert.equal(await dialog.getByRole('checkbox', { name: 'Hide figures from fewer than 3 people' }).isDisabled(), true)
   await dialog.getByRole('button', { name: 'Publish now' }).click()
   await dialog.waitFor({ state: 'detached' })
