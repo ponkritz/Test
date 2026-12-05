@@ -147,8 +147,10 @@ export function TeamCapacityPage({ azure, store, month, git, team, historyCutoff
     }
     setLinking(null)
   }
-  return <Page intro={`Capacity in ${monthName(month)} after PTO, regional holidays and standard deductions, beside the planned and actual work${historicalUntil ? ` — from Historical hours, as every month before ${historicalUntil}` : ''}.`} actions={settingsGear ?? undefined}>
-    <Metrics>
+  // PUB-11: the filters as set, for a published file (Team member: names — PUB-09).
+  const publishFilters = [{ label: 'Region', values: [...(filter.regions ?? [])] }, { label: 'Role', values: [...(filter.roles ?? [])] }, { label: 'Team member', values: [...(filter.people ?? [])], person: true }, { label: 'Stream', values: [...(filter.streams ?? [])] }, { label: 'Status', values: [...statusValue] }]
+  return <Page publishFilters={publishFilters} intro={`Capacity in ${monthName(month)} after PTO, regional holidays and standard deductions, beside the planned and actual work${historicalUntil ? ` — from Historical hours, as every month before ${historicalUntil}` : ''}.`} actions={settingsGear ?? undefined}>
+    <Metrics people={model.rows.length}>
       <Metric label="Full capacity (h)" setting={gear('fullCapacity')} value={hours(totals.grossHours)} />
       <Metric label="PTO (h)" setting={gear('pto')} value={hours(totals.ptoHours)} hint="Actual when recorded, otherwise planned" />
       <Metric label="Holidays (h)" setting={gear('holidays')} value={hours(totals.holidayHours)} />
@@ -172,7 +174,7 @@ export function TeamCapacityPage({ azure, store, month, git, team, historyCutoff
           <button type="button" className="ghost" disabled={Boolean(blocked)} title={blocked || undefined} aria-label={`Same person as… ${entry.name}`} onClick={() => setLinking(entry.name)}>Same person as…</button></li>)}</ul>
       </Notice>}
       {linked && git?.connected && git.dirty && <GitSyncBar git={git} />}
-      <DataTable className="team-capacity-striped" id="team-capacity" columns={columns} rows={model.rows} rowKey={row => row.name} exportName="Team capacity"
+      <DataTable className="team-capacity-striped" id="team-capacity" columns={columns} rows={model.rows} rowKey={row => row.name} exportName="Team capacity" publishPeople={{ kind: 'rows' }}
         rowClassName={row => row.planningNotCompleted ? 'tvl-hl tvl-hl-amber' : undefined}
         // CAP-66, CAP-80, UI-37: the page's one filter (the tiles and the Total / team row follow it) as the table's
         // toolbar, Group by on its line; grouped by Role, then Region until a view says otherwise; group subtotals.
@@ -195,7 +197,7 @@ export function TeamCapacityPage({ azure, store, month, git, team, historyCutoff
     {/* PGB-39: the Insights over the rows above (with the table's filters). */}
     <BuiltinInsights page="teamcapacity" dataset={teamCapacityDataset(model.rows, monthName(month))} />
     {selected && <TablePanel title={`${selected.name} · Time Writing`} detail={`Counted from ${countedFromText(selected)}`} count={`${selected.tasks.length} of ${selected.tasks.length} tasks`} info={`Original Estimate and Completed Work from the selected month's Tasks.${historicalUntil ? ` Before ${historicalUntil} these are the rows of the imported Historical hours, marked (Historical hours): no link (they are not in Azure DevOps), and an Epic or Feature ID only where the row names one in the fetched data.` : ''}`}>
-      <DataTable className="team-capacity-striped" id="team-capacity-person" columns={taskColumns} rows={selected.tasks} rowKey={task => task.key} exportName="Team member Time Writing"
+      <DataTable className="team-capacity-striped" id="team-capacity-person" columns={taskColumns} rows={selected.tasks} rowKey={task => task.key} exportName="Team member Time Writing" publishPeople={{ kind: 'one' }}
         groupFilter filterByColumn={false} groupTotals={tasks => { const sums = taskSums(tasks); return { plan: sums.originalEstimate ?? '', actual: sums.completedWork ?? '' } }} empty={`No Tasks in ${monthName(month)}.`} />
     </TablePanel>}
     {linking && source && <SamePersonDialog eyebrow="TEAM CAPACITY · SAME PERSON" from={linking} profile={source} blocked={blocked}

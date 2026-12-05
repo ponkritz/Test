@@ -3330,6 +3330,20 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-LST-11 Keys from Azure DevOps; one display name, two people** — Req LST-04, LST-09, LST-15 — L1 `shared-lists.test.mjs` ("LST-04, LST-15: keys from Azure DevOps — identity ids, no email in Git; two people with one display name stay two, told apart in the picker (TC-LST-11)": the team read keeps identity.id in lower case and the email for the screen, groups and bad ids left out; People & access's read unchanged; the saved file holds no "@" (who created it written as "someone" when only an email is known); the twins shown as "Sam Lee (#a1a1a)" and "Sam Lee (#a1a1f)" and a row keyed to the right one; when one leaves, the other is shown as "Sam Lee" again and their row follows by the id; no email in the page file); E2E `builtin-lists.e2e.mjs` ("TC-LST-09: …": the second Ana Silva in the template's list); browser check with a real team: the ids in shared-lists.json are the team members' identity ids, and a colleague renamed in Azure DevOps keeps their rows.
 
+### 6.36 Publish report pages
+
+**TC-PUB-01 Who may publish a report page** — Req PUB-03, PUB-02, CON-94, CON-103 — L1 `publish-report.test.mjs` ("PUB-03: “Publish report pages as interactive HTML” — Tool Owner, Admin, Product Owner and Scrum Master; permissions 12; an older file gives it to the roles it lists as the starting matrix does (TC-PUB-01)": the starting matrix — Tool Owner, Admin, Product Owner and Scrum Master allowed, People Manager and Team Member not; permissions 12; an access.json of permissions 11 gives the right to the roles it lists as the starting matrix does and nothing to a role it does not list; a right taken away in a permissions 12 file stays away) ; browser check: Admin → People & access → Role rights lists "Publish report pages as interactive HTML" under Reports and sharing.
+
+**TC-PUB-02 Totals only, the safe default** — Req PUB-07, PUB-08, PUB-09, PUB-10, PUB-15 — L1 `publish-report.test.mjs` ("PUB-08…PUB-10, PUB-15: Totals only (the default) — tables of team members keep their Total, hand-built person rows are dropped, figures of fewer than 3 people hidden, the names of the filter counted (TC-PUB-02)": a per-person table keeps only its Total, hidden from 2 people; the table of one team member and a table of person rows only left out with their notes; a group row of 1 person blanked; a per-person tile of 2 people hidden; the team member filter written as a count; no synthetic name anywhere in the file).
+
+**TC-PUB-03 Figures shown, or by team member with names** — Req PUB-08, PUB-10 — L1 `publish-report.test.mjs` ("PUB-08, PUB-10: Totals only without hiding small groups; By team member with names — every row, the names warning and the names of the filter (TC-PUB-03)": unticked, small figures keep their values and the header says so; with names every table and row, the names warning and the names of the filter; a page without people's figures has no choice and no warning).
+
+**TC-PUB-04 Filters and choices read strictly; no schedule** — Req PUB-09, PUB-13, PUB-14, OND-78 — L1 `publish-report.test.mjs` ("PUB-09, PUB-13: the page filters and the choices are read strictly; report pages have no schedule (TC-PUB-04)": junk filters and empty values dropped; the team member filter as a count under Totals only; only true turns names on and only false turns hiding off; the no-schedule text) ; browser check: with the synthetic sample loaded, Team overview's pop-up says "Sample data is shown: load your Azure DevOps data to publish Team overview." and Publish now is disabled; BRITE without data says "Nothing to publish on BRITE: it shows no table or tile."; the Schedules list never shows a report page.
+
+**TC-PUB-05 The page file read back strictly and safe in the viewer** — Req PUB-11, OND-90, OND-94, OND-98 — L1 `publish-report.test.mjs` ("PUB-11: the published page file is read back strictly and its JSON cannot close the viewer script (TC-PUB-05)": the kind page round trip; another kind or a broken page refused; tiles, columns, cells and totals cut to their shape; a table name or cell with markup cannot end the viewer's script or be written as markup).
+
+**TC-PUB-06 Publish Team overview, end to end** — Req PUB-01, PUB-02, PUB-03, PUB-04, PUB-05, PUB-06, PUB-08, PUB-11, PUB-12, PUB-13, PUB-15, OND-73 — **UAT** — E2E `publish-report-page.e2e.mjs` ("TC-PUB-06: Team overview is published as totals without names — the tables of team members left out, a stream of 1 person “fewer than 3 people” — and with names on request; the file works offline; a People Manager may not publish": against a fake dev.azure.com with synthetic month Tasks — DP stream booked by 3 people, CP stream by 1 — Team overview's Capacity and workload tab published with the safe choices: the pop-up lists the tables of team members left out and the no-schedule text, the file holds the five group tables and no synthetic name, CP's row reads "fewer than 3 people"; opened from file:// with every request refused it draws the tiles and tables; By team member, with names, overwrites the same file with the names and the warning banner; a People Manager's button is disabled with the reason; also run at a 4x slower CPU) ; browser check: Team Capacity, the KPI tracker, a stream's Release page, Snapshots and Backlog Health each offer the button and publish their own file.
+
 ## 7. Requirements coverage matrix
 
 | Requirement | Test cases |
@@ -3422,7 +3436,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CON-91 | TC-ACC-04 |
 | CON-92 | TC-ACC-04, TC-ACC-05 |
 | CON-93 | TC-CON-57 |
-| CON-94 | TC-CON-58, TC-OND-06, TC-CON-70, TC-CON-71 |
+| CON-94 | TC-CON-58, TC-OND-06, TC-CON-70, TC-CON-71, TC-PUB-01 |
 | CON-95 | TC-CON-59, TC-CON-60 |
 | CON-96 | TC-CON-60 |
 | CON-97 | TC-CON-60 |
@@ -4024,23 +4038,23 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | OND-70 | TC-OND-56, TC-OND-58, TC-OND-59 |
 | OND-71 | TC-OND-55, TC-OND-58 |
 | OND-72 | TC-OND-56, TC-OND-57, TC-OND-58 |
-| OND-73 | TC-OND-63, TC-OND-64, TC-OND-94, TC-OND-95 |
+| OND-73 | TC-OND-63, TC-OND-64, TC-OND-94, TC-OND-95, TC-PUB-06 |
 | OND-74 | TC-OND-60, TC-OND-63 |
 | OND-75 | TC-OND-64 |
 | OND-76 | TC-OND-62, TC-OND-63, TC-OND-94 |
 | OND-77 | TC-OND-60, TC-OND-63 |
-| OND-78 | TC-OND-61, TC-OND-65, TC-OND-96 |
+| OND-78 | TC-OND-61, TC-OND-65, TC-OND-96, TC-PUB-04 |
 | OND-79 | TC-OND-61, TC-OND-65 |
 | OND-80 | TC-OND-63 |
-| OND-90 | TC-OND-94 |
+| OND-90 | TC-OND-94, TC-PUB-05 |
 | OND-91 | TC-OND-90, TC-OND-94 |
 | OND-92 | TC-OND-91, TC-OND-95, TC-OND-144 |
 | OND-93 | TC-OND-90, TC-OND-92, TC-OND-94, TC-OND-95 |
-| OND-94 | TC-OND-92, TC-OND-94 |
+| OND-94 | TC-OND-92, TC-OND-94, TC-PUB-05 |
 | OND-95 | TC-OND-93, TC-OND-94, TC-OND-95 |
 | OND-96 | TC-OND-96 |
 | OND-97 | TC-OND-94, TC-OND-95 |
-| OND-98 | TC-OND-97 |
+| OND-98 | TC-OND-97, TC-PUB-05 |
 | OND-99 | TC-OND-94 |
 | OND-100 | TC-OND-98 |
 | OND-101 | TC-OND-98 |
@@ -4075,7 +4089,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | OND-142 | TC-OND-140, TC-OND-141 |
 | OND-143 | TC-OND-144, TC-OND-145 |
 | OND-144 | TC-OND-145 |
-| CON-103 | TC-OND-06, TC-OND-07, TC-OND-13 |
+| CON-103 | TC-OND-06, TC-OND-07, TC-OND-13, TC-PUB-01 |
 | CON-104 | TC-CON-65 |
 | CON-105 | TC-CON-66 |
 | STR-01 | TC-STR-03, TC-STR-06 |
@@ -4526,6 +4540,21 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | NFR-07 | TC-INS-01 |
 | IF-01, IF-03, IF-04 | TC-INS-04 |
 | IF-02 | TC-DSK-02, TC-PIR-16, TC-PIR-35 |
+| PUB-01 | TC-PUB-06 |
+| PUB-02 | TC-PUB-01, TC-PUB-06 |
+| PUB-03 | TC-PUB-01, TC-PUB-06 |
+| PUB-04 | TC-PUB-06 |
+| PUB-05 | TC-PUB-06 |
+| PUB-06 | TC-PUB-06 |
+| PUB-07 | TC-PUB-02 |
+| PUB-08 | TC-PUB-02, TC-PUB-03, TC-PUB-06 |
+| PUB-09 | TC-PUB-02, TC-PUB-04 |
+| PUB-10 | TC-PUB-02, TC-PUB-03 |
+| PUB-11 | TC-PUB-05, TC-PUB-06 |
+| PUB-12 | TC-PUB-06 |
+| PUB-13 | TC-PUB-04, TC-PUB-06 |
+| PUB-14 | TC-PUB-04 |
+| PUB-15 | TC-PUB-02, TC-PUB-06 |
 
 ### Use-case coverage
 
@@ -4572,6 +4601,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-39 | TC-TVL-01…33 |
 | UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…269 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
+| UC-42 | TC-PUB-01…06 |
 
 ## 8. Result record
 
