@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { defaultPolicy, parseAccess, rightsFor, serializeAccess } from '../src/access.ts'
-import { cutReportPage, hasPeople, hiddenText, leftOutNote, leftOutRowsNote, namesWarning, noScheduleNote, pageFilterText, readPageFilters, readPeopleChoices, readReport, reportCounts, reportSummary, reportTargetId, safePeopleChoices, smallHiddenNote, smallShownNote } from '../src/publishReport.ts'
+import { cutReportPage, hasPeople, hiddenText, leftOutNote, leftOutRowsNote, mergeParts, namesWarning, noScheduleNote, pageFilterText, readPageFilters, readPeopleChoices, readReport, reportCounts, reportSummary, reportTargetId, safePeopleChoices, smallHiddenNote, smallShownNote } from '../src/publishReport.ts'
 import { readPublished } from '../src/publishData.ts'
 import { buildStandaloneHtml } from '../src/standaloneHtml.ts'
 import { pageIdPattern } from '../src/onDemand.ts'
@@ -130,4 +130,19 @@ test('PUB-11, OND-73: a report page’s file target id is one the browser’s fi
   }
   assert.equal(new Set(ids).size, ids.length, 'one target per page and stream ("S&S IT" and "S S IT" apart)')
   assert.equal(reportTargetId('teamcapacity'), reportTargetId('teamcapacity'), 'the same page keeps its file')
+})
+
+test('PUB-16: the tables and tiles of each ticked tab follow the page’s own, in tab order, named “Tab — Table” (TC-PUB-08)', () => {
+  const table = (name) => ({ name, columns: [{ label: 'Stream' }], rows: [{ cells: ['Stream A'] }], all: 1, filters: [] })
+  const own = { tiles: [{ label: 'Planned utilization', value: '82%', people: 4 }], tables: [] }
+  const merged = mergeParts(own, [
+    { label: 'Capacity and workload', page: { tiles: [], tables: [table('Change by role'), table('Change by stream')] } },
+    { label: 'Streams', page: { tiles: [{ label: 'Streams', value: '3' }], tables: [table('Where planned demand sits')] } },
+    { label: 'Definitions', page: { tiles: [], tables: [] } },
+  ])
+  assert.deepEqual(merged.tiles.map((tile) => tile.label), ['Planned utilization', 'Streams — Streams'])
+  assert.equal(merged.tiles[0].people, 4, 'the page’s own tiles as they are')
+  assert.deepEqual(merged.tables.map((entry) => entry.name), ['Capacity and workload — Change by role', 'Capacity and workload — Change by stream', 'Streams — Where planned demand sits'])
+  assert.deepEqual(merged.tables[2].rows, [{ cells: ['Stream A'] }], 'nothing but the name changed')
+  assert.deepEqual(mergeParts(own, []), own, 'no tab ticked: the page’s own')
 })

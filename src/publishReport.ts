@@ -94,6 +94,14 @@ function cutTile(tile: CollectedTile, choices: PeopleChoices): PublishedTile {
   return { label: tile.label, value: hide ? hiddenText : tile.value, ...(tile.parts ? { parts: tile.parts.map((part) => ({ label: part.label, value: hide ? hiddenText : part.value })) } : {}) }
 }
 
+// PUB-16: the page's own tiles, then each chosen tab's tiles and tables, named "{tab} — {name}" (in the order of the tabs).
+export function mergeParts(page: CollectedPage, parts: { label: string; page: CollectedPage }[]): CollectedPage {
+  return {
+    tiles: [...page.tiles, ...parts.flatMap((part) => part.page.tiles.map((tile) => ({ ...tile, label: `${part.label} — ${tile.label}` })))],
+    tables: [...page.tables, ...parts.flatMap((part) => part.page.tables.map((table) => ({ ...table, name: `${part.label} — ${table.name}` })))],
+  }
+}
+
 // PUB-11: the id of a report page's file target (the chosen file remembered per page: the browser's file picker takes an
 // id of letters, digits, _ and -, the desktop app [a-z0-9-] up to 40 characters). "report--" keeps it apart from the
 // On-Demand page ids (made from a name, never with two hyphens in a row); the hash of the key keeps two keys apart whose
