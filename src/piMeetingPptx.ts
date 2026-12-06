@@ -48,6 +48,7 @@ import { groupTiles } from './piMeetingExec.ts'
 import { isClosedState, ownerOfEpic } from './piMeetingData.ts'
 import { movedLabel } from './piMeetingMoved.ts'
 import { footerHeight, headerHeight, padBottom, padTop, padX, slack, slideHeight, slideWidth, titleLines } from './piMeetingLayout.ts'
+import { plural } from './format.ts'
 
 export { meetingTemplateFile } from './piMeetingFile.ts'
 export const maxDeckTemplateBytes = maxTemplateBytes
@@ -214,7 +215,6 @@ export interface SlideReport { role: ReportRole; slide: number; shapes: number; 
 const countOf = (xml: string, pattern: RegExp) => [...xml.matchAll(pattern)].length
 // A prefix is shown only when it is a plain short name (it is the file's, not the slide's text).
 const prefixLabel = (list: string[]) => list.map((prefix) => prefix === '' ? 'the default namespace' : /^[A-Za-z_][\w.-]{0,15}$/.test(prefix) ? `${prefix}:` : 'another prefix').join(', ')
-const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
 // PIR-197: has — whether a placeholder is recognised (the upload check passes the form's fields, so an unknown {Field:…}
 // is reported unknown).
 export function slideReport(raw: string, info: PartInfo | undefined, role: ReportRole, slide: number, has: (name: string) => boolean = (name) => known.has(name)): SlideReport {

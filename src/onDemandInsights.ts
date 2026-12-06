@@ -1,4 +1,5 @@
 import { additive, blankNarrative, hiddenFigure, isHiddenFigure, cleanOptions, hasOptions, moneyOf, narrativeError, valuesOf, type DateGroup, type Insight, type InsightFilter, type InsightMeasure, type InsightType, type OnDemandColumn, type OnDemandPage, type OnDemandRow, type OnDemandType } from './onDemand.ts'
+import { pad2 } from './format.ts'
 
 // OND-11…OND-17 Insights of an On-Demand page: what each chart or summary table is made of, the checks of its column
 // references, and the aggregation of the page's rows into categories × series. Kept free of React so that every rule
@@ -154,7 +155,6 @@ const none: Bucket = { key: noneKey, label: noneLabel }
 // CHT-03: the period a date falls in — day (YYYY-MM-DD), ISO week (YYYY-Www: weeks start on Monday, week 1 holds the
 // year's first Thursday), month (YYYY-MM), quarter (YYYY-Qn) or year (YYYY). Keys sort in time order.
 const day = 86_400_000
-const pad2 = (value: number) => String(value).padStart(2, '0')
 const utc = (date: string) => new Date(`${date}T00:00:00Z`)
 function isoWeek(date: string) {
   const at = utc(date)

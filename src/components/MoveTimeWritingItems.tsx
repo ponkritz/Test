@@ -8,9 +8,9 @@ import { timeWritingMonth } from '../azureInsights'
 import { timeWritingMoveCandidates, type Me } from '../myWork'
 import type { AzureWorkItem } from '../domain'
 import type { AzureWorkspace } from '../useAzureWorkspace'
+import { plural } from '../format'
 
 const shortPath = (path: string) => path.split('\\').slice(1).join(' › ') || path
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 
 // BKL-61: Sprint check → "Move Time Writing items to the current Sprint…" — a one-off move of the person's open Time
 // Writing stories and month Tasks of the current and later months that are still at the project root (made before

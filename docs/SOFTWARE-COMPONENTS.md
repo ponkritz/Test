@@ -284,7 +284,7 @@ This document lists every software component of the system: the in-house source 
 | homeTiles | `src/homeTiles.ts` | The Home tiles and links: types and the search over them (NAV-43, NAV-44); the tile / classic view choice (NAV-46). | NAV |
 | fetchOrder | `src/fetchOrder.ts` | What Refresh fetches and in which order: the Time Writing connection first, then the read-only ones (FET-22); the Background jobs result of fetching several connections (FET-25). | FET |
 | featureMonths | `src/featureMonths.ts` | The Time Writing months of a new Feature from its Start date and Target date (BKL-31, BKL-32). | BKL |
-| format | `src/format.ts` | Display formatting: hours, percent, dates in viewer time zone (display only; business months in businessTime), month names, relative time. | UI |
+| format | `src/format.ts` | Display formatting: hours, percent, dates in viewer time zone (display only; business months in businessTime), month names, relative time; the shared two-digit, plural and grouped-number helpers. | UI |
 | packInputs | `src/packInputs.ts` | The Monthly pack's inputs for a month (streams' releases and supported counts, utilisation), shared by the pack tab and the Insights workspace. | PCK, WSP |
 | insights | `src/insights.ts` | Dashboard insights: month forecast, plan accuracy, stream momentum, resilience, anomalies and health score. | OVR |
 | markdown | `src/markdown.ts` | Small Markdown parser to plain data (headings with GitHub anchors, lists, tables, inline) and link targets. | DOC |
