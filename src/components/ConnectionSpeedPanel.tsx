@@ -1,5 +1,5 @@
 import type { AzureConnectionProfileSummary } from '../azureCredentials'
-import { overrides, reasonOf, saveOverride, type ConnectionSpeed, type Override, type SpeedReason, type SpeedThresholds } from '../connectionSpeed'
+import { overrides, reasonOf, recordOf, saveOverride, type ConnectionSpeed, type Override, type SpeedReason, type SpeedThresholds } from '../connectionSpeed'
 import { formatDateTime, formatInteger } from '../format'
 import { useConnectionSpeed } from '../useConnectionSpeed'
 import { DataTable, type DataColumn } from './DataTable'
@@ -28,7 +28,7 @@ export function ConnectionSpeedPanel({ profiles, thresholds, viewingAs = false }
   const blocked = viewingAs ? 'Not while viewing as someone else: View as is read-only.' : ''
   // A measured connection that is not saved here any more is not shown.
   const rows: SpeedRow[] = profiles.flatMap((profile) => {
-    const record = store[profile.id], latest = record?.measurements.at(-1)
+    const record = recordOf(store, profile.id), latest = record?.measurements.at(-1)
     if (!record || !latest) return []
     return [{ id: profile.id, name: profile.reason, record, at: latest.at, durationSeconds: latest.durationMs / 1000, items: latest.items, requests: latest.requests, freezeSeconds: latest.longestFreezeMs == null ? null : latest.longestFreezeMs / 1000, className: record.class === 'heavy' ? 'Heavy' : 'Normal', reason: reasonText(reasonOf(record, thresholds)) }]
   })

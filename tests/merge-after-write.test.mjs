@@ -73,10 +73,12 @@ async function opened(fail) {
 // My Tasks [Board] Set to Active / Close of one item and a Sprint check state check (MyWorkPage finish, SprintCheckPage applyState).
 async function changeState(page, id, state, confirm = () => true) {
   const outcome = { failed: 0, others: 0 }
-  const updated = await page.write(config, 'pat', id, { state }); page.applyWorkItems([updated], 'Close item')
-  if (state === 'Active') { try { const feature = await activateFeatureOf(config, 'pat', page.items, updated, page.write); if (feature) { outcome.others += 1; page.applyWorkItems([feature], 'Set Active') } } catch { outcome.failed += 1 } }
-  if (state === 'Closed') { const related = await closeRelated(config, 'pat', page.items, updated, confirm, page.write); outcome.others += related.closed.length; outcome.failed += related.failed.length; page.applyWorkItems(related.closed, 'Close item') }
-  if (fetchAfterSave(outcome)) await page.refresh()
+  try {
+    const updated = await page.write(config, 'pat', id, { state }); page.applyWorkItems([updated], 'Close item')
+    if (state === 'Active') { try { const feature = await activateFeatureOf(config, 'pat', page.items, updated, page.write); if (feature) { outcome.others += 1; page.applyWorkItems([feature], 'Set Active') } } catch { outcome.failed += 1 } }
+    if (state === 'Closed') { const related = await closeRelated(config, 'pat', page.items, updated, confirm, page.write); outcome.others += related.closed.length; outcome.failed += related.failed.length; page.applyWorkItems(related.closed, 'Close item') }
+    if (fetchAfterSave(outcome)) await page.refresh()
+  } catch { outcome.failed += 1; if (fetchAfterSave(outcome)) await page.refresh() }
   return outcome
 }
 // Sprint check: Move to the current Sprint, and Move Time Writing items to the current Sprint (Iteration Path only).
@@ -208,7 +210,10 @@ test('SPD-09: each merge-only save merges the items read back by ID and does not
   // (5) The holiday hours: merged, no refresh in that job.
   const holidayJob = between(activities, 'runInBackground(\'activities:save\', `Holiday ', 'return { text, failed: false }')
   assert.match(holidayJob, /const updated = await updateAzureTimeWritingEffort\(config, pat, entry\.id, effort\.plan, effort\.actual\); azure\.applyWorkItems\(\[updated\], 'Update Azure effort'/)
-  assert.doesNotMatch(holidayJob, /azure\.refresh\(\)|Refreshing/)
+  // Nothing is fetched again on the success path: the only refresh of the job is inside its catch (SPD-10).
+  const holidayCatch = holidayJob.slice(holidayJob.indexOf('catch (failure) {'), holidayJob.indexOf('const text = `${entry.name} (#${entry.id}) is now'))
+  assert.ok(holidayCatch.startsWith('catch (failure) {') && holidayCatch.includes('return { text, failed: true }'), 'the failure path returns before the success path')
+  assert.doesNotMatch(holidayJob.replace(holidayCatch, ''), /azure\.refresh\(\)|Refreshing/)
   // (6) Save: one refresh, behind the outcome of the whole save.
   const save = between(activities, 'runInBackground(\'activities:save\', `Save ${chosen.length + changed.length}', 'return { text, failed: failed.length > 0 }')
   assert.equal(count(save, 'azure.refresh()'), 1)
@@ -219,7 +224,7 @@ test('SPD-09: each merge-only save merges the items read back by ID and does not
   assert.match(saveEffort, /others: changed\.length - 1, failed: hours\.failed\.length \+ \(titles\.failed \? 1 : 0\)/)
   assert.doesNotMatch(saveEffort, /refresh\(|fetchConnection/)
   // Each of the six kinds of save decides with fetchAfterSave.
-  assert.deepEqual([myWork, sprintCheck, moveTimeWriting, activities].map((text) => (text.match(guardedRefresh) ?? []).length), [2, 3, 1, 1])
+  assert.deepEqual([myWork, sprintCheck, moveTimeWriting, activities].map((text) => (text.match(guardedRefresh) ?? []).length), [3, 3, 1, 1])
 })
 
 test('SPD-10: each save that changes more than its item still fetches the Time Writing connection again (TC-SPD-08)', async () => {
@@ -303,6 +308,10 @@ test('SPD-10: a write that failed or could not be confirmed fetches again (TC-SP
   const feature = await opened(notConfirmed(20))
   assert.deepEqual(await changeState(feature, 21, 'Active'), { failed: 1, others: 0 })
   assert.equal(feature.refreshes, 1); onlyChanged(feature, [21])
+  // The write of the one item itself could not be confirmed (it may have reached Azure DevOps): fetched again, nothing merged.
+  const own = await opened(notConfirmed(11))
+  assert.deepEqual(await changeState(own, 11, 'Active'), { failed: 1, others: 0 })
+  assert.deepEqual(asked(own.calls), ['PATCH 11']); assert.equal(own.refreshes, 1); onlyChanged(own, []); assert.deepEqual(own.audits, [])
   // The story is Closed, the Feature that should close with it could not be: fetched again.
   const related = await opened(notConfirmed(30))
   assert.deepEqual(await changeState(related, 31, 'Closed', () => true), { failed: 1, others: 0 })
@@ -334,25 +343,16 @@ test('SPD-10: a write that failed or could not be confirmed fetches again (TC-SP
   const finish = between(myWork, 'async function finish(', 'finally { setBusy(\'\') }'), applyState = between(sprintCheck, 'async function applyState(', 'finally { setBusy(\'\') }')
   assert.match(finish, /catch \(failure\) \{ outcome\.failed \+= 1; note\(\{ tone: 'error', text: `The Feature could not be set to Active: /)
   assert.match(applyState, /outcome\.failed = 1; const feature = await activateFeatureOf\(config, pat, azure\.items, updated\); outcome\.failed = 0;/)
-  assert.match(applyState, /catch \(failure\) \{ note\(\{ tone: 'error', text: `#\$\{item\.id\}: [^\n]*?\}\); if \(fetchAfterSave\(outcome\)\) \{ note\(\{ tone: 'info', text: 'Refreshing data…' \}\); await azure\.refresh\(\) \} \}/)
+  // The write of the item itself failed: it is counted first thing in the catch of both pages, which then fetches again.
+  for (const [name, body] of [['My Tasks [Board]', finish], ['Sprint check', applyState]]) assert.match(body.slice(body.lastIndexOf('catch (failure) {')), /^catch \(failure\) \{ outcome\.failed \+= 1; note\(\{ tone: 'error', text: `#\$\{item\.id\}: [^\n]*?\}\); if \(fetchAfterSave\(outcome\)\) \{ note\(\{ tone: 'info', text: 'Refreshing data…' \}\); await azure\.refresh\(\) \} \}/, name)
 
   // "Every save in which a write failed or could not be confirmed, whatever the page": also when the write of the one
   // item itself failed (TC-SPD-08 step 6 — a close the process rejects; an update that could not be confirmed may have
   // reached Azure DevOps). The failure path of each single-item save must fetch again.
-  // A failure path fetches again when it refreshes without a condition, or on an outcome that the failed write itself
-  // was counted in (before the write, or first thing in the catch).
-  const fetchesAgain = (body) => {
-    const path = body.slice(body.lastIndexOf('catch (failure) {'))
-    if (!path.includes('azure.refresh()')) return false
-    if (!path.includes('fetchAfterSave(')) return true
-    return /^catch \(failure\) \{ outcome\.failed \+= 1/.test(path) || /outcome\.failed \+?= 1; (?:const updated = )?await update(?:AzureWorkItem|AzureTimeWritingEffort)\(/.test(body)
-  }
-  const singleSaves = [
-    ['My Tasks [Board] — Set to Active / Close', finish],
-    ['Sprint check — state check', applyState],
-    ['Sprint check — Move Feature to <PI>', between(sprintCheck, 'async function moveToPi(', 'finally { setBusy(\'\') }')],
-    ['Time Writing — hours of a public holiday', between(activities, 'runInBackground(\'activities:save\', `Holiday ', 'const text = `${entry.name} (#${entry.id}) is now')],
-  ]
-  const missing = singleSaves.filter(([, body]) => !fetchesAgain(body)).map(([name]) => name)
-  assert.deepEqual(missing, [], 'these saves do not fetch the Time Writing connection again when their own write failed or could not be confirmed (SPD-10)')
+  const failurePath = (body) => body.slice(body.lastIndexOf('catch (failure) {'))
+  // Move Feature to <PI> and the holiday hours have one write: their catch fetches again without a condition.
+  const piCatch = failurePath(between(sprintCheck, 'async function moveToPi(', 'finally { setBusy(\'\') }'))
+  assert.match(piCatch, /^catch \(failure\) \{ note\(\{ tone: 'error', [^\n]*?\}\); await azure\.refresh\(\) \}/); assert.doesNotMatch(piCatch, /fetchAfterSave/)
+  const holidayCatch = failurePath(between(activities, 'runInBackground(\'activities:save\', `Holiday ', 'const text = `${entry.name} (#${entry.id}) is now'))
+  assert.match(holidayCatch, /setMessage\(\{ tone: 'error', text \}\); progress\('Refreshing your work…'\); await azure\.refresh\(\); return \{ text, failed: true \}/); assert.doesNotMatch(holidayCatch, /fetchAfterSave/)
 })

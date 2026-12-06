@@ -131,17 +131,19 @@ export function writeSpeedStore(store: SpeedStore, storage: Writer | null = loca
 
 // --- Changes to the records (pure: each returns a new store) ---
 // SPD-01, SPD-03, SPD-04: adds one measurement, keeps the last five and sets the class; the override is kept.
+// A connection's record; an ID that is a name every object has ("constructor", "toString") finds nothing (SM-479).
+export const recordOf = (store: SpeedStore, id: string): ConnectionSpeed | undefined => Object.hasOwn(store, id) ? store[id] : undefined
 export function recordMeasurement(store: SpeedStore, id: string, measurement: Measurement, thresholds: SpeedThresholds): SpeedStore {
   const valid = validMeasurement(measurement)
   if (!valid || !connectionId(id)) return store
-  const previous = store[id]
+  const previous = recordOf(store, id)
   const measurements = [...(previous?.measurements ?? []), valid].slice(-keptMeasurements)
   return { ...store, [id]: { measurements, class: classify(measurements, thresholds, previous?.class ?? null), override: previous?.override ?? 'auto' } }
 }
 // SPD-06: the override of one connection on this computer.
 export function setOverride(store: SpeedStore, id: string, override: Override): SpeedStore {
   if (!connectionId(id) || !overrides.includes(override)) return store
-  const previous = store[id]
+  const previous = recordOf(store, id)
   if (!previous && override === 'auto') return store
   return { ...store, [id]: { measurements: previous?.measurements ?? [], class: previous?.class ?? null, override } }
 }

@@ -309,9 +309,10 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
     }
     statusFor(id, { state: 'busy', message: 'Fetching…' })
     // SPD-01, SPD-02: this fetch is measured — its own request counter (in its transport) and the long tasks from here
-    // until its result is saved; measured() is called right after the save. A fetch that fails records nothing.
+    // until its result is saved; measured() is called right after the save. A fetch that fails, or whose connection was
+    // removed from this computer meanwhile (SPD-03), records nothing.
     const speed = startMeasurement(), transport = countedTransport(speed.counter)
-    const measured = (count: number) => { void speed.saved(count).then((measurement) => { saveMeasurement(id, measurement, speedThresholdsOf(store.state.capacitySettings)) }) }
+    const measured = (count: number) => { void speed.saved(count).then((measurement) => { if (loadAzureConnectionProfile(id)) saveMeasurement(id, measurement, speedThresholdsOf(store.state.capacitySettings)) }) }
     try {
       const parsed = connectionConfig(profile)
       const query = profile.query?.trim() ?? ''
