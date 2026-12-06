@@ -153,6 +153,7 @@ async function open(app, { kind = 'sample', width = 1440, height = 900, theme = 
   await context.addInitScript(scrubber, scrubs)
   await context.addInitScript(({ guide, theme, kind, name, email, roles }) => {
     if (!guide) localStorage.setItem('demand-planning-setup-guide-v1', 'dismissed')
+    localStorage.setItem('demand-planning-tour-v1', 'seen')
     localStorage.setItem('demand-planning-theme', theme)
     if (name) localStorage.setItem('demand-planning-my-name-v1', name)
     if (kind === 'sample' && roles) localStorage.setItem('demand-planning-access-v1', roles)
