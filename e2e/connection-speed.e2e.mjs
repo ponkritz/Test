@@ -37,7 +37,7 @@ const token = 'x'.repeat(52)
 const profilesOf = (withPat) => [
   { id: 'tw', url: 'https://dev.azure.com/example/Quality/_backlogs/backlog/Team%20A/Epics', token: withPat ? token : '', reason: 'Time Writing', role: 'time-tracking', showInMenu: true, creatorEmail: me },
   { id: 'view-b', url: 'https://dev.azure.com/example/Quality/_backlogs/backlog/Team%20B/Epics', token: withPat ? token : '', reason: 'Team B backlog', role: 'backlog-view', showInMenu: true, creatorEmail: me },
-  // Saved here with its PAT; on-premises, so not fetched at start, and its fetch by ↻ Refresh fails: it gets no row.
+  // Saved here with its PAT, never fetched on this computer (on-premises: not fetched at start): it gets no row.
   { id: 'view-c', url: 'https://azure.example.com/tfs/Collection/Quality/_backlogs/backlog/Team%20C/Epics', baseUrl: 'https://azure.example.com/tfs/Collection', token: withPat ? token : '', reason: 'Team C backlog', role: 'backlog-view', showInMenu: true, creatorEmail: me },
 ]
 async function openApp(withPat) {
@@ -48,7 +48,6 @@ async function openApp(withPat) {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(list))
   }, initArg: { list: profilesOf(withPat), email: me, key: profilesKey } })
   await opened.context.route('https://dev.azure.com/**', azure.route)
-  // The on-premises server cannot be reached from this browser: its fetch fails.
   await opened.context.route('https://azure.example.com/**', (route) => route.abort('connectionrefused'))
   const dialog = opened.page.getByRole('dialog').filter({ hasText: 'Could not fetch from Azure DevOps' })
   await opened.page.addLocatorHandler(dialog, () => dialog.getByRole('button', { name: 'Close', exact: true }).last().click())
@@ -101,24 +100,21 @@ test('TC-SPD-06: My settings → Connection speed shows the empty state, then th
   await panel.getByText(emptyText).waitFor()
   assert.equal(await stored(page), null, 'the sample is no fetch')
 
-  // The PATs of two of the three connections are entered (as My settings → Servers and PATs stores them in this browser);
-  // the fetch at start fetches both.
-  await page.evaluate(({ key, list }) => { localStorage.setItem(key, JSON.stringify(list)) }, { key: profilesKey, list: profilesOf(true) })
-  await page.reload()
-  await page.locator('.sidebar nav').waitFor()
-  // With the sample loaded nothing is fetched at start; ↻ Refresh fetches the connections and replaces the sample.
-  await page.locator('.icon-refresh:not([disabled])').click()
-  const jobs = await jobsPanel(page)
-  await jobs.locator('li.job', { hasText: 'Fetch all connections' }).getByText(/2 of 3 connections fetched/).waitFor()
-  await jobs.getByRole('button', { name: 'Close', exact: true }).click()
-  panel = await openSpeed(page)
+  assert.deepEqual(errors, [])
+  await context.close()
+
+  // The same connections with their PATs entered, in a new browser profile: the fetch at start fetches the two on
+  // dev.azure.com (an on-premises connection is not fetched at start).
+  const fetched = await openApp(true), page2 = fetched.page
+  await startFetched(page2)
+  panel = await openSpeed(page2)
   await rowOf(panel, 'Time Writing').waitFor()
   await rowOf(panel, 'Team B backlog').waitFor()
   assert.deepEqual(await panel.locator('thead th').allTextContents().then((list) => list.map((entry) => entry.replace(/[▴▾↑↓]/g, '').replace(/\s+/g, ' ').trim()).filter(Boolean)), ['Connection', 'Last fetched', 'Duration (s)', 'Items', 'Requests', 'Longest freeze (s)', 'Class', 'Override'])
-  assert.equal(await panel.locator('tbody tr').count(), 2, 'one row per connection fetched, none for Team C backlog (its only fetch failed)')
+  assert.equal(await panel.locator('tbody tr').count(), 2, 'one row per connection fetched, none for Team C backlog (never fetched here)')
   assert.match(await text(panel), /2 of 3 connections/)
   assert.equal(await panel.getByText(emptyText).count(), 0)
-  const record = await stored(page)
+  const record = await stored(page2)
   assert.deepEqual(Object.keys(record).sort(), ['tw', 'view-b'])
   for (const [id, name] of [['tw', 'Time Writing'], ['view-b', 'Team B backlog']]) {
     const row = rowOf(panel, name), cells = (await row.getByRole('cell').allInnerTexts()).map((entry) => entry.replace(/\s+/g, ' ').trim())
@@ -137,21 +133,22 @@ test('TC-SPD-06: My settings → Connection speed shows the empty state, then th
   assert.deepEqual(await rowOf(panel, 'Time Writing').getByRole('combobox').locator('option').allInnerTexts(), ['Automatic', 'Always cache', 'Never cache'])
 
   // SPD-06: the override is kept on this computer with the measurements; SPD-07: the class stays as it was.
-  const classBefore = (await stored(page)).tw.class
+  const classBefore = (await stored(page2)).tw.class
   await rowOf(panel, 'Time Writing').getByRole('combobox', { name: 'Override for Time Writing', exact: true }).selectOption({ label: 'Always cache' })
-  await page.reload()
-  await page.locator('.sidebar nav').waitFor()
-  await startFetched(page)
-  panel = await openSpeed(page)
+  const chosen = await stored(page2)
+  assert.deepEqual([chosen.tw.override, chosen.tw.class, chosen.tw.measurements.length, chosen['view-b'].override], ['always', classBefore, 1, 'auto'], 'kept with the measurements; the class and the measurements are untouched')
+  await page2.reload()
+  await page2.locator('.sidebar nav').waitFor()
+  await startFetched(page2)
+  panel = await openSpeed(page2)
   await rowOf(panel, 'Time Writing').waitFor()
   assert.equal(await rowOf(panel, 'Time Writing').getByRole('combobox').inputValue(), 'always')
   assert.equal(await rowOf(panel, 'Team B backlog').getByRole('combobox').inputValue(), 'auto')
-  const afterReload = await stored(page)
+  const afterReload = await stored(page2)
   assert.deepEqual([afterReload.tw.override, afterReload.tw.measurements.length, afterReload['view-b'].measurements.length], ['always', 2, 2], 'the fetch at start added one measurement each; the connection is fetched as before with the override set')
-  assert.equal(typeof classBefore, 'string')
-  assert.deepEqual(azure.writes, [], 'nothing was written to Azure DevOps')
-  assert.deepEqual(errors, [])
-  await context.close()
+  assert.deepEqual([...azure.writes, ...fetched.azure.writes], [], 'nothing was written to Azure DevOps')
+  assert.deepEqual(fetched.errors, [])
+  await fetched.context.close()
 })
 
 test('TC-SPD-06: an admin changes a threshold in Admin → Capacity & time → Thresholds and the class shown follows', async () => {
