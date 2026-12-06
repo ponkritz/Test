@@ -64,9 +64,9 @@ test('TOUR-08: the flag `demand-planning-tour-v1` is read strictly — only “s
   assert.equal(tried, 1)
 })
 
-test('TOUR-04, TOUR-10: fourteen steps in the Quick start’s order, each pointing at the exact button or field it names, with a title, a text and an element; only the menu step opens ☰ (TC-TOUR-03, TC-TOUR-06)', () => {
-  assert.equal(tourSteps.length, 14)
-  assert.deepEqual(tourSteps.map((step) => step.title), ['Home', 'The menu', '↻ Refresh', 'Setup · n/4', 'Background jobs', 'Your initial: profile and My settings', 'A greyed-out button says why', '＋ Add a new activity', 'Planned (h) and Actual (h)', 'Save', 'Filter by type', 'Edit', 'Close <type>', 'My dashboard'])
+test('TOUR-04, TOUR-10: fifteen steps in the Quick start’s order, each pointing at the exact button or field it names, with a title, a text and an element; only the menu step opens ☰ (TC-TOUR-03, TC-TOUR-06)', () => {
+  assert.equal(tourSteps.length, 15)
+  assert.deepEqual(tourSteps.map((step) => step.title), ['Home', 'The menu', '↻ Refresh', 'Setup · n/4', 'Background jobs', 'Your initial: profile and My settings', 'A greyed-out button says why', 'The month', '＋ Add a new activity', 'Planned (h) and Actual (h)', 'Save', 'Filter by type', 'Edit', 'Close <type>', 'My dashboard'])
   const ids = tourSteps.map((step) => step.id)
   assert.equal(new Set(ids).size, ids.length, 'step ids are unique (the pop-up’s title and text ids are built from them)')
   for (const step of tourSteps) {
@@ -82,15 +82,16 @@ test('TOUR-04, TOUR-10: fourteen steps in the Quick start’s order, each pointi
   assert.deepEqual(tourSteps.filter((step) => step.menu).map((step) => step.id), ['menu'])
   assert.equal(tourSteps.find((step) => step.menu).target, '.sidebar nav')
   // The pages the steps open, in order: Home, Time Writing, My Tasks [Board], My dashboard.
-  assert.deepEqual(tourSteps.map((step) => step.page ?? null), ['home', null, null, null, null, null, 'activities', 'activities', 'activities', 'activities', 'mywork', 'mywork', 'mywork', 'mydash'])
+  assert.deepEqual(tourSteps.map((step) => step.page ?? null), ['home', null, null, null, null, null, 'activities', 'activities', 'activities', 'activities', 'activities', 'mywork', 'mywork', 'mywork', 'mydash'])
   // The elements the steps highlight, and the name they must start with where several match.
-  assert.deepEqual(tourSteps.map((step) => step.label ? `${step.target} | ${step.label}` : step.target), ['.home', '.sidebar nav', '.topbar .icon-refresh', '.topbar .setup-button', '.jobs-indicator', '.topbar .profile-button', '.write-blocked', 'main .act-add-open', 'main .act-card table', 'main .act-save-top', 'main .chip | All', 'main .text-button | Edit', 'main button | Close ', 'main button.primary | ＋ Add block'])
+  assert.deepEqual(tourSteps.map((step) => step.label ? `${step.target} | ${step.label}` : step.target), ['.home', '.sidebar nav', '.topbar .icon-refresh', '.topbar .setup-button', '.jobs-indicator', '.topbar .profile-button', '.write-blocked', '.topbar .month-picker', 'main .act-add-open', 'main .act-card table', 'main .act-save-top', 'main .chip | All', 'main .text-button | Edit', 'main button | Close ', 'main button.primary | ＋ Add block'])
   // The texts name what the person looks for and clicks.
   const text = Object.fromEntries(tourSteps.map((step) => [step.id, step.text]))
   assert.match(text.refresh, /Click ↻ Refresh/)
   assert.match(text.setup, /Connect Git storage, Save PAT, Your work email, then Fetch now/)
   assert.match(text.jobs, /⟳ n running/)
   assert.match(text.profile, /Take the tour/)
+  assert.match(text.month, /month in the top bar/)
   assert.match(text.add, /click ＋ Add a new activity/)
   assert.match(text.save, /Click Save n activities/)
   assert.match(text.edit, /Click Edit/)

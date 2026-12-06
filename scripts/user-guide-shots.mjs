@@ -353,7 +353,7 @@ const shots = {
     const { page, context } = await open(app)
     await navigate(page, 'Time Writing')
     const top = page.locator('header.topbar')
-    await outline(page, [top.locator('.icon-refresh'), top.locator('.setup-button'), top.locator('.profile-button')])
+    await outline(page, [top.locator('.icon-refresh'), top.locator('.setup-button'), top.locator('.month-picker'), top.locator('.profile-button')])
     await shot(page, 'qs-top-bar', { target: top.locator('.topbar-actions'), margin: 8 })
     await context.close()
   },
@@ -765,6 +765,7 @@ const clips = {
       await clickShown(page, profile.getByRole('menuitem', { name: 'My settings' }))
       await page.locator('header.topbar h1').waitFor(); await look(page, 1600)
       await navigate(page, 'Time Writing'); await look(page, 900)
+      await point(page, top.locator('.month-picker'), 1400)
       await point(page, main.locator('.act-add-open'), 1400)
       await point(page, main.locator('.act-card table').first(), 1400)
       await point(page, main.locator('.act-save-top'), 1400)

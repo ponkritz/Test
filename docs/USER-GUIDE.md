@@ -381,7 +381,7 @@ The desktop app keeps your data and tokens in your user profile. It checks for a
 
 ### The guided tour
 
-The very first time the app is opened in a browser or the desktop app, before anything is set up, a short **guided tour** starts by itself, before Get started. Its fourteen steps are those of the [Quick start](QUICK-START.md), each pointing at the exact button or field it names: Home, the menu, **↻ Refresh**, **Setup · n/4**, Background jobs, your initial (profile and My settings), the reason line of a greyed-out button, then on Time Writing **＋ Add a new activity**, the **Planned (h)** and **Actual (h)** columns and the save button, on My Tasks [Board] the type filter, **Edit** and **Close <type>**, and on My dashboard **＋ Add block…**.
+The very first time the app is opened in a browser or the desktop app, before anything is set up, a short **guided tour** starts by itself, before Get started. Its fifteen steps are those of the [Quick start](QUICK-START.md), each pointing at the exact button or field it names: Home, the menu, **↻ Refresh**, **Setup · n/4**, Background jobs, your initial (profile and My settings), the reason line of a greyed-out button, then on Time Writing the **month** in the top bar, **＋ Add a new activity**, the **Planned (h)** and **Actual (h)** columns and the save button, on My Tasks [Board] the type filter, **Edit** and **Close <type>**, and on My dashboard **＋ Add block…**.
 
 1. Each step opens its page and outlines the button or field it explains, with a small pop-up next to it. The tour only points: nothing is clicked or saved.
 2. Press **Next** (**Finish** on the last step) or **Back**. **Skip tour** or **Escape** ends it at once.
@@ -479,7 +479,7 @@ On a phone the menu is behind **☰** at the top left; it closes when you choose
 
 ### The top bar
 
-![The top bar: Setup · n/4, ↻ Refresh and your initial outlined](user-guide/images/qs-top-bar.png)
+![The top bar: Setup · n/4, ↻ Refresh, the month and your initial outlined](user-guide/images/qs-top-bar.png)
 
 - The **page title** (hover it for what the page is for).
 - **Setup · n/4** while Get started has open steps.

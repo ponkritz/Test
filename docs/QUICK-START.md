@@ -6,7 +6,7 @@ Every picture and the clip below were made from **synthetic data**: the app's bu
 
 <video controls muted preload="none" src="user-guide/media/clip-first-steps.webm" poster="user-guide/media/clip-first-steps.png" title="First steps in the app"></video>
 
-*Clip: Home and the menu, then each button below outlined in turn — ↻ Refresh, Setup · n/4, your initial, Take the tour, My settings, ＋ Add a new activity, the hours, Save, the type filter, Edit, Close Feature and ＋ Add block…. The clip has no sound; every step is written out below.*
+*Clip: Home and the menu, then each button below outlined in turn — ↻ Refresh, Setup · n/4, your initial, Take the tour, My settings, the month, ＋ Add a new activity, the hours, Save, the type filter, Edit, Close Feature and ＋ Add block…. The clip has no sound; every step is written out below.*
 
 **Prefer to be shown around?** The first time you open the app, a short **guided tour** shows these steps on the real screens, outlining each button named below; it only points and changes nothing. **Take the tour** in your profile (your initial at the top right) shows it again.
 
@@ -42,11 +42,11 @@ More: [Getting started](USER-GUIDE.md#getting-started).
 
 The top bar, from left to right:
 
-![The top bar with Setup, ↻ Refresh and your initial outlined](user-guide/images/qs-top-bar.png)
+![The top bar with Setup, ↻ Refresh, the month and your initial outlined](user-guide/images/qs-top-bar.png)
 
 - **Setup · n/4** — shown until everything is set up; click it to open Get started again.
 - **↻ Refresh** — click it to fetch your data from Azure DevOps again. The data status next to it says how fresh the data is (or **Sample data**).
-- **The month** — the month the page shows; type or pick another.
+- **The month** — on pages that show one month (not Home), the month the page shows; type or pick another.
 - **Person** — on pages about one person, whose data you see.
 - **☀ Light / Dark / Auto** — the theme.
 - **Your initial** (the round button at the far right) — click it for **My settings**, **Take the tour**, **User guide** and Search settings (**Ctrl K**).
