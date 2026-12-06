@@ -6,9 +6,9 @@ Every picture and the clip below were made from **synthetic data**: the app's bu
 
 <video controls muted preload="none" src="user-guide/media/clip-first-steps.webm" poster="user-guide/media/clip-first-steps.png" title="First steps in the app"></video>
 
-*Clip: Home, the menu, My settings, Time Writing, My Tasks [Board] and My dashboard. The clip has no sound; every step is written out below.*
+*Clip: Home and the menu, then each button below outlined in turn — ↻ Refresh, Setup · n/4, your initial, Take the tour, My settings, ＋ Add a new activity, the hours, Save, the type filter, Edit, Close Feature and ＋ Add block…. The clip has no sound; every step is written out below.*
 
-**Prefer to be shown around?** The first time you open the app, a short **guided tour** shows these steps on the real screens; it changes nothing. **Take the tour** in your profile (your initial at the top right) shows it again.
+**Prefer to be shown around?** The first time you open the app, a short **guided tour** shows these steps on the real screens, outlining each button named below; it only points and changes nothing. **Take the tour** in your profile (your initial at the top right) shows it again.
 
 ## 1. Connect and set up
 
@@ -37,11 +37,22 @@ More: [Getting started](USER-GUIDE.md#getting-started).
 
 ![Home with the synthetic sample](user-guide/images/home.png)
 
-- **Home** has one tile per area. Click a tile, or one of its small buttons to go straight to a page. The search box filters tiles and pages as you type.
+- **Home** has one tile per area. Click a tile, or one of its small buttons to go straight to a page. The search box at the top right of Home filters tiles and pages as you type.
 - **The menu** on the left groups the pages: Data Insights, My Work, Release Details, On-Demand, Data & governance and Admin. You see only what your roles may open.
-- **The top bar** shows the page title, the month, the data status with **↻ Refresh**, the theme button and your profile (My settings, User guide, Search settings with **Ctrl K**).
-- **Background jobs.** Saves run in the background. Once one has started, the top bar shows **⟳ n running**, then the result; click it for each job's details.
-- **A greyed-out button says why**, in a line next to it: your role, Git storage not connected, the sample loaded, or someone else editing the row.
+
+The top bar, from left to right:
+
+![The top bar with Setup, ↻ Refresh and your initial outlined](user-guide/images/qs-top-bar.png)
+
+- **Setup · n/4** — shown until everything is set up; click it to open Get started again.
+- **↻ Refresh** — click it to fetch your data from Azure DevOps again. The data status next to it says how fresh the data is (or **Sample data**).
+- **The month** — the month the page shows; type or pick another.
+- **Person** — on pages about one person, whose data you see.
+- **☀ Light / Dark / Auto** — the theme.
+- **Your initial** (the round button at the far right) — click it for **My settings**, **Take the tour**, **User guide** and Search settings (**Ctrl K**).
+- **⟳ n running** — appears once a save has started; click it for the details of each job (**Background jobs**).
+
+**A greyed-out button says why**, in a line next to it: your role, Git storage not connected, the sample loaded, or someone else editing the row.
 
 ![A greyed-out button with its reason](user-guide/images/disabled-reason.png)
 
@@ -49,22 +60,35 @@ More: [Finding your way around](USER-GUIDE.md#finding-your-way-around) and [Role
 
 ## 3. Daily work
 
-**Write your time.** Open **My Work → Time Writing**.
+### Write your time — My Work → Time Writing
+
+![Time Writing with ＋ Add a new activity and Save outlined](user-guide/images/qs-time-writing.png)
+
+1. **Check the month** in the top bar (the heading reads *Your activities for <month>*).
+2. **Type your hours** in the **Planned (h)** and **Actual (h)** columns of each row. After the plan's last day the Planned box is greyed out and only Actual can be changed.
+3. **Add a row:** click **＋ Add a new activity** (next to the heading), choose the Epic and the activity. A suggested Feature has its own **Add** button in the table.
+4. **Click Save n activities** (top right; it reads **Nothing to save** until you change something). The result shows in **⟳ Background jobs** in the top bar.
+
+The **Actuals: last day** tile says until when the month can be changed: plan by the 5th of the month; enter the actuals by the 4th of the next month. After that the month is locked.
 
 ![Time Writing](user-guide/images/time-writing.png)
 
-1. Check the month in the top bar.
-2. Enter **Planned** and **Actual** hours for each activity.
-3. Add a suggested Feature with **Add**, or your own with **＋ Add a new activity**.
-4. Press **Save**. The result shows in Background jobs.
+### See your open work — My Work → My Tasks [Board]
 
-Plan by the 5th of the month; enter the actuals by the 4th of the next month. After that the month is locked.
+![A Feature row with Close Feature and Edit outlined](user-guide/images/qs-my-tasks.png)
 
-**See your open work.** **My Work → My Tasks [Board]** lists your open Features, User Stories, Bugs and Tasks. **Edit** changes an item in place; **Close** finishes it.
+- **Filter by type:** the buttons **All · Feature · User Story · Bug · Task** above the table show one type at a time, with how many you have open.
+- **Edit** (at the end of a row) changes the item in place: title, state, dates and the other fields.
+- **Close Feature / Close User Story / Close Task** (at the end of a row) sets the item to Closed when the work is done. A New item offers **Set … to Active** first.
+- **＋ New Feature** (top right of the list) creates a Feature; **＋ User Story** on a Feature row adds one under it.
 
 ![My Tasks](user-guide/images/my-tasks.png)
 
-**Check your month.** **Data Insights → My dashboard** shows your hours against your capacity, your open work and your releases. Each section links to the page where you act on it.
+### Check your month — Data Insights → My dashboard
+
+![＋ Add block… and Customize outlined](user-guide/images/qs-my-dashboard.png)
+
+My dashboard shows **My hours** against your capacity, **My open work** and **My streams and releases**. Each block has a link (**Time Writing →**, **My Tasks [Board] →**) to the page where you act on it. **＋ Add block…** adds a block of your own; **Customize** moves and resizes the blocks.
 
 ![My dashboard](user-guide/images/my-dashboard.png)
 

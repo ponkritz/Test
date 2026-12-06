@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Page } from '../pages/registry'
-import type { TourStep } from '../guidedTour'
+import { findTourTarget, type TourStep } from '../guidedTour'
 
 // TOUR-04…TOUR-07, UI-STANDARDS §4c: the guided tour — each step opens its page, highlights its element (the rest of the
 // screen dimmed) and shows a small pop-up next to it. The layer under the pop-up takes every click, so the page behind
@@ -60,13 +60,13 @@ export function GuidedTour({ steps, canOpen, onOpen, onMenu, onEnd }: {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         // TOUR-07: a step whose page the person may not open is centred, not shown on the page behind.
-        const element = step.page && !actions.current.canOpen(step.page) ? null : document.querySelector(step.target)
+        const element = step.page && !actions.current.canOpen(step.page) ? null : findTourTarget(step)
         if (!visible(element)) { setBox(null); return }
         const rect = element.getBoundingClientRect()
         setBox((now) => now && now.top === rect.top && now.left === rect.left && now.width === rect.width && now.height === rect.height ? now : { top: rect.top, left: rect.left, width: rect.width, height: rect.height })
       })
     }
-    const element = step.page && !actions.current.canOpen(step.page) ? null : document.querySelector(step.target)
+    const element = step.page && !actions.current.canOpen(step.page) ? null : findTourTarget(step)
     if (visible(element)) element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     measure()
     const observer = new MutationObserver(measure)

@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { markTourSeen, readTourFlag, tourKey, tourSeen, tourStartsByItself, tourSteps } from '../src/guidedTour.ts'
+import { findTourTarget, markTourSeen, readTourFlag, tourKey, tourSeen, tourStartsByItself, tourSteps } from '../src/guidedTour.ts'
 
-// The guided tour (TOUR-01…TOUR-09): the rule for when it starts by itself, its one stored value and its steps.
+// The guided tour (TOUR-01…TOUR-10): the rule for when it starts by itself, its one stored value and its steps.
 // The pop-up, the keyboard and the pages are covered by e2e/guided-tour.e2e.mjs.
 
 // A Storage stand-in that records every call.
@@ -64,9 +64,9 @@ test('TOUR-08: the flag `demand-planning-tour-v1` is read strictly — only “s
   assert.equal(tried, 1)
 })
 
-test('TOUR-04: nine steps in the Quick start’s order — Home, The menu, The top bar, Background jobs, Your profile and My settings, A greyed-out button says why, Time Writing, My Tasks [Board], My dashboard — each with a title, a text and an element; only the menu step opens ☰ (TC-TOUR-03)', () => {
-  assert.equal(tourSteps.length, 9)
-  assert.deepEqual(tourSteps.map((step) => step.title), ['Home', 'The menu', 'The top bar', 'Background jobs', 'Your profile and My settings', 'A greyed-out button says why', 'Time Writing', 'My Tasks [Board]', 'My dashboard'])
+test('TOUR-04, TOUR-10: fourteen steps in the Quick start’s order, each pointing at the exact button or field it names, with a title, a text and an element; only the menu step opens ☰ (TC-TOUR-03, TC-TOUR-06)', () => {
+  assert.equal(tourSteps.length, 14)
+  assert.deepEqual(tourSteps.map((step) => step.title), ['Home', 'The menu', '↻ Refresh', 'Setup · n/4', 'Background jobs', 'Your initial: profile and My settings', 'A greyed-out button says why', '＋ Add a new activity', 'Planned (h) and Actual (h)', 'Save', 'Filter by type', 'Edit', 'Close <type>', 'My dashboard'])
   const ids = tourSteps.map((step) => step.id)
   assert.equal(new Set(ids).size, ids.length, 'step ids are unique (the pop-up’s title and text ids are built from them)')
   for (const step of tourSteps) {
@@ -75,16 +75,42 @@ test('TOUR-04: nine steps in the Quick start’s order — Home, The menu, The t
     assert.ok(step.text.trim().length > 40, `${step.title}: a text`)
     assert.ok(step.target.trim(), `${step.title}: an element`)
     assert.ok(!/\bundefined\b|\bnull\b/.test(step.text), `${step.title}: no unset value in the text`)
+    // TOUR-10: no step after the menu outlines a whole page or the whole top bar.
+    if (!['home', 'menu'].includes(step.id)) assert.ok(!['main', '.topbar-actions', '.profile-menu'].includes(step.target), `${step.title}: an exact element, not ${step.target}`)
   }
   // Only the menu step opens ☰ at phone width.
   assert.deepEqual(tourSteps.filter((step) => step.menu).map((step) => step.id), ['menu'])
   assert.equal(tourSteps.find((step) => step.menu).target, '.sidebar nav')
-  // The pages the steps open, in order: Home first, Time Writing for steps 6–7, My Tasks [Board] then My dashboard.
-  assert.deepEqual(tourSteps.map((step) => step.page ?? null), ['home', null, null, null, null, 'activities', 'activities', 'mywork', 'mydash'])
-  // The elements the steps highlight.
-  assert.deepEqual(tourSteps.map((step) => step.target), ['.home', '.sidebar nav', '.topbar-actions', '.jobs-indicator', '.profile-menu', '.write-blocked', 'main', 'main', 'main'])
-  // The texts name what the person looks for.
-  assert.match(tourSteps[3].text, /⟳ n running/)
-  assert.match(tourSteps[4].text, /Take the tour/)
-  assert.match(tourSteps[8].text, /Take the tour/)
+  // The pages the steps open, in order: Home, Time Writing, My Tasks [Board], My dashboard.
+  assert.deepEqual(tourSteps.map((step) => step.page ?? null), ['home', null, null, null, null, null, 'activities', 'activities', 'activities', 'activities', 'mywork', 'mywork', 'mywork', 'mydash'])
+  // The elements the steps highlight, and the name they must start with where several match.
+  assert.deepEqual(tourSteps.map((step) => step.label ? `${step.target} | ${step.label}` : step.target), ['.home', '.sidebar nav', '.topbar .icon-refresh', '.topbar .setup-button', '.jobs-indicator', '.topbar .profile-button', '.write-blocked', 'main .act-add-open', 'main .act-card table', 'main .act-save-top', 'main .chip | All', 'main .text-button | Edit', 'main button | Close ', 'main button.primary | ＋ Add block'])
+  // The texts name what the person looks for and clicks.
+  const text = Object.fromEntries(tourSteps.map((step) => [step.id, step.text]))
+  assert.match(text.refresh, /Click ↻ Refresh/)
+  assert.match(text.setup, /Connect Git storage, Save PAT, Your work email, then Fetch now/)
+  assert.match(text.jobs, /⟳ n running/)
+  assert.match(text.profile, /Take the tour/)
+  assert.match(text.add, /click ＋ Add a new activity/)
+  assert.match(text.save, /Click Save n activities/)
+  assert.match(text.edit, /Click Edit/)
+  assert.match(text.close, /Close Feature, Close User Story or Close Task/)
+  assert.match(text.mydash, /＋ Add block…/)
+  assert.match(text.mydash, /Take the tour/)
+})
+
+test('TOUR-10: findTourTarget returns the first shown element matching the target whose name or text starts with the label; hidden or unmatched elements give null (TC-TOUR-06)', () => {
+  const element = (name, { shown = true, aria } = {}) => ({ name, getClientRects: () => (shown ? [{}] : []), getAttribute: (key) => (key === 'aria-label' ? aria ?? null : null), textContent: ` ${name} ` })
+  const root = (map) => ({ querySelectorAll: (selector) => map[selector] ?? [] })
+  const buttons = [element('Close Feature', { shown: false }), element('Columns (5 of 6)'), element('Close User Story'), element('Close Task')]
+  // The first shown match of the label; a hidden one is skipped.
+  assert.equal(findTourTarget({ target: 'main button', label: 'Close ' }, root({ 'main button': buttons })).name, 'Close User Story')
+  // Without a label: the first shown match.
+  assert.equal(findTourTarget({ target: 'main button' }, root({ 'main button': buttons })).name, 'Columns (5 of 6)')
+  // The accessible name wins over the text (an icon button).
+  assert.equal(findTourTarget({ target: '.x', label: 'Refresh' }, root({ '.x': [element('↻', { aria: 'Refresh from Azure' })] })).name, '↻')
+  // Nothing shown or nothing matching: null, so the step is centred (TOUR-07).
+  assert.equal(findTourTarget({ target: 'main button', label: 'Edit' }, root({ 'main button': buttons })), null)
+  assert.equal(findTourTarget({ target: '.none' }, root({})), null)
+  assert.equal(findTourTarget({ target: '.x' }, root({ '.x': [element('a', { shown: false })] })), null)
 })
