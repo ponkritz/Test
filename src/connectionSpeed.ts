@@ -42,7 +42,8 @@ export function storedSpeedThresholds(value: unknown): SpeedThresholds | undefin
   const result = normaliseSpeedThresholds(value)
   return speedThresholdFields.every(({ key }) => result[key] === defaultSpeedThresholds[key]) ? undefined : result
 }
-export const speedThresholdsOf = (settings: { connectionSpeed?: SpeedThresholds } | null | undefined) => normaliseSpeedThresholds(settings?.connectionSpeed)
+// The thresholds in use, from the capacity settings as they are in the app state (not normalised there).
+export const speedThresholdsOf = (settings: unknown) => normaliseSpeedThresholds((settings as { connectionSpeed?: unknown } | null | undefined)?.connectionSpeed)
 
 const median = (values: number[]) => { const sorted = [...values].sort((a, b) => a - b), mid = sorted.length >> 1; return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2 }
 // SPD-04: the median duration of the last three measurements (of the one or two there are when fewer; of two, their mean).
@@ -204,3 +205,12 @@ export function startMeasurement(now: () => number = Date.now, api?: FreezeApi) 
     cancel: () => { void freezes.end() },
   }
 }
+
+// --- After a save: merge only, or fetch again (SPD-09, SPD-10) ---
+// What a save did besides writing the items it names (each read back and merged by ID): failed — writes that failed or
+// could not be confirmed; others — other items it changed (a Feature or story set to Active, related items closed,
+// User Stories moved, Time Writing titles renamed, later months' Tasks removed); created — items it created.
+export interface SaveOutcome { failed?: number; others?: number; created?: number }
+// SPD-09: false — only the named items were written and every write was confirmed, so the Time Writing connection is
+// not fetched again. SPD-10: true — the full refresh stays.
+export const fetchAfterSave = (outcome: SaveOutcome) => (outcome.failed ?? 0) > 0 || (outcome.others ?? 0) > 0 || (outcome.created ?? 0) > 0

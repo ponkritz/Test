@@ -27,6 +27,7 @@ import { useNow } from '../useNow'
 import type { PageProps } from './types'
 import { usePageSettingsGear, useSettingGear } from '../usePageSettingsGear'
 import { useTimeWritingTitleCheck } from '../useTimeWritingTitleCheck'
+import { fetchAfterSave } from '../connectionSpeed'
 
 // Time Writing (ACT-02…ACT-07): one page for a person's month — this month's activities with their planned and actual
 // hours (the ones still to add ticked, like copying last month's), a new activity under a stream and Feature, and the
@@ -206,10 +207,9 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
     const config = azure.config!, pat = azure.pat, hoursText = formatHours(holidayCheck.hours)
     const started = runInBackground('activities:save', `Holiday “${entry.name}” to ${hoursText} h`, async (progress) => {
       progress(`Saving the hours of #${entry.id}…`)
-      try { await updateAzureTimeWritingEffort(config, pat, entry.id, effort.plan, effort.actual) }
+      // SPD-09: only the holiday's Task is written; the Task read back is merged, nothing is fetched again.
+      try { const updated = await updateAzureTimeWritingEffort(config, pat, entry.id, effort.plan, effort.actual); azure.applyWorkItems([updated], 'Update Azure effort', `Holiday hours of #${updated.id} set to ${hoursText} h.`) }
       catch (failure) { const text = `The hours of ${entry.name} (#${entry.id}) were not saved: ${failure instanceof Error ? failure.message : 'update failed'}`; setMessage({ tone: 'error', text }); return { text, failed: true } }
-      progress('Refreshing your work…')
-      await azure.refresh()
       const text = `${entry.name} (#${entry.id}) is now ${hoursText} h for ${entry.scope === 'everyone' ? 'everyone' : entry.scope} in ${label}${effort.plan == null ? ' (Completed Work; planning is locked)' : ''}.`
       setMessage({ tone: 'success', text })
       return { text, failed: false }
@@ -259,7 +259,7 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
     const edits = hours, chosen = chosenNew, changed = changedExisting
     const started = runInBackground('activities:save', `Save ${chosen.length + changed.length} activit${chosen.length + changed.length === 1 ? 'y' : 'ies'} for ${label}`, async (progress) => {
       const failed: string[] = [], notes: string[] = []
-      let created = 0, saved = 0
+      let created = 0, saved = 0, others = 0, unconfirmed = 0
       for (const [index, row] of chosen.entries()) {
         progress(`Adding ${index + 1} of ${chosen.length}…`)
         try {
@@ -286,12 +286,13 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
         const task = row.task!, edit = edits[row.key] ?? {}
         const plan = edit.planned != null && edit.planned !== hoursText(task.originalEstimate) ? Number(edit.planned) : undefined
         const actual = edit.actual != null && edit.actual !== hoursText(task.completedWork) ? Number(edit.actual) : undefined
-        try { const result = await azure.saveTimeWritingEffort(task.id, plan, actual, planLocked && !adhocTask(task) && task.originalEstimate == null && actual != null); notes.push(...result.notes); saved += 1 }
+        try { const result = await azure.saveTimeWritingEffort(task.id, plan, actual, planLocked && !adhocTask(task) && task.originalEstimate == null && actual != null); notes.push(...result.notes); others += result.others; unconfirmed += result.failed; saved += 1 }
         catch (failure) { failed.push(`#${task.id}: ${failure instanceof Error ? failure.message : 'failed'}`) }
       }
       setHours({}); setTicked({})
-      progress('Refreshing your work…')
-      await azure.refresh()
+      // SPD-09: only hours of existing Tasks saved (each read back and merged): nothing is fetched again. SPD-10: the full
+      // refresh when an activity was added, another item was set to Active or renamed with a save, or a write failed.
+      if (fetchAfterSave({ created: chosen.length, others, failed: failed.length + unconfirmed })) { progress('Refreshing your work…'); await azure.refresh() }
       const text = `${created} activit${created === 1 ? 'y' : 'ies'} added, ${saved} updated for ${label}.${notes.map((note) => ` ${note}`).join('')}${failed.length ? ` ${failed.length} failed — ${failed.join(' · ')}` : ''}`
       setMessage({ tone: failed.length ? 'error' : 'success', text })
       return { text, failed: failed.length > 0 }
