@@ -898,6 +898,8 @@ Cases marked **UAT** are also run in acceptance testing.
 **TC-BKL-45 The month Task under the User Story** — Req BKL-56, BKL-28 — L1 `story-hours.test.mjs` ("BKL-56: on a Feature switched on, a User Story row holds its own month Tasks; the Time Writing story and other Features keep the Feature rule (TC-BKL-45)"): the story row is the holder; the Feature row, the Time Writing story and a Feature not switched on are not; the warning lists only the story's Tasks; "December 2026 \| Design review" made under the story once and reused, no Time Writing story created. Browser check: switch a Feature on, ＋ Time Writing Task on one of its User Stories — the pop-up names the story and the Task appears under it.
 
 **TC-BKL-46 Hours per User Story in Admin** — Req BKL-57, BKL-55 — L1 `story-hours.test.mjs` ("BKL-57: the Admin table and who may change it (TC-BKL-46)"), `admin-pages.test.mjs` (the section in Feature setup for everyone): switched-on first, removed Features and stories left out, a switched-on Feature not fetched listed; the reasons without the right, without Git, with a read-only token and with the sample. Browser check: as Scrum Master, Switch on → Save to Git, the row shows On and Background jobs the result; as Team Member the buttons are disabled with the reason.
+
+**TC-BKL-51 Hours per User Story for a whole Epic; closed ones never** — Req BKL-62, BKL-56, BKL-57 — L1 `story-hours.test.mjs` ("BKL-62: an Epic switched on covers its open Features, a Feature’s own entry wins, closed Features and Epics never track; the file keeps Epics apart (TC-BKL-51)": a story of a Feature under an Epic switched on holds its month Task; a Feature switched off on its own, a closed Feature and a Feature of a done Epic do not; Admin lists open Epics and open Features only, "On (Epic)"; Epics written apart and sorted, a file without Epics as before; merged by Epic and Feature) ; E2E `hours-per-story.e2e.mjs` ("TC-BKL-51: the Scrum Master switches an Epic on — its open Features follow, one switched off on its own stays off; closed Epics and Features are not offered": the closed Epic and the closed Feature not listed; Switch on for Epic #100 saves `epics` to Git and both open Features read "On (Epic)"; Feature #202 switched off stays off under the Epic).
 **TC-BKL-47 Hours in the Close pop-up** — Req BKL-58, BKL-39 — L1 `close-list.test.mjs` ("BKL-58: the hours typed in the pop-up are saved before the Task closes; a Task whose hours fail stays open with its parents (TC-BKL-47)"): the changed hours of a month Task are written before its close, only the values that differ; a Task whose hours fail is left open with its story and Feature, and the failure names it; E2E `shell.e2e.mjs` ("TC-BKL-47, TC-BKL-48: Close shows the hours of each Time Writing Task being closed and a confirmation that stands out until ticked"): Close on a Feature of My Tasks [Board] shows one Original Estimate and Completed Work pair per ticked month Task (yours; another person's is not ticked). Browser check: a locked month's field is read only with the reason; a letter or a negative number shows the error and disables Close.
 
 **TC-BKL-48 The hours confirmation stands out** — Req BKL-59 — E2E `shell.e2e.mjs` ("TC-BKL-47, TC-BKL-48: Close shows the hours of each Time Writing Task being closed and a confirmation that stands out until ticked"): the confirmation is a highlighted group "Confirm your Time Writing hours", not ticked; "Tick “I have updated my Time Writing hours” to close." is next to Close; ticking it turns the box calm and the reason goes. Browser check: light and dark theme, the box is readable and stands out.
@@ -1977,6 +1979,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-UI-33 Group by on the filters' line and a built-in grouping** — Req UI-37, CAP-80, CAP-66 — L1 `table-views.test.mjs` ("UI-37: a table’s built-in grouping applies until a view chooses one; a deliberate No grouping is kept (TC-UI-33)"): the built-in grouping with nothing saved and with views that have no grouping, none for a table without one, the view for everyone's grouping and its No grouping win, the own No grouping wins over both and survives the round trip through the browser; E2E `team-capacity.e2e.mjs` ("TC-CAP-50: …": at 1280 and 1920 px Group by after Reset filters with the vertical middle of a filter field; "TC-CAP-51: …": Role / Region by default, the chosen No grouping kept after a reload; "TC-CAP-37: Team Capacity stripes …": the stripes of the plain list after No grouping); the On-Demand Group by row unchanged (`table-group-filter.e2e.mjs`, TC-UI-20); browser check: Team Capacity at 1280, 1536 and 1920 px and on a phone — one line of filters and Group by where it fits, wrapping otherwise; the member's Time Writing table keeps Group by on its own row (no filter bar); a screen reader names the groups "Team capacity filters" and "Group the table"; Reset layout brings Role / Region back.
 
 **TC-UI-34 A filter list over a short or empty table is not cut off** — Req UI-38, CAP-84 — E2E `team-capacity.e2e.mjs` ("TC-UI-34: a filter list opened over a short or empty table is shown whole, not cut off by the panel"): on Team Capacity at 1440 px, filtered to no rows (Status: Actual: Overloaded and Plan: Planning not updated, "No people match the selected filters."), the Status list opens past the bottom of the short panel, the panel's overflow is visible while it is open, every option (the last included) is on top at its centre and can be ticked; after Escape the panel scrolls its overflow again (auto); no console error. Without the rule the test fails (the panel's overflow stays auto and the list is cut off).
+
+**TC-UI-35 Assigned to stays in its column on the Edit form** — Req UI-39, BKL-20 — E2E `backlog.e2e.mjs` ("TC-UI-35: the Edit form of a User Story keeps every field in its own column — Assigned to does not run into State": a User Story read from a fake dev.azure.com into the Edit form at 1440 px; no input, drop-down or person picker of the first row of fields ends past its column — before the fix Assigned to ran 63 px into State; KB-249); browser check: open Edit on a User Story — Assigned to, State, Sprint, Story Points and Priority each in their own box.
 
 **TC-INS-03 Accessibility markup** — Req UI-03, UI-04
 - Inspect the components.
@@ -3344,9 +3348,13 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PUB-05 The page file read back strictly and safe in the viewer** — Req PUB-11, OND-90, OND-94, OND-98 — L1 `publish-report.test.mjs` ("PUB-11: the published page file is read back strictly and its JSON cannot close the viewer script (TC-PUB-05)": the kind page round trip; another kind or a broken page refused; tiles, columns, cells and totals cut to their shape; a table name or cell with markup cannot end the viewer's script or be written as markup).
 
-**TC-PUB-06 Publish Team overview, end to end** — Req PUB-01, PUB-02, PUB-03, PUB-04, PUB-05, PUB-06, PUB-08, PUB-11, PUB-12, PUB-13, PUB-15, OND-73 — **UAT** — E2E `publish-report-page.e2e.mjs` ("TC-PUB-06: Team overview is published as totals without names — the tables of team members left out, a stream of 1 person “fewer than 3 people” — and with names on request; the file works offline; a People Manager may not publish": against a fake dev.azure.com with synthetic month Tasks — DP stream booked by 3 people, CP stream by 1 — Team overview's Capacity and workload tab published with the safe choices: the pop-up lists the tables of team members left out and the no-schedule text, the file holds the five group tables and no synthetic name, CP's row reads "fewer than 3 people"; opened from file:// with every request refused it draws the tiles and tables; By team member, with names, overwrites the same file with the names and the warning banner; a People Manager's button is disabled with the reason; also run at a 4x slower CPU) ; browser check: Team Capacity, the KPI tracker, a stream's Release page, Snapshots and Backlog Health each offer the button and publish their own file.
+**TC-PUB-06 Publish Team overview, end to end** — Req PUB-01, PUB-02, PUB-03, PUB-04, PUB-05, PUB-06, PUB-08, PUB-11, PUB-12, PUB-13, PUB-15, OND-73 — **UAT** — E2E `publish-report-page.e2e.mjs` ("TC-PUB-06: Team overview is published as totals without names — the tables of team members left out, a stream of 1 person “fewer than 3 people” — and with names on request; the file works offline; a People Manager may not publish; TC-PUB-08: all its tabs in one file, the tabs ticked in the pop-up": against a fake dev.azure.com with synthetic month Tasks — DP stream booked by 3 people, CP stream by 1 — Team overview's Capacity and workload tab published with the safe choices: the pop-up lists the tables of team members left out and the no-schedule text, the file holds the five group tables and no synthetic name, CP's row reads "fewer than 3 people"; opened from file:// with every request refused it draws the tiles and tables; By team member, with names, overwrites the same file with the names and the warning banner; a People Manager's button is disabled with the reason; also run at a 4x slower CPU) ; browser check: Team Capacity, the KPI tracker, a stream's Release page, Snapshots and Backlog Health each offer the button and publish their own file.
 
 **TC-PUB-07 A report page's file target id** — Req PUB-11, OND-73 — L1 `publish-report.test.mjs` ("PUB-11, OND-73: a report page’s file target id is one the browser’s file picker and the desktop app accept, one per page and stream, never an On-Demand page’s (TC-PUB-07)": every report page and stream — e.g. "S&S IT", a long or accented name — gets an id the browser's file picker and the desktop app accept, one per page and stream, starting `report--` so never an On-Demand page's; KB-248) ; E2E `publish-report-page.e2e.mjs` (TC-PUB-06: the picker stub refuses an id the browser refuses, as Chromium does).
+
+**TC-PUB-08 All of Team overview in one file** — Req PUB-16, PUB-04, PUB-15, PUB-12 — L1 `publish-report.test.mjs` ("PUB-16: the tables and tiles of each ticked tab follow the page’s own, in tab order, named “Tab — Table” (TC-PUB-08)": the page’s tiles and tables first, then each part’s in the order given, a part’s tile and table names prefixed with its tab, nothing else changed) ; E2E `publish-report-page.e2e.mjs` ("TC-PUB-06: … a People Manager may not publish; TC-PUB-08: all its tabs in one file, the tabs ticked in the pop-up": every tab listed under Tabs and ticked; the file holds the 9 tables of Capacity and workload, Streams, Plan quality and Old Calculation named “Tab — Table” in tab order and the filter "Tabs: Overview, …, Definitions"; the left-out notes name their tab (e.g. "Utilization — Utilization December 2026 is left out: …"); every tab unticked disables Publish now with "Tick at least one tab of Team overview to publish."; only Capacity and workload ticked writes only its tables and "Tabs: Capacity and workload"); browser check: on Team overview open Streams, choose a filter, Publish interactive HTML… — the file shows every ticked tab's tables with the filter, and the tab you had open as you see it.
+
+**TC-PUB-09 The publish pop-up holds the essentials only** — Req PUB-17, PUB-12, PUB-08, PUB-13 — E2E `publish-report-page.e2e.mjs` ("TC-PUB-06: … all its tabs in one file, the tabs ticked in the pop-up": the warning reads "9 tables (13 rows) and 6 tiles."; one "Filters: Period: …" line; one "Not in the file: charts, …" line naming the tables left out with their tab; no explanation of the viewer, the schedule or other names; "Team overview.html — chosen on Publish now."; with names "Each team member’s figures, with names, will be in the file."); browser check: open Publish interactive HTML… on Team Capacity and Team overview — only the counts, filters, what is not in the file, People's figures, the file and the buttons are shown.
 
 ## 7. Requirements coverage matrix
 
@@ -3566,12 +3574,13 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | BKL-53 | TC-BKL-42 |
 | BKL-54 | TC-BKL-43 |
 | BKL-55 | TC-BKL-44, TC-BKL-46 |
-| BKL-56 | TC-BKL-45, TC-BKL-49 |
-| BKL-57 | TC-BKL-46 |
+| BKL-56 | TC-BKL-45, TC-BKL-49, TC-BKL-51 |
+| BKL-57 | TC-BKL-46, TC-BKL-51 |
 | BKL-58 | TC-BKL-47 |
 | BKL-59 | TC-BKL-48 |
 | BKL-60 | TC-BKL-49 |
 | BKL-61 | TC-BKL-50 |
+| BKL-62 | TC-BKL-51 |
 | QV-01, QV-02 | TC-QV-01 |
 | QV-03, QV-05 | TC-QV-02 |
 | QV-04 | TC-FET-07 |
@@ -3796,6 +3805,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UI-36 | TC-UI-32, TC-CAP-53 |
 | UI-37 | TC-UI-33, TC-CAP-50, TC-CAP-51 |
 | UI-38 | TC-UI-34 |
+| UI-39 | TC-UI-35 |
 | CI-01…04 | TC-INS-04, TC-CI-01 |
 | CI-05 | TC-UPD-01 |
 | CI-06 | TC-CI-02 |
@@ -4548,18 +4558,20 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PUB-01 | TC-PUB-06 |
 | PUB-02 | TC-PUB-01, TC-PUB-06 |
 | PUB-03 | TC-PUB-01, TC-PUB-06 |
-| PUB-04 | TC-PUB-06 |
+| PUB-04 | TC-PUB-06, TC-PUB-08 |
 | PUB-05 | TC-PUB-06 |
 | PUB-06 | TC-PUB-06 |
 | PUB-07 | TC-PUB-02 |
-| PUB-08 | TC-PUB-02, TC-PUB-03, TC-PUB-06 |
+| PUB-08 | TC-PUB-02, TC-PUB-03, TC-PUB-06, TC-PUB-09 |
 | PUB-09 | TC-PUB-02, TC-PUB-04 |
 | PUB-10 | TC-PUB-02, TC-PUB-03 |
 | PUB-11 | TC-PUB-05, TC-PUB-06, TC-PUB-07 |
-| PUB-12 | TC-PUB-06 |
-| PUB-13 | TC-PUB-04, TC-PUB-06 |
+| PUB-12 | TC-PUB-06, TC-PUB-08, TC-PUB-09 |
+| PUB-13 | TC-PUB-04, TC-PUB-06, TC-PUB-09 |
 | PUB-14 | TC-PUB-04 |
-| PUB-15 | TC-PUB-02, TC-PUB-06 |
+| PUB-15 | TC-PUB-02, TC-PUB-06, TC-PUB-08 |
+| PUB-16 | TC-PUB-08 |
+| PUB-17 | TC-PUB-09 |
 
 ### Use-case coverage
 
@@ -4571,7 +4583,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-30, TC-BKL-31, TC-BKL-33, TC-NAV-51 |
 | UC-05 | TC-MON-07, TC-FET-11 |
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32 |
-| UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-SET-37 |
+| UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-BKL-51, TC-UI-35, TC-SET-37 |
 | UC-08 | TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19 |, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55 |
 | UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32, TC-UI-33, TC-CAP-54, TC-CAP-55, TC-UI-34, TC-CAP-56 |
 | UC-10 | TC-OV-11 (Months, Streams), TC-OV-13 |
@@ -4606,7 +4618,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-39 | TC-TVL-01…33 |
 | UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…269 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
-| UC-42 | TC-PUB-01…07 |
+| UC-42 | TC-PUB-01…09 |
 
 ## 8. Result record
 
