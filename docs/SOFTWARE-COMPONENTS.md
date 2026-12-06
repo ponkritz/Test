@@ -211,6 +211,8 @@ This document lists every software component of the system: the in-house source 
 | AdminOverview | `src/components/AdminOverview.tsx` | Admin → Overview (the first Admin page, SET-26): setup health with links, unsaved shared changes with Save to Git, latest changes for the holders of Shared setup in Git (ADM-01, ADM-02, SET-27). | ADM, SET |
 | UsagePanel | `src/components/UsagePanel.tsx` | My settings → My page usage: the opt-in tick, the counts most used first, Start again from zero (NAV-45). | NAV |
 | SettingsSearch | `src/components/SettingsSearch.tsx` | The Search settings pop-up (Ctrl K) (ADM-03). | ADM |
+| ConnectionSpeedPanel | `src/components/ConnectionSpeedPanel.tsx` | My settings → Connection speed: one row per saved connection measured on this computer (latest measurement, class with its reason, the per-computer override; disabled in View as), the empty state and the information-only line (SPD-06…SPD-08). | SPD |
+| ConnectionSpeedThresholdsPanel | `src/components/ConnectionSpeedThresholdsPanel.tsx` | Admin → Capacity & time → Thresholds → Connection speed: summary of the three shared thresholds, Edit… pop-up with the ranges checked, Reset to defaults (SPD-05, SPD-07). | SPD |
 | MyViewsPanel | `src/components/MyViewsPanel.tsx` | My settings → My views: list, add, fetch and delete your own read-only views (the DeleteMyView pop-up, SET-17, SET-19). | SET |
 | ScopeChip | `src/components/ScopeChip.tsx` | The chip saying whom a setting affects: only you, this computer, everyone, or the Tool Owner (SET-16). | SET |
 | bulkEpics | `src/bulkEpics.ts` | The bulk creation Epic per stream: personal over shared, none built in, the reason Create Features is disabled without one, and why a shared Epic cannot be saved to Git (QV-59). | QV |

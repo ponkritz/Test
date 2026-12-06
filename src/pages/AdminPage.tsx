@@ -51,6 +51,9 @@ import { linkProfile, patchProfiles, personStatus, setRolesFor, type PersonEntry
 import { BucketRulesPanel } from '../components/BucketRulesPanel'
 import { InsightThresholdsPanel } from '../components/InsightThresholdsPanel'
 import type { InsightThresholds } from '../insightThresholds'
+import { ConnectionSpeedPanel } from '../components/ConnectionSpeedPanel'
+import { ConnectionSpeedThresholdsPanel } from '../components/ConnectionSpeedThresholdsPanel'
+import { speedThresholdsOf, type SpeedThresholds } from '../connectionSpeed'
 import type { BucketRules } from '../bucketRules'
 import type { CalculationProfile, ProfileTerms } from '../calculationProfiles'
 import type { FeatureSetup } from '../useFeatureSetup'
@@ -253,6 +256,17 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
     })
   }
 
+  // SPD-05: the connection-speed thresholds, shared in Git and audited; undefined = the built-in values. Nothing in
+  // View as (CON-92) or without the right (the panel disables its buttons with the reason; this is the second check).
+  function saveSpeedThresholds(thresholds: SpeedThresholds | undefined, detail: string) {
+    if (only?.blocked || access.viewingAs || !can('capacity.rules')) return
+    store.update((draft) => {
+      draft.capacitySettings = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), connectionSpeed: thresholds })
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: 'connection-speed', detail: detail.slice(0, 2000) })
+      return draft
+    })
+  }
+
   // SET-47: one save per capacity setting (Standard deductions, Funded hours per day, Team Holidays and Training Epic,
   // Utilization bands, NPRA maximum) — used by this page's Edit… of each and by the ⚙ pop-ups of the pages. It writes
   // only that setting's fields; everything else (the other four, holidays and activities, default Time tracking
@@ -373,7 +387,7 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
       // Hour classification: the Bucket rules (CAP-46) and the Holidays and common activities.
       classification: <>{gitBar}{can('capacity.rules') && bucketRulesPanel}{can('capacity.time') && sharedTimePanel}</>,
       // Thresholds: the Insight thresholds (CAP-47); the Overloaded / Has capacity bands stay with the capacity settings.
-      thresholds: <>{gitBar}<InsightThresholdsPanel settings={capacity} canEdit={can('capacity.rules')} onSave={saveInsightThresholds} /></>,
+      thresholds: <>{gitBar}<InsightThresholdsPanel settings={capacity} canEdit={can('capacity.rules')} onSave={saveInsightThresholds} />{/* SPD-05: below the Insight thresholds. */}<ConnectionSpeedThresholdsPanel settings={capacity} onSave={saveSpeedThresholds} viewingAs={Boolean(access.viewingAs)} /></>,
       // Month locks (MON-21…MON-24).
       locks: <Panel eyebrow="MONTH LOCKS" title={`Locks of ${monthName(month)}`} info={<ul><li>Every month has its own last days to update: the plan of the month and its actuals. The day itself is still open; the month locks from the next day (the day ends at midnight UTC, the same moment for everyone).</li><li>Without a date of its own, a month uses the default days below — e.g. the November plan can be updated until 5 November (locked from 6 November), November actuals until 4 December (locked from 5 December).</li><li>Lock now locks a month before its date; to reopen a locked month, set a later last day. Saved with the planning data in Git, so everyone sees the same locks.</li></ul>}>
         <GitSyncBar git={git} />
@@ -461,6 +475,8 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
     {tab === 'my' && <SectionTabs page="my" sections={[
       { key: 'email', label: 'Your work email', scope: 'you', node: <AzureConnections section="email" azure={azure} store={store} git={git} onOpenBoard={onOpenBoard} canManage={can('streams.options')} canManageStreams={access.canManageStreams} /> },
       { key: 'servers', label: 'Servers and PATs', scope: 'you', node: <><AzureConnections section="servers" azure={azure} store={store} git={git} onOpenBoard={onOpenBoard} canManage={can('streams.options')} canManageStreams={access.canManageStreams} />{gitStorage}</> },
+      // SPD-08: the measurements of this computer, after Servers and PATs.
+      { key: 'speed', label: 'Connection speed', scope: 'you', node: <ConnectionSpeedPanel profiles={azure.connectionProfiles} thresholds={speedThresholdsOf(store.state.capacitySettings)} viewingAs={Boolean(access.viewingAs)} /> },
       { key: 'myviews', label: 'My views', scope: 'you', node: <MyViewsPanel azure={azure} startersBlocked={startersBlocked({ email: azure.creatorEmail, connected: git.connected, isSample: azure.isSample || git.isSample, viewingAs: Boolean(access.viewingAs) })} /> },
       // SET-29, AR-114: each person's own bulk creation Epics.
       { key: 'bulk', label: 'My bulk creation Epics', scope: 'you', node: connection('mybulk') },
