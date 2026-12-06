@@ -78,7 +78,7 @@ export function MyWorkPage({ azure, store, my, month: headerMonth, onOpenActivit
   }
 
   // BKL-39: closing a Feature or a User Story opens the pop-up of what it closes (the last User Story brings its Feature,
-  // Time Writing story and Tasks); a Task or Bug is closed after one confirmation as before.
+  // Time Writing story and Tasks); a Task or Bug is closed after one confirmation.
   const [closeAsk, setCloseAsk] = useState<{ item: AzureWorkItem; rows: CloseRow[] } | null>(null)
   // With sample data Close on a Feature or User Story still opens the pop-up, to see what would close (nothing is written).
   const previewClose = (entry: AzureWorkItem, state: string) => azure.isSample && state === 'Closed' && (entry.workItemType === 'Feature' || entry.workItemType === 'User Story' || (entry.workItemType === 'Task' && timeWritingMonth(entry.title) != null))

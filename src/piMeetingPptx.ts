@@ -1,12 +1,10 @@
-// PIR-110…PIR-118 The PI Review Meeting as a PowerPoint deck (.pptx), in the team's own template (product owner, 29 Nov
-// 2026: "Allow me to update the Template for Individual Slide, Title Page and the Grouping page … it has to pick from the
-// Template. Same for Feature Slide, it has a specific format and that needs to be adhered.").
+// PIR-110…PIR-118 The PI Review Meeting as a PowerPoint deck (.pptx), in the team's own template.
 //
 // The template is a .pptx uploaded in Admin → PI Review setup → Meeting presentation and kept only in
 // the private Storage repository (pi-meeting-template.pptx), never in the app — like the Monthly pack's template (PCK-08),
 // with the same zip reader and writer (xlsx.ts), the same size cap and the same shrink on overflow (pptxTemplate.ts).
 // Its FIRST THREE SLIDES are the three layouts (simpler than slide layout names, which PowerPoint users rarely see):
-// slide 1 the Title, slide 2 the person divider (until PIR-159 the Group divider), slide 3 the Feature slide; PIR-160: a
+// slide 1 the Title, slide 2 the person divider (PIR-159), slide 3 the Feature slide; PIR-160: a
 // template of more than three slides gives its LAST slide as the deck's closing slide (copied as it is, the placeholders
 // filled); the slides between are ignored. Their text
 // holds placeholders such as {OrgName} or {FeatureTitle} (`deckPlaceholders`, the one list); a placeholder this app does
@@ -91,10 +89,10 @@ export const deckPlaceholders: readonly DeckPlaceholder[] = [
   { name: 'Remarks', layout: 'Feature', filled: 'Additional Remarks and the form’s own fields' },
   { name: 'Team', layout: 'Feature', filled: 'The Team with the hours booked in the PI' },
   { name: 'ReviewedBy', layout: 'Feature', filled: 'Who wrote the review, and when' },
-  // PIR-196, PIR-197 (product owner, 30 Nov 2026): the Feature's own texts and any field of the review form.
+  // PIR-196, PIR-197: the Feature's own texts and any field of the review form.
   { name: 'FeatureDescription', layout: 'Feature', filled: 'The Feature’s Description from Azure DevOps, as plain text (line breaks kept, no formatting); without the “Feature DoD: …” paragraph, which is {DefinitionOfDone}' },
   { name: 'DefinitionOfDone', layout: 'Feature', filled: 'The Feature’s Acceptance Criteria (Feature DoD), as plain text: the Acceptance Criteria field, else “Feature DoD: …” at the start of the Description' },
-  // PIR-197 (changed 1 Dec 2026, product owner): worked out from the data, not from a review-form field.
+  // PIR-197: worked out from the data, not from a review-form field.
   { name: 'ExpectedStatusAtPIClosure', layout: 'Feature', filled: 'Done if Closed; else On Hold with the tag “On Hold” or “[On-Hold]” in the title; else Not completed if open and moving to a later PI (Move to next PI = Yes, or moved in Azure DevOps); otherwise empty' },
   { name: 'ReasonForNotCompletingFeature', layout: 'Feature', filled: 'The optional reason given with Move to next PI = Yes in the Feature’s review for this PI; empty without one' },
   { name: 'Field:Name', layout: 'Feature', filled: 'Any field of the PI Review form by its label or id, letter case ignored — e.g. {Field:Customer impact}; a name the form does not have stays empty and is named in a warning after the upload' },
@@ -419,7 +417,7 @@ export function commonValues(meeting: Meeting, slideNo: number, slideCount: numb
   const page = usesTitlePage(settingsOf(meeting))
   return {
     OrgName: meetingFooterOrg(meeting), PI: meeting.pi, PITitle: meetingSlideTitle(meeting), Subtitle: page ? '' : fillPlaceholders(settingsOf(meeting).subtitle, meetingValues(meeting)).trim(),
-    // PIR-165, PIR-198 (changed 1 Dec 2026): {ScrumMaster} — the assigned Scrum Masters, else the Author as before.
+    // PIR-165, PIR-198: {ScrumMaster} — the assigned Scrum Masters, else the Author.
     QMS: titleField(meeting, 'qms'), Author: titleField(meeting, 'author'), ScrumMaster: meeting.scrumMasters?.length ? meeting.scrumMasters.join(', ') : titleField(meeting, 'author'), Dept: titleField(meeting, 'dept'), Date: titleField(meeting, 'titleDate'),
     SlideNo: String(slideNo), SlideCount: String(slideCount),
   }
@@ -433,7 +431,7 @@ export function personValues(meeting: Meeting, section: PersonSection): Values {
   return { AssignedTo: name, GroupName: name, GroupShort: '', InThePI: inPi, Created: created, Closed: closed, CarriedForward: carried, ReviewedOffline: clean(reviewedOfflineText(section.features)) }
 }
 const point = (list: string[]) => list.join('\n')
-// PIR-197 (changed 1 Dec 2026): the expected status at PI closure, the first that applies — Done (Closed), On Hold (a
+// PIR-197: the expected status at PI closure, the first that applies — Done (Closed), On Hold (a
 // whole tag "On Hold" or "[On-Hold]" in the title, any letter case), Not completed (open and Move to next PI = Yes in
 // the review, or moved to a later PI in Azure DevOps); otherwise empty.
 export function expectedStatusAtPiClosure(feature: Pick<MeetingFeature, 'state' | 'title' | 'onHold' | 'movedTo' | 'review'>): string {
@@ -447,7 +445,7 @@ export function expectedStatusAtPiClosure(feature: Pick<MeetingFeature, 'state' 
 // member's name ("Story review · Ken Ito · #301 Title"), the remarks and the form's own fields.
 // PIR-195: the Learnings (and the Story reviews' Learnings) only when the advice shows them, the Struggles likewise.
 // PIR-196: {FeatureDescription}, {DefinitionOfDone} (plain text); PIR-197: each field of the form as "Field:<key>" by its
-// label and its id; {ExpectedStatusAtPIClosure} and {ReasonForNotCompletingFeature} from the data (changed 1 Dec 2026).
+// label and its id; {ExpectedStatusAtPIClosure} and {ReasonForNotCompletingFeature} from the data.
 export function featureValues(meeting: Meeting, feature: MeetingFeature, group = ''): Values {
   const review = feature.review
   const shown = (which: 'learnings' | 'struggles') => which === 'learnings' ? showsLearnings(review) : showsStruggles(review)

@@ -491,7 +491,7 @@ export function capacityModel(source: AzureWorkItem[], month: string, settings: 
   }).sort((a, b) => a.kind.localeCompare(b.kind) || a.title.localeCompare(b.title))
   // Regional holidays by region (kept for the Resources summary).
   const holidays = regions.map((region) => ({ region, hours: sharedTime.filter((entry) => entry.kind === 'holiday' && entry.scope === region).reduce((sum, entry) => sum + entry.hours, 0), people: [...people.values()].filter(person => profileFor(person.name)?.region === region).length })).filter((entry) => entry.hours > 0)
-  // CAP-38 / CAP-41: the figures come from the default calculation profile. Its built-in "v2 — Current" (formerly "Current (v4)", CAP-75) is the CAP-38
+  // CAP-38 / CAP-41: the figures come from the default calculation profile. Its built-in "v2 — Current" (CAP-75) is the CAP-38
   // formula: Utilization = utilized hours ÷ (Contractual hours − Absence hours); Contractual = working days employed ×
   // hours per day (funded); Absence = PTO + Sick Leave + Unplanned Leave + Public holidays + Other absence; Trainings,
   // other NPRA and common activities count as utilized hours. The NPRA allowance is a check only.

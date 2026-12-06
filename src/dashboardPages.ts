@@ -161,7 +161,7 @@ export function parseDashboard(raw: string, expectedId?: string, pattern: RegExp
   dropped.push(...queries.dropped)
   return { dashboard: { schema: 1, kind: 'dashboard', id, tabs: keptTabs, filters: filters.slice(0, maxViewerFilters), blocks: blocks.slice(0, maxBlocks), ...(colors ? { colors } : {}), ...(queries.refs.length ? { queries: queries.refs } : {}) }, dropped }
 }
-// CHT: options and colours are written only when set, so a dashboard without them stays byte for byte as before.
+// CHT: options and colours are written only when set.
 // CHT-79: a Pivot table's nested fields after the field they follow, only when set (an older app drops them, LIM-104).
 const blockOut = ({ id, title, type, source, category, second, measure, value, filters, sort, period, tab, options, narrative, hideStatus, rows2, rows3, second2 }: DashboardBlock) =>
   ({ id, title, type, source, ...(category ? { category } : {}), ...(second ? { second } : {}), ...pivotLevelsOut({ type, rows2: category ? rows2 : undefined, rows3, second2: second ? second2 : undefined }), measure, ...(value ? { value } : {}), ...(filters.length ? { filters } : {}), sort, ...(period ? { period } : {}), ...(tab ? { tab } : {}), ...(options && Object.keys(options).length ? { options } : {}), ...(type === 'narrative' ? { narrative: narrativeOut(narrative) } : {}), ...(hideStatus && isToolSource(source) ? { hideStatus: true } : {}) })
@@ -453,6 +453,6 @@ export function copyBlock(target: Dashboard, block: DashboardBlock, sourceTabs: 
 
 // ---- rights (DSH-09, CON-107) ----
 // The role right "Build On-Demand Dashboards" (every dashboard) or a co-owner of the page or of its group builds it
-// (menuLayout.ts canBuildDashboard); "Set up On-Demand pages" no longer does. The menu reasons (rename, remove) are
+// (menuLayout.ts canBuildDashboard); "Set up On-Demand pages" does not. The menu reasons (rename, remove) are
 // those of the page builder.
 export const viewerKey = (pageId: string) => `dashboard-page:${pageId}`

@@ -2,7 +2,7 @@
    subtle shadows, one indigo accent and quieter tables, pills and notices. Colours come from the tokens in index.css,
    so the dark theme follows. */
 
-/* Headings used the brand colour, which is now the white sidebar: point them at the text colour. */
+/* The brand colour is the white sidebar: headings use the text colour. */
 :root,:root[data-theme="dark"]{--heading:var(--text);--navy:var(--text);--on-brand:var(--text)}
 body{background:var(--bg)}
 .app-shell{grid-template-columns:236px 1fr}
@@ -240,7 +240,7 @@ td small{color:var(--text-3)}
 .dash-grid-2>*,.dash-grid-wide>*{min-width:0}.dash-grid-2 .azure-table{margin-top:8px}
 .dash-stack{display:grid;gap:18px;margin-bottom:18px}.dash-stack>*{min-width:0}
 /* My Tasks [Board]: Features expand to their User Stories, Bugs and Tasks. */
-/* BKL-50: + / − in a small box (product owner: "For Expanding the Features - Give a Plus Symbol"); a row with nothing under it keeps the space, no box. */
+/* BKL-50: + / − in a small box; a row with nothing under it keeps the space, no box. */
 .work-toggle{background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:0;margin-right:6px;width:20px;height:20px;color:var(--text);cursor:pointer;font-size:15px;font-weight:600;line-height:1;display:inline-grid;place-items:center}.work-toggle:hover{background:var(--surface-2)}.work-toggle.work-toggle-empty,.work-toggle.work-toggle-empty:hover{border-color:transparent;background:none;cursor:default}
 .work-open td{border-bottom-color:transparent}.work-tw-tag{margin-left:6px;vertical-align:middle;border:1px solid var(--accent-line)}.work-table tr.work-tw-open td,.work-table tr.work-tw-child td{background:var(--accent-soft)}.work-table tr.work-tw-open td:first-child,.work-table tr.work-tw-child td:first-child{box-shadow:inset 3px 0 0 var(--accent)}.work-tw-open strong.inline{color:var(--accent-text)}.work-child td{background:var(--surface-2)}.work-child .work-indent{display:inline-block;width:26px}.work-depth-2 .work-indent{width:52px}.work-child strong.inline{font-weight:500}
 /* Create Feature: the title's three parts (Program · Service · Release / Platform · Name · Release). */
@@ -396,7 +396,7 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
    toolbar (32px) and follows the heading without a gap of its own; without a heading it keeps the heading's top space. */
 .table-panel .query-view>.view-summary{margin:0 32px 12px}
 .table-panel>.query-view:first-child>.view-summary{margin-top:24px}
-/* Product owner: more room in table panels — between the rows of controls (N window, filters, Columns / Export),
+/* More room in table panels — between the rows of controls (N window, filters, Columns / Export),
    above the table, and between panels and the tiles above them. */
 .table-panel .data-table{gap:16px}
 .table-panel .data-table-toolbar{row-gap:12px;column-gap:10px}
@@ -470,11 +470,10 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
 .act-kind{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;vertical-align:1px}.act-leave .act-kind,.act-kind.act-leave{background:var(--warning-soft);color:var(--warning-text)}.act-kind.act-training{background:var(--accent-soft);color:var(--accent-text)}
 .act-table td strong .act-kind,.act-table td strong+.act-kind{display:inline-block}
 /* ACT-31, ACT-33: the section "Leave and holidays" of Your activities (training stays with the work rows) — a divider row, then the absence rows in
-   the table's own columns, drawn as one grouped block in one contrasting colour (product owner, 3 Dec 2026: "a different
-   colour … contrast and grouped", not the dark theme). ACT-36 (4 Dec 2026: "No purple, something contrast"; "For dark theme
-   go with a lighter colour"): teal, a hue no band, pill or warning of the app uses — its own tokens --act-leave-bg (light
+   the table's own columns, drawn as one grouped block in one contrasting colour.
+   ACT-36: teal, a hue no band, pill or warning of the app uses — its own tokens --act-leave-bg (light
    #d5f2ee, dark #114440, lighter than the dark page) and --act-leave-line (light #0d9488, dark #2dd4bf), on the divider and
-   every absence row. ACT-35 (4 Dec 2026: "Give rounded corners, keep clean borders, right side border is not there"): one
+   every absence row. ACT-35: one
    2 px outline round the whole block with rounded corners, drawn with inset shadows on the outer cells (left on the first
    cell, right on the last, top on the divider, bottom on the last row), so the table keeps separate cells (border-spacing
    0) and the corners can be rounded. Text, small line, links, pills and hour fields keep their tokens (≥ 4.5:1 on the tint
@@ -1207,7 +1206,7 @@ tbody tr.tvl-hl-red td{background:var(--hl-red-bg)}tbody tr.tvl-hl-red td:first-
 @media(max-width:760px){.pir-setup-editor,.pir-setup-extra{grid-template-columns:1fr}}
 .pir-setup-gear{padding:6px 10px;font-size:14px;line-height:1;border-radius:8px}
 /* SET-54: every ⚙ that opens settings (the item ⚙, the page ⚙, ⚙ PI Review Setup) is drawn in orange, the
-   settings-icon tokens of index.css (changed 3 Dec 2026: was the accent colour) — tokens only, so light and dark both work; a disabled one keeps the muted colour of every disabled button. */
+   settings-icon tokens of index.css — tokens only, so light and dark both work; a disabled one keeps the muted colour of every disabled button. */
 .ghost.settings-gear:not(:disabled){color:var(--settings-icon);border-color:var(--settings-icon)}
 .ghost.settings-gear:not(:disabled):hover,.ghost.settings-gear:not(:disabled):focus-visible{color:var(--settings-icon-hover);border-color:var(--settings-icon-hover);background:var(--settings-icon-soft)}
 /* SET-46: the item ⚙ "Change <setting>" — small, right after the label of a tile or the title of a panel; no box of its
@@ -1294,9 +1293,9 @@ tbody tr.tvl-hl-red td{background:var(--hl-red-bg)}tbody tr.tvl-hl-red td:first-
 /* The fields as narrow as the Insights filter row (.compact-filters) so that at 1280 px the filters, Reset filters and
    Group by fit on one line (CAP-84: 104 px, with Plan status and Actual status in Group by); a field still grows with its content. */
 .data-table-filter-line .multi-button{min-width:104px}
-/* UI-38 (product owner, 4 Dec 2026, Team Capacity with no rows: "Fix the drop down being cut off"): a panel scrolls its
-   overflow (.table-panel; .panel on small screens), which cut off an open filter list, person list or actions menu at the
-   panel's edge when the table was short or empty. While one is open the panel lets it out, over what follows. */
+/* UI-38: a panel scrolls its
+   overflow (.table-panel; .panel on small screens), which would cut off an open filter list, person list or actions menu at the
+   panel's edge when the table is short or empty. While one is open the panel lets it out, over what follows. */
 .panel:has(.multi-list,.person-options,.view-actions-menu){overflow:visible}
 .data-table .data-table-filters th{padding:4px 6px;background:var(--surface-2)}
 .data-table-filters input,.data-table-filters select{width:100%;min-width:60px;padding:3px 6px;font-size:12px}

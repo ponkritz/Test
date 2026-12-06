@@ -277,7 +277,7 @@ function PersonDrawer({ entry, position, onStep, onClose, names, outside, defaul
   </Drawer>
 }
 
-// CAP-59 (formerly CAP-48): Mark as left… (on a date, default today, saved as Left on) or Not part of the team
+// CAP-59: Mark as left… (on a date, default today, saved as Left on) or Not part of the team
 // (removed from every figure, restorable), with "Also remove their app access" (ticked; needs Manage access).
 function RemoveDialog({ kind, entry, accessReason, onClose, onConfirm }: { kind: 'left' | 'not-team'; entry: PersonEntry; accessReason: string; onClose: () => void; onConfirm: (leftOn: string, revoke: boolean) => Promise<void> }) {
   const [leftOn, setLeftOn] = useState(utcToday())

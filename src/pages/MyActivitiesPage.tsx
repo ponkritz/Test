@@ -68,7 +68,7 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
   const gear = useSettingGear()
   const now = useNow(60000)
   const [ticked, setTicked] = useState<Record<string, boolean>>({})
-  // ACT-31, ACT-33: the Leave rows to add, folded (as before) under the divider row in Your activities.
+  // ACT-31, ACT-33: the Leave rows to add, folded under the divider row in Your activities.
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [hours, setHours] = useState<Record<string, Hours>>({})
   const [stream, setStream] = useState('')
@@ -184,7 +184,7 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
   const holidayBlocked = azure.isSample ? 'Synthetic sample data is loaded: nothing is saved to Azure DevOps.' : !azure.config || !azure.pat.trim() ? 'Connect the Time Writing connection (with its PAT) to save to Azure DevOps.' : !self ? `You are viewing ${my.me.name}'s activities: only your own holidays can be changed.` : write.why('work.hours')
   const holidayWhy = (entry: HolidayEntry) => holidayEditBlock(entry, { region: holidays?.region, canEditAll: write.can('capacity.time'), actualLocked, label, blocked: holidayBlocked })
   const holidayCheck = holidayEdit ? holidayHoursOf(holidayEdit.text) : null
-  // ACT-37 (product owner, 4 Dec 2026: "it is not giving an option to edit Holidays.. it is only shows leaves as of now"):
+  // ACT-37:
   // every holiday of the month listed for the person (CAP-73) is a row of the Leave and holidays block with Edit hours…
   // (CAP-76) — their own holiday Task's row, and a row for each holiday whose month Task is someone else's (one Task for
   // everyone in its scope). Those rows are shown only: their hours are read-only, never saved, closed or counted here.
@@ -446,7 +446,7 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
 
   const kindPill = (row: Row) => row.kind === 'work' ? null : <span className={`act-kind act-${row.kind}`}>{row.absence?.label ?? (row.kind === 'training' ? 'Training' : 'Leave')}</span>
   const hourInput = (row: Row, field: keyof Hours, disabled: boolean) => <input className="act-hours" aria-label={`${field === 'planned' ? 'Planned' : 'Actual'} hours for ${row.title}`} inputMode="decimal" placeholder="0" disabled={disabled || saving} value={valueOf(row, field)} onChange={(event) => setValue(row, field, event.target.value)} />
-  // ACT-33 (product owner, 3 Dec 2026: "only the leave and holidays grouped together.. not training"): the leave and
+  // ACT-33: the leave and
   // public holiday rows — this month's leave and holiday Tasks and the Leave rows to add — go after the divider, whatever
   // the sort (the sort orders the rows within each part). Training stays with the work rows: its Tasks of the month and
   // its rows to add (shown unticked, never pre-ticked, ACT-03 / ACT-30), sorted with them.
@@ -481,7 +481,7 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
     { id: 'actual', label: 'Actual (h)', align: 'right', value: (row) => hoursOf(row, 'actual'), render: (row) => hourInput(row, 'actual', row.task ? actualLocked || closedTask(row) || Boolean(row.holiday) : actualLocked || !isTicked(row)) },
   ]
 
-  // ACT-34 (product owner, 3 Dec 2026): the title of Your activities and its actions share the row of the page ⚙ and
+  // ACT-34: the title of Your activities and its actions share the row of the page ⚙ and
   // stick under the top bar with the tiles. Not a heading: no h2/h3 outside a panel (UI-STANDARDS §1) — the group is
   // named by the title, and the card below keeps its own (screen-reader) heading.
   const activitiesBar = my.known ? <div className="act-bar" ref={barRef} role="group" aria-labelledby="act-bar-title">
