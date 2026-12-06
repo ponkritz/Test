@@ -37,8 +37,8 @@ const token = 'x'.repeat(52)
 const profilesOf = (withPat) => [
   { id: 'tw', url: 'https://dev.azure.com/example/Quality/_backlogs/backlog/Team%20A/Epics', token: withPat ? token : '', reason: 'Time Writing', role: 'time-tracking', showInMenu: true, creatorEmail: me },
   { id: 'view-b', url: 'https://dev.azure.com/example/Quality/_backlogs/backlog/Team%20B/Epics', token: withPat ? token : '', reason: 'Team B backlog', role: 'backlog-view', showInMenu: true, creatorEmail: me },
-  // Saved here, never fetched on this computer (no PAT): it gets no row.
-  { id: 'view-c', url: 'https://dev.azure.com/example/Quality/_backlogs/backlog/Team%20C/Epics', token: '', reason: 'Team C backlog', role: 'backlog-view', showInMenu: true, creatorEmail: me },
+  // Saved here with its PAT; on-premises, so not fetched at start, and its fetch by ↻ Refresh fails: it gets no row.
+  { id: 'view-c', url: 'https://azure.example.com/tfs/Collection/Quality/_backlogs/backlog/Team%20C/Epics', baseUrl: 'https://azure.example.com/tfs/Collection', token: withPat ? token : '', reason: 'Team C backlog', role: 'backlog-view', showInMenu: true, creatorEmail: me },
 ]
 async function openApp(withPat) {
   const azure = fakeAzure()
@@ -48,6 +48,8 @@ async function openApp(withPat) {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(list))
   }, initArg: { list: profilesOf(withPat), email: me, key: profilesKey } })
   await opened.context.route('https://dev.azure.com/**', azure.route)
+  // The on-premises server cannot be reached from this browser: its fetch fails.
+  await opened.context.route('https://azure.example.com/**', (route) => route.abort('connectionrefused'))
   const dialog = opened.page.getByRole('dialog').filter({ hasText: 'Could not fetch from Azure DevOps' })
   await opened.page.addLocatorHandler(dialog, () => dialog.getByRole('button', { name: 'Close', exact: true }).last().click())
   await opened.page.reload()
@@ -104,12 +106,16 @@ test('TC-SPD-06: My settings → Connection speed shows the empty state, then th
   await page.evaluate(({ key, list }) => { localStorage.setItem(key, JSON.stringify(list)) }, { key: profilesKey, list: profilesOf(true) })
   await page.reload()
   await page.locator('.sidebar nav').waitFor()
-  await startFetched(page)
+  // With the sample loaded nothing is fetched at start; ↻ Refresh fetches the connections and replaces the sample.
+  await page.locator('.icon-refresh:not([disabled])').click()
+  const jobs = await jobsPanel(page)
+  await jobs.locator('li.job', { hasText: 'Fetch all connections' }).getByText(/2 of 3 connections fetched/).waitFor()
+  await jobs.getByRole('button', { name: 'Close', exact: true }).click()
   panel = await openSpeed(page)
   await rowOf(panel, 'Time Writing').waitFor()
   await rowOf(panel, 'Team B backlog').waitFor()
   assert.deepEqual(await panel.locator('thead th').allTextContents().then((list) => list.map((entry) => entry.replace(/[▴▾↑↓]/g, '').replace(/\s+/g, ' ').trim()).filter(Boolean)), ['Connection', 'Last fetched', 'Duration (s)', 'Items', 'Requests', 'Longest freeze (s)', 'Class', 'Override'])
-  assert.equal(await panel.locator('tbody tr').count(), 2, 'one row per connection fetched, none for Team C backlog (never fetched here)')
+  assert.equal(await panel.locator('tbody tr').count(), 2, 'one row per connection fetched, none for Team C backlog (its only fetch failed)')
   assert.match(await text(panel), /2 of 3 connections/)
   assert.equal(await panel.getByText(emptyText).count(), 0)
   const record = await stored(page)
@@ -167,17 +173,20 @@ test('TC-SPD-06: an admin changes a threshold in Admin → Capacity & time → T
     await dialog.getByRole('button', { name: 'Save', exact: true }).click()
     return dialog
   }
+  // ⟳ Time Writing; waits for the entry of this fetch (the nth of the session) to be done.
+  let fetches = 0
   const fetchTimeWriting = async () => {
+    fetches += 1
     await page.locator('.fetch-time-writing:not([disabled])').click()
     const jobs = await jobsPanel(page)
-    await jobs.locator('li.job.job-done', { hasText: 'Fetch Time Writing · Time Writing' }).getByText('Time Writing fetched from Azure DevOps and saved.').waitFor()
+    await jobs.locator('li.job.job-done', { hasText: 'Fetch Time Writing · Time Writing' }).filter({ hasText: 'Time Writing fetched from Azure DevOps and saved.' }).nth(fetches - 1).waitFor()
     await jobs.getByRole('button', { name: 'Close', exact: true }).click()
   }
   const classOf = async (name) => { const panel = await openSpeed(page); const row = rowOf(panel, name); await row.waitFor(); return { row, cell: row.getByRole('cell').nth(6) } }
 
   // The built-in values, below the Insight thresholds, shared in Git, with the line of SPD-07.
   let panel = await thresholds()
-  assert.match(await text(panel), /Duration over 5 s.*Items over 2,000 items.*Longest freeze over 0\.5 s/)
+  assert.match(await text(panel), /Duration over 5 s.*Items over 2,000 items.*Longest freeze over 0\.5 s/i)
   assert.match(await text(panel), /For information only: in this version the class and the override do not change how a connection is fetched\./)
   const content = await text(page.locator('.content'))
   assert.ok(content.indexOf('Insight thresholds') >= 0 && content.indexOf('Insight thresholds') < content.lastIndexOf('Connection speed'), 'below the Insight thresholds')
@@ -193,13 +202,13 @@ test('TC-SPD-06: an admin changes a threshold in Admin → Capacity & time → T
   await dialog.getByText('Not saved: Duration over must be 1 to 120 s; Items over must be 100 to 100,000, a whole number; Longest freeze over must be 0.1 to 10 s. Enter a value in the range and save again.').waitFor()
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
   await dialog.waitFor({ state: 'detached' })
-  assert.match(await text(panel), /Duration over 5 s.*Items over 2,000 items.*Longest freeze over 0\.5 s/, 'the values saved before are shown')
+  assert.match(await text(panel), /Duration over 5 s.*Items over 2,000 items.*Longest freeze over 0\.5 s/i, 'the values saved before are shown')
 
   // The items threshold below the 131 items of the Time Writing connection (the duration and the freeze at their
   // highest, so only the items decide whatever the speed of this computer). It applies from the next fetch.
   dialog = await edit(panel, { 'Duration over (s)': '120', 'Items over': '100', 'Longest freeze over (s)': '10' })
   await dialog.waitFor({ state: 'detached' })
-  assert.match(await text(panel), /Duration over 120 s.*Items over 100 items.*Longest freeze over 10 s/)
+  assert.match(await text(panel), /Duration over 120 s.*Items over 100 items.*Longest freeze over 10 s/i)
   await fetchTimeWriting()
   let shown = await classOf('Time Writing')
   await shown.cell.getByText('Heavy', { exact: true }).waitFor()
@@ -226,7 +235,7 @@ test('TC-SPD-06: an admin changes a threshold in Admin → Capacity & time → T
   panel = await thresholds()
   await panel.getByRole('button', { name: 'Reset to defaults', exact: true }).click()
   await panel.getByText('5 s', { exact: true }).waitFor()
-  assert.match(await text(panel), /Duration over 5 s.*Items over 2,000 items.*Longest freeze over 0\.5 s/)
+  assert.match(await text(panel), /Duration over 5 s.*Items over 2,000 items.*Longest freeze over 0\.5 s/i)
   // The thresholds are the only shared part: the app state holds no measurement, class or override.
   const state = await page.evaluate((key) => Object.entries(localStorage).filter(([name]) => name !== key).map(([, value]) => value).join('\n'), storeKey)
   assert.doesNotMatch(state, /longestFreezeMs|durationMs/)

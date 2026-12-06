@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { classify, connectionSpeedKey, defaultSpeedThresholds, fetchAfterSave, forgetSpeedOf, heavySignals, keepConnections, medianDurationMs, normaliseSpeedThresholds, parseSpeedStore, readSpeedStore, reasonOf, recordMeasurement, removeConnections, saveMeasurement, saveOverride, setOverride, storedSpeedThresholds, subscribeSpeed } from '../src/connectionSpeed.ts'
+import { classify, connectionSpeedKey, defaultSpeedThresholds, fetchAfterSave, forgetSpeedOf, heavySignals, keepConnections, medianDurationMs, normaliseSpeedThresholds, parseSpeedStore, readSpeedStore, reasonOf, recordMeasurement, recordOf, removeConnections, saveMeasurement, saveOverride, setOverride, storedSpeedThresholds, subscribeSpeed } from '../src/connectionSpeed.ts'
 import { normalizeCapacitySettings } from '../src/capacity.ts'
 
 const t = defaultSpeedThresholds
@@ -154,6 +154,16 @@ test('SPD-06, SPD-07: the override is kept with the measurements and does not ch
   assert.equal(recordMeasurement(setOverride(normal, 'c1', 'never'), 'c1', m(100, 9000), t).c1.class, 'heavy')
   assert.equal(setOverride(normal, 'c1', 'sometimes'), normal)
   assert.equal(setOverride({}, 'c9', 'always').c9.class, null)
+  // SM-479: an ID that is a property every object inherits ("constructor", "toString") finds no record.
+  for (const id of ['constructor', 'toString', 'hasOwnProperty']) {
+    assert.equal(recordOf({}, id), undefined, id); assert.equal(recordOf(normal, id), undefined, id)
+    const empty = {}
+    assert.equal(setOverride(empty, id, 'auto'), empty, `${id}: no record, so Automatic changes nothing`)
+    assert.deepEqual(setOverride({}, id, 'never')[id], { measurements: [], class: null, override: 'never' })
+    assert.deepEqual(recordMeasurement({}, id, m(100), t)[id], { measurements: [m(100)], class: 'normal', override: 'auto' })
+    assert.deepEqual(reasonOf(recordOf(heavy, id), t), { signals: [], kept: false })
+  }
+  assert.equal(recordOf(normal, 'c1'), normal.c1)
   // SPD-09, SPD-10: the decision after a save — merge only, or fetch again.
   assert.equal(fetchAfterSave({}), false); assert.equal(fetchAfterSave({ failed: 0, others: 0, created: 0 }), false)
   assert.equal(fetchAfterSave({ failed: 1 }), true); assert.equal(fetchAfterSave({ others: 1 }), true); assert.equal(fetchAfterSave({ created: 1 }), true)

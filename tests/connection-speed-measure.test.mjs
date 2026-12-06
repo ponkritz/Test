@@ -128,7 +128,10 @@ test('SPD-01: a successful fetch records one measurement — start time, duratio
   const fetchNow = hook.slice(hook.indexOf('async function fetchConnectionNow('), hook.indexOf('// Load from Git: the view\'s data saved to Git'))
   assert.ok(fetchNow.length > 1000 && fetchNow.length < hook.length)
   assert.match(fetchNow, /const speed = startMeasurement\(\), transport = countedTransport\(speed\.counter\)/)
-  assert.match(fetchNow, /const measured = \(count: number\) => \{ void speed\.saved\(count\)\.then\(\(measurement\) => \{ saveMeasurement\(id, measurement, speedThresholdsOf\(store\.state\.capacitySettings\)\) \}\) \}/)
+  // … and stored under the connection's ID with the thresholds in use — only while the connection is still saved on
+  // this computer (DF-825, SPD-03: a connection removed during its fetch gets no record).
+  assert.match(fetchNow, /const measured = \(count: number\) => \{ void speed\.saved\(count\)\.then\(\(measurement\) => \{ if \(loadAzureConnectionProfile\(id\)\) saveMeasurement\(id, measurement, speedThresholdsOf\(store\.state\.capacitySettings\)\) \}\) \}/)
+  assert.doesNotMatch(fetchNow.replace('if (loadAzureConnectionProfile(id)) saveMeasurement(', ''), /saveMeasurement\(/, 'no measurement is saved without that check')
   const [timeWriting, releases, backlogView, other2] = [fetchNow.slice(fetchNow.indexOf("if (role === 'time-tracking') {"), fetchNow.indexOf("} else if (role === 'release-source')")), fetchNow.slice(fetchNow.indexOf("} else if (role === 'release-source')"), fetchNow.indexOf("} else if (role === 'backlog-view')")), fetchNow.slice(fetchNow.indexOf("} else if (role === 'backlog-view')"), fetchNow.lastIndexOf('} else {')), fetchNow.slice(fetchNow.lastIndexOf('} else {'), fetchNow.indexOf('} catch (failure) {'))]
   assert.match(timeWriting, /const kept = autoSave\(result\); measured\(kept \? 0 : result\.items\.length\)/, 'Time Writing: measured after the automatic save; an empty result held as a preview counts 0 items')
   for (const [name, branch] of [['release source', releases], ['backlog view', backlogView], ['documents / reference', other2]]) {
