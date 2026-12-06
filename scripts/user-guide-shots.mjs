@@ -263,8 +263,9 @@ const shots = {
   async 'git-storage'(app) {
     const gh = fakeGitHub({ owner: 'example-team', repo: 'planning-data', files: files() })
     const { page, context } = await open(app, { kind: 'git', gh })
-    await navigate(page, 'Data & sharing')
-    await page.getByRole('tab', { name: 'Git storage' }).click()
+    await profileItem(page, 'My settings')
+    await page.getByRole('tab', { name: 'Servers and PATs' }).click()
+    await page.locator('.load-everything-panel').scrollIntoViewIfNeeded()
     await shot(page, 'git-storage')
     await context.close()
   },
@@ -334,7 +335,7 @@ const shots = {
   async 'role-rights'(app) {
     const gh = fakeGitHub({ owner: 'example-team', repo: 'planning-data', files: files() })
     const { page, context } = await open(app, { kind: 'git', gh })
-    await navigate(page, 'People & roles')
+    await navigate(page, 'People & access')
     await page.getByRole('tab', { name: 'Role rights' }).click()
     await page.locator('table').first().waitFor()
     await shot(page, 'role-rights')
@@ -424,6 +425,9 @@ const shots = {
     await panel.waitFor()
     await panel.getByRole('checkbox', { name: 'Description', exact: true }).uncheck()
     await panel.getByRole('button', { name: 'Save view for everyone' }).click()
+    const save = page.getByRole('dialog', { name: 'Save view for everyone' })
+    await save.locator('.modal-actions .primary').click()
+    await save.waitFor({ state: 'detached' })
     await panel.getByText(/The view for everyone, saved by/).waitFor()
     await shot(page, 'save-view', { target: panel })
     await context.close()
@@ -484,8 +488,8 @@ const shots = {
     await setup.locator('li.od-column').last().scrollIntoViewIfNeeded()
     await shot(page, 'builtin-list-column-editor', { target: setup.locator('li.od-column').last() })
     await setup.getByRole('button', { name: 'Cancel' }).click()
-    await navigate(page, 'Epic & Feature setup')
-    await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Value lists' }).click()
+    await navigate(page, 'Feature setup')
+    await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Lists' }).click()
     await page.getByRole('button', { name: 'Refresh QE team' }).click()
     const dialog = page.getByRole('dialog', { name: 'Refresh QE team' })
     await dialog.getByText('1 added · 1 removed · 1 renamed · 1 unchanged').waitFor()
@@ -631,7 +635,7 @@ const shots = {
   async 'pages-menu'(app) {
     const gh = fakeGitHub({ owner: 'example-team', repo: 'planning-data', files: files() })
     const { page, context } = await open(app, { kind: 'git', gh })
-    await navigate(page, 'Pages & menu')
+    await navigate(page, 'Pages & reports')
     await page.getByText('Supplier issues').first().waitFor()
     await shot(page, 'pages-menu')
     await page.getByRole('button', { name: '＋ Add page…' }).first().click()
@@ -642,7 +646,7 @@ const shots = {
   },
   async people(app) {
     const { page, context } = await open(app)
-    await navigate(page, 'People & roles')
+    await navigate(page, 'People & access')
     await page.locator('.people-table').waitFor()
     await shot(page, 'people')
     await page.locator('.people-table tr[data-row-key="Chen Wei"] td').nth(1).click()
@@ -665,7 +669,7 @@ const shots = {
     await admin('Overview', 'admin-overview')
     await admin('Streams', 'streams')
     await admin('Capacity & time', 'capacity-time')
-    await admin('History', 'history')
+    await admin('Data & history', 'history', 'Changes')
     await profileItem(page, 'Look & feel')
     await page.locator('header.topbar h1').waitFor()
     await shot(page, 'look-and-feel')
@@ -854,7 +858,7 @@ const clips = {
     }
   },
   async 'clip-people'(page) {
-    await navigate(page, 'People & roles')
+    await navigate(page, 'People & access')
     await page.locator('.people-table').waitFor()
     return async () => {
       await look(page, 600)
