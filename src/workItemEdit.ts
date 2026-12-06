@@ -20,7 +20,6 @@ export interface WorkItemEdit {
   completedWork?: number
   tags?: string
 }
-export const editableTypes = ['Feature', 'User Story', 'Task'] as const
 // The states offered (Agile process); the current state is always offered too.
 export const statesFor = (type: string) => type === 'Task' ? ['New', 'Active', 'Closed'] : ['New', 'Active', 'Resolved', 'Closed']
 const risks = ['1 - High', '2 - Medium', '3 - Low'], valueAreas = ['Business', 'Architectural']

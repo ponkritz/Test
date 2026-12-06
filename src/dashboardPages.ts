@@ -1,8 +1,8 @@
 import { csvCell } from './csv.ts'
 import { merge3 } from './gitSaveQueue.ts'
-import { blankNarrative, cleanOptions, hasOptions, hiddenFigure, isHiddenFigure, measureKeys, moneyOf, narrativeError, narrativeOut, parseColors, parseNarrative, pivotLevels, pivotLevelsOut, valuesOf, type ChartOptions, type Narrative, type Insight, type InsightFilter, type InsightMeasure, type OnDemandColumn, type OnDemandPage, type OnDemandRow, type ColorPins } from './onDemand.ts'
+import { blankNarrative, cleanOptions, hasOptions, hiddenFigure, isHiddenFigure, measureKeys, narrativeError, narrativeOut, parseColors, parseNarrative, pivotLevels, pivotLevelsOut, type ChartOptions, type Narrative, type Insight, type InsightFilter, type InsightMeasure, type OnDemandColumn, type OnDemandPage, type OnDemandRow, type ColorPins } from './onDemand.ts'
 import { parseQueryRefs, queryOfSource, queryRefOut, type AzureQueryRef } from './azureQueryRef.ts'
-import { bucketsOf, categoryColumns, chartData, pivotColumnFields, pivotRowFields, dateGroupLabels, filterColumns, formatValue, grainOf, insightProblems, kpiData, measureText, noneKey, numberOf, otherKey, passesFilter, secondColumns, valueColumns, withType, type ChartData } from './onDemandInsights.ts'
+import { bucketsOf, categoryColumns, chartData, pivotColumnFields, pivotRowFields, dateGroupLabels, filterColumns, formatValue, grainOf, insightProblems, kpiData, measureText, noneKey, otherKey, passesFilter, secondColumns, valueColumns, withType, type ChartData } from './onDemandInsights.ts'
 
 // DSH-01…DSH-12 On-Demand Dashboard pages: a page type of the page builder (PGB-01) that is read only for everyone and
 // built by its owners from blocks — KPI tiles, bar, line and pie charts and summary tables — over the rows of any table
@@ -425,9 +425,6 @@ export function periodNote(dataset: Dataset, block: DashboardBlock) {
   const column = dataset.page.columns.find((entry) => entry.id === block.period)
   return column ? `Period on ${column.name}` : 'Not filtered by the period (no Date column chosen)'
 }
-// A cell of a Currency or Number column (for a KPI's hint): used by tests and the editor's preview.
-export const cellNumber = (column: OnDemandColumn, value: OnDemandRow['cells'][string] | undefined) => column.type === 'currency' ? moneyOf(value, column.currency)?.amount ?? null : numberOf(value)
-export const cellValues = valuesOf
 
 // ---- copying a block (DSH-15) ----
 // A copy of a block on another dashboard (or this one): a new id, the same settings and data source. Its tab: the

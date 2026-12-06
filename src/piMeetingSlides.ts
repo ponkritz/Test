@@ -16,8 +16,6 @@ export type SlideKind = 'title' | 'agenda' | 'groups' | 'summary' | 'summary-epi
 // sections per person with or without groups — 'discuss' and 'reviewed' are no longer kinds of the list (they stay the
 // kind of each Feature slide inside the sections); a saved order or hidden list naming them is read without them.
 export const defaultSlideOrder: readonly SlideKind[] = ['title', 'agenda', 'groups', 'summary', 'summary-epics', 'executive', 'completion', 'pi-trend', 'repeat', 'topics', 'releases', 'hours', 'utilization', 'trends', 'long-running', 'team', 'epic-releases', 'not-reviewed', 'learnings', 'struggles', 'person-themes']
-// PIR-166: the kinds that are only the kind of a Feature slide inside the sections per person (not in the Slides list).
-export const retiredSlideKinds: readonly SlideKind[] = ['discuss', 'reviewed']
 // The deck's own names for each kind (the Slides list of the setup; discuss and reviewed: the Feature slides' kinds).
 export const slideKindLabel: Record<SlideKind, string> = {
   title: 'Title', agenda: 'Agenda', groups: 'Features per group', summary: 'Summary', 'summary-epics': 'Summary by Epic',

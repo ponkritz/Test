@@ -241,7 +241,6 @@ export function reviewLines(text: string): string[] {
 // PIR-14: the Move question names the PI it moves to ("Whether the feature needs to be shifted to PI 26.5").
 // PIR-19: the heading of the form setup in use, {PI} replaced by the PI.
 export const moveQuestion = (pi: string, heading = `Whether the feature needs to be shifted to ${piPlaceholder}`) => heading.replace(piPlaceholder, piText(pi) || 'the next PI')
-export const reviewQuestion = 'Advise to discuss the Feature during the Review meeting'
 // PIR-13: the decision in words, for the audit, the confirmation and Background jobs — "Move to next PI Yes (to PI 26.5),
 // Review Offline" (the advice left out when the form has none).
 export const reviewSummary = (form: ReviewForm) => `Move to next PI ${form.move}${form.move === 'Yes' ? ` (to ${form.movePi.trim()})` : ''}${form.mode.trim() ? `, ${form.mode.trim()}` : ''}`

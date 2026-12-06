@@ -38,7 +38,6 @@ const pad = (value: number) => String(value).padStart(2, '0')
 const yearsIn = (values: unknown) => Array.isArray(values) ? [...new Set(values.filter((entry): entry is number => Number.isInteger(entry) && entry > 2000 && entry < 2100))].sort((a, b) => a - b) : []
 const keysIn = (values: unknown, pattern: RegExp) => Array.isArray(values) ? [...new Set(values.filter((entry): entry is string => typeof entry === 'string' && pattern.test(entry)))].sort() : []
 const quarterKey = /^\d{4}-Q[1-4]$/, monthKey = /^\d{4}-(0[1-9]|1[0-2])$/
-export const quarterOfMonthKey = (month: string) => `${month.slice(0, 4)}-Q${Math.ceil(Number(month.slice(5, 7)) / 3)}`
 // The years that count: those chosen, else the current year.
 export const periodYears = (period: Pick<Period, 'years'>, currentYear: number) => period.years.length ? yearsIn(period.years) : [currentYear]
 // The quarters the Quarter list offers, and those that count (chosen within the years, else all of them).
@@ -249,7 +248,6 @@ export function streamTotals(rows: PersonMonth[]) {
 // Month-on-month change of actual hours by a dimension (role, stream, person, …); undefined = nothing that month.
 export type Dimension = (row: PersonMonth) => { name: string; actual: number }[]
 export const byRole: Dimension = (row) => [{ name: row.role ?? 'No role', actual: row.actual }]
-export const byRegion: Dimension = (row) => [{ name: row.region ?? 'No region', actual: row.actual }]
 export const byPerson: Dimension = (row) => [{ name: row.person, actual: row.actual }]
 export const byStream: Dimension = (row) => row.streams.map((stream) => ({ name: stream.title, actual: stream.actual }))
 export function change(rows: PersonMonth[], previous: string, current: string, dimension: Dimension) {

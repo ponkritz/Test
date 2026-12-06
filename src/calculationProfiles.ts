@@ -53,7 +53,6 @@ export function termHints(profile: CalculationProfile, settings: CapacitySetting
 }
 export type Treatment = 'count' | 'deduct' | 'ignore'
 export const treatments: Treatment[] = ['count', 'deduct', 'ignore']
-export const treatmentLabel: Record<Treatment, string> = { count: 'Count as utilized', deduct: 'Deduct from capacity', ignore: 'Ignore' }
 export type PlannedSource = 'estimate' | 'estimateElseCompleted' | 'completed'
 export const plannedSources: PlannedSource[] = ['estimate', 'estimateElseCompleted', 'completed']
 export const plannedSourceLabel: Record<PlannedSource, string> = { estimate: 'Original Estimate', estimateElseCompleted: 'Original Estimate, else Completed Work', completed: 'Completed Work' }

@@ -1,5 +1,5 @@
 import type { AzureWorkItem } from './domain'
-import { addMonthTasks, utcMonthLabel, ensureMonthTask, ensureStoryMonthTask, HierarchyCreationError, syncTimeWritingTitles, type AzureConfig, type AzureTransport } from './azureDevOps.ts'
+import { addMonthTasks, HierarchyCreationError, syncTimeWritingTitles, type AzureConfig, type AzureTransport } from './azureDevOps.ts'
 import { runInBackground } from './backgroundJobs.ts'
 import { setupHours, type FeatureSetups } from './featureSetup.ts'
 import { adhocAfterLock } from './planningLock.ts'
@@ -14,26 +14,6 @@ export function storyTargetOf(items: AzureWorkItem[], item: AzureWorkItem, story
   const feature = featureOf(items, item)
   // BKL-62: on through its own entry or its Epic's; never on a closed Feature or Epic.
   return feature && storyHoursOn(storyHours, feature, epicAbove(items, feature)) ? item : undefined
-}
-
-// "＋ Time Writing Task" on a Feature or User Story row (BKL-22): this month's Task for the person, under the Feature
-// (the row's own Feature, or the one above the Story), placed by the usual rules (planMonthStory: an existing Task of
-// theirs is reused, their own Time Writing story first) — the same as Bulk actions, one Feature at a time. Leave and
-// training under the Team Holidays and Training Epic work the same way. After the planning lock the new Task is ad-hoc.
-// BKL-28: for the month selected in the header; a new Task gets the Epic setup's default hours.
-export async function addMonthTask(config: AzureConfig, pat: string, items: AzureWorkItem[], item: AzureWorkItem, assignee: string, month = utcMonthLabel(), setups?: FeatureSetups | null, storyHours?: StoryHoursFile | null) {
-  const feature = featureOf(items, item)
-  if (!feature) throw new Error(`#${item.id} has no Feature above it to hold a Time Writing Task.`)
-  const byId = new Map(items.map((entry) => [entry.id, entry]))
-  let epic: AzureWorkItem | undefined = feature
-  for (let guard = 0; epic && epic.workItemType !== 'Epic' && guard < 6; guard += 1) epic = epic.parentId == null ? undefined : byId.get(epic.parentId)
-  const story = storyTargetOf(items, item, storyHours)
-  const result = story ? await ensureStoryMonthTask(config, pat, story.id, assignee, month, undefined, adhocAfterLock(month), setupHours(setups, epic?.id)) : await ensureMonthTask(config, pat, feature.id, assignee, month, undefined, adhocAfterLock(month), setupHours(setups, epic?.id))
-  // BKL-60: the note when the new Task went to the project root (no current Sprint found).
-  const note = result.iterationNote ? ` ${result.iterationNote}` : ''
-  if (story) return { result, feature, text: result.status === 'created' ? `${month} Time Writing Task created under the User Story “${story.title}”.${note}` : `Your ${month} Time Writing Task under “${story.title}” already exists.`, changed: [result.task] }
-  const text = result.status === 'created' ? `${month} Time Writing Task created under ${result.storyCreated ? 'a new' : 'the'} story “${result.story.title}”.${note}` : `Your ${month} Time Writing Task under “${feature.title}” already exists.`
-  return { result, feature, text, changed: [result.task, ...(result.storyCreated || result.storyAssigned ? [result.story] : [])] }
 }
 
 // BKL-34: "＋ Time Writing Task" for several months at once, each with its own hours (Original Estimate; Completed Work

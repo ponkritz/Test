@@ -105,7 +105,6 @@ const sharedFirst = <P extends Pick<AzureConnectionProfileSummary, 'shared'>>(fo
 // functions that look streams up; tests pass it.
 export const noToolDocumentsQuery = '@none'
 let toolDocumentsSetting: string | undefined
-export const toolDocumentsQuery = () => toolDocumentsSetting
 // Changes the version (caches) but tells no listener: it is called while the app renders, before its pages read it.
 export function setToolDocumentsQuery(name: string | undefined) {
   const next = name?.trim() || undefined

@@ -112,7 +112,6 @@ export function pageSourceOut(source: PageSource | undefined): { source: unknown
   return { source: 'wiql' in source ? { kind: 'query', wiql: wiqlOut(source.wiql) } : { kind: 'query', query: queryRefOut(source.query) } }
 }
 export const tableSourceOf = (source: PageSource | undefined): TableSource => source ? 'query' : 'own'
-export const isQueryPage = (page: { source?: PageSource }) => Boolean(page.source)
 // Why a query page's rows are not read: an invalid source.
 export const sourceProblem = (source: PageSource | undefined) => source?.kind === 'invalid' ? source.problem : ''
 

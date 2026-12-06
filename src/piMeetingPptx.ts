@@ -41,7 +41,7 @@ import { normalizePackage, resolveAlternateContent, type PartInfo } from './ooxm
 import { endOf, escapeXml, fitScale, maxTemplateBytes, maxTemplateEntries, openPptxSafely, pPrOf, rPrOf, sizeOf, slidesOf, unescapeXml, withAutofit } from './pptxTemplate.ts'
 import { pptxParts } from './pptx.ts'
 import { showsLearnings, showsStruggles } from './piReview.ts'
-import { byPersonOrder, reviewedOfflineText, deckKinds, groupOfFeature, setupHiddenKinds, meetingFooter, personSections, meetingFooterOrg, meetingSlideTitle, meetingValues, slideMakers, teamNote, teamText, titleField, type GroupSection, type Meeting, type MeetingFeature, type PersonSection, type Slide } from './piMeeting.ts'
+import { byPersonOrder, reviewedOfflineText, deckKinds, groupOfFeature, setupHiddenKinds, meetingFooter, personSections, meetingFooterOrg, meetingSlideTitle, meetingValues, slideMakers, teamNote, teamText, titleField, type Meeting, type MeetingFeature, type PersonSection, type Slide } from './piMeeting.ts'
 import { assigneeOf, displayName, lines, scrub } from './piMeetingText.ts'
 import { defaultMeetingSettings, fillPlaceholders, isHexColour, usesTitlePage, type MeetingSettings } from './piMeetingSettings.ts'
 import type { SlideKind } from './piMeetingSlides.ts'
@@ -423,10 +423,6 @@ export function commonValues(meeting: Meeting, slideNo: number, slideCount: numb
     QMS: titleField(meeting, 'qms'), Author: titleField(meeting, 'author'), ScrumMaster: meeting.scrumMasters?.length ? meeting.scrumMasters.join(', ') : titleField(meeting, 'author'), Dept: titleField(meeting, 'dept'), Date: titleField(meeting, 'titleDate'),
     SlideNo: String(slideNo), SlideCount: String(slideCount),
   }
-}
-export function groupValues(meeting: Meeting, section: GroupSection): Values {
-  const [inPi, created, closed, carried] = groupTiles(meeting, section.features).map((tile) => tile.value)
-  return { GroupName: section.team?.name ?? section.label, GroupShort: section.team?.short ?? '', InThePI: inPi, Created: created, Closed: closed, CarriedForward: carried }
 }
 // PIR-159: a person's divider (slide 2) — {AssignedTo} and {GroupName} the person's name ({GroupShort} empty), the four
 // numbers of their Features in the PI.

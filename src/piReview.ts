@@ -187,8 +187,6 @@ export const reviewComments = <T extends Pick<WorkItemComment, 'text'>>(comments
 export const reviewsFor = <T extends Pick<WorkItemComment, 'text'>>(comments: readonly T[], pi: string) => comments.filter((comment) => isReviewFor(comment, pi))
 // PIR-49: the latest review of a Discussion for the PI — the newest comment headed "Feature Review for <that PI>".
 export const latestReviewFor = (comments: WorkItemComment[], pi: string) => latestComment(reviewsFor(comments, pi))
-// PIR-101: the words of a Story review heading, and the latest Story review of a User Story's Discussion for the PI.
-export const storyReviewHeadingWords = 'Story Review for'
 export const isStoryReviewFor = (comment: Pick<WorkItemComment, 'text'>, pi: string) => { const heading = storyReviewHeadingIn(comment.text); return Boolean(heading && pi && samePiNumber(heading.pi, pi)) }
 export const latestStoryReviewFor = (comments: WorkItemComment[], pi: string) => latestComment(comments.filter((comment) => isStoryReviewFor(comment, pi)))
 

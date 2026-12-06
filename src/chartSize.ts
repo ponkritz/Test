@@ -180,8 +180,6 @@ export function stepSize(size: GridSize, key: string, kind: GridKind = 'chart', 
 
 // The width of `span` columns of a grid `gridWidth` wide with `gap` between its `cols` columns.
 export const spanWidth = (span: number, gridWidth: number, gap: number, cols = gridColumns) => span * ((gridWidth - (cols - 1) * gap) / cols) + (span - 1) * gap
-// The height of `rows` rows.
-export const spanHeight = (rows: number, unit = rowUnit, gap = gridGap) => rows * unit + (rows - 1) * gap
 // CHT-49: a dragged width snapped to whole columns (in 12ths; on a 6-column grid to 2 at a time).
 export function snapWidth(px: number, gridWidth: number, gap: number, cols = gridColumns): number {
   const column = (gridWidth - (cols - 1) * gap) / cols
