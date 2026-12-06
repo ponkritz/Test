@@ -59,13 +59,14 @@ export function GuidedTour({ steps, canOpen, onOpen, onMenu, onEnd }: {
     const measure = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
-        const element = document.querySelector(step.target)
+        // TOUR-07: a step whose page the person may not open is centred, not shown on the page behind.
+        const element = step.page && !actions.current.canOpen(step.page) ? null : document.querySelector(step.target)
         if (!visible(element)) { setBox(null); return }
         const rect = element.getBoundingClientRect()
         setBox((now) => now && now.top === rect.top && now.left === rect.left && now.width === rect.width && now.height === rect.height ? now : { top: rect.top, left: rect.left, width: rect.width, height: rect.height })
       })
     }
-    const element = document.querySelector(step.target)
+    const element = step.page && !actions.current.canOpen(step.page) ? null : document.querySelector(step.target)
     if (visible(element)) element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     measure()
     const observer = new MutationObserver(measure)
@@ -102,8 +103,11 @@ export function GuidedTour({ steps, canOpen, onOpen, onMenu, onEnd }: {
       if (event.shiftKey && index <= 0) { event.preventDefault(); items[items.length - 1]?.focus() }
       else if (!event.shiftKey && (index === -1 || index === items.length - 1)) { event.preventDefault(); items[0]?.focus() }
     }
+    // Focus that reaches the page behind another way (the browser's own controls, a screen reader's cursor) is brought back.
+    const back = (event: FocusEvent) => { if (pop.current && event.target instanceof Node && !pop.current.contains(event.target)) primary.current?.focus() }
     document.addEventListener('keydown', key, true)
-    return () => document.removeEventListener('keydown', key, true)
+    document.addEventListener('focusin', back, true)
+    return () => { document.removeEventListener('keydown', key, true); document.removeEventListener('focusin', back, true) }
   }, [end])
 
   const titleId = `tour-title-${step.id}`, textId = `tour-text-${step.id}`

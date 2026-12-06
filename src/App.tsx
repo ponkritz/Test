@@ -561,7 +561,9 @@ export default function App() {
     setTourPending(false)
     if (tourStartsByItself({ flag: readTourFlag(), guide: guideAuto ? null : 'dismissed', requiredDone })) { markTourSeen(); touring.current = true; setTour({ from: requested }) }
   }, [tourReady, guideAuto, requiredDone, requested])
-  const endTour = () => { if (tour) setPage(tour.from); setTour(null); touring.current = false; setNavOpen(false) }
+  // The page shown again at the end is not counted as a visit either: the flag is cleared after that render (TOUR-08, TOUR-09).
+  const endTour = () => { if (tour) setPage(tour.from); setTour(null); setNavOpen(false) }
+  useEffect(() => { if (!tour) touring.current = false }, [tour])
   const openTourPage = useCallback((next: Page) => setPage(next), [])
   const tourMenu = useCallback((open: boolean) => setNavOpen(open), [])
   useEffect(() => { if (store.ready && guideAuto && !tourPending && !tour && openSteps > 0 && git.status !== 'loading') { setGuideOpen(true); setGuideAuto(false) } }, [store.ready, guideAuto, tourPending, tour, openSteps, git.status])
