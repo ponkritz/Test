@@ -1881,6 +1881,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   - Every screenshot shows (no broken image); every picture shows only made-up names (example.com emails, the synthetic sample).
   - The clip plays from the build without sound; the steps next to it describe the same task in full.
   - No section is a placeholder: My dashboard editing, Save view for everyone and the chart editor's tabs are described with their steps and screenshots.
+  - The **Quick start** names each button it asks you to click and where it is (the top bar from left to right; ＋ Add a new activity, Planned (h) / Actual (h) and Save n activities on Time Writing; the type filter, Edit and Close <type> on My Tasks [Board]; ＋ Add block… and Customize on My dashboard), each with a close-up that outlines those buttons (`qs-top-bar`, `qs-time-writing`, `qs-my-tasks`, `qs-my-dashboard`); its clip outlines each button in turn.
 
 ### 6.19 User interface
 
@@ -3388,7 +3389,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   3. Close Get started and reload the page.
   4. Open the app in a second tab.
 - Expected:
-  - Step 1: a pop-up named "Guided tour, step 1 of 9: Home" shows "Step 1 of 9" and the title "Home"; the Get started pop-up is not shown; local storage holds `demand-planning-tour-v1` = `seen`.
+  - Step 1: a pop-up named "Guided tour, step 1 of 15: Home" shows "Step 1 of 15" and the title "Home"; the Get started pop-up is not shown; local storage holds `demand-planning-tour-v1` = `seen`.
   - Step 2: the tour pop-up is gone, the start page (Home) is shown and the Get started pop-up opens by itself with "Connect the shared Git storage" as the next step.
   - Step 3: the tour does not start; Get started behaves as TC-NAV-33.
   - Step 4: the tour does not start in the second tab.
@@ -3400,24 +3401,24 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   2. Press Next until the last step, then Finish.
   3. Repeat step 1 and press Escape on step 3.
 - Expected:
-  - Step 1: the profile menu closes and the pop-up "Guided tour, step 1 of 9: Home" opens on Home.
-  - Step 2: the last step reads "Step 9 of 9", title "My dashboard", with Finish instead of Next; after Finish the tour is gone, Team overview is shown again (not My dashboard) and the keyboard focus is on the profile button.
+  - Step 1: the profile menu closes and the pop-up "Guided tour, step 1 of 15: Home" opens on Home.
+  - Step 2: the last step reads "Step 15 of 15", title "My dashboard", with Finish instead of Next; after Finish the tour is gone, Team overview is shown again (not My dashboard) and the keyboard focus is on the profile button.
   - Step 3: the tour ends at once with no question; Team overview is shown and the focus is on the profile button.
   - My page usage counts no visit to Time Writing, My Tasks [Board] or My dashboard from the tour.
 
-**TC-TOUR-03 The steps, the pop-up and the keyboard** — Req TOUR-04, TOUR-05, TOUR-06, TOUR-07 — L1 `guided-tour.test.mjs` ("TOUR-04: nine steps in the Quick start’s order — Home, The menu, The top bar, Background jobs, Your profile and My settings, A greyed-out button says why, Time Writing, My Tasks [Board], My dashboard — each with a title, a text and an element; only the menu step opens ☰ (TC-TOUR-03)") ; E2E `guided-tour.e2e.mjs` ("TC-TOUR-03: the nine steps with Back, Next and Finish; Tab and Shift+Tab stay in the pop-up; Escape ends the tour; a step without its element is centred") ; browser check in light and dark and with the system set to reduce motion.
+**TC-TOUR-03 The steps, the pop-up and the keyboard** — Req TOUR-04, TOUR-05, TOUR-06, TOUR-07 — L1 `guided-tour.test.mjs` ("TOUR-04, TOUR-10: fifteen steps in the Quick start’s order, each pointing at the exact button or field it names, with a title, a text and an element; only the menu step opens ☰ (TC-TOUR-03, TC-TOUR-06)") ; E2E `guided-tour.e2e.mjs` ("TC-TOUR-03: the steps with Back, Next and Finish; Tab and Shift+Tab stay in the pop-up; Escape ends the tour; a step without its element is centred") ; browser check in light and dark and with the system set to reduce motion.
 - Pre: TD-01 loaded, Get started closed; start the tour with Take the tour.
 - Steps:
   1. On step 1 read the pop-up; press Tab and Shift+Tab several times.
   2. Click on the page beside the pop-up.
-  3. Press Next through the steps, Back once on step 4, then Next again.
-  4. On step 4 (Background jobs) with no background job run yet, look at the pop-up.
+  3. Press Next through the steps, Back once on step 5, then Next again.
+  4. On step 5 (Background jobs) with no background job run yet, look at the pop-up.
   5. On the last step press Finish; start again and press Escape.
 - Expected:
-  - Step 1: the pop-up has `role="dialog"`, `aria-modal="true"`, the name "Guided tour, step 1 of 9: Home" and the step's text as its description; Next has the focus; there is no Back; Tab and Shift+Tab only move between Skip tour and Next.
+  - Step 1: the pop-up has `role="dialog"`, `aria-modal="true"`, the name "Guided tour, step 1 of 15: Home" and the step's text as its description; Next has the focus; there is no Back; Tab and Shift+Tab only move between Skip tour and Next.
   - Step 2: nothing happens on the page behind (no page opens, nothing changes).
-  - Step 3: the titles follow TOUR-04 in order; each step with its element shown draws the outline (`.tour-spot`) round it with the pop-up next to it and inside the window; Back from step 4 shows "Step 3 of 9" and "The top bar" again; steps 6–7 open Time Writing, step 8 My Tasks [Board], step 9 My dashboard.
-  - Step 4: the pop-up is centred (`.tour-pop-centred`) with no outline and still reads "Step 4 of 9"; its text names "⟳ n running".
+  - Step 3: the titles follow TOUR-04 in order; each step with its element shown draws the outline (`.tour-spot`) round it with the pop-up next to it and inside the window; Back from step 5 shows "Step 4 of 15" and "Setup · n/4" again; steps 7–11 open Time Writing, steps 12–14 My Tasks [Board], step 15 My dashboard.
+  - Step 4: the pop-up is centred (`.tour-pop-centred`) with no outline and still reads "Step 5 of 15"; its text names "⟳ n running".
   - Step 5: Finish and Escape each end the tour at once, without a question.
 
 **TC-TOUR-04 The tour with no data, the sample and at phone width** — Req TOUR-07, TOUR-04, TOUR-05, TOUR-09 — **UAT** — E2E `guided-tour.e2e.mjs` ("TC-TOUR-04: the tour works with no data and with the sample; at phone width the menu step opens ☰ and closes it when left, and no step scrolls sideways") ; browser check at 390 × 844 and 1440 px, with real data, as a Team Member without Home in the classic view.
@@ -3427,9 +3428,9 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   2. At 390 × 844, take the tour and go to step 2 (The menu), then press Next; then press Skip tour.
   3. As a person who may not open a step's page (e.g. a role without My dashboard), take the tour to that step.
 - Expected:
-  - Step 1: every step shows "Step n of 9" with its title and text; with no data and with the sample, a step whose element is not on the page shows its text centred with no outline; no error message is shown.
+  - Step 1: every step shows "Step n of 15" with its title and text; with no data and with the sample, a step whose element is not on the page shows its text centred with no outline; no error message is shown.
   - Step 2: on step 2 the menu behind ☰ is open and outlined; on step 3 it is closed again; the pop-up fits the screen width with no horizontal scroll bar on any step; after Skip tour the start page is shown with the menu closed.
-  - Step 3: the step's page is not opened; its text is centred on the page shown and the count still reads "Step 9 of 9".
+  - Step 3: the step's page is not opened; its text is centred on the page shown and the count still reads "Step 15 of 15".
 
 **TC-TOUR-05 The tour writes nothing but its flag** — Req TOUR-08, TOUR-01 — L1 `guided-tour.test.mjs` ("TOUR-01, TOUR-08: the tour starts by itself only when the flag is not “seen”, Get started was not dismissed and no required setup step is done (TC-TOUR-01, TC-TOUR-05)"; "TOUR-08: the flag `demand-planning-tour-v1` is read strictly — only “seen” counts as seen; markTourSeen stores only that key and a storage that refuses it throws no error (TC-TOUR-05)") ; E2E `guided-tour.e2e.mjs` ("TC-TOUR-05: the tour sends no request to Azure DevOps or Git and changes no local value but its flag; it does not start by itself after Get started was dismissed or a setup step was done") ; browser check: DevTools → Application → Local storage before and after the tour.
 - Pre: TD-01 loaded with Git storage connected; DevTools Network and Application open.
@@ -3441,6 +3442,17 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   - Step 1: no request goes to dev.azure.com, an on-premises server or GitHub during the tour; no sample is loaded; the theme, the start view, the menu's open headings, the last Settings tab and section, the Documentation tab and the stored app state are unchanged; only `demand-planning-tour-v1` = `seen` is new or kept.
   - Step 2: any value other than `seen` counts as not seen: the tour starts by itself (when nothing else is set up).
   - Step 3: the tour does not start by itself; Take the tour still starts it.
+
+**TC-TOUR-06 Each step points at the exact button** — Req TOUR-10, TOUR-04, TOUR-07 — **UAT** — L1 `guided-tour.test.mjs` ("TOUR-04, TOUR-10: fifteen steps in the Quick start’s order, each pointing at the exact button or field it names, with a title, a text and an element; only the menu step opens ☰ (TC-TOUR-03, TC-TOUR-06)"; "TOUR-10: findTourTarget returns the first shown element matching the target whose name or text starts with the label; hidden or unmatched elements give null (TC-TOUR-06)") ; E2E `guided-tour.e2e.mjs` ("TC-TOUR-06: with data, each step points at the exact button or field it names — ↻ Refresh, Setup, your initial, the month, ＋ Add a new activity, the hours table, Save, the type filter, Edit, Close <type>, ＋ Add block…") ; browser check: the outline round each button at 1440 × 900.
+- Pre: TD-01 loaded with your name set (the sample person), a role that may edit (e.g. Admin); Get started closed.
+- Steps:
+  1. Take the tour and press Next through every step.
+  2. Note the element outlined on each step and read its text.
+  3. Take the tour again with no data (a new browser profile).
+- Expected:
+  - Step 1: steps 3–6 outline **↻ Refresh**, **Setup · n/4**, the Background jobs indicator (or the text centred, no job yet) and your initial; steps 8–11 outline the **month** in the top bar, **＋ Add a new activity**, the activities table with **Planned (h)** and **Actual (h)**, and the save button; steps 12–14 outline the **All** type button, the first **Edit** and the first **Close Feature / User Story / Task**; step 15 outlines **＋ Add block…** — never the whole page or the whole top bar.
+  - Step 2: each text names the outlined button and says what clicking it does; nothing is clicked, no pop-up of the page opens and nothing is saved (Save still reads **Nothing to save** at the end).
+  - Step 3: a step whose button is not on the page (e.g. Edit and Close with no work items) shows its text centred with no outline; "Step n of 15" still counts every step.
 
 ## 7. Requirements coverage matrix
 
@@ -4665,12 +4677,13 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | TOUR-01 | TC-TOUR-01, TC-TOUR-05 |
 | TOUR-02 | TC-TOUR-01, TC-TOUR-02 |
 | TOUR-03 | TC-TOUR-02 |
-| TOUR-04 | TC-TOUR-03, TC-TOUR-04 |
+| TOUR-04 | TC-TOUR-03, TC-TOUR-04, TC-TOUR-06 |
 | TOUR-05 | TC-TOUR-03, TC-TOUR-04 |
 | TOUR-06 | TC-TOUR-02, TC-TOUR-03 |
-| TOUR-07 | TC-TOUR-03, TC-TOUR-04 |
+| TOUR-07 | TC-TOUR-03, TC-TOUR-04, TC-TOUR-06 |
 | TOUR-08 | TC-TOUR-01, TC-TOUR-05 |
 | TOUR-09 | TC-TOUR-01, TC-TOUR-02, TC-TOUR-04 |
+| TOUR-10 | TC-TOUR-06, TC-TOUR-03 |
 
 ### Use-case coverage
 
@@ -4718,7 +4731,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…269 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 | UC-42 | TC-PUB-01…13 |
-| UC-43 | TC-TOUR-01…05 |
+| UC-43 | TC-TOUR-01…06 |
 
 ## 8. Result record
 

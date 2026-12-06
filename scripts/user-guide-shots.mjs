@@ -348,6 +348,46 @@ const shots = {
     await shot(page, 'time-writing')
     await context.close()
   },
+  // DOC-16: the Quick start's close-ups, each with the buttons it names outlined (as the tour points at them, TOUR-10).
+  async 'qs-top-bar'(app) {
+    const { page, context } = await open(app)
+    await navigate(page, 'Time Writing')
+    const top = page.locator('header.topbar')
+    await outline(page, [top.locator('.icon-refresh'), top.locator('.setup-button'), top.locator('.month-picker'), top.locator('.profile-button')])
+    await shot(page, 'qs-top-bar', { target: top.locator('.topbar-actions'), margin: 8 })
+    await context.close()
+  },
+  async 'qs-time-writing'(app) {
+    const { page, context } = await open(app)
+    await navigate(page, 'Time Writing')
+    const main = page.locator('main')
+    const add = main.locator('.act-add-open'), save = main.locator('.act-save-top'), table = main.locator('.act-card thead')
+    await outline(page, [add, save])
+    // The two buttons and the column headers Planned (h) / Actual (h) below them, in one picture.
+    await add.scrollIntoViewIfNeeded()
+    const boxes = await Promise.all([add, save, table].map((locator) => locator.first().boundingBox()))
+    const area = await main.boundingBox()
+    const y = Math.max(0, Math.min(...boxes.map((box) => box.y)) - 12), bottom = Math.max(...boxes.map((box) => box.y + box.height)) + 8
+    await shot(page, 'qs-time-writing', { clip: { x: area.x, y, width: Math.min(area.width, page.viewportSize().width - area.x), height: bottom - y } })
+    await context.close()
+  },
+  async 'qs-my-tasks'(app) {
+    const { page, context } = await open(app)
+    await navigate(page, 'My Tasks [Board]')
+    const main = page.locator('main')
+    const row = main.locator('tbody tr').filter({ has: page.getByRole('button', { name: /^Close (Feature|User Story|Task)$/ }) }).first()
+    await outline(page, [row.getByRole('button', { name: 'Edit', exact: true }), row.getByRole('button', { name: /^Close (Feature|User Story|Task)$/ })])
+    await shot(page, 'qs-my-tasks', { target: row, margin: 8 })
+    await context.close()
+  },
+  async 'qs-my-dashboard'(app) {
+    const { page, context } = await open(app)
+    await navigate(page, 'My dashboard')
+    const add = page.locator('main').getByRole('button', { name: '＋ Add block…' })
+    await outline(page, [add, page.locator('main').getByRole('button', { name: 'Customize', exact: true })])
+    await shot(page, 'qs-my-dashboard', { target: add.locator('xpath=..'), margin: 8 })
+    await context.close()
+  },
   async 'my-tasks'(app) {
     const { page, context } = await open(app)
     await navigate(page, 'My Tasks [Board]')
@@ -698,6 +738,10 @@ async function point(page, locator, pause = 450) {
   await page.waitForTimeout(pause)
   await locator.evaluate((element) => { element.style.outline = ''; element.style.outlineOffset = '' }).catch(() => {})
 }
+// A still picture's pointer: the same outline as point(), left on for the screenshot.
+async function outline(page, locators) {
+  for (const locator of locators) { await locator.first().waitFor(); await locator.first().evaluate((element) => { element.style.outline = '3px solid #f59e0b'; element.style.outlineOffset = '2px' }) }
+}
 const clickShown = async (page, locator) => { await point(page, locator); await locator.click() }
 const showTab = async (page, dialog, name) => { await point(page, dialog.getByRole('tablist').getByRole('tab', { name: new RegExp(`^${name}\\b`) })); await editorTab(dialog, name) }
 const look = (page, ms = 1200) => page.waitForTimeout(ms)
@@ -708,16 +752,29 @@ const clips = {
   async 'clip-first-steps'(page) {
     await navigate(page, 'Home')
     return async () => {
+      const top = page.locator('header.topbar'), main = page.locator('main')
       await look(page, 1500)
       await point(page, page.locator('.sidebar nav'), 1200)
-      await clickShown(page, page.locator('header.topbar').getByRole('button', { name: /^Profile/ }))
+      // DOC-16, TOUR-10: each button the Quick start names is outlined before the next one.
+      await point(page, top.locator('.icon-refresh'), 1400)
+      await point(page, top.locator('.setup-button'), 1400)
+      await clickShown(page, top.getByRole('button', { name: /^Profile/ }))
       const profile = page.getByRole('menu', { name: 'Profile' })
-      await profile.waitFor(); await look(page, 900)
+      await profile.waitFor(); await look(page, 700)
+      await point(page, profile.getByRole('menuitem', { name: 'Take the tour' }), 1100)
       await clickShown(page, profile.getByRole('menuitem', { name: 'My settings' }))
-      await page.locator('header.topbar h1').waitFor(); await look(page, 2000)
-      for (const label of ['Time Writing', 'My Tasks [Board]', 'My dashboard']) {
-        await navigate(page, label); await look(page, 2200)
-      }
+      await page.locator('header.topbar h1').waitFor(); await look(page, 1600)
+      await navigate(page, 'Time Writing'); await look(page, 900)
+      await point(page, top.locator('.month-picker'), 1400)
+      await point(page, main.locator('.act-add-open'), 1400)
+      await point(page, main.locator('.act-card table').first(), 1400)
+      await point(page, main.locator('.act-save-top'), 1400)
+      await navigate(page, 'My Tasks [Board]'); await look(page, 900)
+      await point(page, main.locator('.chip').filter({ hasText: /^All$/ }), 1200)
+      await point(page, main.getByRole('button', { name: 'Edit', exact: true }).first(), 1400)
+      await point(page, main.getByRole('button', { name: /^Close (Feature|User Story|Task)$/ }).first(), 1400)
+      await navigate(page, 'My dashboard'); await look(page, 900)
+      await point(page, main.getByRole('button', { name: '＋ Add block…' }), 1400)
       await navigate(page, 'Home'); await look(page, 1000)
     }
   },

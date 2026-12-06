@@ -381,9 +381,9 @@ The desktop app keeps your data and tokens in your user profile. It checks for a
 
 ### The guided tour
 
-The very first time the app is opened in a browser or the desktop app, before anything is set up, a short **guided tour** starts by itself, before Get started. Its nine steps are those of the [Quick start](QUICK-START.md): Home, the menu, the top bar, Background jobs, your profile and My settings, the reason line of a greyed-out button, Time Writing, My Tasks [Board] and My dashboard.
+The very first time the app is opened in a browser or the desktop app, before anything is set up, a short **guided tour** starts by itself, before Get started. Its fifteen steps are those of the [Quick start](QUICK-START.md), each pointing at the exact button or field it names: Home, the menu, **↻ Refresh**, **Setup · n/4**, Background jobs, your initial (profile and My settings), the reason line of a greyed-out button, then on Time Writing the **month** in the top bar, **＋ Add a new activity**, the **Planned (h)** and **Actual (h)** columns and the save button, on My Tasks [Board] the type filter, **Edit** and **Close <type>**, and on My dashboard **＋ Add block…**.
 
-1. Each step opens its page and highlights the part it explains, with a small pop-up next to it.
+1. Each step opens its page and outlines the button or field it explains, with a small pop-up next to it. The tour only points: nothing is clicked or saved.
 2. Press **Next** (**Finish** on the last step) or **Back**. **Skip tour** or **Escape** ends it at once.
 3. When it ends you are back on the page you started from, and Get started opens if setup steps are open.
 
@@ -478,6 +478,8 @@ On a phone the menu is behind **☰** at the top left; it closes when you choose
 ![The menu on a phone](user-guide/images/phone-menu.png)
 
 ### The top bar
+
+![The top bar: Setup · n/4, ↻ Refresh, the month and your initial outlined](user-guide/images/qs-top-bar.png)
 
 - The **page title** (hover it for what the page is for).
 - **Setup · n/4** while Get started has open steps.
@@ -578,6 +580,8 @@ View as is read only: nothing is saved to Azure DevOps or Git while it is on. Re
 
 ![Time Writing for Chen Wei, with the synthetic sample](user-guide/images/time-writing.png)
 
+![The top row of Time Writing: ＋ Add a new activity and the save button outlined](user-guide/images/qs-time-writing.png)
+
 1. Check the month in the top bar.
 2. In **Your activities**, enter **Planned (h)** (Original Estimate) and **Actual (h)** (Completed Work) for each activity.
 3. Features without a Task this month are offered under **Suggested missing items**. Press **Add** (or **Add all**) to put them in your list; nothing is added unless you choose it.
@@ -676,6 +680,8 @@ A Feature switched off on its own stays off when its Epic is switched on. Closed
 
 ### Edit and close work
 
+![A Feature row of My Tasks: Close Feature and Edit outlined](user-guide/images/qs-my-tasks.png)
+
 - **Edit** on a row opens the item's fields; save to write them to Azure DevOps.
 - **Close** (on a Feature or User Story) lists what would close, each with a tick box: your items start ticked, others' do not, and a parent closes only with everything below it. Under each Time Writing Task being closed you can change its **Original Estimate (h)** and **Completed Work (h)**; they are saved just before it closes. A locked month's hours are read only, with the reason.
 - Before you close Time Writing Tasks, tick **I have updated my Time Writing hours**. Close stays greyed out until you do, and the reason is shown next to it. A Task whose hours could not be saved stays open.
@@ -699,6 +705,8 @@ A Feature switched off on its own stays off when its Epic is switched on. Closed
 **Data Insights → My dashboard** is your own month: your hours against your capacity, your open work, and your streams and releases.
 
 ![My dashboard](user-guide/images/my-dashboard.png)
+
+![＋ Add block… and Customize outlined](user-guide/images/qs-my-dashboard.png)
 
 - Each section links to the page where you act on it (Time Writing, My Tasks [Board]).
 - My dashboard is **yours**: nobody else sees your blocks or your layout. An Admin's **View as** shows the default My dashboard of the viewed role, not yours.
