@@ -379,6 +379,18 @@ New to the app? The [Quick start](QUICK-START.md) shows the first steps on two p
 
 The desktop app keeps your data and tokens in your user profile. It checks for a newer version when it starts and every four hours — see [Updates of the desktop app](#updates-of-the-desktop-app).
 
+### The guided tour
+
+The very first time the app is opened in a browser or the desktop app, before anything is set up, a short **guided tour** starts by itself, before Get started. Its nine steps are those of the [Quick start](QUICK-START.md): Home, the menu, the top bar, Background jobs, your profile and My settings, the reason line of a greyed-out button, Time Writing, My Tasks [Board] and My dashboard.
+
+1. Each step opens its page and highlights the part it explains, with a small pop-up next to it.
+2. Press **Next** (**Finish** on the last step) or **Back**. **Skip tour** or **Escape** ends it at once.
+3. When it ends you are back on the page you started from, and Get started opens if setup steps are open.
+
+- A step your role or data does not show is explained in the middle of the screen.
+- The tour changes nothing: it only remembers, in this browser or desktop app, that it has been shown.
+- **Take the tour** in your profile (your initial at the top right) shows it again at any time.
+
 ### The Get started pop-up
 
 A new user sees **Get started**, a short list of what to set up, in order. Each step shows whether it is done, and you can fill in what it needs right there.
@@ -473,7 +485,7 @@ On a phone the menu is behind **☰** at the top left; it closes when you choose
 - The **data status** chip with **↻ Refresh**, which fetches every connection again.
 - The **month** for pages that show one month.
 - The **theme** button: **Auto → Light → Dark**.
-- Your **profile** (your initial): My settings, Look & feel, Classic / Tile view, View as… (Admins), Search settings (**Ctrl K**, **⌘ K** on a Mac), Customize menu and **User guide**.
+- Your **profile** (your initial): My settings, Look & feel, Classic / Tile view, View as… (Admins), Search settings (**Ctrl K**, **⌘ K** on a Mac), Customize menu, **Take the tour** and **User guide**.
 
 ### Theme and zoom
 
