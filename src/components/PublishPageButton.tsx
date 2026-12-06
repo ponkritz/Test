@@ -17,7 +17,8 @@ import { Modal, Notice, WriteBlocked } from './ui'
 // it overwrites, the Schedule (PUB-18) and Cancel / Publish now, as a Background job (UI-STANDARDS §8). A due schedule
 // publishes while the page is drawn (PUB-19, useReportSchedule), with the filters on screen then (PUB-20).
 
-export interface PublishPage { key: string; name: string; group: string; month?: string; publishedBy: string; reason: string; sample: boolean }
+// viewingAs: View as is on (a due scheduled run waits, uncounted, PUB-19).
+export interface PublishPage { key: string; name: string; group: string; month?: string; publishedBy: string; reason: string; sample: boolean; viewingAs?: boolean }
 export function PublishPageButton({ page }: { page: PublishPage }) {
   const button = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState<{ collected: CollectedPage; filters: PageFilter[]; parts: PublishParts | null } | null>(null)
@@ -49,7 +50,7 @@ function useReportSchedule(page: PublishPage, button: RefObject<HTMLButtonElemen
   useEffect(() => { latest.current = { page, paused } })
   const busy = useRef(false)
   useEffect(() => {
-    if (!active || paused) return
+    if (!active || paused || page.viewingAs) return
     const root = button.current?.closest('section.content') ?? null
     let live = true, timerOnly = false
     const check = (fromTimer: boolean) => {
@@ -62,6 +63,9 @@ function useReportSchedule(page: PublishPage, button: RefObject<HTMLButtonElemen
       const parts = findPublishParts(root), own = collectPage(root, parts ? outsideTabs : undefined)
       const go = (collected: CollectedPage, filters: PageFilter[]) => {
         if (!collected.tiles.length && !collected.tables.length) return false
+        // Another tab may have run it while the tabs were drawn: due is checked again right before it is counted.
+        const still = readSchedules()[id]
+        if (!still || !isDue(still, new Date())) return true
         writeSchedule(id, (entry) => entry && { ...entry, lastRun: now.toISOString() })
         const choices = schedule.people ?? safePeopleChoices
         runPublish({ pageId: id, name: current.name, interactive: false, scheduled: true, prepare: (at) => cutReportPage(collected, { name: current.name, group: current.group, month: current.month, filters, publishedBy: current.publishedBy, now: at, at: exportStamp(at), choices, scheduled: true }) })
@@ -83,14 +87,15 @@ function useReportSchedule(page: PublishPage, button: RefObject<HTMLButtonElemen
     check(true)
     const timer = window.setInterval(() => { timerOnly = false; check(true) }, 60_000)
     return () => { live = false; observer?.disconnect(); window.clearInterval(timer) }
-  }, [id, active, paused, button, page.reason, page.sample])
+  }, [id, active, paused, button, page.reason, page.sample, page.viewingAs])
 }
 
 // PUB-19: the warning of a failed scheduled publish on the page (App passes it to Page, UI-STANDARDS §8).
 export function ReportScheduleNotice({ pageKey, name }: { pageKey: string; name: string }) {
-  const schedule = useSchedules()[reportTargetId(pageKey)]
+  const id = reportTargetId(pageKey), schedule = useSchedules()[id]
   if (!schedule || schedule.mode === 'off' || schedule.lastOk !== false) return null
-  return <Notice tone="warning" className="publish-schedule-failed">The scheduled publish of {name}{schedule.lastRun ? ` at ${formatDateTime(schedule.lastRun)}` : ''} failed: {schedule.lastText ?? 'unknown reason'}. Use Publish interactive HTML… to publish it now or change its schedule.</Notice>
+  // Remove schedule: also for a person who may no longer publish the page (a local delete only).
+  return <Notice tone="warning" className="publish-schedule-failed">The scheduled publish of {name}{schedule.lastRun ? ` at ${formatDateTime(schedule.lastRun)}` : ''} failed: {schedule.lastText ?? 'unknown reason'}. <button type="button" className="text-button" onClick={() => writeSchedule(id, () => undefined)}>Remove schedule</button></Notice>
 }
 
 function PublishReportDialog({ page, own, parts, filters: pageFilters, onClose }: { page: PublishPage; own: CollectedPage; parts: PublishParts | null; filters: PageFilter[]; onClose: () => void }) {
@@ -172,7 +177,7 @@ function PublishReportDialog({ page, own, parts, filters: pageFilters, onClose }
           <label>At<input type="time" aria-label="Time" required value={draft.time} onChange={(event) => { if (/^\d{2}:\d{2}$/.test(event.target.value)) set({ time: event.target.value }) }} /></label>
         </div>}
         <small className="muted">Runs when you open {page.name} here after that time, with the filters on screen then.</small>
-        {savedNow && <small role="status">{draft.mode === 'off' ? 'No schedule.' : `Saved: ${scheduleText(draft)}.`}</small>}
+        {savedNow && <small role="status">{draft.mode === 'off' ? 'No schedule.' : `Saved: ${scheduleText(draft)}${saved?.people?.names ? ', by team member, with names' : ''}.`}</small>}
         {saved?.lastRun && <small role="status">Last run {formatDateTime(saved.lastRun)}: {saved.lastOk === false ? `failed — ${saved.lastText ?? ''}` : saved.lastText ?? 'done'}.</small>}
         <div><button type="button" className="ghost" onClick={saveSchedule}>Save schedule</button></div>
       </fieldset>
