@@ -2,6 +2,18 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.34.0 — 2026-12-06
+
+**Added**
+- **Connection speed** — every fetch of an Azure DevOps connection is measured on your computer: how long it took, how many items and requests, and the longest time the page stopped responding. **My settings → Connection speed** lists each connection with its last fetch and a class, **Normal** or **Heavy** with the reason (median of the last three fetches over 5 s, more than 2,000 items, or the page not responding for more than 0.5 s; back to Normal after three fetches in a row under all three), and an override per connection (Automatic, Always cache, Never cache). Measurements, class and override stay in this browser or desktop app — numbers only, never in Git or a backup — because speed differs from computer to computer and network to network. The three thresholds are shared: **Admin → Capacity & time → Thresholds → Connection speed**. For information only: in this version the class and the override do not change how a connection is fetched (SPD-01…SPD-08).
+
+**Changed**
+- **A save of one item no longer fetches the whole Time Writing backlog** — after setting an item to Active or closing it, the Edit form, a state check, Move Feature to a PI, Move to the current Sprint, Move Time Writing items, a public holiday's hours and Save on Time Writing with hours only, the saved items are read back from Azure DevOps as before and put into the loaded data. Saves that create items, close several, change a parent or have a failed write are still followed by the full refresh (SPD-09, SPD-10; ATM-06, ATM-09).
+
+LIM-409…LIM-415.
+
+PR #93.
+
 ## v15.33.1 — 2026-12-06
 
 **Changed**
