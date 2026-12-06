@@ -699,6 +699,23 @@ const look = (page, ms = 1200) => page.waitForTimeout(ms)
 async function typeShown(page, locator, text) { await point(page, locator, 250); await locator.fill(''); await locator.pressSequentially(text, { delay: 35 }) }
 
 const clips = {
+  // The Quick start's clip (DOC-16): the first steps of a new user, on the synthetic sample.
+  async 'clip-first-steps'(page) {
+    await navigate(page, 'Home')
+    return async () => {
+      await look(page, 1500)
+      await point(page, page.locator('.sidebar nav'), 1200)
+      await clickShown(page, page.locator('header.topbar').getByRole('button', { name: /^Profile/ }))
+      const profile = page.getByRole('menu', { name: 'Profile' })
+      await profile.waitFor(); await look(page, 900)
+      await clickShown(page, profile.getByRole('menuitem', { name: 'My settings' }))
+      await page.locator('header.topbar h1').waitFor(); await look(page, 2000)
+      for (const label of ['Time Writing', 'My Tasks [Board]', 'My dashboard']) {
+        await navigate(page, label); await look(page, 2200)
+      }
+      await navigate(page, 'Home'); await look(page, 1000)
+    }
+  },
   async 'clip-conq-row'(page) {
     await navigate(page, 'CoNQ')
     const row = page.locator('.od-panel table tbody tr').filter({ hasText: 'CONQ-0021' })
@@ -860,7 +877,7 @@ const clips = {
 
 async function recordClip(app, name) {
   const dir = mkdtempSync(join(tmpdir(), 'guide-video-'))
-  const git = name !== 'clip-people'
+  const git = !['clip-people', 'clip-first-steps'].includes(name)
   const gh = git ? fakeGitHub({ owner: 'example-team', repo: 'planning-data', files: files() }) : undefined
   const publishStub = () => {
     window.__written = []

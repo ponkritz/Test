@@ -32,6 +32,7 @@ This document lists every software component of the system: the in-house source 
 | usePageSettingsGear | `src/usePageSettingsGear.ts` | React context with the ⚙ buttons of the page in use, set by App: the page ⚙ Settings for this page and the item ⚙ of a tile / panel by its key, and the hooks a page places them with (SET-46, SET-52). | SET |
 | index | `src/docs/index.ts` | Bundles docs/*.md at build time into the list of project documents shown on the Documentation page, the user guide first, and the user guide's screenshots, clips and posters as files of the build (`mediaUrl`). | DOC |
 | USER-GUIDE | `docs/USER-GUIDE.md` | The user guide: tasks with steps for every area, its screenshots and clips; shown first on the Documentation page. | DOC |
+| QUICK-START | `docs/QUICK-START.md` | The Quick start: a first-time user's first steps (set up, find your way around, daily work) with the user guide's screenshots and the clip `clip-first-steps`; shown second on the Documentation page. | DOC |
 | user-guide media | `docs/user-guide/` | The user guide's screenshots (`images/*.png`) and clips (`media/*.webm` with a `.png` poster), made by `scripts/user-guide-shots.mjs` from synthetic data. | DOC |
 | registry | `src/pages/registry.ts` | Single source of page ids, labels, icons, sidebar groups, header text and month-picker use; the remembered collapsed menu headings (old keys dropped, NAV-52, NAV-53). | NAV, OND |
 | types | `src/pages/types.ts` | `PageProps` shared by pages: the app store, the selected month and its setter. | — |

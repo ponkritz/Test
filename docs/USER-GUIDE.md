@@ -317,6 +317,12 @@ I&D Quality Demand Planning brings the team's demand, capacity and releases into
 
 ## Getting started
 
+New to the app? The [Quick start](QUICK-START.md) shows the first steps on two pages.
+
+<video controls muted preload="none" src="user-guide/media/clip-first-steps.webm" poster="user-guide/media/clip-first-steps.png" title="First steps in the app"></video>
+
+*Clip: Home, the menu, My settings, Time Writing, My Tasks [Board] and My dashboard. The steps are written out in this chapter, [Finding your way around](#finding-your-way-around) and [Daily work](#daily-work).*
+
 ### Open the app
 
 **In a browser.** Open the address your team uses for the app. The first time, each page loads for a moment ("Loading the page…"); after that it opens at once.
@@ -335,10 +341,12 @@ A new user sees **Get started**, a short list of what to set up, in order. Each 
 
 ![The Get started pop-up with its four steps](user-guide/images/get-started.png)
 
-1. **Connect the shared Git storage.** Paste your GitHub token and press **Connect & load**. This brings in the team's connections, Feature setup, holidays and roles.
-2. **Check the Time Writing connection** and **your work email**. **Detect from my token** reads your email from a work item assigned to, created or changed by you; confirm it with **Save email**.
-3. **Enter your Azure DevOps PAT.**
-4. **Fetch your data** with **Fetch now**.
+1. **Connect Git storage.** Paste your GitHub token and press **Connect**. This brings in the team's connections, Feature setup, holidays and roles.
+2. **Azure DevOps token (PAT)** of the Time Writing connection: paste it and press **Save PAT**.
+3. **Your work email.** **Detect from my token** reads your email from a work item assigned to, created or changed by you; confirm it with **Save email**.
+4. **Fetch data** with **Fetch now**.
+
+Each step has **ⓘ Info**; a step waits until the one above it is done (*After the step above*). The optional steps under them (such as **Region and role**) can be done later.
 
 The pop-up opens by itself while a required step is open, until you tick *Don't show again automatically*. The **Setup · n/4** button in the top bar opens it again at any time.
 
