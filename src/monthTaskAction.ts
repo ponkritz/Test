@@ -59,14 +59,14 @@ export function overrideConfirmText(months: { label: string; task: AzureWorkItem
 
 // BKL-36: after a Feature, a Time Writing story or a month Task is saved, the Feature's Time Writing titles are brought in
 // line with its title, silently (no question asked). Never fails the save: a failure only adds a short note.
-export async function syncTitlesAfterSave(config: AzureConfig, pat: string, items: AzureWorkItem[], saved: AzureWorkItem, transport?: AzureTransport): Promise<{ renamed: AzureWorkItem[]; note: string }> {
+export async function syncTitlesAfterSave(config: AzureConfig, pat: string, items: AzureWorkItem[], saved: AzureWorkItem, transport?: AzureTransport): Promise<{ renamed: AzureWorkItem[]; note: string; failed?: boolean }> {
   const feature = featureOf([...items.filter((entry) => entry.id !== saved.id), saved], saved)
   if (!feature) return { renamed: [], note: '' }
   try {
     const renamed = await syncTimeWritingTitles(config, pat, feature.id, transport)
     return { renamed, note: renamed.length ? ` Time Writing titles updated to the Feature name (${renamed.length}).` : '' }
   } catch (failure) {
-    return { renamed: [], note: ` Time Writing titles not updated: ${failure instanceof Error ? failure.message : 'failed'}.` }
+    return { renamed: [], note: ` Time Writing titles not updated: ${failure instanceof Error ? failure.message : 'failed'}.`, failed: true }
   }
 }
 

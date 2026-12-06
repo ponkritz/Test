@@ -9,6 +9,7 @@ import { timeWritingMoveCandidates, type Me } from '../myWork'
 import type { AzureWorkItem } from '../domain'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import { plural } from '../format'
+import { fetchAfterSave } from '../connectionSpeed'
 
 const shortPath = (path: string) => path.split('\\').slice(1).join(' › ') || path
 
@@ -74,7 +75,8 @@ function MoveTimeWritingDialog({ azure, rows, onClose, restoreFocus }: { azure: 
       }
       if (moved.length) azure.applyWorkItems(moved, 'Move Time Writing items', `${moved.length} Time Writing item(s) moved from the project root to ${to} (BKL-61): ${moved.map((entry) => `#${entry.id}`).join(', ')}.`)
       const text = `${moved.length} of ${chosen.length} moved to ${shortPath(to)}${moved.length ? ` (${moved.map((entry) => `#${entry.id}`).join(', ')})` : ''}.${skipped.length ? ` Left alone, moved, closed or removed meanwhile: ${skipped.join(', ')}.` : ''}${failed.length ? ` ${failed.length} failed — ${failed.join(' · ')}` : ''}`
-      if (moved.length) { progress('Refreshing the backlog…'); await azure.refresh() }
+      // SPD-09: every move confirmed — the items read back are merged above, nothing is fetched again. SPD-10: a failed move keeps the refresh.
+      if (fetchAfterSave({ failed: failed.length })) { progress('Refreshing the backlog…'); await azure.refresh() }
       return { text, failed: failed.length > 0 }
     })
     if (!started) { setError('Time Writing items are already being moved (see the top bar).'); return }
