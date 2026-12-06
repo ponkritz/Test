@@ -151,7 +151,7 @@ test('PUB-16: the tables and tiles of each ticked tab follow the page’s own, i
 // PUB-18…PUB-20 (TC-PUB-10…TC-PUB-12): a report page's schedule on this computer. src/publishRun.ts and
 // src/components/PublishPageButton.tsx hold React and the app's modules (not loadable here): their parts that decide are
 // read from the source and checked as text, the rules they use (src/publishSchedule.ts, src/publishReport.ts) run here.
-const source = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
+const source = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 const local = (day, hour, minute = 0) => new Date(2026, 11, day, hour, minute)
 
 test('PUB-18: a report page\'s schedule keeps the tabs and People\'s figures, read back strictly (TC-PUB-10)', () => {
