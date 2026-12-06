@@ -118,7 +118,8 @@ export function MyWorkPage({ azure, store, my, month: headerMonth, onOpenActivit
       if (state === 'Closed') { const related = await closeRelated(config, pat, azure.items, updated, (question) => window.confirm(question)); outcome.others += related.closed.length; outcome.failed += related.failed.length; noteFollowUp(related, (closed) => azure.applyWorkItems(closed, 'Close item', closed.map((entry) => `#${entry.id} → ${entry.state}`).join(', '))) }
       if (fetchAfterSave(outcome)) { note({ tone: 'info', text: 'Refreshing data…' }); await azure.refresh() }
     }
-    catch (failure) { note({ tone: 'error', text: `#${item.id}: ${failure instanceof Error ? failure.message : 'update failed'}` }) }
+    // SPD-10: a write that failed or could not be confirmed may still have reached Azure DevOps: fetch again.
+    catch (failure) { outcome.failed += 1; note({ tone: 'error', text: `#${item.id}: ${failure instanceof Error ? failure.message : 'update failed'}` }); if (fetchAfterSave(outcome)) { note({ tone: 'info', text: 'Refreshing data…' }); await azure.refresh() } }
     finally { setBusy('') }
   }
 

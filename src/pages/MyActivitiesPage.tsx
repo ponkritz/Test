@@ -209,7 +209,7 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
       progress(`Saving the hours of #${entry.id}…`)
       // SPD-09: only the holiday's Task is written; the Task read back is merged, nothing is fetched again.
       try { const updated = await updateAzureTimeWritingEffort(config, pat, entry.id, effort.plan, effort.actual); azure.applyWorkItems([updated], 'Update Azure effort', `Holiday hours of #${updated.id} set to ${hoursText} h.`) }
-      catch (failure) { const text = `The hours of ${entry.name} (#${entry.id}) were not saved: ${failure instanceof Error ? failure.message : 'update failed'}`; setMessage({ tone: 'error', text }); return { text, failed: true } }
+      catch (failure) { const text = `The hours of ${entry.name} (#${entry.id}) were not saved: ${failure instanceof Error ? failure.message : 'update failed'}`; setMessage({ tone: 'error', text }); progress('Refreshing your work…'); await azure.refresh(); return { text, failed: true } }
       const text = `${entry.name} (#${entry.id}) is now ${hoursText} h for ${entry.scope === 'everyone' ? 'everyone' : entry.scope} in ${label}${effort.plan == null ? ' (Completed Work; planning is locked)' : ''}.`
       setMessage({ tone: 'success', text })
       return { text, failed: false }

@@ -105,7 +105,8 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
       if (state === 'Closed') { const result = await closeRelated(config, pat, azure.items, updated, (question) => window.confirm(question)); outcome.others += result.closed.length; outcome.failed += result.failed.length; if (result.closed.length) { azure.applyWorkItems(result.closed, 'State check', result.closed.map((entry) => `#${entry.id} → ${entry.state}`).join(', ')); note({ tone: 'success', text: `Also closed ${result.closed.map((entry) => `#${entry.id}`).join(', ')}.` }) } for (const text of [...result.skipped, ...result.failed]) note({ tone: result.failed.includes(text) ? 'error' : 'info', text }) }
       if (fetchAfterSave(outcome)) { note({ tone: 'info', text: 'Refreshing data…' }); await azure.refresh() }
     }
-    catch (failure) { note({ tone: 'error', text: `#${item.id}: ${failure instanceof Error ? failure.message : 'update failed'}` }); if (fetchAfterSave(outcome)) { note({ tone: 'info', text: 'Refreshing data…' }); await azure.refresh() } }
+    // SPD-10: a failed or unconfirmed write may still have reached Azure DevOps: fetch again.
+    catch (failure) { outcome.failed += 1; note({ tone: 'error', text: `#${item.id}: ${failure instanceof Error ? failure.message : 'update failed'}` }); if (fetchAfterSave(outcome)) { note({ tone: 'info', text: 'Refreshing data…' }); await azure.refresh() } }
     finally { setBusy('') }
   }
   // ATM-30: move a Feature to the PI of its Active User Stories (Iteration Path only; the state stays).
@@ -116,7 +117,7 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
       // SPD-09: only the Feature's Iteration Path was written (read back and merged): nothing is fetched again.
       const updated = await updateAzureWorkItem(config, pat, item.id, { iterationPath: pi }); azure.applyWorkItems([updated], 'State check', `#${item.id} ${item.iterationPath} → ${updated.iterationPath}`); note({ tone: 'success', text: `#${item.id} is now in ${shortPath(updated.iterationPath)}.` })
     }
-    catch (failure) { note({ tone: 'error', text: `#${item.id}: ${failure instanceof Error ? failure.message : 'update failed'}` }) }
+    catch (failure) { note({ tone: 'error', text: `#${item.id}: ${failure instanceof Error ? failure.message : 'update failed'}` }); await azure.refresh() }
     finally { setBusy('') }
   }
   const note = (entry: Log) => setLog((current) => [entry, ...current].slice(0, 8))
