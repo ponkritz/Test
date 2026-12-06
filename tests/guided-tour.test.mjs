@@ -58,7 +58,7 @@ test('TOUR-08: the flag `demand-planning-tour-v1` is read strictly — only “s
   assert.equal(before.values.get(tourKey), 'seen')
   assert.equal(before.values.size, 3)
 
-  // A storage that refuses the write (full, private mode): no error; the tour is seen for this visit only (LIM-407).
+  // A storage that refuses the write (full, private mode): no error; the tour is seen for this visit only (LIM-408).
   let tried = 0
   assert.doesNotThrow(() => markTourSeen({ setItem: () => { tried++; throw new Error('QuotaExceededError') } }))
   assert.equal(tried, 1)

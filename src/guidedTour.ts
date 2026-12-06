@@ -42,5 +42,5 @@ export function readTourFlag(storage: Pick<Storage, 'getItem'> = localStorage): 
 }
 
 export function markTourSeen(storage: Pick<Storage, 'setItem'> = localStorage) {
-  try { storage.setItem(tourKey, 'seen') } catch { /* this visit only (LIM-407) */ }
+  try { storage.setItem(tourKey, 'seen') } catch { /* this visit only (LIM-408) */ }
 }
