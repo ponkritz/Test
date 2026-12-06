@@ -178,7 +178,7 @@ function PublishReportDialog({ page, own, parts, filters: pageFilters, onClose }
         </div>}
         <small className="muted">Runs when you open {page.name} here after that time, with the filters on screen then.</small>
         {savedNow && <small role="status">{draft.mode === 'off' ? 'No schedule.' : `Saved: ${scheduleText(draft)}${saved?.people?.names ? ', by team member, with names' : ''}.`}</small>}
-        {saved?.lastRun && <small role="status">Last run {formatDateTime(saved.lastRun)}: {saved.lastOk === false ? `failed — ${saved.lastText ?? ''}` : saved.lastText ?? 'done'}.</small>}
+        {saved?.lastRun && <small role="status">Last run {formatDateTime(saved.lastRun)}: {(saved.lastOk === false ? `failed — ${saved.lastText ?? ''}` : saved.lastText ?? 'done').replace(/\.+$/, '')}.</small>}
         <div><button type="button" className="ghost" onClick={saveSchedule}>Save schedule</button></div>
       </fieldset>
       {scheduleReason && scheduleReason !== problem && <small className="publish-schedule-reason">{scheduleReason}</small>}
