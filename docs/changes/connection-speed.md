@@ -7,4 +7,4 @@ bump: minor
 **Changed**
 - **A save of one item no longer fetches the whole Time Writing backlog** — after setting an item to Active or closing it, the Edit form, a state check, Move Feature to a PI, Move to the current Sprint, Move Time Writing items, a public holiday's hours and Save on Time Writing with hours only, the saved items are read back from Azure DevOps as before and put into the loaded data. Saves that create items, close several, change a parent or have a failed write are still followed by the full refresh (SPD-09, SPD-10; ATM-06, ATM-09).
 
-LIM-409…LIM-412.
+LIM-409…LIM-415.

@@ -424,8 +424,8 @@ Your Azure DevOps personal access token (PAT) is entered once per **server** and
 
 **My settings → Connection speed** lists every Azure DevOps connection fetched at least once on this computer.
 
-- Each row shows when the connection was last fetched, how long the fetch took, how many items and requests it needed, and the longest time the page stopped responding.
-- **Class** is **Normal** or **Heavy**, with the reason. A connection is Heavy when its fetches take more than 5 seconds, bring more than 2,000 items, or stop the page for more than 0.5 seconds. It returns to Normal after three fetches in a row under all three.
+- Each row shows when the connection was last fetched, how long the fetch took, how many items and requests it needed, and the longest time the page stopped responding ("Not measured" in a browser that cannot report it).
+- **Class** is **Normal** or **Heavy**, with the reason. A connection is Heavy when the median of its last three fetches is over 5 seconds, the latest fetch brought more than 2,000 items, or it stopped the page for more than 0.5 seconds (the thresholds, unless an admin changed them). It returns to Normal after three fetches in a row under all three.
 - The figures belong to this computer and its network. The same connection can be Heavy here and Normal on another computer.
 - **Override** (Automatic, Always cache, Never cache) is your choice for this computer.
 - For now the class and the override are shown only. They do not change how a connection is fetched.
