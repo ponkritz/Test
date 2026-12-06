@@ -2,7 +2,7 @@
 // api-version negotiation, the write guards every request passes (CON-94, OI-10, on-premises read-only) and the
 // constrained request bodies it sends (Feature / child create, effort, state and iteration, edit, comments).
 import { assertNotViewingAs } from './viewAs.ts'
-import { editPatch, editProblem, type WorkItemEdit } from './workItemEdit.ts'
+import { editPatch, editProblem, htmlText, type WorkItemEdit } from './workItemEdit.ts'
 
 // baseUrl is the organization (https://dev.azure.com/<org>) or, on premises, the Azure DevOps Server collection
 // (e.g. https://tfs.example.com/tfs/DefaultCollection). Omitted means Azure DevOps Services for organization.
@@ -95,7 +95,6 @@ export const validHours = (value: number) => Number.isFinite(value) && value >= 
 // Every work item the app creates is assigned to someone: the person chosen, else the person creating it. Never blank.
 export const isAssignee = (value: unknown): value is string => typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
 
-const htmlText = (value: string) => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('\n', '<br>')
 // BKL-20, PIR-14: what a comment is sent as — its text with & < > escaped and line breaks as <br>; no markup is ever
 // taken from the user (the desktop proxy does the same).
 export const commentHtml = htmlText

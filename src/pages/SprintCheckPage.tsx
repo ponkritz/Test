@@ -20,7 +20,7 @@ type Log = { tone: 'success' | 'error' | 'info'; text: string }
 type Pair = { pi: AzureIteration; sprint: AzureIteration }
 const shortPath = (path: string) => path.split('\\').slice(1).join(' › ') || path
 
-// Sprint check (ATM-07…ATM-09, ATM-20; formerly Bulk actions): move my pending User Stories from past Sprints to the current
+// Sprint check (ATM-07…ATM-09, ATM-20): move my pending User Stories from past Sprints to the current
 // one, and the state checks of my Features and User Stories. ATM-33: Time Writing stories and month Tasks (operational)
 // are never moved here and never trigger or satisfy a state check; the State checks tree lists them below a check,
 // marked "Time Writing · not counted"; BKL-61 moves those left at the project root to the current Sprint once. Each asks for confirmation; after it the data is refreshed.
