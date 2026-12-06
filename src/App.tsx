@@ -104,6 +104,8 @@ import { alsoUsedBy, canChangeSetting, changeSettingLabel, itemSettingFor, pageS
 import { capacityParts, settingValueText } from './settingSaves'
 import { confirmReplace, defaultGitRepository, isRepositoryUnreadable, movedRepositoryTarget, normalizeSetupLinks, setCommitSaver, type SetupLinks } from './gitStorage'
 import { guideKey, requiredOpen, setupSteps } from './setupGuide'
+import { markTourSeen, readTourFlag, tourStartsByItself, tourSteps } from './guidedTour'
+import { GuidedTour } from './components/GuidedTour'
 import { capacityContext, setAccessRoles, setAzureEmails } from './capacity'
 import { hasServerPat, loadServerPat, serverKey } from './azureCredentials'
 import { ListCatalogContext, useSharedLists } from './useSharedLists'
@@ -462,7 +464,9 @@ export default function App() {
   const allowed = (id: Page) => { if (id === 'home' && startView === 'classic') return false; const area = areaOf(id); return area == null || access.sees(area) }
   const page = allowed(requested) ? requested : pages.find((entry) => allowed(entry.id))?.id ?? 'admin'
   // NAV-45: count the page opened, only when the person turned My page usage on (this browser only).
-  useEffect(() => { recordVisit(page) }, [page])
+  // TOUR-08: the pages the guided tour opens are not counted as visits.
+  const touring = useRef(false)
+  useEffect(() => { if (!touring.current) recordVisit(page) }, [page])
   const meta = pageMeta(page)
   // Windchill exports, each in the sidebar under Release Details ('' = the import page).
   const windchillViews = windchill.views.filter((entry) => entry.exportFile && entry.showInMenu)
@@ -544,11 +548,30 @@ export default function App() {
   const openSteps = requiredOpen(steps)
   const [guideOpen, setGuideOpen] = useState(false)
   const [guideAuto, setGuideAuto] = useState(() => { try { return localStorage.getItem(guideKey) !== 'dismissed' } catch { return true } })
-  useEffect(() => { if (store.ready && guideAuto && openSteps > 0 && git.status !== 'loading') { setGuideOpen(true); setGuideAuto(false) } }, [store.ready, guideAuto, openSteps, git.status])
+  // TOUR-01…TOUR-03, TOUR-09: the guided tour. It starts by itself on the very first open (the flag not set, Get started
+  // not dismissed, no required step done), before Get started, which waits for it (TOUR-02); Take the tour starts it again.
+  // When it ends the app is back on the page it started from.
+  const [tour, setTour] = useState<{ from: Page } | null>(null)
+  const [tourPending, setTourPending] = useState(() => { try { return tourStartsByItself({ flag: readTourFlag(), guide: localStorage.getItem(guideKey), requiredDone: 0 }) } catch { return false } })
+  const requiredDone = steps.filter((step) => step.required && step.state === 'done').length
+  const startTour = () => { markTourSeen(); touring.current = true; setGuideOpen(false); setTour({ from: requested }) }
+  const tourReady = tourPending && store.ready && git.status !== 'loading'
+  useEffect(() => {
+    if (!tourReady) return
+    setTourPending(false)
+    if (tourStartsByItself({ flag: readTourFlag(), guide: guideAuto ? null : 'dismissed', requiredDone })) { markTourSeen(); touring.current = true; setTour({ from: requested }) }
+  }, [tourReady, guideAuto, requiredDone, requested])
+  // The page shown again at the end is not counted as a visit either: the flag is cleared after that render (TOUR-08, TOUR-09).
+  const endTour = () => { if (tour) setPage(tour.from); setTour(null); setNavOpen(false) }
+  useEffect(() => { if (!tour) touring.current = false }, [tour])
+  const openTourPage = useCallback((next: Page) => setPage(next), [])
+  const tourMenu = useCallback((open: boolean) => setNavOpen(open), [])
+  useEffect(() => { if (store.ready && guideAuto && !tourPending && !tour && openSteps > 0 && git.status !== 'loading') { setGuideOpen(true); setGuideAuto(false) } }, [store.ready, guideAuto, tourPending, tour, openSteps, git.status])
   // NAV-41: when the Time Writing data cannot be fetched (token missing, wrong or expired, no connection), Get started
-  // opens with the reason — also after "Don't show again automatically" — once per failure.
+  // opens with the reason — also after "Don't show again automatically" — once per failure; after the tour (TOUR-02).
   const problemAt = azure.fetchProblem?.at
-  useEffect(() => { if (problemAt && !azure.isSample) setGuideOpen(true) }, [problemAt, azure.isSample])
+  const problemShown = useRef<string | number | undefined>(undefined)
+  useEffect(() => { if (problemAt && !azure.isSample && !tour && problemShown.current !== problemAt) { problemShown.current = problemAt; setGuideOpen(true) } }, [problemAt, azure.isSample, tour])
   const dismissGuide = () => { try { localStorage.setItem(guideKey, 'dismissed') } catch { /* this visit only */ } setGuideOpen(false) }
   const pageProps = { store, month, setMonth }
   // PIR-13, PIR-17, PIR-18: what posting a PI review needs (PI Review, My PI Review, the Close pop-up).
@@ -641,6 +664,7 @@ export default function App() {
     ...(access.canViewAs ? [{ key: 'viewas', label: 'View as…', icon: '👁', onClick: () => setViewAsOpen(true) }] : []),
     { key: 'search', label: 'Search settings', icon: '⌕', detail: 'Ctrl K', onClick: () => setSearchOpen(true) },
     { key: 'menu', label: 'Customize menu', icon: '☰', onClick: () => setMenuEditor(true) },
+    { key: 'tour', label: 'Take the tour', icon: '▸', detail: 'A short tour of the app on its real pages; it changes nothing', onClick: startTour },
     ...(allowed('docs') ? [{ key: 'guide', label: 'User guide', icon: '?', detail: 'How to use the app, with screenshots and short clips', onClick: openUserGuide }] : []),
   ]
   // GIT-18: newer data in Git, shown on the page in use only when that page's data changed (the others keep theirs for
@@ -832,6 +856,7 @@ export default function App() {
       {/* CON-101 (fail closed): until the roles file is loaded the app is read-only; say why and what to do. */}
       {movedGit && git.config && <Notice tone="warning" className="git-moved"><strong>The team data has moved</strong> to {movedGit.owner}/{movedGit.repo}. This app is still connected to {git.config.owner}/{git.config.repo}, which is no longer updated.{' '}{git.connected ? <button type="button" className="primary" disabled={git.status === 'loading' || git.status === 'saving'} onClick={() => { if (confirmReplace(git.dirty, git.status === 'conflict')) void git.connect(movedGit, '', false) }}>Switch to {movedGit.owner}/{movedGit.repo}</button> : <button type="button" className="text-button" onClick={() => openSettings('my', 'servers')}>Open Git storage →</button>}</Notice>}
       {access.readOnly && <Notice tone="warning" className="access-read-only"><strong>Read-only:</strong> {access.bootstrap ? <>there are no access roles yet (no {access.path || 'access.json'} in Git storage), so no changes can be made. <button type="button" className="text-button" onClick={() => openSettings('resources', 'rights')}>Set up roles →</button></> : access.error && isRepositoryUnreadable(access.error) ? <>the data repository cannot be read, so the access roles ({access.path || 'access.json'}) cannot be loaded and no changes can be made: {access.error} Nothing in this browser was cleared. <button type="button" className="text-button" onClick={() => openSettings('my', 'servers')}>Open Git storage →</button></>: access.error ? <>the access roles ({access.path || 'access.json'}) could not be read, so no changes can be made: {access.error} <button type="button" className="text-button" onClick={() => openSettings('my', 'servers')}>Open Git storage →</button></> : git.accessScope && !access.loaded ? <>loading the access roles ({access.path || 'access.json'}) from Git storage; no changes can be made until they are loaded.</> : <>the access roles (access.json) are not loaded, so no changes can be made. <button type="button" className="text-button" onClick={() => openSettings('my', 'servers')}>Connect Git storage →</button></>}</Notice>}
+      {tour && <GuidedTour steps={tourSteps} canOpen={allowed} onOpen={openTourPage} onMenu={tourMenu} onEnd={endTour} />}
       {guideOpen && <SetupGuide steps={steps} busy={azure.busy} problem={azure.fetchProblem} links={setupLinks} linkDefaults={linkDefaults} editLinks={access.can('layout.defaults') && git.connected && !git.readOnly && !azure.isSample ? { links: store.state.setupLinks ?? {}, onChange: (links) => store.update((draft) => { draft.setupLinks = links; return draft }), saveBar: <GitSyncBar git={git} /> } : undefined} inputs={{ connectGit: (token) => git.connect({ ...defaultGitRepository, ...git.config }, token, true), saveEmail: (email) => { azure.setCreatorEmail(email) }, savePat: (token) => { azure.rememberPat(token); azure.reloadConnectionProfiles() }, detectEmail: () => azure.config ? detectWorkEmail(azure.config, azure.pat) : Promise.reject(new Error('Set up the Time Writing connection first.')), gitMessage: git.status === 'error' ? git.message : undefined }} onClose={() => setGuideOpen(false)} onDismiss={dismissGuide} onOpenTab={(tab, section) => { openSettings(tab, section); setGuideOpen(false) }} onFetch={() => void azure.refresh()} />}
       {store.cache.status === 'error' && <Notice tone="error"><p>{store.cache.message}</p><div className="button-row"><button className="ghost" onClick={() => exportStateJson(store.state)}>Export JSON backup now</button><button className="primary" onClick={store.retrySave}>Retry browser save</button></div></Notice>}
       <div className="data-notices"><PageGitNotice key={pageKey} page={pageName} changes={pageChanges} unsaved={unsavedHere} fullReload={fullReload} onLoad={loadNewer} />{git.viewsRemoved && <Notice tone="warning" className="views-removed-note">{git.viewsRemoved}{' '}<button type="button" className="text-button" onClick={git.dismissViewsRemoved}>Dismiss</button></Notice>}{goneNote?.page === pageKey && <Notice tone="success" className="view-gone-note">{goneNote.text}{' '}<button type="button" className="text-button" onClick={() => setGoneNote(null)}>Dismiss</button></Notice>}{accessNote?.page === pageKey && <Notice tone="info" className="access-changed-note">{accessNote.text}{' '}<button type="button" className="text-button" onClick={() => setAccessNote(null)}>Dismiss</button></Notice>}</div>

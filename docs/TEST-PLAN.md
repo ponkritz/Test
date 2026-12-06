@@ -3378,6 +3378,70 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 - Steps: (1) open Team overview → Publish interactive HTML…; (2) look at the Schedule group before a file is chosen; (3) Publish now (the picker stub returns "Team overview.html"), open the pop-up again, untick the Utilization tab, choose Daily at a time 5 minutes ahead, choose By team member, with names and Save schedule, then Totals only and Save schedule again; Cancel and set the Stream filter to DP; (4) leave Team overview for Home and move the clock 10 minutes on; (5) open Team overview; (6) wait for Background jobs, then move the clock one more minute; (7) open the pop-up again; (8) take away the Product Owner's right "Publish report pages as interactive HTML" in the roles file in Git (loaded quietly by the open-app check while on Home), move the clock to the next day after the time and open Team overview; then Remove schedule in the warning and move the clock another day.
 - Expected: (2) Off is chosen and the group is disabled with "Choose the file first: Publish now asks where to save it."; the group holds only Off / Daily / Weekly, Save schedule and the line "Runs when you open Team overview here after that time, with the filters on screen then."; (3) "Saved: Daily at HH:MM, by team member, with names.", then "Saved: Daily at HH:MM."; (4) nothing is written while Team overview is not open and Background jobs has no "Scheduled publish" entry; (5)–(6) the page publishes as soon as it is drawn: Background jobs shows one "Scheduled publish · Team overview" entry with "Published Team overview (…) to Team overview.html", and the file holds "Published by {name} on … (scheduled publish)", "Data published: … Stream: DP stream …" (the filter on screen then), "Tabs: …" without Utilization and no Utilization table, with Totals only and no synthetic name; a further minute writes no second run; (7) "Last run {date, time}: Published Team overview (…) to Team overview.html (… KB)." (one full stop) with Daily chosen; (8) the page shows under its toolbar "The scheduled publish of Team overview at {time} failed: Your role does not allow “Publish report pages as interactive HTML” … Remove schedule", the button is disabled (so the pop-up's last run cannot be opened), Background jobs shows the failed "Scheduled publish · Team overview" entry, and the file is unchanged; Remove schedule takes the warning away, the schedule is gone from this computer and no further run happens.
 
+### 6.37 Guided tour
+
+**TC-TOUR-01 The tour starts by itself on a first open, before Get started** — Req TOUR-01, TOUR-02, TOUR-08, TOUR-09 — **UAT** — L1 `guided-tour.test.mjs` ("TOUR-01, TOUR-08: the tour starts by itself only when the flag is not “seen”, Get started was not dismissed and no required setup step is done (TC-TOUR-01, TC-TOUR-05)") ; E2E `guided-tour.e2e.mjs` ("TC-TOUR-01: a first open starts the tour before Get started; Get started opens when the tour ends; a reload does not start the tour again") ; browser check in a new browser profile and in the desktop app on a new install.
+- Pre: A new browser profile (no local storage for the app), no data, no Git storage connected.
+- Steps:
+  1. Open the app and wait until it has loaded.
+  2. Press Skip tour.
+  3. Close Get started and reload the page.
+  4. Open the app in a second tab.
+- Expected:
+  - Step 1: a pop-up named "Guided tour, step 1 of 9: Home" shows "Step 1 of 9" and the title "Home"; the Get started pop-up is not shown; local storage holds `demand-planning-tour-v1` = `seen`.
+  - Step 2: the tour pop-up is gone, the start page (Home) is shown and the Get started pop-up opens by itself with "Connect the shared Git storage" as the next step.
+  - Step 3: the tour does not start; Get started behaves as TC-NAV-33.
+  - Step 4: the tour does not start in the second tab.
+
+**TC-TOUR-02 Take the tour replays it and returns where you were** — Req TOUR-03, TOUR-06, TOUR-09, TOUR-02 — **UAT** — E2E `guided-tour.e2e.mjs` ("TC-TOUR-02: Take the tour in the profile menu replays the tour from step 1; Finish returns to the page shown before and the focus to the profile button") ; browser check as a Team Member and as a Tool Owner, and in View as.
+- Pre: The tour seen (`demand-planning-tour-v1` = `seen`), Get started closed, TD-01 loaded; Data Insights → Team overview open.
+- Steps:
+  1. Open the profile menu (your initial, top right) and choose Take the tour.
+  2. Press Next until the last step, then Finish.
+  3. Repeat step 1 and press Escape on step 3.
+- Expected:
+  - Step 1: the profile menu closes and the pop-up "Guided tour, step 1 of 9: Home" opens on Home.
+  - Step 2: the last step reads "Step 9 of 9", title "My dashboard", with Finish instead of Next; after Finish the tour is gone, Team overview is shown again (not My dashboard) and the keyboard focus is on the profile button.
+  - Step 3: the tour ends at once with no question; Team overview is shown and the focus is on the profile button.
+  - My page usage counts no visit to Time Writing, My Tasks [Board] or My dashboard from the tour.
+
+**TC-TOUR-03 The steps, the pop-up and the keyboard** — Req TOUR-04, TOUR-05, TOUR-06, TOUR-07 — L1 `guided-tour.test.mjs` ("TOUR-04: nine steps in the Quick start’s order — Home, The menu, The top bar, Background jobs, Your profile and My settings, A greyed-out button says why, Time Writing, My Tasks [Board], My dashboard — each with a title, a text and an element; only the menu step opens ☰ (TC-TOUR-03)") ; E2E `guided-tour.e2e.mjs` ("TC-TOUR-03: the nine steps with Back, Next and Finish; Tab and Shift+Tab stay in the pop-up; Escape ends the tour; a step without its element is centred") ; browser check in light and dark and with the system set to reduce motion.
+- Pre: TD-01 loaded, Get started closed; start the tour with Take the tour.
+- Steps:
+  1. On step 1 read the pop-up; press Tab and Shift+Tab several times.
+  2. Click on the page beside the pop-up.
+  3. Press Next through the steps, Back once on step 4, then Next again.
+  4. On step 4 (Background jobs) with no background job run yet, look at the pop-up.
+  5. On the last step press Finish; start again and press Escape.
+- Expected:
+  - Step 1: the pop-up has `role="dialog"`, `aria-modal="true"`, the name "Guided tour, step 1 of 9: Home" and the step's text as its description; Next has the focus; there is no Back; Tab and Shift+Tab only move between Skip tour and Next.
+  - Step 2: nothing happens on the page behind (no page opens, nothing changes).
+  - Step 3: the titles follow TOUR-04 in order; each step with its element shown draws the outline (`.tour-spot`) round it with the pop-up next to it and inside the window; Back from step 4 shows "Step 3 of 9" and "The top bar" again; steps 6–7 open Time Writing, step 8 My Tasks [Board], step 9 My dashboard.
+  - Step 4: the pop-up is centred (`.tour-pop-centred`) with no outline and still reads "Step 4 of 9"; its text names "⟳ n running".
+  - Step 5: Finish and Escape each end the tour at once, without a question.
+
+**TC-TOUR-04 The tour with no data, the sample and at phone width** — Req TOUR-07, TOUR-04, TOUR-05, TOUR-09 — **UAT** — E2E `guided-tour.e2e.mjs` ("TC-TOUR-04: the tour works with no data and with the sample; at phone width the menu step opens ☰ and closes it when left, and no step scrolls sideways") ; browser check at 390 × 844 and 1440 px, with real data, as a Team Member without Home in the classic view.
+- Pre: Get started closed; run the steps once with no data, once with the synthetic sample loaded and once with real data.
+- Steps:
+  1. Take the tour and go through every step with Next.
+  2. At 390 × 844, take the tour and go to step 2 (The menu), then press Next; then press Skip tour.
+  3. As a person who may not open a step's page (e.g. a role without My dashboard), take the tour to that step.
+- Expected:
+  - Step 1: every step shows "Step n of 9" with its title and text; with no data and with the sample, a step whose element is not on the page shows its text centred with no outline; no error message is shown.
+  - Step 2: on step 2 the menu behind ☰ is open and outlined; on step 3 it is closed again; the pop-up fits the screen width with no horizontal scroll bar on any step; after Skip tour the start page is shown with the menu closed.
+  - Step 3: the step's page is not opened; its text is centred on the page shown and the count still reads "Step 9 of 9".
+
+**TC-TOUR-05 The tour writes nothing but its flag** — Req TOUR-08, TOUR-01 — L1 `guided-tour.test.mjs` ("TOUR-01, TOUR-08: the tour starts by itself only when the flag is not “seen”, Get started was not dismissed and no required setup step is done (TC-TOUR-01, TC-TOUR-05)"; "TOUR-08: the flag `demand-planning-tour-v1` is read strictly — only “seen” counts as seen; markTourSeen stores only that key and a storage that refuses it throws no error (TC-TOUR-05)") ; E2E `guided-tour.e2e.mjs` ("TC-TOUR-05: the tour sends no request to Azure DevOps or Git and changes no local value but its flag; it does not start by itself after Get started was dismissed or a setup step was done") ; browser check: DevTools → Application → Local storage before and after the tour.
+- Pre: TD-01 loaded with Git storage connected; DevTools Network and Application open.
+- Steps:
+  1. Note the local storage values; take the tour through to Finish.
+  2. Set `demand-planning-tour-v1` to `Seen`, `true` or `1` in a new browser profile and open the app.
+  3. In a new browser profile set `demand-planning-setup-guide-v1` = `dismissed` and open the app; in another new profile connect Git storage (a required step done), remove `demand-planning-tour-v1` and reload.
+- Expected:
+  - Step 1: no request goes to dev.azure.com, an on-premises server or GitHub during the tour; no sample is loaded; the theme, the start view, the menu's open headings, the last Settings tab and section, the Documentation tab and the stored app state are unchanged; only `demand-planning-tour-v1` = `seen` is new or kept.
+  - Step 2: any value other than `seen` counts as not seen: the tour starts by itself (when nothing else is set up).
+  - Step 3: the tour does not start by itself; Take the tour still starts it.
+
 ## 7. Requirements coverage matrix
 
 | Requirement | Test cases |
@@ -4598,6 +4662,15 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PUB-18 | TC-PUB-09, TC-PUB-10, TC-PUB-13 |
 | PUB-19 | TC-PUB-11, TC-PUB-13 |
 | PUB-20 | TC-PUB-12, TC-PUB-13 |
+| TOUR-01 | TC-TOUR-01, TC-TOUR-05 |
+| TOUR-02 | TC-TOUR-01, TC-TOUR-02 |
+| TOUR-03 | TC-TOUR-02 |
+| TOUR-04 | TC-TOUR-03, TC-TOUR-04 |
+| TOUR-05 | TC-TOUR-03, TC-TOUR-04 |
+| TOUR-06 | TC-TOUR-02, TC-TOUR-03 |
+| TOUR-07 | TC-TOUR-03, TC-TOUR-04 |
+| TOUR-08 | TC-TOUR-01, TC-TOUR-05 |
+| TOUR-09 | TC-TOUR-01, TC-TOUR-02, TC-TOUR-04 |
 
 ### Use-case coverage
 
@@ -4645,6 +4718,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…269 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 | UC-42 | TC-PUB-01…13 |
+| UC-43 | TC-TOUR-01…05 |
 
 ## 8. Result record
 

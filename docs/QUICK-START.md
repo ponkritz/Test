@@ -8,6 +8,8 @@ Every picture and the clip below were made from **synthetic data**: the app's bu
 
 *Clip: Home, the menu, My settings, Time Writing, My Tasks [Board] and My dashboard. The clip has no sound; every step is written out below.*
 
+**Prefer to be shown around?** The first time you open the app, a short **guided tour** shows these steps on the real screens; it changes nothing. **Take the tour** in your profile (your initial at the top right) shows it again.
+
 ## 1. Connect and set up
 
 The first time you open the app, **Get started** lists what to set up, in order. **Setup · n/4** in the top bar opens it again until every step is done.
