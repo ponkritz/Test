@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { defaultPolicy, parseAccess, rightsFor, serializeAccess } from '../src/access.ts'
-import { cutReportPage, hasPeople, hiddenText, leftOutNote, leftOutRowsNote, mergeParts, namesWarning, noScheduleNote, pageFilterText, readPageFilters, readPeopleChoices, readReport, reportCounts, reportSummary, reportTargetId, safePeopleChoices, smallHiddenNote, smallShownNote } from '../src/publishReport.ts'
+import { cutReportPage, hasPeople, hiddenText, leftOutNote, leftOutRowsNote, mergeParts, namesWarning, pageFilterText, readPageFilters, readPeopleChoices, readReport, reportCounts, reportSummary, reportTargetId, safePeopleChoices, smallHiddenNote, smallShownNote } from '../src/publishReport.ts'
 import { readPublished } from '../src/publishData.ts'
 import { buildStandaloneHtml } from '../src/standaloneHtml.ts'
 import { pageIdPattern } from '../src/onDemand.ts'
@@ -100,7 +100,6 @@ test('PUB-09, PUB-13: the page filters and the choices are read strictly; report
   assert.deepEqual(readPeopleChoices(null), { names: false, hideSmall: true })
   assert.deepEqual(readPeopleChoices({ names: 'yes', hideSmall: 0 }), { names: false, hideSmall: true }, 'only true turns names on; only false turns hiding off')
   assert.deepEqual(readPeopleChoices({ names: true, hideSmall: false }), { names: true, hideSmall: false })
-  assert.match(noScheduleNote, /published now only/)
 })
 
 test('PUB-11: the published page file is read back strictly and its JSON cannot close the viewer script (TC-PUB-05)', async () => {
