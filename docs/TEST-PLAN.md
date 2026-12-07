@@ -2412,7 +2412,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   4. G's row in M2 is editable and reads neither **Saving…** nor **Unsaved** because of the M1 save; the value typed in it is still there, tinted and **Unsaved**, after the M1 save has ended, and Save reads **Save 1 activity**.
   5. F has no month Task of yours in M1 or M2; G's M1 Task holds the value saved in step 4 and G's M2 Task is unchanged.
 
-**TC-ACT-43 Closing or reloading with unsaved changes brings the leave warning** — Req ACT-49 — E2E `time-writing-leave.e2e.mjs` ("TC-ACT-43: reloading with unsaved hours raises the browser's leave dialog; without unsaved changes it does not") — browser only ; L1 `leave-guard.test.mjs` ("ACT-49: the leave warning of Time Writing is registered in the browser only; the desktop app's close and reload are unchanged (TC-ACT-43)") ; browser check in Edge or Chrome. **Desktop app: a known limit, not a test step** — ACT-49 is a browser requirement; the desktop app does not ask on close, reload or update (LIM-420), and it was not run for this change.
+**TC-ACT-43 Closing or reloading with unsaved changes brings the leave warning** — Req ACT-49 — E2E `time-writing-leave.e2e.mjs` ("TC-ACT-43: reloading with unsaved hours raises the browser's leave dialog; without unsaved changes it does not") — browser only ; L1 `leave-guard.test.mjs` ("ACT-49: the leave warning of Time Writing is registered only while something is unsaved, in the browser and in the desktop app (TC-ACT-43)") ; browser check in Edge or Chrome. **Desktop app: a known limit, not a test step** — ACT-49 is a browser requirement; the desktop app does not ask on close, reload or update (LIM-420), and it was not run for this change.
 - Pre: synthetic sample; the web app in a browser.
 - Steps:
   1. Open Time Writing and, without typing, reload (F5).
@@ -2424,7 +2424,24 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   2. The browser's own leave warning appears (its text is the browser's and does not name Time Writing); after staying the page is unchanged: the typed hour is in its field, the row **Unsaved**, Save reads **Save 1 activity**.
   3. The same warning each time; staying keeps everything typed.
   4. No warning; the page reloads.
-- Note (LIM-420): in the desktop app no warning or message box is expected — unsaved Time Writing changes are dropped when its window is closed, reloaded or updated. This is recorded as a limitation, not checked here; the question inside the app (TC-ACT-38, TC-ACT-40, TC-ACT-41) is the same code there.
+- Note: in the desktop app the same steps bring the Stay / Leave box instead of the browser's warning — TC-ACT-46.
+
+**TC-ACT-46 The desktop app asks before its window is left** — Req ACT-52, ACT-49 — L1 `leave-guard.test.mjs` ("ACT-52: the desktop app answers a prevented unload of its main window with the Stay / Leave box — Stay is the default and the cancel button, only Leave lets the unload go on, fixed text (TC-ACT-46)") ; desktop app check (installed build; not automated: the E2E suite runs the web build in a browser).
+- Pre: the installed desktop app, synthetic sample.
+- Steps:
+  1. Open Time Writing and, without typing, close the window (×).
+  2. Open the app again, type an Actual (h) on a row and close the window (×).
+  3. Choose **Stay**. Then press Escape in the box of a second attempt.
+  4. Use **Force Update** (or reload) with the hour still typed; choose **Stay**.
+  5. Close the window again and choose **Leave**.
+  6. Open the app, start a background job that runs for a while (for example ↻ Refresh) and close the window while it runs; choose **Stay**.
+- Expected:
+  1. The window closes at once, without a box.
+  2. A system message box **Leave Demand Planning Hub?** with the text "Something is not saved yet or is still being saved — unsaved Time Writing hours, a save or a background job. If you leave now it is lost." and the buttons **Stay** (the default) and **Leave**.
+  3. The window stays open both times; the typed hour is in its field, the row reads **Unsaved**.
+  4. The same box; after Stay nothing is reloaded and the hour is kept.
+  5. The window closes; opened again, the typed hour is gone (it was not saved).
+  6. The same box; after Stay the job runs to its end.
 
 **TC-ACT-44 Leaving while a save runs** — Req ACT-50, ACT-41, ACT-42, ACT-43 — L1 `leave-guard.test.mjs` ("ACT-50: while rows of a running save still count the question adds the sentence about the save going on in the background; not when none counts (TC-ACT-44)") ; `time-writing-save.test.mjs` ("ACT-50: after Discard changes a row of the running save that fails keeps no typed hours and the result of the job names it with the reason (TC-ACT-44)") ; E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-34: Close Tasks and Add a new activity lock only the row of the Task they write; the lock holds when the page is left and opened again while the save runs": the page is left while the write is held — the question with the sentence about the running save, Discard changes — and opened again: the row reads Saving… until the write is answered) ; `time-writing-leave.e2e.mjs` ("TC-ACT-44: a write that fails after Discard changes — the row keeps no typed hours and Background jobs names it with the reason") ; browser check with the Time Writing connection, DevTools Network set to Slow 3G.
 - Pre: this month, not locked; month Tasks A, B and E of yours, E not writable with this PAT (or removed in Azure DevOps after the fetch).
@@ -4400,9 +4417,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-46 | TC-ACT-38, TC-ACT-40 |
 | ACT-47 | TC-ACT-38, TC-ACT-41 |
 | ACT-48 | TC-ACT-38, TC-ACT-42 |
-| ACT-49 | TC-ACT-43 |
+| ACT-49 | TC-ACT-43, TC-ACT-46 |
 | ACT-50 | TC-ACT-44 |
 | ACT-51 | TC-ACT-45 |
+| ACT-52 | TC-ACT-46 |
 | OVW-01 | TC-OVW-01, TC-OVW-02, TC-OVW-03 |
 | OVW-02 | TC-OVW-02 |
 | OVW-03 | TC-OVW-01 |

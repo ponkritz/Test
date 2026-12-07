@@ -613,7 +613,7 @@ If a row could not be saved, the result names it with the reason. The row keeps 
 
 With unsaved changes the app asks before you lose them. Opening another page, changing the month or changing the person asks **Discard the unsaved Time Writing changes?** — **Keep editing** stays where you are, **Discard changes** drops what you typed and goes on. Starting **View as** and **Take the tour** ask the same.
 
-In a browser, closing or reloading the tab asks too, with the browser's own question. The desktop app does not ask when you close, reload or update it: save your hours first.
+In a browser, closing or reloading the tab asks too, with the browser's own question. The desktop app asks with its own box, **Leave Demand Planning Hub?** — **Stay** keeps the window and what you typed, **Leave** closes, reloads or updates it and drops what is not saved. The same box appears when you close the desktop app while a save or a background job is still running.
 
 Nothing you type goes with you to another month or person: after a change of month or person the page starts anew, without typed hours and ticks. Choosing your own name instead of **Me** counts as a change of person.
 
