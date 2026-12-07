@@ -611,7 +611,11 @@ While a save runs:
 
 If a row could not be saved, the result names it with the reason. The row keeps the hours you typed and its **Unsaved** mark, so you can press Save again.
 
-Save before you leave the page: typed hours that are not saved are not kept when you open another page or reload.
+With unsaved changes the app asks before you lose them. Opening another page, changing the month or changing the person asks **Discard the unsaved Time Writing changes?** — **Keep editing** stays where you are, **Discard changes** drops what you typed and goes on. Closing or reloading the app asks too (the browser's own question; in the desktop app **Stay** / **Leave**).
+
+Nothing you type goes with you to another month or person: after a change of month or person the page starts without typed hours and ticks.
+
+If you leave while a save runs, the save goes on in the background. A row of it that fails after you chose **Discard changes** does not keep its hours; Background jobs names it.
 
 - **The top row** holds **Your activities for <month>**, **＋ Add a new activity**, **Close Features**, **Close Tasks** and the save button, with the page's ⚙ last. It stays in view while you scroll.
 - **User Story ID** and **Task ID** follow the Activity column. Click one to open the item in Azure DevOps. **Columns** hides or shows them; Export writes them.
