@@ -471,7 +471,7 @@ It shows "Not read on this computer yet." until the app has started once with Gi
 - Nothing is measured while the guided tour runs, when you leave the page before it is on screen, or while the window is hidden.
 - Pages and Git storage have no class and no override.
 
-Everything in the three tables stays on this computer, in this browser or desktop app: IDs, times and numbers only. It is never saved to Git, a backup, a snapshot or SharePoint, and never sent anywhere. The figures belong to this computer and its network: the same connection or page can be slow here and fast on another computer.
+Everything in the three tables stays on this computer, in this browser or desktop app: IDs, times and numbers only (the ID of an On-Demand page is made from its name). It is never saved to Git, a backup, a snapshot or SharePoint, and never sent anywhere. The figures belong to this computer and its network: the same connection or page can be slow here and fast on another computer.
 
 An admin changes the three thresholds in **Admin → Capacity & time → Thresholds → Connection speed**.
 
