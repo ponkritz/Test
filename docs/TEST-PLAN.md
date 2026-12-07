@@ -537,23 +537,40 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-FET-10 Fetch Time Writing from the top bar** — Req FET-22 — L1 `app-frame.test.mjs` ("FET-22: Refresh fetches the Time Writing connection first, then the read-only ones; a duplicate Time Writing connection is left out (TC-FET-10)"); browser check with a Time Writing connection and its PAT: ⟳ Time Writing in the top bar fetches it and says it was saved in Background jobs (FET-25; as Admin → Streams → Fetch does); ↻ Refresh with an on-prem view and no VPN still updates Time Writing first.
 
-**TC-FET-11 Finished states and the close date** — Req FET-23, FET-24, DSK-04 — L1 `closed-history.test.mjs` ("Owner decision 10: finished is Closed, Resolved, Completed or Done — not Removed, Cut, Active"; "Owner decision 10: a finished item without a Closed Date takes its State Change Date, else Resolved Date"; "Owner decision 10: the history gives the change that moved the item into a finished state, the last such one"; "Owner decision 10: history is read only for finished items without a date, at most the limit, and kept per revision"; "Owner decision 10: the desktop proxy reads a work item's history with one GET, nothing else"); browser check with a Time Writing connection: a Resolved Feature with no Closed Date counts in Pulse Check in the month it was resolved, not the month it was last edited.
+**TC-FET-11 Finished states and the close date** — Req FET-23, FET-24, DSK-04 — L1 `closed-history.test.mjs` ("Owner decision 10: finished is Closed, Resolved, Completed or Done — not Removed, Cut, Active (TC-FET-11)"; "Owner decision 10: a finished item without a Closed Date takes its State Change Date, else Resolved Date (TC-FET-11)"; "Owner decision 10: the history gives the change that moved the item into a finished state, the last such one (TC-FET-11)"; "Owner decision 10: history is read only for finished items without a date, at most the limit, and kept per revision (TC-FET-11)"; "Owner decision 10: the desktop proxy reads a work item's history with one GET, nothing else (TC-FET-11)"); browser check with a Time Writing connection: a Resolved Feature with no Closed Date counts in Pulse Check in the month it was resolved, not the month it was last edited. What is kept of the history reads, and its bound, is in TC-FET-13 and TC-FET-14.
 
 **TC-FET-13 A history read that found no close date is not repeated** — Req FET-24 — L1 `closed-history.test.mjs` ("FET-24: a history read that succeeded but found no close date is remembered per item version and not read again at the next fetch (TC-FET-13)"; "FET-24: a history read that failed is not remembered and is tried again at the next fetch (TC-FET-13)") ; browser check with a Time Writing connection (TD-02), DevTools Network and Application open.
 - Pre: A new browser profile; the connection returns at least one finished item (Closed, Resolved, Completed or Done) with no Closed Date, no State Change Date and no Resolved Date whose history holds no change into a finished state (e.g. created in that state), and one such item whose history does hold that change.
 - Steps:
   1. Press ⟳ Time Writing; in the Network tab count the GETs of work-item updates (`…/workItems/{id}/updates`) and note the IDs read.
   2. Without changing anything in Azure DevOps press ⟳ Time Writing again.
-  3. Open `demand-planning-closed-history-v1` in DevTools → Application.
+  3. Open `demand-planning-closed-history-v1` and `demand-planning-closed-history-none-v1` in DevTools → Application.
   4. Change the title of the item without a close date in its history in Azure DevOps (a new item version) and press ⟳ Time Writing.
   5. Set the network to Offline for the updates request of one item not read before (block the request URL), fetch, remove the block and fetch again.
 - Expected:
   - Step 1: one updates GET for each of the two items, and no write.
   - Step 2: **no** updates GET for either item — also not for the one whose history gave no close date; the fetch sends that many requests fewer (Requests in My settings → Connection speed, SPD-01).
-  - Step 3: the stored value has one entry per item version read (item and changed date): the close date found, or an entry marking "read, no date" — a date or an empty marker only, no title and no other field.
-  - Step 4: exactly one updates GET, for the changed item (its new version); the other is not read again.
-  - Step 5: the blocked read leaves no entry and the item is read again at the next fetch; the fetch itself does not fail.
+  - Step 3: `demand-planning-closed-history-v1` has one entry for the item whose history gave a date — the item with its version (changed date), and the close date found, a whole ISO date and time; `demand-planning-closed-history-none-v1` has one entry for the other item — the item, and the version it was read for. Neither record holds a title or any other field (well-formed entries and the bound of 5,000: TC-FET-14).
+  - Step 4: exactly one updates GET, for the changed item (its new version); the other is not read again. `demand-planning-closed-history-none-v1` still has one entry for that item, now with the new version.
+  - Step 5: the blocked read leaves no entry in either record and the item is read again at the next fetch; the fetch itself does not fail.
   - The item without a date in its history still shows its last-changed date as the close date (owner decision 10), before and after.
+
+**TC-FET-14 The history records are taken over only when well-formed and hold at most 5,000 entries** — Req FET-24 — L1 `closed-history.test.mjs` ("FET-24: a stored history record is taken over only when well-formed — of the date record only whole ISO dates, anything else is ignored and the item is read again (TC-FET-14)"; "FET-24: each history record holds at most 5,000 entries, the ones added longest ago dropped first (TC-FET-14)"; "FET-24: a record stored with more than 5,000 entries is cut to the newest 5,000 when read and when written (TC-FET-14)"; "FET-24: a found date that is not a whole ISO date is used for the item but not kept (TC-FET-14)"; "FET-24: a no-date entry replaced by the item's next version moves to the end of its record (TC-FET-14)") ; browser check with a Time Writing connection (TD-02), DevTools Network, Application and Console open.
+- Pre: The profile of TC-FET-13 after its step 2: item D (its history gave a close date) has one entry in `demand-planning-closed-history-v1`, item N (no close date in its history) one entry in `demand-planning-closed-history-none-v1`; nothing changed in Azure DevOps since.
+- Steps:
+  1. In `demand-planning-closed-history-v1` replace the date of D's entry by `2026-03-04` (no time), reload and press ⟳ Time Writing; count the updates GETs (`…/workItems/{id}/updates`) and open the record.
+  2. Replace D's date by `2026-03-04T10:00:00Z and more`, then by the number `5`, each time reloading and fetching as in step 1.
+  3. Replace the whole record by `not json`, reload and fetch; then by `[1,2]`, reload and fetch.
+  4. In the Console write 5,001 well-formed entries `old-1@v` … `old-5001@v` (each with the date `2026-01-01T00:00:00Z`) to `demand-planning-closed-history-v1` and remove D's entry; reload, press ⟳ Time Writing and count the entries of the record.
+  5. In the Console write N's own entry **first**, followed by 4,999 entries `old-1` … `old-4999` (each with the version `v`), to `demand-planning-closed-history-none-v1` (5,000 entries); change N's title in Azure DevOps (a new item version), reload, press ⟳ Time Writing and open the record.
+- Expected:
+  - Step 1: exactly one updates GET, for D — the entry that is not a whole ISO date and time was not taken over; D shows the close date of its history as before; the record holds D's entry with the whole date and time again.
+  - Step 2: the same each time: one updates GET for D, no error shown, and the record holds the well-formed date afterwards — the text after the date and the number are not shown anywhere as a close date.
+  - Step 3: no error is shown and the fetch does not fail; D is read once more and the record is valid JSON again with D's entry.
+  - Step 4: one updates GET for D; the record holds exactly **5,000** entries: `old-1@v` and `old-2@v` are gone, `old-3@v` … `old-5001@v` are kept and D's entry is the last one.
+  - Step 5: one updates GET for N; the record still holds exactly 5,000 entries, none of `old-1` … `old-4999` is gone, and N's entry — with its new version — is no longer the first but the **last** one, after `old-4999`: a replaced entry counts as added now and is dropped last.
+  - No step sends a write to Azure DevOps, and every item shows the same close date as before the records were edited.
+  - L1: the bound is `maxHistoryEntries` = 5,000 for each record; `boundedHistory` keeps the last entries in the order they were added and returns a record that fits unchanged; a date the history gives in another form than a whole ISO date and time is set on the item of that fetch and not written to the record, so the item is read again at the next fetch.
 
 **TC-FET-12 Fetch results in Background jobs** — Req FET-25, FET-22, FET-09 — L1 `app-frame.test.mjs` ("FET-25: the result of a fetch is a Background jobs entry, not a notice above every page; partly done counts as failed (TC-FET-12)"); E2E `month-task-states.e2e.mjs` ("TC-FET-12: the result of ⟳ Time Writing and of ↻ Refresh is a Background jobs entry, not a notice above the page"); browser check: ⟳ Time Writing adds "Fetch Time Writing · {connection}" — "Time Writing fetched from Azure DevOps and saved." to Background jobs and no notice above the page; ↻ Refresh adds "Fetch all connections" — "1 of 1 connection fetched and saved."; with a refused PAT the entry needs a look and the error notice about the kept data stays above the page; Discard of an empty preview adds "Discard preview".
 
@@ -3926,18 +3943,19 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   - Step 7: the page keeps 5 measurements (TC-SPD-14).
   - The Network tab shows no request caused by the measuring.
 
-**TC-SPD-14 Page and Git storage measurements stay on this computer, numbers only** — Req SPD-35 — L1 `page-speed.test.mjs` ("SPD-35: the last 5 measurements of each page and of Git storage are kept, the oldest dropped (TC-SPD-14)"; "SPD-35: at most 200 page keys are kept, the page opened longest ago dropped (TC-SPD-14)"; "SPD-35: malformed or unknown stored data is dropped when read (TC-SPD-14)"; "SPD-35: the stored record holds page keys, times and numbers only (TC-SPD-14)") ; browser check with Git storage connected (TD-03) and several pages opened.
-- Pre: TD-03 connected; at least three pages opened and one start with Git storage measured (TC-SPD-12).
+**TC-SPD-14 Page and Git storage measurements stay on this computer: page keys, times and numbers only** — Req SPD-35 — L1 `page-speed.test.mjs` ("SPD-35: the last 5 measurements of each page and of Git storage are kept, the oldest dropped (TC-SPD-14)"; "SPD-35: at most 200 page keys are kept, the page opened longest ago dropped (TC-SPD-14)"; "SPD-35: malformed or unknown stored data is dropped when read (TC-SPD-14)"; "SPD-35: the stored record holds page keys, times and numbers only — no page title as shown, content, person, email, server address or token (TC-SPD-14)"; "SPD-35: the key of an On-Demand page is ondemand:<page id> and repeats the page's name in lower case with hyphens (TC-SPD-14)") ; browser check with Git storage connected (TD-03) and several pages opened.
+- Changed 7 Dec 2026: SPD-35 as amended — the record is not "numbers only": a page key is the page's ID, and the key of an On-Demand (added) page repeats that page's name in lower case with hyphens.
+- Pre: TD-03 connected; a built-in page, one view, one Settings tab and an On-Demand page added under the name **"Supplier Audit Plan"** each opened at least once, and one start with Git storage measured (TC-SPD-12).
 - Steps:
   1. Open one page six times; open `demand-planning-page-speed-v1` in DevTools → Application.
   2. Download a JSON backup, press Save to Git and save a snapshot to Git; search each file and the stored app state for `page-speed` and for a duration of step 1.
-  3. Search the stored value for a page name or title as the menu shows it, a work-item title, your name, your work email, `dev.azure.com`, the Git repository address and the PAT.
+  3. List the page keys of the stored value. Then search it for `Supplier Audit Plan` and for the name of the view as the menu shows them, for a work-item title, your name, your work email, `dev.azure.com`, the Git repository address and the PAT.
   4. Replace the stored value with `not json`, reload and open My settings → Connection speed; then open a page.
   5. Put an entry with an unknown field and a text in place of a duration into the stored value and reload.
 - Expected:
   - Step 1: the page holds exactly 5 measurements, the five latest; each has a time, a duration and a longest freeze.
   - Step 2: no page or Git storage measurement is in the backup, in any file of the Git commit, in the snapshot or in the app state; the Network tab shows no request carrying it.
-  - Step 3: none is found: the record holds page keys (IDs), times and numbers only.
+  - Step 3: every page key is the page's ID as the app knows it: the fixed ID of the built-in page, the page ID with the view's own ID for the view, the fixed key of the Settings tab, and for the On-Demand page **`ondemand:supplier-audit-plan`** — its page ID, which repeats the page's name in lower case with hyphens (expected, SPD-35). None of the searched texts is found: not the title "Supplier Audit Plan" as shown, not the view's name, no page content, no person, no email, no server or repository address and no PAT. Besides the keys the record holds times and numbers only.
   - Step 4: no error is shown; Pages shows "No page measured on this computer yet." and Git storage "Not read on this computer yet." until the reload's own measurements arrive; after a page is opened the stored value is valid again.
   - Step 5: the malformed entry is ignored — its row is not shown and no error appears; the valid entries are still shown.
   - L1: with 200 page keys stored, a measurement of a 201st page drops the page opened longest ago and keeps 200.
@@ -3952,7 +3970,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   5. Look for a class and an override in both tables.
 - Expected:
   - Step 1: below the connections: a table **Git storage** with the columns Last read, Duration (s), Median of the last {n} (s), Requests and Longest freeze, showing **"Not read on this computer yet."**; a table **Pages** with the line **"How long each page takes to draw on this computer, from opening it until it is on screen. Data a page reads after that is not included."** and the columns Page, Last opened, Last draw (s), Median of the last {n} (s) and Longest freeze, showing **"No page measured on this computer yet."** while no page has been measured (opening the section is itself a page: its own row may be the only one).
-  - Step 2: Pages has one row per page opened; Time Writing reads "Median of the last 3" with the middle of its three durations, Dashboard "Median of the last 1"; Longest freeze is the longest of the kept measurements (or "Not measured"); the row with the slowest median is first.
+  - Step 2: Pages has one row per page opened; Time Writing reads **Measurements** 3 and as **Median** the middle of its three durations, Dashboard **Measurements** 1 and as Median its single draw; Longest freeze is the longest of the kept measurements (or "Not measured"); the row with the slowest median is first.
   - Step 3: Git storage shows one row with the last start, "Median of the last 2" = the mean of the two durations, the Requests and the Longest freeze of the last read.
   - Step 4: the renamed view is shown under its **new** name; the deleted view has no row.
   - Step 5: neither table has a Class or an Override column and no row reads Normal or Heavy.
@@ -4104,7 +4122,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | FET-20 | TC-FET-08, TC-FET-09 |
 | FET-21 | TC-FET-09 |
 | FET-22 | TC-FET-10 |
-| FET-23, FET-24 | TC-FET-11, TC-FET-13 (FET-24) |
+| FET-23, FET-24 | TC-FET-11, TC-FET-13 (FET-24), TC-FET-14 (FET-24) |
 | FET-25 | TC-FET-12 |
 | TWN-01…06 | TC-TWN-01 |
 | TWN-07, TWN-08 | TC-TWN-02 |
@@ -5241,10 +5259,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | Use case | Test cases |
 |---|---|
 | UC-01 | TC-NAV-01…06, TC-NAV-33, TC-NAV-37, TC-UI-01, TC-UI-02, TC-UI-03, TC-CON-36, TC-CON-38, TC-NAV-38, TC-NAV-39, TC-NAV-40, TC-NAV-41, TC-NAV-42, TC-NAV-45, TC-NAV-46, TC-NAV-47, TC-NAV-48, TC-UI-09, TC-UI-10, TC-UI-11, TC-UI-12, TC-NAV-50, TC-SET-08, TC-NAV-51, TC-NAV-52, TC-NAV-53, TC-NAV-54, TC-NAV-56, TC-NAV-57 |
-| UC-02 | TC-CON-01…07, TC-CON-17…19, TC-CON-44, TC-CON-28, TC-NAV-02, TC-NAV-34, TC-QV-14, TC-QV-16, TC-QV-23, TC-QV-24, TC-CON-46, TC-QV-25, TC-CON-47, TC-QV-38, TC-QV-39, TC-QV-40, TC-FET-11, TC-FET-13, TC-STR-02, TC-STR-03, TC-CON-75, TC-CON-76, TC-CON-77, TC-CON-78, TC-CON-79, TC-CON-80, TC-CON-100, TC-CON-101, TC-CON-103 |
+| UC-02 | TC-CON-01…07, TC-CON-17…19, TC-CON-44, TC-CON-28, TC-NAV-02, TC-NAV-34, TC-QV-14, TC-QV-16, TC-QV-23, TC-QV-24, TC-CON-46, TC-QV-25, TC-CON-47, TC-QV-38, TC-QV-39, TC-QV-40, TC-FET-11, TC-FET-13, TC-FET-14, TC-STR-02, TC-STR-03, TC-CON-75, TC-CON-76, TC-CON-77, TC-CON-78, TC-CON-79, TC-CON-80, TC-CON-100, TC-CON-101, TC-CON-103 |
 | UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09, TC-FET-12 |
 | UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-30, TC-BKL-31, TC-BKL-33, TC-NAV-51, TC-SPD-07, TC-SPD-08 |
-| UC-05 | TC-MON-07, TC-FET-11, TC-FET-13 |
+| UC-05 | TC-MON-07, TC-FET-11, TC-FET-13, TC-FET-14 |
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32, TC-SPD-07, TC-SPD-08 |
 | UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-BKL-51, TC-UI-35, TC-SET-37 |
 | UC-08 | TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19 |, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55 |

@@ -33,7 +33,7 @@ function reasonText(reason: SpeedReason) {
 // one, "Last fetch failed …" when a later fetch failed.
 interface SpeedRow { id: string; name: string; override: Override; source: string; at: string | null; durationSeconds: number | null; items: number | null; requests: number | null; freezeSeconds: number | null; measured: boolean; note: string; className: string; reason: string }
 interface GitRow { at: string; durationSeconds: number; medianSeconds: number; requests: number; freezeSeconds: number | null }
-interface PageRow { key: string; name: string; at: string; drawSeconds: number; medianSeconds: number; freezeSeconds: number | null }
+interface PageRow { key: string; name: string; at: string; drawSeconds: number; medianSeconds: number; measurements: number; freezeSeconds: number | null }
 const number = (value: number | null, format: (value: number) => string) => value == null ? '' : format(value)
 
 // viewingAs (CON-92): View as is on — the override cannot be changed, with the reason.
@@ -84,14 +84,15 @@ export function ConnectionSpeedPanel({ profiles, thresholds, viewingAs = false, 
   const pageRows: PageRow[] = measuredPages.flatMap((key) => {
     const name = pageNameOf(key), draws = drawsOf(pageSpeed, key), last = draws.at(-1)
     if (name == null || !last) return []
-    return [{ key, name, at: last.at, drawSeconds: last.durationMs / 1000, medianSeconds: medianMs(draws.map((draw) => draw.durationMs)) / 1000, freezeSeconds: inSeconds(longestFreezeOf(draws)) }]
+    return [{ key, name, at: last.at, drawSeconds: last.durationMs / 1000, medianSeconds: medianMs(draws.map((draw) => draw.durationMs)) / 1000, measurements: draws.length, freezeSeconds: inSeconds(longestFreezeOf(draws)) }]
   })
-  const kept = Math.max(1, ...pageRows.map((row) => drawsOf(pageSpeed, row.key).length))
   const pageColumns: DataColumn<PageRow>[] = [
     { id: 'page', label: 'Page', value: (row) => row.name, groupable: false },
     { id: 'opened', label: 'Last opened', value: (row) => row.at, render: (row) => formatDateTime(row.at), firstSortDesc: true, groupable: false },
     { id: 'draw', label: 'Last draw (s)', value: (row) => row.drawSeconds, render: (row) => seconds(row.drawSeconds), align: 'right', firstSortDesc: true, groupable: false },
-    { id: 'median', label: `Median of the last ${kept} (s)`, value: (row) => row.medianSeconds, render: (row) => seconds(row.medianSeconds), align: 'right', firstSortDesc: true, groupable: false },
+    // SPD-36: the median is of this page's own kept draws, so the row says how many those are.
+    { id: 'median', label: 'Median (s)', value: (row) => row.medianSeconds, render: (row) => seconds(row.medianSeconds), align: 'right', firstSortDesc: true, groupable: false },
+    { id: 'measurements', label: 'Measurements', value: (row) => row.measurements, align: 'right', firstSortDesc: true, groupable: false },
     { id: 'freeze', label: 'Longest freeze (s)', value: (row) => row.freezeSeconds, render: (row) => freezeText(row.freezeSeconds), exportValue: (row) => row.freezeSeconds ?? notMeasured, align: 'right', firstSortDesc: true, groupable: false },
   ]
 

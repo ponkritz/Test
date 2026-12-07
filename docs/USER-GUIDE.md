@@ -463,7 +463,8 @@ It shows "Not read on this computer yet." until the app has started once with Gi
 | Page | The name the page has now. A page that no longer exists is not listed. |
 | Last opened | When you last opened it. |
 | Last draw (s) | How long it took to draw then, from opening it until it was on screen. |
-| Median of the last n (s) | The middle value of the draws kept (up to five per page). |
+| Median (s) | The middle value of the draws kept for that page (up to five). |
+| Measurements | How many draws of that page are kept, 1 to 5. With one, the median is that single draw. |
 | Longest freeze (s) | The longest time the page stopped responding in any of the draws kept. |
 
 - The time ends when the page is first on screen. Data the page reads after that is not included.
