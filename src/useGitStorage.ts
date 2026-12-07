@@ -37,7 +37,7 @@ import { gitFetch, gitRequestCount, listEntries } from './gitStorage'
 import { saveMeasurement, speedThresholdsOf, startGitMeasurement } from './connectionSpeed'
 import { saveGitRead } from './pageSpeed'
 import { branchExists, ensureBranch } from './gitTrees'
-import { commitPageChange, convertPage, createRowFile, dropLock, keepLock, loadRowPage, readLocks, takeLock, takeRowNumber, type HeldLock, type RowPageRead } from './rowPageGit'
+import type { HeldLock, RowPageRead } from './rowPageGit'
 import { diffPages, isMovedMarker, mergeRowText, pageJsonPath, rowFilePath, rowMessage, rowPageQueue, rowsFolder, serializeHead, serializeRow } from './rowFiles'
 import { lockBranch, lockSettingsFile, mergeLockSettingsText, type RowLock } from './rowLocks'
 import { menuLayoutFile, mergeMenuLayoutText } from './menuLayout'
@@ -50,6 +50,8 @@ import { mergeHistoryText, mergeKpiTrackerText, mergeViewsBackupText, mergeViews
 import { beginSave, emptyWatch, endSave, fileLabel, newerFiles, rememberOwn, watchedFolders, watchFocusGapMs, watchIntervalMs, type FolderEntry, type RemoteChange, type WatchState } from './gitWatch'
 // NFR-08: the page files in Git (list, locate, write, remove) load at the first use.
 const pageFilesGit = () => import('./pageFilesGit')
+// NFR-08: one file per row (read, row number, commit, convert) and the row locks load at the first use.
+const rowPageGit = () => import('./rowPageGit')
 
 export type GitStatus = 'off' | 'loading' | 'synced' | 'empty' | 'saving' | 'error' | 'conflict'
 
@@ -724,11 +726,11 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     if (!config || !token) throw new Error('Connect Git storage first.')
     const known = stems.current[id]
     let stem = known?.stem ?? id
-    let read = await loadRowPage(config, token, { id, stem }, rowTexts.current)
+    let read = await (await rowPageGit()).loadRowPage(config, token, { id, stem }, rowTexts.current)
     // OND-129: the folder renamed by someone else since it was listed here: found again.
     if (!read && known?.rows) {
       const found = await (await pageFilesGit()).locate(config, token, id)
-      if (found?.rows && found.stem !== stem) { placeRef.current(found); stem = found.stem; read = await loadRowPage(config, token, { id, stem }, rowTexts.current) }
+      if (found?.rows && found.stem !== stem) { placeRef.current(found); stem = found.stem; read = await (await rowPageGit()).loadRowPage(config, token, { id, stem }, rowTexts.current) }
     }
     if (read) { notePage.current(stem, read); placeRef.current({ id, stem, rows: true, path: `${stemFolderPath(stem)}/`, others: stems.current[id]?.stem === stem ? stems.current[id].others : [] }) }
     return read?.page ?? null
@@ -763,8 +765,8 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
       if (!diff.head && !rowsChanged) outcome = { ...outcome, unchanged: true }
       else if (!diff.head && rowsChanged === 1 && diff.added.length === 1) {
         const atLeast = base.rows.reduce((max, row) => Math.max(max, row.seq ?? 0), 0) + 1
-        const seq = await takeRowNumber(target, token, base, atLeast, gitFetch, 6, stem)
-        const created = await createRowFile(target, token, base, { ...diff.added[0], seq }, (row) => rowMessage(base, row, 'add'), at, gitFetch, Math.random, stem)
+        const seq = await (await rowPageGit()).takeRowNumber(target, token, base, atLeast, gitFetch, 6, stem)
+        const created = await (await rowPageGit()).createRowFile(target, token, base, { ...diff.added[0], seq }, (row) => rowMessage(base, row, 'add'), at, gitFetch, Math.random, stem)
         seenText.current[rowTarget(created.row).path] = created.text
         outcome = { ...outcome, sha: created.sha, commitUrl: created.commitUrl }
       } else if (single && diff.updated.length === 1) {
@@ -783,17 +785,17 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
         const result = await writeQueuedText(head, token, { text: serializeHead(next), base: headBase, at, message, merge: mergeOnDemandText })
         outcome = { sha: result.sha ?? '', commitUrl: result.commitUrl || historyUrl(head), merged: result.merged, unchanged: result.unchanged, keptNewer: false }
       } else {
-        const done = await commitPageChange(target, token, { id, stem }, change, stampMessage(message, at), rowTexts.current)
+        const done = await (await rowPageGit()).commitPageChange(target, token, { id, stem }, change, stampMessage(message, at), rowTexts.current)
         outcome = { ...outcome, sha: done.commit, commitUrl: done.commitUrl }
       }
-      let read = await loadRowPage(target, token, { id, stem }, rowTexts.current)
+      let read = await (await rowPageGit()).loadRowPage(target, token, { id, stem }, rowTexts.current)
       if (!read) {
         // OND-129: renamed by someone else while this save ran: what it wrote under the old name is brought over.
         const found = await (await pageFilesGit()).locate(target, token, id)
         if (!found?.rows) throw new Error(`${pageJsonPath(stem)} is no longer in Git.`)
         await (await pageFilesGit()).bringStrays(target, token, stem, found.stem, stampMessage(`${base.name}: bring a row saved during a rename into ${stemFolderPath(found.stem)}/`, at))
         placeRef.current(found); stem = found.stem
-        read = await loadRowPage(target, token, { id, stem }, rowTexts.current)
+        read = await (await rowPageGit()).loadRowPage(target, token, { id, stem }, rowTexts.current)
         if (!read) throw new Error(`${pageJsonPath(stem)} is no longer in Git.`)
       }
       noteRowPage(stem, read)
@@ -807,8 +809,8 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
     const target = config, stem = stemOf(id) ?? id, file = full(stemFilePath(stem))
     const done = await saving(file, () => saving(full(pageJsonPath(stem)), () => saving(full(rowsFolder(stem)), async () => {
-      const result = await convertPage(target, token, { id, stem }, (page) => `${page.name}: convert to one file per row (${page.rows.length} row${page.rows.length === 1 ? '' : 's'})`)
-      const read = await loadRowPage(target, token, { id, stem }, rowTexts.current)
+      const result = await (await rowPageGit()).convertPage(target, token, { id, stem }, (page) => `${page.name}: convert to one file per row (${page.rows.length} row${page.rows.length === 1 ? '' : 's'})`)
+      const read = await (await rowPageGit()).loadRowPage(target, token, { id, stem }, rowTexts.current)
       if (read) noteRowPage(stem, read)
       return { ...result, page: read?.page ?? result.page }
     })))
@@ -860,19 +862,19 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     setLockFallback(made === 'refused')
     return made === 'refused' ? config : { ...config, branch: lockBranch }
   }
-  const listLocks = async (pageId: string) => { if (!config || !token || isSample) return {}; return readLocks(await lockConfig(false), token, pageId, lockCache.current) }
+  const listLocks = async (pageId: string) => { if (!config || !token || isSample) return {}; return (await rowPageGit()).readLocks(await lockConfig(false), token, pageId, lockCache.current) }
   const acquireLock = async (pageId: string, rowKey: string, who: { by: string; name: string; session: string }, timeoutMs: number) => {
     if (!config || !token) throw new Error('Connect Git storage first.')
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
-    return takeLock(await lockConfig(true), token, pageId, rowKey, who, Date.now(), timeoutMs)
+    return (await rowPageGit()).takeLock(await lockConfig(true), token, pageId, rowKey, who, Date.now(), timeoutMs)
   }
   const renewRowLock = async (pageId: string, rowKey: string, held: HeldLock, timeoutMs: number) => {
     if (!config || !token) throw new Error('Connect Git storage first.')
-    return keepLock(await lockConfig(true), token, pageId, rowKey, held, Date.now(), timeoutMs)
+    return (await rowPageGit()).keepLock(await lockConfig(true), token, pageId, rowKey, held, Date.now(), timeoutMs)
   }
   const releaseRowLock = async (pageId: string, rowKey: string, sha: string, message: string, keepalive = false) => {
     if (!config || !token) return false
-    return dropLock(await lockConfig(false), token, pageId, rowKey, sha, message, gitFetch, keepalive)
+    return (await rowPageGit()).dropLock(await lockConfig(false), token, pageId, rowKey, sha, message, gitFetch, keepalive)
   }
   // OND-36: the inactivity timeout, a shared setting next to the planning data (Admin and Tool Owner change it).
   const readLockSettings = useCallback(async () => {
