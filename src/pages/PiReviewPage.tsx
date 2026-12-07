@@ -8,7 +8,7 @@ import { listJobs, recordJob, runInBackground, subscribeJobs } from '../backgrou
 import { rateLimitWait, shownDateOf, type AzureConfig } from '../azureDevOps'
 import { capacityContext } from '../capacity'
 import { formatDate, formatDateTime } from '../format'
-import { discussionOf, discussionsVersion, epicOf, latestReviewFor, moveLabel, oneLine, piFeatures, piLabel, readDiscussions, reviewHeadingNote, reviewHeadingOf, reviewModeLabel, reviewModes, reviewSplit, samePi, subscribeDiscussions, type ReviewSplit, type SplitFrom } from '../piReview'
+import { discussionOf, discussionsVersion, epicOf, latestReviewFor, moveLabel, oneLine, piFeatures, piLabel, readDiscussions, waitingText, reviewHeadingNote, reviewHeadingOf, reviewModeLabel, reviewModes, reviewSplit, samePi, subscribeDiscussions, type ReviewSplit, type SplitFrom } from '../piReview'
 import { discussionReadBlock, isReviewLead, ownFeatures, ownReadBlock, readDiscussionInto as readInto, reviewPageBlock, reviewPostBlock } from '../piReviewPost'
 import { ReviewAction, ReviewDialog } from './PiReviewForm'
 import { PiSetupGear } from '../components/PiFormSetupPanel'
@@ -136,7 +136,8 @@ export function PiReviewPage({ azure, store, self, git, history }: { azure: Azur
     const label = `Reading Discussions · ${piLabel(pi)}`
     runInBackground(jobKey, label, async (progress) => {
       progress(`Reading Discussions · 0 of ${targets.length}`)
-      const result = await readDiscussions(targets.map((item) => item.id), (id) => readInto(config, pat, byId.get(id)!), { rateWait: rateLimitWait, onProgress: (done, total) => progress(`Reading Discussions · ${done} of ${total}`) })
+      let so = 0
+      const result = await readDiscussions(targets.map((item) => item.id), (id) => readInto(config, pat, byId.get(id)!), { rateWait: rateLimitWait, onProgress: (done, total) => { so = done; progress(`Reading Discussions · ${done} of ${total}`) }, onWait: (seconds) => progress(waitingText(so, targets.length, seconds)) })
       const done = result.read + result.failed
       if (result.stopped === 'rate-limit') return { text: `${done} of ${targets.length} read: Azure DevOps kept limiting requests. ↻ Read all Discussions again later reads the other ${plural(result.unread.length, 'Feature')}.`, failed: true }
       if (result.stopped === 'access') return { text: `${done} of ${targets.length} read: Azure DevOps refused the read. Check the PAT (Work Items, Read).`, failed: true }
