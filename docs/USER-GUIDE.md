@@ -601,6 +601,18 @@ View as is read only: nothing is saved to Azure DevOps or Git while it is on. Re
 3. Features without a Task this month are offered under **Suggested missing items**. Press **Add** (or **Add all**) to put them in your list; nothing is added unless you choose it.
 4. Press **Save n activities** at the top. The save runs in the background; the top bar shows its result.
 
+A row you changed, or ticked to add, turns amber over the whole row and says **Unsaved** under the activity name. These are the rows the save button counts. Type the saved value back, or untick the row, and the mark goes.
+
+While a save runs:
+
+- Only the rows being saved are read-only. They say **Saving…**.
+- Every other row stays editable. What you change then is kept, marked **Unsaved** and saved with your next Save.
+- One save runs at a time. Save, **＋ Add a new activity**, **Close Features**, **Close Tasks** and **Edit hours…** are greyed out until it ends; a line next to Save says why.
+
+If a row could not be saved, the result names it with the reason. The row keeps the hours you typed and its **Unsaved** mark, so you can press Save again.
+
+Save before you leave the page: typed hours that are not saved are not kept when you open another page or reload.
+
 - **The top row** holds **Your activities for <month>**, **＋ Add a new activity**, **Close Features**, **Close Tasks** and the save button, with the page's ⚙ last. It stays in view while you scroll.
 - **User Story ID** and **Task ID** follow the Activity column. Click one to open the item in Azure DevOps. **Columns** hides or shows them; Export writes them.
 - **＋ Add a new activity** adds your month Task under a Feature (choose an Active Epic, then one of its Features), a **User Story**, a work **Task**, or opens **New Feature**.

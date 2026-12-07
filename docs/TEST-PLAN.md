@@ -2249,7 +2249,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   5. B accepts 5, is tinted at once and reads **Unsaved**; the table sorts; A and D stay locked.
   6. The result names 2 updated and nothing failed. A and D are no longer tinted, show 4 and 3 and are editable; B still shows 5, tinted, **Unsaved**; Save reads **Save 1 activity**; the line "A save is running…" is gone and the four buttons are enabled again. In Azure DevOps Completed Work of A is 4 and of D is 3; B is unchanged (0).
   7. The result names 1 updated; B is no longer tinted; Save reads **Nothing to save**; in Azure DevOps Completed Work of B is 5.
-  8. The result names 1 updated and 1 failed, with E's title and the reason. C is not tinted and shows 6 (Completed Work 6 in Azure DevOps); E still shows the typed 1, tinted, **Unsaved**, editable; Save reads **Save 1 activity**.
+  8. The result names 1 updated and 1 failed, with E's Task ID (#…) and the reason. C is not tinted and shows 6 (Completed Work 6 in Azure DevOps); E still shows the typed 1, tinted, **Unsaved**, editable; Save reads **Save 1 activity**.
   9. In the light and in the dark theme the marked row is tinted (light #fdf3dc, dark #352a12) and every text on it readable; the unchanged rows look as before.
 
 **TC-ACT-33 The marked rows are exactly the rows Save counts; the mark appears and goes with the change** — Req ACT-39, ACT-40, ACT-03, ACT-33, ACT-36 — L1 `time-writing-save.test.mjs` ("ACT-39, ACT-40: the changed set is the set Save counts — a month Task whose Planned or Actual differs from the saved value and a row ticked to add; typed back or unticked it leaves the set (TC-ACT-33)"; "ACT-40: draftsAfterSave drops the typed hours of each saved row and tickedAfterSave its tick, so its mark goes (TC-ACT-33)"; "ACT-39: MyActivitiesPage marks a row and counts it for Save from the same changed set — one rule (TC-ACT-33)") ; E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-33: every cell of an unsaved row has the amber tint in the light and the dark theme, also a leave row and a phone card; the rows reading Unsaved equal the number on Save; no tint in print": light rgb(253, 243, 220), dark rgb(53, 42, 18); text, small line, link, pill and hour field ≥ 4.5:1 on the tint in both themes) ; browser check on sample data (nothing is saved, so the marks can be made and undone freely).
@@ -2281,8 +2281,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   5. Disconnect the network (DevTools → Offline), change an hour, press Save and wait for the error.
 - Expected:
   1. Only A is read-only (Planned, Actual, tick box) and reads **Saving…** with its tint; B's fields accept input; C stays read-only as a closed Task and the holiday row as a holiday (their own reasons, not "Saving…"); the tick, Add, the fold, the sort, Columns and Export all act while the save runs.
-  2. Only B is read-only and reads **Saving…**; A accepts the typed value and reads Unsaved.
-  3. Only row A (the Task being replaced) is read-only and reads **Saving…**; row B stays editable.
+  2. Only B is read-only and reads **Saving…**, without the tint (it has no unsaved change, ACT-41); A accepts the typed value, is tinted and reads Unsaved.
+  3. Only row A (the Task being replaced) is read-only and reads **Saving…**, without the tint unless hours typed in its row are unsaved; row B stays editable.
   4. No row is read-only or reads Saving… while the User Story is added.
   5. The result gives the error; every row is editable again (none reads Saving…), and the changed row keeps its value and its mark.
 
@@ -2307,7 +2307,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   3. Change E's value to 2. Make E writable again (or pick the right PAT) and press Save.
 - Expected:
   1. While the save runs the three rows read Saving…; "Refreshing data…" follows the result (a write failed, TC-SPD-08).
-  2. The result names 1 updated and 2 failed, each failed row by its title with the reason. A shows 6, not tinted (Completed Work 6 in Azure DevOps). E shows the typed 1 and the leave row its tick and 8; both are tinted, read **Unsaved** (not Saving…), are editable and count: Save reads **Save 2 activities**.
+  2. The result names 1 updated and 2 failed, each with the reason: E by its Task ID (#…), the leave row by its title. A shows 6, not tinted (Completed Work 6 in Azure DevOps). E shows the typed 1 and the leave row its tick and 8; both are tinted, read **Unsaved** (not Saving…), are editable and count: Save reads **Save 2 activities**.
   3. E accepts 2; after the save the result names it updated, E is no longer tinted and Completed Work of E is 2 in Azure DevOps.
 
 **TC-ACT-37 One save at a time** — Req ACT-44, ACT-06 — L1 `time-writing-save.test.mjs` ("ACT-44: a save started while one runs is refused and not queued (TC-ACT-37)") ; E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-32: …": while the PATCH is held Save is disabled and reads Saving…, the line "A save is running: what you change now is kept and saved with the next Save." shows, ＋ Add a new activity, Close Features, Close Tasks and Edit hours… are disabled, exactly one PATCH has been sent; after the release the line is gone and Save reads Save 1 activity) ; browser check with the Time Writing connection, DevTools Network open and set to Slow 3G.
