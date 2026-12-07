@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { buildMeetingHtml, groupSections, meetingFeatures, meetingSlides } from '../src/piMeeting.ts'
 import { defaultAgenda, defaultMeetingSettings, groupLabel, groupNotesNote, groupProblem, groupsProblems, meetingSettingsChanges, meetingSettingsProblems, parseMeetingSettings, readGroups, sameMeetingSettings, serializeMeetingSettings } from '../src/piMeetingSettings.ts'
 import { builtInFormSetup, parsePiFormSetup, serializePiFormSetup } from '../src/piReviewSetup.ts'
+// PIR-203: Sections per person are hidden by default; these tests are about the dividers and the Feature slides, so they
+// use a setup that shows them (as a saved setup does).
+const shownSettings = () => ({ ...defaultMeetingSettings(), hiddenSlides: [] })
 
 // The groups (formerly presenting teams, PIR-96) of the PI Review Meeting (PIR-86…PIR-90; TC-PIR-87…TC-PIR-91). Synthetic data only: the groups
 // "Platform Services (PLS)" and "Quality Tools (QTL)", the Epics Tools #100, Audits #110 and Plans #120.
@@ -29,7 +32,7 @@ const discussions = {
 const start = '2026-09-21'
 const features = meetingFeatures(rows, (key) => discussions[key], builtInFormSetup(), start, 'PI 26.4')
 const pls = { name: 'Platform Services', short: 'PLS', epics: [110] }, qtl = { name: 'Quality Tools', short: 'QTL', epics: [100] }
-const meetingOf = (settings = {}) => ({ pi: 'PI 26.4', builtAt: '27 Nov 2026, 10:00 CET', builtBy: 'Rita Gomez', start, features, settings: { ...defaultMeetingSettings(), ...settings } })
+const meetingOf = (settings = {}) => ({ pi: 'PI 26.4', builtAt: '27 Nov 2026, 10:00 CET', builtBy: 'Rita Gomez', start, features, settings: { ...shownSettings(), ...settings } })
 const kinds = (slides) => slides.map((slide) => `${slide.kind}: ${slide.title}`)
 
 test('PIR-86, PIR-88, PIR-96: a Feature belongs to the group of its Epic — the sections in the groups’ order, General / Misc last and only if any (TC-PIR-87)', () => {
@@ -172,10 +175,11 @@ test('PIR-86, PIR-88, PIR-166: without groups — no Agenda, no Features per gro
   assert.deepEqual(meetingSlides({ ...meetingOf(), settings: older }).map((slide) => [slide.kind, slide.eyebrow, slide.title, slide.body]), meetingSlides({ ...meetingOf(), settings: { ...older, agenda: 'Changed {PI}' } }).map((slide) => [slide.kind, slide.eyebrow, slide.title, slide.body]))
   assert.deepEqual(kinds(before).filter((line) => /^(team|discuss|reviewed)/.test(line)), ['team: Rita Gomez', 'discuss: #201 Lab rig upgrade', 'discuss: #204 Calibration plan', 'reviewed: #203 Fixture library', 'reviewed: #202 Supplier audit pack', 'reviewed: #206 Capacity plan'])
   assert.deepEqual(before.filter((slide) => slide.kind === 'reviewed').map((slide) => slide.eyebrow), ['REVIEWED · TOOLS · 1 OF 1', 'REVIEWED · AUDITS · 1 OF 1', 'REVIEWED · PLANS · 1 OF 1'], 'no group name without groups')
-  // No settings at all (an old caller): the same as the defaults.
+  // No settings at all (an old caller): the same as the defaults (PIR-203: the sections per person hidden).
   const bare = { ...meetingOf() }
   delete bare.settings
-  assert.deepEqual(meetingSlides(bare), before)
+  assert.deepEqual(meetingSlides(bare), meetingSlides({ ...meetingOf(), settings: defaultMeetingSettings() }))
+  assert.equal(meetingSlides(bare).some((slide) => ['team', 'discuss', 'reviewed'].includes(slide.kind)), false)
   // With groups: the same slides plus the Agenda and Features per group, every Feature slide once (nothing lost, nothing twice).
   const withTeams = meetingSlides(meetingOf({ teams: [pls, qtl] }))
   const featureSlides = (slides) => slides.filter((slide) => slide.kind === 'discuss' || slide.kind === 'reviewed').map((slide) => slide.title).sort()
