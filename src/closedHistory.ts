@@ -25,17 +25,28 @@ const cacheKey = 'demand-planning-closed-history-v1'
 // apart from the dates, so an entry of the date cache always is a date; one entry per item, replaced by its next version.
 const noDateKey = 'demand-planning-closed-history-none-v1'
 type Cache = Record<string, string>
-const isDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value)
-// Only text values are taken over (dates only for the date cache); anything else in the stored record is ignored.
+// FET-24: neither record grows without end — each holds at most this many entries, the ones added longest ago dropped
+// first (they are read again when still needed: one GET each, within the limit per fetch). A fetch reads at most 200
+// histories, so this is 25 full fetches' worth; about half a megabyte of local storage per record at most.
+export const maxHistoryEntries = 5000
+// A whole ISO date and time as Azure DevOps gives it (seconds, fraction and zone optional) — nothing before or after it.
+export const isDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:?\d{2})?$/.test(value)
+// The last `max` entries in the order they were added (the order of the stored record); the same object when it fits.
+export function boundedHistory(cache: Cache, max = maxHistoryEntries): Cache {
+  const entries = Object.entries(cache)
+  return entries.length > max ? Object.fromEntries(entries.slice(entries.length - Math.max(0, max))) : cache
+}
+// Only text values are taken over (dates only for the date cache); anything else in the stored record is ignored, and
+// of a record longer than the bound only the newest entries.
 function readCache(name: string, storage: Pick<Storage, 'getItem'> | undefined, valid: (value: unknown) => value is string): Cache {
   const cache: Cache = {}
   try {
     const raw = JSON.parse(storage?.getItem(name) ?? '{}') as unknown
     if (raw && typeof raw === 'object' && !Array.isArray(raw)) for (const [key, value] of Object.entries(raw)) if (key !== '__proto__' && valid(value)) cache[key] = value
   } catch { /* read again */ }
-  return cache
+  return boundedHistory(cache)
 }
-function writeCache(name: string, cache: Cache, storage?: Pick<Storage, 'setItem'>) { try { storage?.setItem(name, JSON.stringify(cache)) } catch { /* read again next time */ } }
+function writeCache(name: string, cache: Cache, storage?: Pick<Storage, 'setItem'>) { try { storage?.setItem(name, JSON.stringify(boundedHistory(cache))) } catch { /* read again next time */ } }
 const defaultStorage = () => (typeof localStorage === 'undefined' ? undefined : localStorage)
 const own = (cache: Cache, key: string) => Object.hasOwn(cache, key) ? cache[key] : undefined
 
@@ -55,9 +66,10 @@ export async function fillClosedDates(items: AzureWorkItem[], read: (operation: 
         const page = await read('updates', { workItemId: item.id }) as { value?: HistoryUpdate[] }
         const found = Array.isArray(page?.value)
         date = found ? closedDateFromUpdates(page.value!) ?? '' : ''
-        if (date) { cache[key] = date; changed = true }
+        // Kept only when it is a whole date; added last, so it is the newest entry of its record.
+        if (date) { if (isDate(date)) { delete cache[key]; cache[key] = date; changed = true } }
         // Only a read that succeeded is remembered; a failed or unreadable answer is tried again at the next fetch.
-        else if (found && version && item.key !== '__proto__') { none[item.key] = version; noneChanged = true }
+        else if (found && version && item.key !== '__proto__') { delete none[item.key]; none[item.key] = version; noneChanged = true }
       } catch { date = '' }
     }
     out.push(date ? { ...item, closedDate: date, closedDateFrom: 'history' } : item)

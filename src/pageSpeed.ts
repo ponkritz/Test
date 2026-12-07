@@ -1,8 +1,11 @@
 // SPD-33…SPD-36 Page and Git storage speed: how long each page takes to draw and how long the read of Git storage at
 // start takes, measured on this computer. The last five measurements of each page (at most 200 page keys) and the last
 // five of Git storage live in this browser's or desktop installation's local storage only (SPD-35) — page keys, times
-// and numbers; never a page name or title, page content, a person, an email, a server address or a PAT, and never in
-// the app state, a backup, a snapshot, Git or SharePoint. Nothing here sends a request.
+// and numbers. A page key is the page's ID as the app knows it: fixed for a built-in page and a Settings tab; for a
+// view, an On-Demand (added) page and a Windchill export it holds that page's own ID, and the ID of an On-Demand page
+// is made from its name (onDemand.ts pageIdFor), so the key repeats that name in lower case with hyphens. Never a
+// page's title as shown, page content, a person, an email, a server address or a PAT, and never in the app state, a
+// backup, a snapshot, Git or SharePoint. Nothing here sends a request.
 // No class and no override (SPD-36): these numbers are shown only and change nothing (SPD-07).
 import { watchFreezes, type FreezeApi, type FreezeWatch } from './connectionSpeed.ts'
 
@@ -26,7 +29,8 @@ const count = (value: unknown): value is number => typeof value === 'number' && 
 const isoTime = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/.test(value) && !Number.isNaN(Date.parse(value))
 const freeze = (value: unknown): value is number | null => value === null || count(value)
 // A page key: the page's ID (lower-case letters), alone or with one ID after a colon — the form of a connection's, an
-// On-Demand page's and an export's ID and of a Settings tab. Free text (a name, an address) is no key, and neither is
+// On-Demand page's and an export's ID and of a Settings tab. Free text (a name with spaces, an address) is no key —
+// yet the ID after the colon may itself spell a name (an On-Demand page's ID is made from its name) — and neither is
 // "__proto__" (no underscore-only name passes the first part), so a key is always safe as an own property.
 export const validPageKey = (value: unknown): value is string => typeof value === 'string' && /^[a-z]{1,20}(:[A-Za-z0-9_-]{1,80})?$/.test(value)
 export function validPageDraw(value: unknown): PageDraw | null {
@@ -80,7 +84,8 @@ export function writePageSpeed(store: PageSpeedStore, storage: Writer | null = l
 export const drawsOf = (store: PageSpeedStore, key: string): PageDraw[] => Object.hasOwn(store.pages, key) ? store.pages[key] : []
 
 // --- Changes to the record (pure: each returns a new store) ---
-// SPD-35: adds one draw of a page, keeps its last five and at most 200 page keys.
+// SPD-35: adds one draw of a page under its key (which may repeat an On-Demand page's name, see the top of this file),
+// keeps its last five and at most 200 page keys.
 export function recordPageDraw(store: PageSpeedStore, key: string, draw: PageDraw): PageSpeedStore {
   const valid = validPageDraw(draw)
   if (!valid || !validPageKey(key)) return store

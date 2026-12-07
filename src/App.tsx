@@ -703,7 +703,7 @@ export default function App() {
   // SPD-34: the key a page's draw time is kept under — the page's ID, with the view's ID for a view and the export's ID
   // for a Windchill export (the On-Demand page's ID and the Settings tab are in pageKey already). The render in which
   // it changes starts the draw; PageDrawMark, inside the pages' Suspense, ends it. Not while the guided tour runs
-  // (TOUR-09). IDs only: never a page's name.
+  // (TOUR-09). IDs only, never the name as shown — but an On-Demand page's ID is made from its name (SPD-35).
   const drawKey = page === 'board' ? `board:${view.id}` : page === 'windchill' && windchillView ? `windchill:${windchillView.id}` : pageKey
   if (store.ready) pageDraws().begin(drawKey, Boolean(tour))
   // SPD-36: the name a measured page has now, or null when it does not exist any more (its row is not shown).
