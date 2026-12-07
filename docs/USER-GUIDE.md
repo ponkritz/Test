@@ -1128,7 +1128,7 @@ Each DP release has milestone User Stories under its Feature on the QMS-0025 boa
 
 **What it does when it is On**
 
-- **PRD, SFV, DT.** When the milestone is **Done** in the DP query — PRD is the DRPC Date and Status, SFV the DRfH ones, DT the DDT ones — its User Story is moved to the Sprint whose dates hold the done day, and then closed. A finished Sprint counts: the story goes where the work was done.
+- **PRD, SFV, DT.** When the milestone is **Done** in the DP query — PRD is the DRPC Date and Status, SFV the DRfH ones, DT the DDT ones — its User Story is moved to the Sprint whose dates hold the done day, and then closed. A finished Sprint counts: the story goes where the work was done. **Status Done is enough to close it**: without a date, with a date in the future, or with no Sprint for the date, the story is closed where it is and not moved.
 - **IQOQ.** Every IQOQ story of the release is moved to the latest of those Sprints, forward only. It is **never closed** by the app: verify it and close it yourself.
 - **A done day between two Sprints** (for example the days in December without a Sprint): the story goes in the **last Sprint that finished before that day**, and the text says so.
 - **Only open stories.** A story that is not New or Active is never changed or reopened. A story with an unfinished Task is moved but stays open until its Tasks are finished.
