@@ -1,0 +1,57 @@
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import type { AzureWorkItem } from './domain'
+import type { AzureConfig } from './azureDevOps'
+import { readAzureIterations, type AzureIteration } from './azureRead'
+import { utcToday } from './businessTime'
+import { dpBoardCandidates } from './dpBoardMatch'
+import { dpMilestonePlan, type ReleasePlan } from './dpMilestoneSprints'
+import { dpMilestoneSprintsBlocked, startDpMilestoneSprintsJob, stepKey, type MilestoneGuard, type MilestoneJobResult } from './dpMilestoneSprintsJob'
+import type { DpMilestoneSprintSettings } from './dpMilestoneSprintSettings'
+
+// DMS-10, DMS-13, DMS-15, DMS-18: DP milestone Sprints in the app. The plan is worked out for everyone who has the DP
+// data and the Time Writing data loaded (the DP table's column and the Admin preview show it); the Sprints are read —
+// read only — from the Time Writing connection once it is fetched and after every later fetch. The job itself starts
+// only when dpMilestoneSprintsBlocked gives no reason, each User Story and target once per page load.
+export interface DpMilestoneView { plans: ReleasePlan[]; byRow: Map<number, ReleasePlan>; on: boolean; blocked: string; ready: boolean; sprintsError: string }
+const none: DpMilestoneView = { plans: [], byRow: new Map(), on: false, blocked: 'not-ready', ready: false, sprintsError: '' }
+export const DpMilestoneContext = createContext<DpMilestoneView>(none)
+export const useDpMilestoneView = () => useContext(DpMilestoneContext)
+
+export interface DpMilestoneEnv extends Omit<MilestoneGuard, 'on' | 'hasConfig' | 'dpLoaded'> {
+  config: AzureConfig | null
+  rows: AzureWorkItem[] | undefined
+  dpFetchedAt: string
+  board: AzureWorkItem[]
+  epicIds: readonly number[]
+  threshold: number
+  settings: DpMilestoneSprintSettings
+  onDone: (result: MilestoneJobResult) => void
+}
+const noRows: AzureWorkItem[] = []
+export function useDpMilestoneSprints(env: DpMilestoneEnv): DpMilestoneView {
+  const { config, pat, rows = noRows, board, epicIds, threshold, settings, timeWritingFetched, isSample, cloud } = env
+  const [sprints, setSprints] = useState<{ at: string; iterations: AzureIteration[]; error: string } | null>(null)
+  const canRead = Boolean(config && pat.trim() && cloud && !isSample && timeWritingFetched && rows.length)
+  const latest = useRef(env)
+  useEffect(() => { latest.current = env })
+  useEffect(() => {
+    if (!canRead) return
+    let live = true
+    const { config: current, pat: token } = latest.current
+    readAzureIterations(current!, token).then((iterations) => { if (live) setSprints({ at: timeWritingFetched, iterations, error: '' }) }, (error: unknown) => { if (live) setSprints({ at: timeWritingFetched, iterations: [], error: error instanceof Error ? error.message : String(error) }) })
+    return () => { live = false }
+  }, [canRead, timeWritingFetched])
+  const loaded = canRead && sprints?.at === timeWritingFetched && !sprints.error ? sprints.iterations : null
+  const [today] = useState(utcToday)
+  const plans = useMemo(() => loaded ? dpMilestonePlan({ rows, board, candidates: dpBoardCandidates(board, epicIds), iterations: loaded, settings, today, threshold }) : [], [loaded, rows, board, epicIds, settings, today, threshold])
+  const guard: MilestoneGuard = { ...env, on: settings.on, hasConfig: Boolean(config), dpLoaded: rows.length > 0 }
+  const blocked = dpMilestoneSprintsBlocked(guard)
+  const tried = useRef(new Set<string>())
+  useEffect(() => {
+    if (blocked || !loaded) return
+    const now = latest.current
+    if (!now.config) return
+    startDpMilestoneSprintsJob({ config: now.config, pat: now.pat, rows, board, iterations: loaded, epicIds, threshold, from: settings.from, dpFetchedAt: now.dpFetchedAt, today, onDone: (result) => latest.current.onDone(result), filter: (step) => !tried.current.has(stepKey(step)), onPlanned: (steps) => { for (const step of steps) tried.current.add(stepKey(step)) } })
+  }, [blocked, loaded, rows, board, epicIds, threshold, settings.from, today])
+  return useMemo(() => ({ plans, byRow: new Map(plans.flatMap((plan) => plan.rowIds.map((id) => [id, plan] as const))), on: settings.on, blocked, ready: Boolean(loaded), sprintsError: canRead && sprints?.at === timeWritingFetched ? sprints.error : '' }), [plans, settings.on, blocked, loaded, canRead, sprints, timeWritingFetched])
+}
