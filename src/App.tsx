@@ -451,11 +451,13 @@ export default function App() {
     settings: dpMilestoneSprintsOf(sharedReleaseSettings.dpMilestoneSprints), timeWritingFetched: azure.lastRefreshed, busy: azure.busy, isSample: azure.isSample || git.isSample, viewingAs: Boolean(access.viewingAs), readOnly: access.readOnly,
     canState: access.can('work.state'), canMove: access.can('work.move'), canRun: access.can('work.milestoneSprints'), cloud: timeWritingOnCloud,
     // Fail closed: the switch counts only once the shared settings were read from Git (DMS-13); without Git storage it stays Off.
-    settingsLoaded: git.connected && ['synced', 'saving'].includes(git.status),
-    onDone: ({ changed, audits, allConfirmed }) => {
-      // DMS-17: one audit entry per changed User Story; DMS-19: merged when every write was confirmed, else one fetch.
-      if (changed.length) azure.applyWorkItems(changed, 'DP milestone Sprints', `DP milestone Sprints: ${audits.length} User Stor${audits.length === 1 ? 'y' : 'ies'} changed${audits.length ? ` (${audits.map((audit) => `#${audit.item.id}`).join(', ')})` : ''}.`.slice(0, 300))
-      for (const audit of audits) store.addAudit({ actor: 'u-owner', action: 'DP milestone Sprints', entity: 'AzureDevOps work item', entityId: `#${audit.item.id}`, detail: audit.detail })
+    // Nor while this browser's planning data differs from Git (a restored backup, a switch not yet committed).
+    settingsLoaded: git.connected && ['synced', 'saving'].includes(git.status) && !git.dirty,
+    // DMS-17: one audit entry per User Story as soon as it is changed (or may have been, unconfirmed).
+    onStep: (audit) => store.addAudit({ actor: 'u-owner', action: 'DP milestone Sprints', entity: 'AzureDevOps work item', entityId: `#${audit.item.id}`, detail: audit.detail }),
+    onDone: ({ changed, allConfirmed }) => {
+      // DMS-19: the stories written are merged when every write was confirmed, else the connection is fetched once.
+      if (changed.length) azure.applyWorkItems(changed, 'DP milestone Sprints', `DP milestone Sprints: ${changed.length} User Stor${changed.length === 1 ? 'y' : 'ies'} changed (${changed.map((item) => `#${item.id}`).join(', ')}).`.slice(0, 300))
       if (!allConfirmed) void azure.fetchTimeWriting()
     },
   })

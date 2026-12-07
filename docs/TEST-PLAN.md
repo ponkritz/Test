@@ -2593,6 +2593,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-EPS-07 QE page in Setup per Epic** — Req EPS-09, DPF-02 — L1 `dp-bulk.test.mjs` ("EPS-09: the QE page is stored by id in the Epic setup; the page named Resource Mapping is the default; an older setup with only QE Mapping columns is kept and asks for the page, nothing guessed (TC-EPS-07)"); E2E `qe-page.e2e.mjs` ("TC-DPF-02: …": the default and the save by id), `remove-qe-mapping.e2e.mjs` ("TC-GIT-23: …": a bulk Epic still on the old columns is named in the delete pop-up); browser check: a Feature setup with only `qeColumns` shows "The old QE Mapping columns (“…”, “…”) need choosing again on the QE page." under the three selects.
 
 **TC-EPS-08 Sprint from: the Sprint of a story from a DP milestone date** — Req EPS-10 — L1 `dp-create-plan.test.mjs` ("EPS-10: the Sprint of a milestone date — the current or future Sprint holding it (UTC days, both ends), in any PI; none in a gap; a finished Sprint is never used (TC-EPS-08)", "EPS-10: each story’s Sprint from its “Sprint from” date of the DP release (prefix allowed); else the default Sprint with the reason (TC-EPS-08)", "EPS-10: “Sprint from” is kept by the strict reader (field name, by its last part); an older setup without it is None (TC-EPS-08)", "EPS-10: a story with a Sprint is created in it; the others in the Sprint chosen; the Feature keeps its PI (TC-EPS-08)"); browser check: an IOCC bulk creation with a story set to Sprint from SFV puts the story in the Sprint chosen (IOCC has no DP dates).
+- Changed 7 Dec 2026 (EPS-10 amended, the gap rule): a date between two Sprints no longer gets the default Sprint — the story is created in the last Sprint that finished before the date, with the note. The second test above asserts it ("SFV 28 Dec 2026: no Sprint holds it — the last Sprint before it (Sprint 3)"); the first test still reads "none in a gap" because the search for the Sprint holding a day finds none there — the last Sprint before it is then taken by the step that sets each story's Sprint. A date inside a finished Sprint still gets the default Sprint ("… is in a past Sprint — default Sprint"), and so does a date with no Sprint on or before it.
+- Browser check of the gap rule (no E2E covers it): in Setup per Epic set Sprint from SFV on a story of the DP bulk creation Epic; pick a DP release whose DRfH Date lies after the end of one Sprint and before the start of the next. Expected: DP Create Features and Create Feature on that row show the note "SFV {date}: no Sprint holds it — the last Sprint before it ({Sprint})" for the story; after creation the story's Iteration Path in Azure DevOps is that Sprint, the Feature keeps its PI and the other stories are in the Sprint chosen.
 
 **TC-EPS-09 Sprint from set in Setup per Epic and used by bulk and Create Feature** — Req EPS-10, DPF-18 — **UAT** — E2E `dp-single-create.e2e.mjs` ("TC-DPF-18: …; TC-EPS-09: each User Story in the Sprint of its “Sprint from” milestone date, else the default Sprint with a note"); UAT: in Admin → Feature setup → Setup per Epic → the DP bulk creation Epic → User Stories set "Sprint from" SFV on one story and PRD on another, Save to Git; on Release Details → DP pick a release whose DRfH Date is in a coming Sprint and whose DRPC Date is in a finished one: DP Create Features shows "SFV → Sprint n · PRD → default Sprint" and "PRD … is in a past Sprint — default Sprint" on its row; Create Feature on that row shows the same next to each story; in Azure DevOps the SFV story is in the Sprint holding the DRfH Date, the PRD story in the PI / Sprint chosen, the Feature in its PI.
 
@@ -4009,6 +4011,183 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   - Step 5: Pages has a row for each page opened, under the name the menu shows, with Last opened, Last draw (s), the median and the Longest freeze, the slowest first; neither Pages nor Git storage shows a class or an override.
   - The data on every page is the same as before the measuring; the section still says "For information only: in this version the class and the override do not change how a connection is fetched."
 
+### 6.39 DP milestone Sprints
+
+Test data for this section (TD-DMS): a DP release-source connection (its server may be on-premises; it is only read) with one release "Viewer 4.2" whose DRPC (PRD) and DDT (DT) Status are Done and whose DRfH (SFV) Status is Planned; on the Time Writing connection (dev.azure.com) its matched Feature with the direct child User Stories "PRD : Review of Deliverables (…)", "SFV : …", "DT : …" (New, with one Closed Task), "IQOQ : …" and "IQOQ : … - China", all open and outside the Sprints; two Sprints with dates in Azure DevOps — Sprint 2 holds the PRD done day, the DT done day lies after the end of Sprint 1 and before the start of Sprint 2. The unit tests use the same shape with synthetic data (Sprints S23 2–15 Nov 2026 and S24 30 Nov–13 Dec 2026, today 7 Dec 2026). Not yet run against a live Azure DevOps organisation: a process rule of the organisation may refuse a close or a move to a finished Sprint; TC-DMS-13 describes what is then shown.
+
+**TC-DMS-01 Off shows the plan and writes nothing; switched On, the job moves and closes PRD and DT, moves both IQOQ stories and leaves SFV** — Req DMS-01, DMS-05, DMS-06, DMS-07, DMS-10, DMS-12, DMS-14, DMS-15, DMS-17, DMS-18 — **UAT** — E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: Off shows the plan and writes nothing; the Tool Owner switches DP milestone Sprints On (saved to Git) and the job moves and closes PRD and DT, moves both IQOQ stories and leaves SFV"); UAT with TD-DMS as a Tool Owner, Git storage connected with a writable token, no `dpMilestoneSprints` in `setup/release-sources.json`.
+- Pre: The app opened as a Tool Owner; the Time Writing connection and the DP connection fetched; Azure DevOps open in a second tab on the Feature of Viewer 4.2.
+- Steps:
+  1. Open Release Details → DP, Show: All months, and read the column Milestone User Stories on the row of Viewer 4.2.
+  2. Open Admin → Streams → Bulk creation, the panel DP milestone Sprints; press Show the list, read it and close it.
+  3. Press Edit automatic updates…, choose On, read the text below the fields and press Switch on and save to Git.
+  4. Open Background jobs and read the job DP milestone Sprints.
+  5. In Azure DevOps reload the Feature and open each of its five milestone User Stories (Iteration Path, State, History).
+  6. Go back to Release Details → DP; then reload the app and open Release Details → DP again.
+- Expected:
+  - Step 1: the table has a column **Milestone User Stories**; the row reads "PRD #… to move to Sprint 2 and close · SFV #… Active · {its Sprint} — SFV: Planned · DT #… to move to Sprint 1 (no Sprint on {DT done day}: the last one before it) and close · IQOQ #… to move to Sprint 2 — then verify and close · IQOQ #… to move to Sprint 2 — then verify and close"; in Azure DevOps nothing has changed.
+  - Step 2: the panel shows Automatic updates "Off — preview only, nothing is written", Only milestones done on or after "Every done milestone" and Would be done now "2 User Stories to move and close, 2 IQOQ to move, 1 skipped"; the pop-up "Milestone User Stories of the DP releases" has five rows, one per story, with the texts of step 1.
+  - Step 3: the pop-up DP milestone Sprints opens with Automatic updates Off and an empty "Only milestones done on or after"; with On chosen it says "From now on the app moves and closes these User Stories by itself, for every release, when an allowed person opens it. Now: 2 User Stories to move and close, 2 IQOQ to move, 1 skipped." and its button reads "Switch on and save to Git"; until that button is pressed nothing is written to Azure DevOps; afterwards the panel shows Automatic updates **On** and `setup/release-sources.json` in Git holds `releaseSourceSettings.dpMilestoneSprints` = `{ "on": true }`.
+  - Step 4: without any button pressed a finished job **DP milestone Sprints** is listed with "2 moved and closed, 2 IQOQ moved." and one line per story: "Viewer 4.2 · PRD {day} · #…: moved to Sprint 2 and closed", "Viewer 4.2 · DT {day} · #…: moved to Sprint 1 and closed", "Viewer 4.2 · IQOQ {PRD day} · #…: moved to Sprint 2" (twice).
+  - Step 5: the PRD story is Closed in Sprint 2; the DT story is Closed in Sprint 1 (its History shows New → Active → Closed); both IQOQ stories are in Sprint 2 with their State unchanged; the SFV story, the Feature and the Task are unchanged; on each changed story only Iteration Path and State changed, by the Tool Owner; nothing was written to the DP server.
+  - Step 6: the row reads "PRD #… Closed · Sprint 2 · SFV #… Active · {its Sprint} — SFV: Planned · DT #… Closed · Sprint 1 · IQOQ #… Active · Sprint 2 — verify and close · IQOQ #… Active · Sprint 2 — verify and close" without a new fetch; after the reload the row reads the same, no new job DP milestone Sprints is listed and the stories' History in Azure DevOps has no further entry.
+
+**TC-DMS-02 Which milestones are looked after and when one is done** — Req DMS-01, DMS-02 — L1 `dp-milestone-sprints.test.mjs` ("DMS-01: PRD, SFV and DT come from DRPC, DRfH and DDT of the DP query; IQOQ has no date; a release is planned once, whatever its rows", "DMS-02: a milestone is done when its Status is Done and its Date is a date, read as its UTC day; otherwise nothing is due and the reason is shown"); browser check with TD-DMS, the switch Off.
+- Pre: Release Details → DP open, Show: All months; the DP query's data can be changed on a test server (or rows with these values exist).
+- Steps:
+  1. Read the column Milestone User Stories of Viewer 4.2 and of a release that appears on two rows of the DP query.
+  2. Look at a release whose DRPE (RPE) Status is Done.
+  3. Look at releases whose PRD has: Status "Planned"; Status Done without a Date; Status Done with a Date after today; Status " d o n e " with a date and time (for example 2026-12-04T23:30:00Z).
+  4. Look at a release whose two rows give different DRPC Dates, both Done.
+- Expected:
+  - Step 1: each release has entries for PRD, SFV, DT and IQOQ only, in that order; the two rows of one release (same PsName and Release) show the same text.
+  - Step 2: no entry for RPE is shown and no story is due because of it.
+  - Step 3: the PRD entry ends "— PRD: Planned", "— PRD: Done without a date", "— PRD: Done on {day}, a day in the future" and nothing is due for it; the last one is done on its UTC day (4 Dec 2026) and reads "PRD #… to move to {Sprint} and close". A milestone done today counts as done.
+  - Step 4: the PRD entry reads "PRD: its rows give different done days ({earlier day} and {later day})" and nothing is due for it.
+
+**TC-DMS-03 The Feature of the release and the User Story of each milestone** — Req DMS-03, DMS-04 — L1 `dp-milestone-sprints.test.mjs` ("DMS-03: the stories are looked for under the release’s matched Feature; no Feature, or two that match equally, is skipped", "DMS-04: the story of a milestone is the direct child User Story whose title starts with its name as a whole word; none or two are skipped; every IQOQ story counts"); browser check with TD-DMS, the switch Off.
+- Pre: Release Details → DP open; the releases below exist on the Time Writing connection.
+- Steps:
+  1. Look at a release with no Feature in the QMS-0025 match column.
+  2. Look at a release for which two Features have the same title "{Program} | {PsName} | {Release}".
+  3. Under the Feature of a release have: no PRD story (only a Removed one, a Task named "PRD : Review" and a story "Review of PRD"); two SFV stories; a story "DTX : Review"; two IQOQ stories ("IQOQ : …" and "IQOQ : … - China").
+- Expected:
+  - Step 1: the column reads "Milestone User Stories: no Feature matched".
+  - Step 2: the column reads "2 Features match: #… and #…" with both numbers; no story is listed.
+  - Step 3: "no PRD User Story under Feature #…"; "2 SFV User Stories: #… and #…"; "no DT User Story under Feature #…" (DTX is not DT); one entry for each of the two IQOQ stories, both to move to the same Sprint. Titles starting with IQOQ, IOQO, IQ/OQ, IQ-OQ or IQ OQ (case ignored) count as IQOQ.
+
+**TC-DMS-04 The Sprint of a done day, and a day between two Sprints** — Req DMS-05 — L1 `dp-milestone-sprints.test.mjs` ("DMS-05: the Sprint of a done day holds it (both ends); a finished Sprint counts; a day between Sprints stays in the last Sprint before it; several Sprints or none are not guessed"); E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …" — the DT day between the Sprints goes to Sprint 1 with the note); browser check with TD-DMS, the switch Off. No L1 test covers "the iterations cannot be read": browser check, step 4.
+- Pre: Release Details → DP open; the Sprint dates known from Azure DevOps → Project settings → Iterations. No Sprint dates are entered anywhere in the app.
+- Steps:
+  1. Compare the Sprint named for a milestone done on the first day, on the last day and inside a Sprint that has already finished.
+  2. Look at a milestone done on a day after one Sprint ended and before the next starts, and one done after the last Sprint ended.
+  3. Look at a milestone done before the first Sprint starts, and one whose day lies in two Sprints of the team that overlap.
+  4. With the switch On, block the requests for the iterations of the Time Writing connection (DevTools → Network request blocking on `teamsettings/iterations` and `classificationnodes`) and reload.
+- Expected:
+  - Step 1: each names the Sprint whose start day ≤ the done day ≤ finish day, also when that Sprint has finished ("… to move to {Sprint} and close").
+  - Step 2: both name the last Sprint that finished before the day and say so: "DT #… to move to {Sprint} (no Sprint on {day}: the last one before it) and close".
+  - Step 3: "{milestone} {day}: no Sprint on or before it" and "{milestone} {day}: 2 Sprints fit it ({Sprint}, {Sprint})"; neither story is due.
+  - Step 4: the column shows "Sprints not read" with the tooltip "The Sprints of the Time Writing connection could not be read: …"; no story changes in Azure DevOps.
+
+**TC-DMS-05 PRD, SFV and DT are moved, then closed; every IQOQ story is only moved, forward only** — Req DMS-06, DMS-07 — L1 `dp-milestone-sprints.test.mjs` ("DMS-06: the open story of a done PRD, SFV or DT is moved to the Sprint of the done day and closed; already there, it is only closed", "DMS-07: every open IQOQ story follows the latest Sprint of the done PRD, SFV and DT, forward only, and is never closed"), `dp-milestone-sprints-job.test.mjs` ("DMS-06, DMS-07: the job moves, then closes by the staged states, the stories of done PRD and DT; an IQOQ story is only moved; only Iteration Path and State are written"); E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …"); browser check with TD-DMS, the switch On.
+- Pre: As TC-DMS-01 after step 4, on a second release whose PRD story is already in the Sprint of its done day and whose IQOQ story is in a Sprint that starts later than the latest Sprint of its done milestones.
+- Steps:
+  1. Before the job runs (switch Off), read the entries of that release.
+  2. Switch On, wait for the job DP milestone Sprints and open the stories in Azure DevOps.
+  3. Set SFV of Viewer 4.2 to Done with a day in a later Sprint in the DP data, fetch the DP view (↻) and wait for the job.
+- Expected:
+  - Step 1: "PRD #… to close ({Sprint})"; "IQOQ #… Active · {Sprint} — verify and close".
+  - Step 2: the PRD story is Closed and its Iteration Path was not written (History shows only the State change); the IQOQ story keeps its later Sprint and its State; a New story went New → Active → Closed.
+  - Step 3: the SFV story is moved to that Sprint and Closed; both IQOQ stories of Viewer 4.2 are moved on to that Sprint, still open. On every changed story only Iteration Path and State changed.
+
+**TC-DMS-06 Only open User Stories are changed; open Tasks keep a story open** — Req DMS-08, DMS-09 — L1 `dp-milestone-sprints.test.mjs` ("DMS-08: a milestone story that is not New or Active is never changed, and an open one moved by hand is still moved to the Sprint of the done day", "DMS-09: an unfinished child Task keeps the story open — moved, not closed; finished and Removed Tasks do not"); browser check with TD-DMS, the switch On.
+- Pre: Under the Feature of a release with PRD and DT Done: the PRD story Closed (or Resolved, or a state of the team's own) in a Sprint other than that of its done day; the DT story Active with two Tasks in Active / New; a third release whose open PRD story was put in another Sprint by hand.
+- Steps:
+  1. Reload the app, wait for the job DP milestone Sprints and read the row in Release Details → DP.
+  2. Open the stories and Tasks in Azure DevOps.
+  3. Close both Tasks in Azure DevOps and reload the app.
+- Expected:
+  - Step 1: "PRD #… Closed · {its Sprint}" with nothing due; "DT #… to move to {Sprint}, not closed: 2 open Tasks" before the job and the job's line "…: moved to {Sprint}, not closed" after it.
+  - Step 2: the Closed (Resolved, own-state) PRD story is unchanged — not moved, not reopened; the DT story is in the Sprint of its done day and still Active; its Tasks, the Feature, the Time Writing story and the titles and assignees are unchanged; the open PRD story moved by hand is in the Sprint of its done day and Closed.
+  - Step 3: the DT story is Closed by the next job; a Task in Closed, Resolved, Completed, Done or Removed does not keep it open.
+
+**TC-DMS-07 The job starts by itself, only when something is due, and reads the current state first** — Req DMS-10, DMS-11 — L1 `dp-milestone-sprints-job.test.mjs` ("DMS-10: no job is started when nothing is due, and a step already tried in this page load is not planned again" — also the close alone after the move landed, "DMS-11: the Sprints and the planned stories are read again first; only what was due and still is due is written; run again, nothing is written" — also the children of a story to close read afresh: a reopened or added Task gives the move alone); E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …" — the job starts without a button and a reload writes nothing more); browser check with TD-DMS, the switch On, DevTools Network open. No L1 test covers the start after each fetch (⟳ Time Writing, ↻ Refresh, the DP view's ↻): browser check, step 3.
+- Pre: As TC-DMS-01 before step 3, the app loaded with every story still open.
+- Steps:
+  1. In Azure DevOps close the PRD story by hand and move one IQOQ story to Sprint 2; do not refresh the app. Switch On and wait for the job.
+  2. Reload the app and open Background jobs.
+  3. Set SFV to Done in the DP data; press the DP view's ↻ and wait; then press ⟳ Time Writing.
+  4. Make Azure DevOps refuse the close of a story (TC-DMS-13), wait for the failed job, then press ↻ Refresh twice without reloading.
+- Expected:
+  - Step 1: the job's first progress text is "Reading the Sprints and the current States…"; the Network tab shows the read of the stories before any PATCH; only the stories still due are written (the PRD story and the IQOQ story changed by hand get no PATCH) and the result counts only those.
+  - Step 2: no job DP milestone Sprints is started and no PATCH is sent (nothing is due).
+  - Step 3: one job runs after the DP fetch and writes the SFV story and the IQOQ stories; ⟳ Time Writing afterwards starts no further job. Never more than one job DP milestone Sprints runs at a time.
+  - Step 4: the refused story is tried once; the later fetches of the same page load send no further PATCH for it; after a reload of the app it is tried again.
+
+**TC-DMS-08 On-premises is only read, dev.azure.com is written, and only for an allowed person** — Req DMS-12, DMS-13 — L1 `dp-milestone-sprints-job.test.mjs` ("DMS-12: the job holds only the Time Writing connection’s config and PAT — every read and write uses them, and the DP rows are plain data", "DMS-13: the job runs only for a signed-in person with all three rights, a PAT and the Time Writing connection on dev.azure.com, once everything is loaded and the switch is On"); E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …" — the DP server receives no write; only Iteration Path and State of the four stories are written to dev.azure.com); browser check with TD-DMS, the switch On, something due, DevTools Network open. No L1 test covers the default roles of the new right (Tool Owner and Admin): browser check, step 1.
+- Pre: Two people on two browsers: a Tool Owner and a Team Member, each with their own PAT; stories due.
+- Steps:
+  1. As the Tool Owner open Admin → People & access → the roles and find the right "DP milestone Sprints: move and close the milestone User Stories of DP releases automatically" under Work items in Azure DevOps.
+  2. As the Team Member (without that right) open the app and Release Details → DP.
+  3. As the Tool Owner: open the app in View as a Team Member; then with the synthetic sample loaded; then with the PAT of the Time Writing connection removed.
+  4. As the Tool Owner open the app normally and watch the Network tab while the job runs.
+  5. On a test setup whose Time Writing connection is on an on-premises server, open the app as the Tool Owner.
+- Expected:
+  - Step 1: the right exists and is ticked for Tool Owner and Admin only by default.
+  - Step 2: the column Milestone User Stories shows what is due; no job DP milestone Sprints starts and no PATCH is sent.
+  - Step 3: in none of the three no job starts and nothing is written.
+  - Step 4: every PATCH goes to `dev.azure.com` on work items of the Time Writing project, with the fields System.IterationPath and System.State only; the DP server receives GET / query requests only; in Azure DevOps the changed stories — also those assigned to other people — show the Tool Owner as the one who changed them.
+  - Step 5: no job starts and no write request is sent to the on-premises server; the column still shows the plan.
+
+**TC-DMS-09 The Admin switch and "Only milestones done on or after" are read strictly and kept in Git** — Req DMS-14, DMS-16 — L1 `dp-milestone-sprints-job.test.mjs` ("DMS-14, DMS-16: the shared setting is read strictly — On only when exactly true, the from-day only when a real YYYY-MM-DD day; anything else is Off, and the default stores nothing"), `dp-milestone-sprints.test.mjs` ("DMS-16: with “Only milestones done on or after”, a milestone done before that day is left alone with the reason"); E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …" — Off by default, saved to `setup/release-sources.json` at once); browser check with TD-DMS. No L1 test covers the panel itself (who may edit, the audit entry, disabled without a writable Git connection): browser check, steps 1, 2 and 5.
+- Pre: Git storage connected; a Tool Owner and a Team Member.
+- Steps:
+  1. As the Team Member open Admin → Streams → Bulk creation (when the role sees it) and look at Edit automatic updates….
+  2. As the Tool Owner with a read-only Git token look at the same button; then with a writable token press it.
+  3. Set "Only milestones done on or after" to a day after the DT done day and before the PRD done day, keep On, Save to Git.
+  4. Switch Off and Save to Git; on a second computer reload the app as a Tool Owner with stories due.
+  5. Open Admin → Data & history → the audit trail; open `setup/release-sources.json` in Git.
+  6. In Git set `dpMilestoneSprints` to `{ "on": "yes" }`, then to `{ "on": true, "from": "07.12.2026" }`, loading the app after each.
+- Expected:
+  - Step 1: the button is disabled with "Set by the roles allowed “Stream options” (shared); read only for you."
+  - Step 2: disabled with "Your Git token can only read the data repository: the shared Epic cannot be saved." (without Git storage: "Connect Git storage first: the shared Epic is saved straight to Git."); with a writable token the pop-up opens.
+  - Step 3: the panel shows the day; the DT entry reads "DT: done before {day} — not handled" and is not due; PRD (done on or after the day) is still due; the file in Git holds `"from": "YYYY-MM-DD"`.
+  - Step 4: the panel shows "Off — preview only, nothing is written"; on the second computer no job starts and nothing is written, the plan is still shown.
+  - Step 5: an audit entry "DP milestone Sprints (shared): automatic updates On, only milestones done on or after {day}" and one for Off; a commit for each save.
+  - Step 6: the first is read as Off (nothing written); the second as On with no from-day ("Every done milestone").
+
+**TC-DMS-10 Off is a preview with totals and a list; switching On is confirmed once** — Req DMS-15 — no L1 test exists for the panel; E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …" — the totals, Show the list with one row per story, the confirmation text and "Switch on and save to Git"); L1 for the totals text only: `dp-milestone-sprints.test.mjs` ("DMS-06: the open story of a done PRD, SFV or DT is moved to the Sprint of the done day and closed; already there, it is only closed", "DMS-09: an unfinished child Task keeps the story open — moved, not closed; finished and Removed Tasks do not"); browser check with TD-DMS, the switch Off.
+- Pre: Admin → Streams → Bulk creation open as a Tool Owner; a second browser profile in which the DP data is not loaded.
+- Steps:
+  1. Read the panel's "Would be done now" line; give the DT story an open Task in Azure DevOps, press ⟳ Time Writing and read it again.
+  2. Press Show the list; tick Wrap text when a text is cut.
+  3. Press Edit automatic updates…, choose On, then Cancel.
+  4. Press Edit automatic updates… again, choose On and press Switch on and save to Git; open the pop-up once more.
+  5. In the second profile open the panel.
+- Expected:
+  - Step 1: "2 User Stories to move and close, 2 IQOQ to move, 1 skipped", then "1 User Story to move and close, 1 to move, not close, 2 IQOQ to move, 1 skipped"; nothing is written to Azure DevOps while Off.
+  - Step 2: the pop-up "Milestone User Stories of the DP releases" lists one row per milestone story with what is due or why not; with Wrap text the whole text is readable.
+  - Step 3: the confirmation "From now on the app moves and closes these User Stories by itself, for every release, when an allowed person opens it. Now: {totals}." is shown; after Cancel the panel still shows Off and nothing was written to Git or Azure DevOps.
+  - Step 4: only after the button the panel shows On and the line is named "Due now"; reopened with On already saved, the button reads "Save to Git" and no confirmation text is shown.
+  - Step 5: the line reads "Shown once the DP data and the Time Writing data are loaded on this computer." and Show the list is disabled.
+
+**TC-DMS-11 Every change is recorded in Background jobs and the audit trail** — Req DMS-17 — L1 `dp-milestone-sprints-job.test.mjs` ("DMS-17: the result gives the totals and names every item, and each changed story gets an audit detail with the release, milestone, done day, Sprints, States and when the DP data was fetched" — also: each audit handed over as its story is done; "DMS-19: …" — a write not read back is "not confirmed" and audited); E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …" — the job's totals and one line per story). No automated test reads the audit trail on the page (the L1 test checks the detail text handed to it): browser check with TD-DMS after TC-DMS-01 step 4.
+- Pre: The job of TC-DMS-01 has run.
+- Steps:
+  1. Open Background jobs and read the job DP milestone Sprints.
+  2. Open Admin → Data & history → the audit trail and filter on the action "DP milestone Sprints".
+- Expected:
+  - Step 1: the result starts with the totals ("2 moved and closed, 2 IQOQ moved.") and names per item the release, the milestone, the done day, the User Story number and the Sprint ("Viewer 4.2 · PRD 4 Dec 2026 · #…: moved to Sprint 2 and closed").
+  - Step 2: one entry per changed User Story (four), entity "#{number}", with the detail "{release}, {milestone} done {day}: Sprint {from} → {to}, State {before} → {after}; DP data fetched {time}." — for an IQOQ story the State is the same before and after; the SFV story and skipped items have no entry.
+
+**TC-DMS-12 The column Milestone User Stories of the DP table** — Req DMS-18 — L1 `dp-milestone-sprints.test.mjs` ("DMS-18: the text of the DP table’s column is the plan — each milestone’s story, State and Sprint, what is due or why not" — the text only); E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …" — the column and its text before and after the job). No automated test covers the column's place after Milestones, the tooltip, the search or the CSV export: browser check with TD-DMS.
+- Pre: Release Details → DP open, Show: All months, as a Team Member (no right to run the job).
+- Steps:
+  1. Read the column headers of the Releases table.
+  2. Hover over a cell of the column with the switch Off, then with it On.
+  3. Type "verify and close" in the table's search.
+  4. Export the table as CSV and open the file.
+  5. Look at a story's number in the column.
+- Expected:
+  - Step 1: **Milestone User Stories** comes directly after **Milestones**.
+  - Step 2: the tooltip reads "Automatic updates are Off (Admin → Streams → Bulk creation → DP milestone Sprints). PRD, SFV and DT stories are moved to the Sprint of the done date and closed; IQOQ is only moved — a person verifies and closes it." and "… are On …" when switched On.
+  - Step 3: only the releases with an IQOQ entry "— verify and close" remain.
+  - Step 4: the CSV has a column Milestone User Stories with the same text as the page, the entries separated by " · ".
+  - Step 5: the number is text ("#301"), not a link; the Team Member sees the same entries as the Tool Owner.
+
+**TC-DMS-13 One story failing does not stop the others** — Req DMS-19 — L1 `dp-milestone-sprints-job.test.mjs` ("DMS-19: one story failing does not stop the others — a failed move leaves it unclosed, a close that fails after the move is “moved, not closed”, and the job counts as failed"). No automated test covers the merge into the loaded data without a fetch against the one fetch after a failure, beyond what TC-DMS-01 shows for the confirmed case: browser check with TD-DMS, the switch On, DevTools Network open.
+- Pre: Stories due for PRD, DT and IQOQ; Azure DevOps refuses the move of the PRD story (for example its Sprint removed from the team's area) and the close of the DT story (for example a required field on Closed) — or the two requests are answered with an error by DevTools → Network → Override.
+- Steps:
+  1. Reload the app and wait for the job DP milestone Sprints.
+  2. Open the stories in Azure DevOps.
+  3. Count the fetches of the Time Writing connection after the job; press ↻ Refresh.
+  4. Remove the cause and reload the app.
+- Expected:
+  - Step 1: the job is shown as **failed** with "1 IQOQ moved, 2 failed." (the counts of the items), "#…: not changed — {Azure DevOps' reason}" for the PRD story, "#…: moved to {Sprint}, not closed — {reason}" for the DT story and "#…: moved to {Sprint}" for the IQOQ story.
+  - Step 2: the PRD story is unchanged (no close was tried after the failed move); the DT story is in its Sprint and not Closed; the IQOQ story is moved.
+  - Step 3: the Time Writing connection is fetched again once after the job; the Refresh sends no further PATCH for the two stories in this page load. (In TC-DMS-01, where every write was confirmed, the DP table shows the result with no new fetch of the Time Writing connection.)
+  - Step 4: the two stories are due again and are moved and closed by the next job; the audit trail has an entry for every story that was changed, also the DT story whose close had failed.
+
 ## 7. Requirements coverage matrix
 
 | Requirement | Test cases |
@@ -5271,6 +5450,25 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | SPD-34 | TC-SPD-13, TC-SPD-16 |
 | SPD-35 | TC-SPD-14 |
 | SPD-36 | TC-SPD-15, TC-SPD-16 |
+| DMS-01 | TC-DMS-02, TC-DMS-01 |
+| DMS-02 | TC-DMS-02 |
+| DMS-03 | TC-DMS-03 |
+| DMS-04 | TC-DMS-03 |
+| DMS-05 | TC-DMS-04, TC-DMS-01 |
+| DMS-06 | TC-DMS-05, TC-DMS-01 |
+| DMS-07 | TC-DMS-05, TC-DMS-01 |
+| DMS-08 | TC-DMS-06 |
+| DMS-09 | TC-DMS-06 |
+| DMS-10 | TC-DMS-07, TC-DMS-01 |
+| DMS-11 | TC-DMS-07 |
+| DMS-12 | TC-DMS-08, TC-DMS-01 |
+| DMS-13 | TC-DMS-08 |
+| DMS-14 | TC-DMS-09, TC-DMS-01 |
+| DMS-15 | TC-DMS-10, TC-DMS-01 |
+| DMS-16 | TC-DMS-09 |
+| DMS-17 | TC-DMS-11, TC-DMS-01 |
+| DMS-18 | TC-DMS-12, TC-DMS-01 |
+| DMS-19 | TC-DMS-13 |
 
 ### Use-case coverage
 
@@ -5320,6 +5518,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-42 | TC-PUB-01…13 |
 | UC-43 | TC-TOUR-01…06 |
 | UC-44 | TC-SPD-01…16 |
+| UC-45 | TC-DMS-01…13 |
 
 ## 8. Result record
 

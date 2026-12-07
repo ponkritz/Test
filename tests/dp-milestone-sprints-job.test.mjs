@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { dpMilestoneSprintsBlocked, dpMilestoneSprintsJobKey, dueSteps, startDpMilestoneSprintsJob, stepKey } from '../src/dpMilestoneSprintsJob.ts'
+import { dpMilestoneSprintsBlocked, dpMilestoneSprintsJobKey, dueSteps, startDpMilestoneSprintsJob, stepKey, triedKeys } from '../src/dpMilestoneSprintsJob.ts'
 import { dpMilestoneSprintsOf, dpMilestoneSprintsOff, normalizeDpMilestoneSprints } from '../src/dpMilestoneSprintSettings.ts'
+import { defaultPolicy, parseAccess, rightsFor, serializeAccess } from '../src/access.ts'
 
 // DMS-06, DMS-07, DMS-10…DMS-14, DMS-16, DMS-17, DMS-19 (TC-DMS-…): the background job of DP milestone Sprints and its
 // guard. Azure DevOps is a fake handed in (read, write, the Sprints, the job runner); all data is synthetic.
@@ -17,12 +18,13 @@ const config = { organization: 'o', project: 'p', team: 'T' }, pat = 'time-writi
 
 // Azure DevOps as the job sees it: the items as they are now (changed by a write), every read and write recorded.
 function fakeAzure(items = board(), { failWrite = () => null, failRead = false, sprints = iterations } = {}) {
-  const now = new Map(items.map((entry) => [entry.id, entry])), calls = { reads: [], writes: [], iterations: 0, configs: new Set(), pats: new Set() }
+  const now = new Map(items.map((entry) => [entry.id, entry])), calls = { reads: [], children: [], writes: [], iterations: 0, configs: new Set(), pats: new Set() }
   const seen = (usedConfig, usedPat) => { calls.configs.add(usedConfig); calls.pats.add(usedPat) }
   return {
     calls, now,
     readIterations: async (usedConfig, usedPat) => { seen(usedConfig, usedPat); calls.iterations += 1; return sprints },
     read: async (usedConfig, usedPat, ids) => { seen(usedConfig, usedPat); calls.reads.push(ids); if (failRead) throw new Error('503'); return ids.map((id) => now.get(id)).filter(Boolean) },
+    readChildren: async (usedConfig, usedPat, parentId) => { seen(usedConfig, usedPat); calls.children.push(parentId); if (failRead) throw new Error('503'); return [...now.values()].filter((entry) => entry.parentId === parentId) },
     write: async (usedConfig, usedPat, id, change) => {
       seen(usedConfig, usedPat); calls.writes.push([id, change])
       const refused = failWrite(id, change); if (refused) throw new Error(refused)
@@ -37,10 +39,10 @@ function runner() {
   return { run, jobs }
 }
 async function start({ azure = fakeAzure(), loaded = board(), extra = {} } = {}) {
-  const { run, jobs } = runner(), done = [], planned = []
-  const started = startDpMilestoneSprintsJob({ config, pat, rows: [row], board: loaded, iterations, epicIds: [], threshold: 80, dpFetchedAt: '2026-12-07T06:00:00.000Z', today: '2026-12-07', onDone: (result) => done.push(result), onPlanned: (steps) => planned.push(steps), readIterations: azure.readIterations, read: azure.read, write: azure.write, run, ...extra })
+  const { run, jobs } = runner(), done = [], planned = [], steps = []
+  const started = startDpMilestoneSprintsJob({ config, pat, rows: [row], board: loaded, iterations, epicIds: [], threshold: 80, dpFetchedAt: '2026-12-07T06:00:00.000Z', today: '2026-12-07', onDone: (result) => done.push(result), onPlanned: (list) => planned.push(list), onStep: (audit) => steps.push(audit), readIterations: azure.readIterations, read: azure.read, readChildren: azure.readChildren, write: azure.write, run, ...extra })
   const result = jobs[0] ? await jobs[0].result.then((value) => ({ value }), (error) => ({ error })) : null
-  return { started, jobs, done, planned, result, azure }
+  return { started, jobs, done, planned, steps, result, azure }
 }
 
 test('DMS-06, DMS-07: the job moves, then closes by the staged states, the stories of done PRD and DT; an IQOQ story is only moved; only Iteration Path and State are written', async () => {
@@ -55,7 +57,7 @@ test('DMS-06, DMS-07: the job moves, then closes by the staged states, the stori
   for (const [, change] of azure.calls.writes) assert.ok(Object.keys(change).every((key) => ['iterationPath', 'state'].includes(key)))
   assert.deepEqual([101, 102, 103, 104].map((id) => [azure.now.get(id).state, azure.now.get(id).iterationPath.split('\\').pop()]), [['Closed', 'S24'], ['Active', 'p'], ['Closed', 'S23'], ['New', 'S24']])
   assert.equal(result.value.failed, false)
-  assert.deepEqual(done[0].changed.map((entry) => entry.id).sort(), [101, 103, 104, 106]); assert.equal(done[0].allConfirmed, true)
+  assert.deepEqual(done[0].changed.map((entry) => entry.id).sort(), [101, 103, 104], 'only the stories written'); assert.equal(done[0].allConfirmed, true)
 })
 
 test('DMS-10: no job is started when nothing is due, and a step already tried in this page load is not planned again', async () => {
@@ -68,6 +70,15 @@ test('DMS-10: no job is started when nothing is due, and a step already tried in
   assert.deepEqual([...tried].sort(), ['o/p/101|p\\2026\\s24|close', 'o/p/103|p\\2026\\s23|close', 'o/p/104|p\\2026\\s24|'])
   const again = await start({ extra: { filter: (step) => !tried.has(stepKey(step)) } })
   assert.deepEqual([again.started, again.jobs.length, again.azure.calls.writes.length], [false, 0, 0])
+  // A move and close tried also marks its close alone: after the move landed and the close was refused, the next fetch
+  // plans "close" with no move, and that is not tried again in this page load.
+  const marked = new Set(first.planned[0].flatMap(triedKeys))
+  assert.ok(marked.has('o/p/101||close') && marked.has('o/p/103||close') && !marked.has('o/p/104||'))
+  const movedOnly = board().map((entry) => entry.id === 101 ? { ...entry, iterationPath: 'p\\2026\\S24' } : entry)
+  const retry = await start({ loaded: movedOnly, azure: fakeAzure(movedOnly), extra: { filter: (step) => !marked.has(stepKey(step)) } })
+  assert.deepEqual([retry.started, retry.azure.calls.writes.length], [false, 0])
+  const unfiltered = await start({ loaded: movedOnly, azure: fakeAzure(movedOnly), extra: { filter: (step) => !tried.has(stepKey(step)) } })
+  assert.ok(unfiltered.planned[0].some((step) => stepKey(step) === 'o/p/101||close'), 'without the extra key the close alone would be tried again')
   // A job that could not be started (one is running) plans nothing as tried.
   const done = [], planned = []
   const busy = startDpMilestoneSprintsJob({ config, pat, rows: [row], board: board(), iterations, epicIds: [], threshold: 80, dpFetchedAt: '', today: '2026-12-07', onDone: (result) => done.push(result), onPlanned: (steps) => planned.push(steps), run: () => false })
@@ -80,19 +91,29 @@ test('DMS-11: the Sprints and the planned stories are read again first; only wha
   const current = board().map((entry) => entry.id === 101 ? { ...entry, state: 'Closed' } : entry.id === 104 ? { ...entry, iterationPath: 'p\\2026\\S24' } : entry)
   const { azure, jobs, result, done } = await start({ azure: fakeAzure(current) })
   assert.equal(azure.calls.iterations, 1)
-  assert.deepEqual(azure.calls.reads, [[101, 103, 104, 106]], 'the planned stories and their Tasks, in one read')
+  assert.deepEqual(azure.calls.reads, [[101, 103, 104]], 'the planned stories, in one read')
+  assert.deepEqual(azure.calls.children, [101, 103], 'the children of each story to be closed, queried afresh')
   assert.deepEqual(jobs[0].progress[0], 'Reading the Sprints and the current States…')
   assert.deepEqual(azure.calls.writes.map(([id]) => id), [103, 103, 103], 'only the DT story is still due')
   assert.match(result.value.text, /^1 moved and closed\. /)
-  assert.deepEqual(done[0].changed.map((entry) => [entry.id, entry.state]).sort(), [[101, 'Closed'], [103, 'Closed'], [104, 'New'], [106, 'Closed']], 'what was read is handed back too')
+  assert.deepEqual(done[0].changed.map((entry) => [entry.id, entry.state]), [[103, 'Closed']], 'only what was written is merged; nothing re-read only')
   // The same loaded copy again, Azure DevOps as the first run left it: nothing is written.
   const second = await start({ azure: fakeAzure([...azure.now.values()]) })
   assert.equal(second.azure.calls.writes.length, 0)
   assert.equal(second.result.value.text, 'The milestone User Stories are up to date: nothing to change.')
   assert.deepEqual([second.done[0].audits, second.done[0].allConfirmed], [[], true])
-  // A Task opened since: moved, not closed. A read that fails: nothing is written.
-  const withTask = await start({ azure: fakeAzure(board().map((entry) => entry.id === 106 ? { ...entry, state: 'Active' } : entry)) })
-  assert.deepEqual(withTask.azure.calls.writes.filter(([id]) => id === 103), [], 'due as move-only now, which was not planned on the loaded copy')
+  // A Task reopened since, or one added since (not in the loaded data): the story is moved, not closed (DMS-09).
+  const reopened = await start({ azure: fakeAzure(board().map((entry) => entry.id === 106 ? { ...entry, state: 'Active' } : entry)) })
+  assert.deepEqual(reopened.azure.calls.writes.filter(([id]) => id === 103), [[103, { iterationPath: 'p\\2026\\S23' }]])
+  assert.match(reopened.result.value.text, /#103: moved to S23, not closed: 1 open Task/)
+  const added = await start({ azure: fakeAzure([...board(), item(107, 'Task', 'new task', 'New', { parentId: 101 })]) })
+  assert.deepEqual(added.azure.calls.writes.filter(([id]) => id === 101), [[101, { iterationPath: 'p\\2026\\S24' }]], 'a Task the loaded data did not have keeps PRD open')
+  assert.deepEqual(added.azure.calls.writes.filter(([id]) => id === 103).length, 3, 'the others go on')
+  // A Task finished since does not turn a planned move into a close: only what was planned is written.
+  const loadedOpen = board().map((entry) => entry.id === 106 ? { ...entry, state: 'Active' } : entry)
+  const finished = await start({ loaded: loadedOpen, azure: fakeAzure(board()) })
+  assert.deepEqual(finished.azure.calls.writes.filter(([id]) => id === 103), [[103, { iterationPath: 'p\\2026\\S23' }]])
+  // A read that fails: nothing is written.
   const failed = await start({ azure: fakeAzure(board(), { failRead: true }) })
   assert.equal(failed.result.error.message, '503'); assert.equal(failed.azure.calls.writes.length, 0); assert.equal(failed.done.length, 0)
 })
@@ -102,7 +123,7 @@ test('DMS-12: the job holds only the Time Writing connection’s config and PAT 
   assert.deepEqual([...azure.calls.configs], [config]); assert.deepEqual([...azure.calls.pats], [pat])
   const job = source('src/dpMilestoneSprintsJob.ts')
   assert.doesNotMatch(job, /azureCredentials|loadAzureConnectionProfile|localStorage|fetch\(/, 'no connection profile, storage or request of its own')
-  assert.match(job, /import \{ mergeAzureWorkItems, readAzureWorkItems, updateAzureWorkItem, type AzureConfig \} from '\.\/azureDevOps\.ts'/)
+  assert.match(job, /import \{ mergeAzureWorkItems, readAzureWorkItems, readChildItems, updateAzureWorkItem, type AzureConfig \} from '\.\/azureDevOps\.ts'/)
   assert.equal(job.split('write(input.config, input.pat,').length - 1, 2, 'the two writes: the move and the states')
   // The plan itself reads and writes nothing.
   assert.doesNotMatch(source('src/dpMilestoneSprints.ts'), /azureDevOps|azureClient|fetch\(|updateAzureWorkItem|localStorage/)
@@ -119,6 +140,21 @@ test('DMS-13: the job runs only for a signed-in person with all three rights, a 
   // The right is its own action, new with roles-file version 13.
   const access = source('src/access.ts')
   assert.match(access, /'work\.milestoneSprints'/); assert.match(access, /DP milestone Sprints: move and close the milestone User Stories of DP releases automatically/)
+  // By default Tool Owner and Admin only; an older roles file gives it to the roles it lists as the starting matrix
+  // does; taken away in a file of this version, it stays away.
+  const policy = defaultPolicy('lead@example.com')
+  const people = { 'Tool Owner': 'to@example.com', Admin: 'admin@example.com', 'Product Owner': 'po@example.com', 'People Manager': 'pm@example.com', 'Scrum Master': 'sm@example.com', 'Team Member': 'tm@example.com' }
+  for (const [role, email] of Object.entries(people)) policy.members[email] = [role]
+  const may = (from) => Object.fromEntries(Object.entries(people).map(([role, email]) => [role, rightsFor(from, email).actions.has('work.milestoneSprints')]))
+  assert.deepEqual(may(policy), { 'Tool Owner': true, Admin: true, 'Product Owner': false, 'People Manager': false, 'Scrum Master': false, 'Team Member': false })
+  const older = JSON.parse(serializeAccess(policy))
+  older.permissions = 12
+  for (const rights of Object.values(older.roles)) rights.actions = rights.actions.filter((key) => key !== 'work.milestoneSprints')
+  const read = parseAccess(JSON.stringify(older))
+  assert.deepEqual([read.roles.Admin.actions.includes('work.milestoneSprints'), read.roles['Team Member'].actions.includes('work.milestoneSprints')], [true, false])
+  const current = JSON.parse(serializeAccess(policy))
+  current.roles.Admin.actions = current.roles.Admin.actions.filter((key) => key !== 'work.milestoneSprints')
+  assert.equal(parseAccess(JSON.stringify(current)).roles.Admin.actions.includes('work.milestoneSprints'), false)
 })
 
 test('DMS-14, DMS-16: the shared setting is read strictly — On only when exactly true, the from-day only when a real YYYY-MM-DD day; anything else is Off, and the default stores nothing', () => {
@@ -140,6 +176,9 @@ test('DMS-17: the result gives the totals and names every item, and each changed
     [104, 'Sample Service 3.1, IQOQ done 4 Dec 2026: Sprint p → S24, State New → New; DP data fetched 2026-12-07T06:00:00.000Z.'],
   ])
   for (const audit of done[0].audits) assert.ok(audit.detail.length <= 300)
+  // Each audit is handed over as soon as its story is done, not only at the end.
+  const { steps } = await start()
+  assert.deepEqual(steps.map((audit) => audit.item.id), [101, 103, 104])
   const unknown = await start({ extra: { dpFetchedAt: '' } })
   assert.match(unknown.done[0].audits[0].detail, /DP data fetched time not known\.$/)
 })
@@ -155,4 +194,14 @@ test('DMS-19: one story failing does not stop the others — a failed move leave
   assert.deepEqual(done[0].audits.map((audit) => audit.item.id), [103, 104], 'what was changed is recorded, also when its close failed')
   assert.match(done[0].audits[0].detail, /Sprint p → S23, State New → Active/)
   assert.deepEqual([azure.now.get(101).state, azure.now.get(101).iterationPath], ['Active', 'p'])
+  // A write Azure DevOps took but that could not be read back: "not confirmed", and still in the audit trail.
+  const lost = fakeAzure()
+  const landed = lost.write
+  lost.write = async (usedConfig, usedPat, id, change) => { const item = await landed(usedConfig, usedPat, id, change); if (id === 104) throw new Error(`#${id} was updated but could not be read back. Check it in Azure DevOps.`); return item }
+  const unconfirmed = await start({ azure: lost })
+  assert.match(unconfirmed.result.value.text, /#104: not confirmed — #104 was updated but could not be read back/)
+  const audit = unconfirmed.done[0].audits.find((entry) => entry.item.id === 104)
+  assert.match(audit.detail, /IQOQ done .*: tried Sprint → S24; not confirmed: #104 was updated but could not be read back/)
+  assert.deepEqual(unconfirmed.steps.map((entry) => entry.item.id), [101, 103, 104])
+  assert.equal(unconfirmed.done[0].allConfirmed, false)
 })

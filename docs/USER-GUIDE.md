@@ -261,6 +261,15 @@ New Feature opens with the DP bulk creation Epic, the title, the Release Classif
 
 In **Admin → Feature setup → Setup per Epic → User Stories**, each story has **Sprint from**. A story with, for example, **DDT Date (DT)** goes in the Sprint that holds that date of the DP release.
 
+When that date falls between two Sprints, the story goes in the last Sprint that finished before it, and the note says so. A date inside a finished Sprint still keeps the default Sprint.
+
+**DP milestone Sprints** (preview, Off by default)
+
+The app can put the PRD, SFV and DT User Story of a DP release in the Sprint in which the milestone was done and close it, and move the IQOQ stories to the latest of those Sprints for a person to verify and close. See [DP milestone Sprints](#dp-milestone-sprints) under Release Details.
+
+1. To see what it would do, open **Admin → Streams → Bulk creation → DP milestone Sprints** and choose **Show the list**, or look at the column **Milestone User Stories** on **Release Details → DP**.
+2. To switch it on (roles with *Stream options*), choose **Edit automatic updates…**, set **Automatic updates** to **On** and choose **Switch on and save to Git**.
+
 **The QE comes from an On-Demand page** [v11.0.0]
 
 The QE Mapping page is gone. DP and IOCC take the QE from the **Resource Mapping** page or another On-Demand page, set under **QE from page** in Setup per Epic.
@@ -562,6 +571,7 @@ Long actions run in the background so you can keep working: saving a New Feature
 - **Fetch results are here too.** The result of **⟳ Time Writing**, of **↻ Refresh** and **Fetch all**, and of **Save preview** / **Discard** is an entry named after what was fetched, for example "Time Writing fetched from Azure DevOps and saved." A failed fetch is an entry that needs a look. Warnings about the data shown stay above the page.
 - Pressing the same button again while its job runs does nothing. Closing or reloading the page while a job runs asks first.
 - Jobs belong to this page load; they are not stored.
+- **Some jobs start by themselves** after a fetch: **Month Task states** and, when it is switched on and your role allows it, **DP milestone Sprints** (see [DP milestone Sprints](#dp-milestone-sprints)). Its result names every User Story it moved or closed — "3 moved and closed, 1 IQOQ moved, 1 moved, not closed, 1 failed", then per story the release, the milestone, the done day, the Sprint and the number. A story that failed is listed with Azure DevOps' reason and marks the job ⚠; the other stories are still done. No job is started when nothing is due.
 
 ![Background jobs after a row was saved to Git](user-guide/images/background-jobs.png)
 
@@ -1111,6 +1121,34 @@ Every Release page looks the same, top to bottom:
 The columns are remembered by their id, so renaming a column on the page keeps the setup. A row whose product is not on the page says *"no QE on the QE page for this product"*; pick the person in its drop-down and it is created. If the setup still shows *"The old QE Mapping columns (…) need choosing again on the QE page."*, it was set up for the removed QE Mapping: choose the page and its columns again.
 
 *DPF-02, EPS-09*
+
+#### DP milestone Sprints
+
+Each DP release has milestone User Stories under its Feature on the QMS-0025 board: "PRD : Review of Deliverables (…)", "SFV : …", "DT : …" and one or more "IQOQ : …". The app can keep their Sprint and State for you. It is a **preview and Off by default**: while it is Off nothing is written and you only see what would be done.
+
+**What it does when it is On**
+
+- **PRD, SFV, DT.** When the milestone is **Done** in the DP query — PRD is the DRPC Date and Status, SFV the DRfH ones, DT the DDT ones — its User Story is moved to the Sprint whose dates hold the done day, and then closed. A finished Sprint counts: the story goes where the work was done.
+- **IQOQ.** Every IQOQ story of the release is moved to the latest of those Sprints, forward only. It is **never closed** by the app: verify it and close it yourself.
+- **A done day between two Sprints** (for example the days in December without a Sprint): the story goes in the **last Sprint that finished before that day**, and the text says so.
+- **Only open stories.** A story that is not New or Active is never changed or reopened. A story with an unfinished Task is moved but stays open until its Tasks are finished.
+- **Nothing on a guess.** A release without a matched Feature, with two Features that match equally, without a story for the milestone, or with two PRD, SFV or DT stories is skipped, and the reason is shown.
+- Only the Sprint (Iteration Path) and the State of these User Stories are written. The Feature, the Tasks and the Time Writing story are not touched. The milestone dates are only read from the DP server; the changes are made on dev.azure.com.
+
+**See what is due.** **Release Details → DP** has the column **Milestone User Stories**, after **Milestones**. Per milestone it shows the story's number, State and Sprint and what applies, for example:
+
+- "PRD #123 Closed · Sprint 24.3" — done.
+- "SFV #124 to move to Sprint 24.4 and close" — due.
+- "IQOQ #126 Active · Sprint 24.4 — verify and close" — yours to close.
+- "DT #125 New · Sprint 24.2 — DT: Planned" or "no SFV User Story under Feature #300" — why nothing is done.
+
+Point at the column's heading to see whether automatic updates are On or Off. The column is searched and exported with the table. The numbers are text, not links. It shows "—" on a computer without the Time Writing PAT, with the Time Writing connection on an on-premises server and with the synthetic sample, because the Sprints are read from Azure DevOps.
+
+**Who it runs for.** Once switched On, it runs by itself, without a button, when a person opens the app whose roles allow **Change the state**, **Move to another Sprint or PI** and **DP milestone Sprints: move and close the milestone User Stories of DP releases automatically** (by default Tool Owner and Admin; Admin → People & access → Role rights) — after the fetch at start and after every later fetch of Time Writing or DP. It changes the stories of every assignee with that person's PAT, so Azure DevOps names that person as the one who changed them. It does not run in View as, with the sample, for a read-only role, without a PAT or without Git storage connected. The result is in **Background jobs** ("DP milestone Sprints") and each changed story gets an entry in the audit trail.
+
+To switch it on or off, see [Streams and custom streams](#streams-and-custom-streams).
+
+*DMS-01…DMS-19*
 
 **Release Classification from the release number** (DP and IOCC). The Releases table of DP and IOCC starts with **Release name**, **Version** and **Release Classification (detected)** — the value of the bulk Epic's Release Classification list that its rules give for the version (— without a bulk Epic or a value). The Create Features pop-up shows the same three columns first and pre-fills each row's Release Classification, with *"detected from 5.2.1"* under it; change any row before creating. To set the rules (roles allowed *Edit the Epic setup*): **Admin → Feature setup → Setup per Epic**, choose the bulk Epic, and under its **Release Classification** field tick, for each value, the part of the release number that changes for it — **x.0** (first number only: 5.0, 5.0.0), **x.y** (second number: 5.2), **x.y.z** (third: 5.2.1), **x.y.z.w** (fourth: 5.2.1.3); the deepest non-zero part decides. For example Release ← x.0 and x.y, MLD ← x.y.z, PU ← x.y.z.w. A part can belong to one value only (the screen names a part ticked twice and does not save). **Fill with the usual rules** proposes Major, Minor, MLD and Platform Update (or PU) where your values are named so. Save to Git. Until rules are saved, the value named like the release type (Major, Minor, MLD, Platform Update) is pre-filled, as before. The fields of an Epic are listed Release name, Version, Release Classification first.
 
@@ -1715,6 +1753,18 @@ The reporting lines (the **Team tree**) are in **Admin → PO & Team mapping →
 **＋ Add stream…** adds a **custom stream** with its own Release page. **Stream mapping** shows each stream's **Epics to match** (Features are matched in them; **Choose…** on the row), **Bulk creation** the shared bulk creation Epics (the Epic each of DP, IOCC and Content creates its Features under — none built in, so map each one the team uses; **Save to Git** commits it straight to Git, and Admin → Overview shows a stream without one under Attention; your own choice is in **My settings → My bulk creation Epics**) and **Release counts** the release counts.
 
 Your own read-only views are in **My settings → My views**: they appear under **Other views** in your menu only, and never change a stream.
+
+**DP milestone Sprints** (roles with *Stream options*). **Admin → Streams → Bulk creation** has the panel **DP milestone Sprints**, below DP bulk creation dates. It shows **Automatic updates** (On, or "Off — preview only, nothing is written"), **Only milestones done on or after** and what is due now ("7 User Stories to move and close, 3 IQOQ to move, 4 skipped").
+
+1. Choose **Show the list** to see every release, milestone and User Story with what is due or why it is skipped. Tick **Wrap text** in the table's Columns panel to read long lines in full. The list needs the DP data and the Time Writing data loaded on this computer.
+2. Choose **Edit automatic updates…**.
+3. Set **Automatic updates** to **On — move and close by itself**. Optionally enter a day under **Only milestones done on or after**: a milestone done before that day is left alone ("done before 1 Dec 2026 — not handled").
+4. Read the warning: it gives the totals of what will be written from now on, for every release, when an allowed person opens the app.
+5. Choose **Switch on and save to Git**. The setting is saved to Git at once and applies to everyone from their next start; the change is in the audit trail.
+
+To stop it, set **Automatic updates** to **Off** and choose **Save to Git**: nothing is written from the next run of every person's app. What was already moved or closed is not undone. Without a Git token that can write, the button is greyed out with the reason.
+
+*DMS-13…DMS-16*
 
 **Delete one of your own views from its page.** Open it under **Other views** in the menu, choose **⋯** → **Delete this view…** (the last item, in red) and read the pop-up: it names the view and says what is deleted — the view and the data fetched for it on this computer — and that the shared setup, other people's views, your PAT and Azure DevOps are not touched. **Delete view** deletes it (the same as **Delete…** in My settings → My views); the app opens **Home** with "Your view “…” was deleted …". It cannot be undone: add the view again in My views. While viewing as someone else the item is greyed out.
 

@@ -5,7 +5,7 @@ import { readAzureIterations, type AzureIteration } from './azureRead'
 import { utcToday } from './businessTime'
 import { dpBoardCandidates } from './dpBoardMatch'
 import { dpMilestonePlan, type ReleasePlan } from './dpMilestoneSprints'
-import { dpMilestoneSprintsBlocked, startDpMilestoneSprintsJob, stepKey, type MilestoneGuard, type MilestoneJobResult } from './dpMilestoneSprintsJob'
+import { dpMilestoneSprintsBlocked, startDpMilestoneSprintsJob, stepKey, triedKeys, type MilestoneAudit, type MilestoneGuard, type MilestoneJobResult } from './dpMilestoneSprintsJob'
 import type { DpMilestoneSprintSettings } from './dpMilestoneSprintSettings'
 
 // DMS-10, DMS-13, DMS-15, DMS-18: DP milestone Sprints in the app. The plan is worked out for everyone who has the DP
@@ -26,6 +26,7 @@ export interface DpMilestoneEnv extends Omit<MilestoneGuard, 'on' | 'hasConfig' 
   threshold: number
   settings: DpMilestoneSprintSettings
   onDone: (result: MilestoneJobResult) => void
+  onStep: (audit: MilestoneAudit) => void
 }
 const noRows: AzureWorkItem[] = []
 export function useDpMilestoneSprints(env: DpMilestoneEnv): DpMilestoneView {
@@ -51,7 +52,7 @@ export function useDpMilestoneSprints(env: DpMilestoneEnv): DpMilestoneView {
     if (blocked || !loaded) return
     const now = latest.current
     if (!now.config) return
-    startDpMilestoneSprintsJob({ config: now.config, pat: now.pat, rows, board, iterations: loaded, epicIds, threshold, from: settings.from, dpFetchedAt: now.dpFetchedAt, today, onDone: (result) => latest.current.onDone(result), filter: (step) => !tried.current.has(stepKey(step)), onPlanned: (steps) => { for (const step of steps) tried.current.add(stepKey(step)) } })
+    startDpMilestoneSprintsJob({ config: now.config, pat: now.pat, rows, board, iterations: loaded, epicIds, threshold, from: settings.from, dpFetchedAt: now.dpFetchedAt, today, onDone: (result) => latest.current.onDone(result), onStep: (audit) => latest.current.onStep(audit), filter: (step) => !tried.current.has(stepKey(step)), onPlanned: (steps) => { for (const step of steps) for (const key of triedKeys(step)) tried.current.add(key) } })
   }, [blocked, loaded, rows, board, epicIds, threshold, settings.from, today])
   return useMemo(() => ({ plans, byRow: new Map(plans.flatMap((plan) => plan.rowIds.map((id) => [id, plan] as const))), on: settings.on, blocked, ready: Boolean(loaded), sprintsError: canRead && sprints?.at === timeWritingFetched ? sprints.error : '' }), [plans, settings.on, blocked, loaded, canRead, sprints, timeWritingFetched])
 }

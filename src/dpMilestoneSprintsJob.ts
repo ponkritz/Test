@@ -1,5 +1,5 @@
 import type { AzureWorkItem } from './domain.ts'
-import { mergeAzureWorkItems, readAzureWorkItems, updateAzureWorkItem, type AzureConfig } from './azureDevOps.ts'
+import { mergeAzureWorkItems, readAzureWorkItems, readChildItems, updateAzureWorkItem, type AzureConfig } from './azureDevOps.ts'
 import { readAzureIterations, type AzureIteration } from './azureRead.ts'
 import { runInBackground } from './backgroundJobs.ts'
 import { dpBoardCandidates } from './dpBoardMatch.ts'
@@ -15,9 +15,13 @@ export const dpMilestoneSprintsJobKey = 'dp:milestone-sprints'
 export interface DueStep { plan: ReleasePlan; entry: MilestoneEntry }
 // One key per User Story and target: what was tried is not tried again in the same page load (DMS-10).
 export const stepKey = ({ entry }: DueStep) => `${entry.story!.key}|${(entry.moveTo ?? '').toLowerCase()}|${entry.close ? 'close' : ''}`
+// A move and close tried: its close alone (what is left after the move landed and the close was refused) is not tried
+// again either (DMS-10, DMS-19).
+export const triedKeys = (step: DueStep) => [stepKey(step), ...(step.entry.close && step.entry.moveTo ? [`${step.entry.story!.key}||close`] : [])]
 export const dueSteps = (plans: ReleasePlan[]): DueStep[] => plans.flatMap((plan) => plan.entries.filter(isDue).map((entry) => ({ plan, entry })))
 
 export interface MilestoneAudit { item: AzureWorkItem; detail: string }
+// changed: the stories written, as read back (merged into the loaded data); audits: one per story changed or possibly changed.
 export interface MilestoneJobResult { changed: AzureWorkItem[]; audits: MilestoneAudit[]; allConfirmed: boolean }
 export interface MilestoneJobInput {
   config: AzureConfig
@@ -34,8 +38,12 @@ export interface MilestoneJobInput {
   onDone: (result: MilestoneJobResult) => void
   filter?: (step: DueStep) => boolean
   onPlanned?: (steps: DueStep[]) => void
+  // DMS-17: called as soon as a story was changed (or a write may have landed unconfirmed), so the audit entry is kept
+  // also when the window is closed before the job ends.
+  onStep?: (audit: MilestoneAudit) => void
   readIterations?: typeof readAzureIterations
   read?: (config: AzureConfig, pat: string, ids: number[]) => Promise<AzureWorkItem[]>
+  readChildren?: (config: AzureConfig, pat: string, parentId: number) => Promise<AzureWorkItem[]>
   write?: typeof updateAzureWorkItem
   run?: typeof runInBackground
 }
@@ -48,16 +56,24 @@ export function startDpMilestoneSprintsJob(input: MilestoneJobInput) {
   // DMS-10: no job when nothing is due.
   if (!first.length) return false
   const started = (input.run ?? runInBackground)(dpMilestoneSprintsJobKey, 'DP milestone Sprints', async (progress) => {
-    // DMS-11: the Sprints and the planned stories (with their Tasks) are read again; only what was due on the loaded
-    // copy and is still due on the current State and Iteration Path is written. A failed read writes nothing (DMS-05).
+    // DMS-11: the Sprints and the planned stories are read again, and the children of every story to be closed are
+    // queried afresh (DMS-09: a Task added since the data was loaded keeps the story open). Only what was due on the
+    // loaded copy and is still due on the current State, Iteration Path and Tasks is written; a close planned on the
+    // loaded copy that a Task now prevents is written as the move alone. A failed read writes nothing (DMS-05).
     progress('Reading the Sprints and the current States…')
     const iterations = await (input.readIterations ?? readAzureIterations)(input.config, input.pat)
-    const storyIds = new Set(first.map((step) => step.entry.story!.id))
-    const ids = [...storyIds, ...input.board.filter((item) => item.parentId != null && storyIds.has(item.parentId)).map((item) => item.id)]
-    const fresh = await (input.read ?? readAzureWorkItems)(input.config, input.pat, ids)
-    const wanted = new Set(first.map(stepKey))
-    const steps = planOf(mergeAzureWorkItems(input.board, fresh), iterations).filter((step) => wanted.has(stepKey(step)))
-    if (!steps.length) { input.onDone({ changed: fresh, audits: [], allConfirmed: true }); return { text: 'The milestone User Stories are up to date: nothing to change.' } }
+    const storyIds = [...new Set(first.map((step) => step.entry.story!.id))]
+    const closing = [...new Set(first.filter((step) => step.entry.close).map((step) => step.entry.story!.id))]
+    const stories = await (input.read ?? readAzureWorkItems)(input.config, input.pat, storyIds)
+    const children: AzureWorkItem[] = []
+    for (const id of closing) children.push(...await (input.readChildren ?? readChildItems)(input.config, input.pat, id))
+    const fresh = [...stories, ...children]
+    // The children of a story to be closed are taken from this read only, so one moved away since is not counted.
+    const board = mergeAzureWorkItems(input.board.filter((item) => item.parentId == null || !closing.includes(item.parentId)), fresh)
+    const moveKey = (step: DueStep) => `${step.entry.story!.key}|${(step.entry.moveTo ?? '').toLowerCase()}`
+    const planned = new Map(first.map((step) => [moveKey(step), step.entry.close]))
+    const steps = planOf(board, iterations).filter((step) => planned.has(moveKey(step)) && (!step.entry.close || planned.get(moveKey(step))))
+    if (!steps.length) { input.onDone({ changed: [], audits: [], allConfirmed: true }); return { text: 'The milestone User Stories are up to date: nothing to change.' } }
     const write = input.write ?? updateAzureWorkItem
     const changed: AzureWorkItem[] = [], audits: MilestoneAudit[] = [], lines: string[] = []
     const counts = { closed: 0, iqoq: 0, moved: 0, failed: 0 }
@@ -71,16 +87,24 @@ export function startDpMilestoneSprintsJob(input: MilestoneJobInput) {
         if (entry.milestone === 'IQOQ') counts.iqoq++; else if (entry.close) counts.closed++; else counts.moved++
         lines.push(`${label}: ${[moved ? `moved to ${sprintOf(current.iterationPath)}` : '', entry.close ? 'closed' : ''].filter(Boolean).join(' and ')}${entry.skipped ? `, ${entry.skipped}` : ''}`)
       } catch (error) {
-        // DMS-19: this story failed; the others go on. A close that failed after the move is "moved, not closed".
+        // DMS-19: this story failed; the others go on. A close that failed after the move is "moved, not closed". A
+        // write Azure DevOps took but whose read-back failed or differs may have landed: it is "not confirmed" and
+        // recorded in the audit trail all the same.
         counts.failed++
-        lines.push(`${label}: ${moved ? `moved to ${sprintOf(current.iterationPath)}, not closed` : 'not changed'} — ${errorText(error)}`)
+        const text = errorText(error), unconfirmed = /could not be read back|was saved but Azure DevOps reports/.test(text)
+        lines.push(`${label}: ${moved ? `moved to ${sprintOf(current.iterationPath)}, not closed` : unconfirmed ? 'not confirmed' : 'not changed'} — ${text}`)
+        if (unconfirmed) {
+          const audit = { item: current, detail: `${plan.name}, ${entry.milestone}${entry.day ? ` done ${dayText(entry.day)}` : ''}: tried ${[entry.moveTo && !moved ? `Sprint → ${sprintOf(entry.moveTo)}` : '', entry.close ? 'close' : ''].filter(Boolean).join(' and ')}; not confirmed: ${text}`.slice(0, 300) }
+          audits.push(audit); input.onStep?.(audit)
+        }
       }
       if (current !== story) {
         changed.push(current)
-        audits.push({ item: current, detail: `${plan.name}, ${entry.milestone}${entry.day ? ` done ${dayText(entry.day)}` : ''}: Sprint ${sprintOf(story.iterationPath)} → ${sprintOf(current.iterationPath)}, State ${story.state} → ${current.state}; DP data fetched ${input.dpFetchedAt || 'time not known'}.`.slice(0, 300) })
+        const audit = { item: current, detail: `${plan.name}, ${entry.milestone}${entry.day ? ` done ${dayText(entry.day)}` : ''}: Sprint ${sprintOf(story.iterationPath)} → ${sprintOf(current.iterationPath)}, State ${story.state} → ${current.state}; DP data fetched ${input.dpFetchedAt || 'time not known'}.`.slice(0, 300) }
+        audits.push(audit); input.onStep?.(audit)
       }
     }
-    input.onDone({ changed: [...fresh.filter((item) => !changed.some((done) => done.key === item.key)), ...changed], audits, allConfirmed: counts.failed === 0 })
+    input.onDone({ changed, audits, allConfirmed: counts.failed === 0 })
     const totals = [counts.closed ? `${counts.closed} moved and closed` : '', counts.iqoq ? `${counts.iqoq} IQOQ moved` : '', counts.moved ? `${counts.moved} moved, not closed` : '', counts.failed ? `${counts.failed} failed` : ''].filter(Boolean).join(', ')
     return { text: `${totals}. ${lines.join(' · ')}`, failed: counts.failed > 0 }
   })
