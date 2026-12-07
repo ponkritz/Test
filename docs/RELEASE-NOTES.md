@@ -2,6 +2,13 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.41.2 — 2026-12-07
+
+**Changed**
+- **Smaller first download** — the main script is 950 KB (297 KB compressed) instead of 1,532 KB (about 485 KB), which was over the 1 MB limit: My dashboard (with its charts and block editor) and the pop-ups opened by a click (Setup guide, Settings search, Add page, My menu, View as, page settings) load when first opened, so a start view of My dashboard shows "Loading the page…" for a moment first; the shared logic the first screen does not need (Tool Validations, the dashboards' data sets, the Monthly pack, the DP milestone plan, the publish scheduler, the synthetic sample, page files in Git, the PI Review form setup) loads just after it or at its first use; nothing else changes. A build check fails above 1,000,000 bytes (300,000 compressed) (NFR-08; TC-PERF-01; DF-404, DF-882).
+
+PR #60.
+
 ## v15.41.1 — 2026-12-07
 
 **Changed**
