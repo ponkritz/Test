@@ -12,9 +12,9 @@ import { isRunning, listJobs, resetJobs, runInBackground } from '../src/backgrou
 // ACT-48, ACT-50 (TC-ACT-42, TC-ACT-44): a running save holds its rows only in the month and for the person it was
 // started for; its end touches only the mount that started it; after Discard changes a failed row keeps nothing typed
 // and is named in the result of the job.
-const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
-const page = readFileSync(new URL('../src/pages/MyActivitiesPage.tsx', import.meta.url), 'utf8')
-const css = readFileSync(new URL('../src/fresh.css', import.meta.url), 'utf8')
+const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+const page = readFileSync(new URL('../src/pages/MyActivitiesPage.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+const css = readFileSync(new URL('../src/fresh.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 // A part of the page's source: from a start marker up to an end marker (both must be there).
 const part = (from, to) => { const start = page.indexOf(from); assert.ok(start >= 0, `the page has "${from}"`); const end = page.indexOf(to, start + from.length); assert.ok(end > start, `the page has "${to}" after "${from}"`); return page.slice(start, end) }
@@ -437,7 +437,7 @@ test('ACT-48: the end of a save of one month and person does not drop the hours 
   assert.match(app, /<MyActivitiesPage key=\{timeWritingScope\} scope=\{timeWritingScope\} /)
   assert.match(app, /const timeWritingScope = `\$\{month\}\|\$\{my\.chosenName\}\|/)
   // Nothing typed is shared between mounts: the module holds the locked keys only, never drafts.
-  const store = readFileSync(new URL('../src/timeWritingSave.ts', import.meta.url), 'utf8')
+  const store = readFileSync(new URL('../src/timeWritingSave.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   assert.deepEqual([...store.matchAll(/^let (\w+)/gm)].map((match) => match[1]), ['rowSave'], 'one module-level value: the rows held')
   assert.match(store, /export type RowSave = \{ readonly keys: ReadonlySet<string>; readonly marked: ReadonlySet<string>; readonly scope: string \}/)
   // The lock of the ended save does not stay behind in the other month either: ending it clears the store for all.

@@ -9,8 +9,8 @@ import { leaveAsks, leaveDiscard, leaveEyebrow, leaveGuardSnapshot, leaveKeep, l
 // Unsaved changes tile; every way of leaving that the person asks for passes the guard, the tour's own steps and the
 // app's own page changes do not; the page is mounted anew for each month and person; the browser's leave warning is
 // registered in the browser only. The scenarios themselves run in e2e/time-writing-leave.e2e.mjs.
-const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
-const page = readFileSync(new URL('../src/pages/MyActivitiesPage.tsx', import.meta.url), 'utf8')
+const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+const page = readFileSync(new URL('../src/pages/MyActivitiesPage.tsx', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 const count = (text, piece) => text.split(piece).length - 1
 const lineWith = (text, piece) => { const lines = text.split('\n').filter((line) => line.includes(piece)); assert.equal(lines.length, 1, `one line has "${piece}" (${lines.length})`); return lines[0] }
 const guardOf = (over = {}) => ({ count: 0, saving: false, monthLabel: 'December 2026', discard: () => {}, ...over })
@@ -213,7 +213,7 @@ test('ACT-46, ACT-51: no page, month, person or View-as change in App goes aroun
   assert.match(all, /const \[viewAs, setViewAs\] = useState<ViewAs \| null>\(null\)/)
   // The person: App is the only caller of setName (the pages get `my` to read), so the picker is the one way.
   const sources = readdirSync(new URL('../src/', import.meta.url), { recursive: true }).map(String).filter((name) => /\.tsx?$/.test(name))
-  const callers = sources.filter((name) => /\.setName\(/.test(readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8')))
+  const callers = sources.filter((name) => /\.setName\(/.test(readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')))
   assert.deepEqual(callers, ['App.tsx'])
   // Navigation by the app itself (ACT-51) calls no setter at all: the page shown is derived from the roles.
   assert.match(all, /const page = allowed\(requested\) \? requested : pages\.find\(\(entry\) => allowed\(entry\.id\)\)\?\.id \?\? 'admin'/)
@@ -258,11 +258,11 @@ test('ACT-49: the leave warning of Time Writing is registered in the browser onl
   const electron = new URL('../electron/', import.meta.url)
   const files = readdirSync(electron, { recursive: true }).map(String).filter((name) => /\.(c|m)?js$/.test(name))
   assert.ok(files.includes('preload.cjs') && files.includes('main.cjs'))
-  assert.match(readFileSync(new URL('preload.cjs', electron), 'utf8'), /contextBridge\.exposeInMainWorld\('azureDevOps', \{/)
+  assert.match(readFileSync(new URL('preload.cjs', electron), 'utf8').replace(/\r\n/g, '\n'), /contextBridge\.exposeInMainWorld\('azureDevOps', \{/)
   // The desktop part of ACT-49 (the system message box) is not built: nothing under electron/ handles a prevented
   // unload or asks on close, so the window closes and reloads as before. When it is built this check is to change with it.
   for (const name of files) {
-    const source = readFileSync(new URL(name, electron), 'utf8')
+    const source = readFileSync(new URL(name, electron), 'utf8').replace(/\r\n/g, '\n')
     assert.doesNotMatch(source, /will-prevent-unload/, `${name} does not register will-prevent-unload`)
     assert.doesNotMatch(source, /Leave Demand Planning Hub\?/, `${name} has no leave message box`)
   }
