@@ -1,7 +1,7 @@
 import type { AzureWorkItem } from './domain'
 import { isTimeWritingStory } from './azureInsights.ts'
 import type { AzureIteration } from './azureRead.ts'
-import { dpBoardMatch, type DpBoardCandidates } from './dpBoardMatch.ts'
+import { dpBoardCandidates, dpBoardMatch, type BoardMatch, type DpBoardCandidates } from './dpBoardMatch.ts'
 import { utcDay } from './dpBulkDates.ts'
 import { dpReleaseKey, dpReleaseName } from './dpMilestones.ts'
 import type { DpMilestoneSprintSettings } from './dpMilestoneSprintSettings.ts'
@@ -65,7 +65,10 @@ export interface ReleasePlan { key: string; name: string; rowIds: number[]; feat
 export interface MilestonePlanInput {
   rows: AzureWorkItem[]
   board: AzureWorkItem[]
-  candidates: DpBoardCandidates
+  candidates?: DpBoardCandidates
+  // DMS-21: the matched Feature of a release as worked out earlier today (dpMilestoneMatches.ts); without it each release
+  // is matched now, which is slow on a large board.
+  featureOf?: (key: string, rows: AzureWorkItem[]) => BoardMatch
   iterations: AzureIteration[]
   settings: Pick<DpMilestoneSprintSettings, 'from'>
   today: string
@@ -90,7 +93,9 @@ function doneDay(rows: AzureWorkItem[], name: MilestoneKind, dateField: string, 
   return { day }
 }
 
-export function dpMilestonePlan({ rows, board, candidates, iterations, settings, today, threshold = 80 }: MilestonePlanInput): ReleasePlan[] {
+export function dpMilestonePlan({ rows, board, candidates, featureOf, iterations, settings, today, threshold = 80 }: MilestonePlanInput): ReleasePlan[] {
+  let all = candidates
+  const matchOf = featureOf ?? ((_key: string, releaseRows: AzureWorkItem[]) => dpBoardMatch(releaseRows[0], all ??= dpBoardCandidates(board), threshold))
   const byRelease = new Map<string, AzureWorkItem[]>()
   for (const row of rows) { const key = dpReleaseKey(row); byRelease.set(key, [...(byRelease.get(key) ?? []), row]) }
   const children = new Map<number, AzureWorkItem[]>()
@@ -101,7 +106,7 @@ export function dpMilestonePlan({ rows, board, candidates, iterations, settings,
   return [...byRelease].map(([key, releaseRows]): ReleasePlan => {
     const { name, release } = dpReleaseName(releaseRows[0]), title = [name, release].filter(Boolean).join(' ')
     const base = { key, name: title, rowIds: releaseRows.map((row) => row.id) }
-    const match = dpBoardMatch(releaseRows[0], candidates, threshold)
+    const match = matchOf(key, releaseRows)
     // DMS-03: no Feature, or a second one scoring as high as the best: nothing is written on a guess.
     if (!match.feature) return { ...base, entries: [], skipped: 'no Feature matched' }
     if (match.featureTies?.length) return { ...base, entries: [], skipped: `${match.featureTies.length + 1} Features match: ${numbers([match.feature.item, ...match.featureTies.map((hit) => hit.item)])}` }
