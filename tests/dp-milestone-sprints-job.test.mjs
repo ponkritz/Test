@@ -205,3 +205,21 @@ test('DMS-19: one story failing does not stop the others — a failed move leave
   assert.deepEqual(unconfirmed.steps.map((entry) => entry.item.id), [101, 103, 104])
   assert.equal(unconfirmed.done[0].allConfirmed, false)
 })
+
+test('DMS-20: the plan is worked out only while the switch is On or a page that shows it is open; the job uses the plan it is given and plans again only the releases it planned', async () => {
+  // The job takes the plan it is given: an empty plan starts nothing and reads nothing.
+  const none = await start({ extra: { plans: [] } })
+  assert.deepEqual([none.started, none.azure.calls.reads.length], [false, 0])
+  // Given the app's plan, it writes what that plan has due, as when it plans itself.
+  const own = await start(), given = await start({ extra: { plans: own.planned[0].map((step) => step.plan).filter((plan, index, all) => all.indexOf(plan) === index) } })
+  assert.deepEqual(given.azure.calls.writes, own.azure.calls.writes)
+  const hook = readFileSync(new URL('../src/useDpMilestoneSprints.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  assert.match(hook, /const needed = settings\.on \|\| wanted > 0/)
+  assert.match(hook, /loaded && needed \? dpMilestonePlan\(/, 'nothing is matched unless needed')
+  assert.match(hook, /today, plans, onDone/, 'the job gets the plan already worked out')
+  const job = readFileSync(new URL('../src/dpMilestoneSprintsJob.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  assert.match(job, /planOf\(input\.rows\.filter\(\(row\) => dueRows\.has\(row\.id\)\)/, 'only the planned releases are planned again')
+  // Only the DP table asks for it among the boards; the Admin panel always does while open.
+  const board = readFileSync(new URL('../src/pages/BoardPage.tsx', import.meta.url), 'utf8')
+  assert.match(board, /useDpMilestoneView\(isDp\)/)
+})

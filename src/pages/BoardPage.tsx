@@ -245,7 +245,7 @@ function ReadOnlyView({ id, name, role, azure, store, month, gitNote, otherView,
   // DP bulk Epic's Release Classification field) as the first columns; '—' without a bulk Epic or a value found.
   const epicFile = useEpicSetupFile()
   const dpClasses = useMemo(() => classificationOf(epicFile, dpBulkEpic), [epicFile, dpBulkEpic])
-  const milestoneView = useDpMilestoneView()
+  const milestoneView = useDpMilestoneView(isDp)
   const dpLead: DataColumn<AzureWorkItem>[] = isDp ? [
     { id: '@dp-name', label: 'Release name', value: (item) => dpRowName(item) },
     { id: '@dp-version', label: 'Version', value: (item) => dpRowVersion(item), render: (item) => dpRowVersion(item) || '—' },

@@ -35,6 +35,8 @@ export interface MilestoneJobInput {
   // When the DP data was fetched, for the audit entry (DMS-17).
   dpFetchedAt: string
   today: string
+  // PERF-…: the plan already worked out on the loaded copy (the app's view); without it the job works it out.
+  plans?: ReleasePlan[]
   onDone: (result: MilestoneJobResult) => void
   filter?: (step: DueStep) => boolean
   onPlanned?: (steps: DueStep[]) => void
@@ -51,8 +53,8 @@ const sprintOf = (path: string) => path.split('\\').pop() ?? path
 const errorText = (error: unknown) => error instanceof Error ? error.message : String(error)
 
 export function startDpMilestoneSprintsJob(input: MilestoneJobInput) {
-  const planOf = (board: AzureWorkItem[], iterations: AzureIteration[]) => dueSteps(dpMilestonePlan({ rows: input.rows, board, candidates: dpBoardCandidates(board, input.epicIds), iterations, settings: { from: input.from }, today: input.today, threshold: input.threshold }))
-  const first = planOf(input.board, input.iterations).filter(input.filter ?? (() => true))
+  const planOf = (rows: AzureWorkItem[], board: AzureWorkItem[], iterations: AzureIteration[]) => dueSteps(dpMilestonePlan({ rows, board, candidates: dpBoardCandidates(board, input.epicIds), iterations, settings: { from: input.from }, today: input.today, threshold: input.threshold }))
+  const first = (input.plans ? dueSteps(input.plans) : planOf(input.rows, input.board, input.iterations)).filter(input.filter ?? (() => true))
   // DMS-10: no job when nothing is due.
   if (!first.length) return false
   const started = (input.run ?? runInBackground)(dpMilestoneSprintsJobKey, 'DP milestone Sprints', async (progress) => {
@@ -72,7 +74,9 @@ export function startDpMilestoneSprintsJob(input: MilestoneJobInput) {
     const board = mergeAzureWorkItems(input.board.filter((item) => item.parentId == null || !closing.includes(item.parentId)), fresh)
     const moveKey = (step: DueStep) => `${step.entry.story!.key}|${(step.entry.moveTo ?? '').toLowerCase()}`
     const planned = new Map(first.map((step) => [moveKey(step), step.entry.close]))
-    const steps = planOf(board, iterations).filter((step) => planned.has(moveKey(step)) && (!step.entry.close || planned.get(moveKey(step))))
+    // Only the releases of the planned steps are planned again (matching every release is slow on a large board).
+    const dueRows = new Set(first.flatMap((step) => step.plan.rowIds))
+    const steps = planOf(input.rows.filter((row) => dueRows.has(row.id)), board, iterations).filter((step) => planned.has(moveKey(step)) && (!step.entry.close || planned.get(moveKey(step))))
     if (!steps.length) { input.onDone({ changed: [], audits: [], allConfirmed: true }); return { text: 'The milestone User Stories are up to date: nothing to change.' } }
     const write = input.write ?? updateAzureWorkItem
     const changed: AzureWorkItem[] = [], audits: MilestoneAudit[] = [], lines: string[] = []
