@@ -88,9 +88,12 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
     if (!git?.readRisks || !git.connected) return { risks: 'not-read', note: risksNotRead.noGit }
     try {
       const { parseRisks, liveRisks } = await import('./risks')
-      const file = parseRisks((await git.readRisks()).text)
+      // The reason on the slide is a fixed text: a Git error can name the repository, which the deck never holds (PIR-43).
+      let text: string | null
+      try { text = (await git.readRisks()).text } catch { return { risks: 'not-read', note: risksNotRead.failed('the read failed') } }
+      const file = parseRisks(text)
       return { risks: liveRisks(file).filter((risk) => risk.status === 'open').map((risk) => ({ id: risk.id, title: risk.title, description: risk.description, features: risk.features.map((feature) => ({ ...feature })), by: risk.by, at: risk.at })) }
-    } catch (failure) { return { risks: 'not-read', note: risksNotRead.failed((failure instanceof Error ? failure.message : String(failure)).replace(/\.$/, '')) } }
+    } catch { return { risks: 'not-read', note: risksNotRead.failed('the risks file cannot be used') } }
   }
   const prepareAt = (scoped: boolean) => prepareMeeting({ pi, rows, setup, start, config, pat, readBlocked, viewer, context, scope, risks: readRisks }, scoped)
   // PIR-183: a PI's saved slide arrangement (none without Git storage, with sample data or when it cannot be read —

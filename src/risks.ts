@@ -59,6 +59,7 @@ function entryProblem(value: unknown): string {
   const where = `risk ${entry.id}`
   if (!onlyKeys(entry, ['id', 'title', 'description', 'features', 'by', 'at', 'status', 'changedAt', 'changedBy', 'closedAt', 'closedBy'])) return `${where} holds a field the file does not have`
   if (typeof entry.title !== 'string' || !entry.title.trim() || entry.title.length > maxRiskTitle) return `${where} needs a title of 1 to ${maxRiskTitle} characters`
+  if (emailPattern.test(entry.title) || (typeof entry.description === 'string' && emailPattern.test(entry.description))) return `${where} holds an e-mail address`
   if (typeof entry.description !== 'string' || entry.description.length > maxRiskDescription) return `${where} has a description of more than ${maxRiskDescription.toLocaleString('en-US')} characters`
   if (!Array.isArray(entry.features) || entry.features.length > maxRiskFeatures) return `${where} names more than ${maxRiskFeatures} Features`
   const seen = new Set<number>()
@@ -157,7 +158,9 @@ function cleanDraft(draft: RiskDraft, label: string): RiskDraft {
   const title = draft.title.replace(/\s+/g, ' ').trim(), description = draft.description.trim()
   const problem = draftsProblem([{ ...draft, title, description }])
   if (problem) throw new Error(`Not saved: ${problem.replace(/^The risk/, label)}`)
-  const found = secretIn(`${title}\n${description}`)
+  // RSK-05: no e-mail address in the file — also not typed into the text (the text itself is never in the message).
+  if (emailPattern.test(title) || emailPattern.test(description)) throw new Error(`Not saved: ${label} holds an e-mail address. Name people by their name only.`)
+  const found = secretIn([title, description, ...draft.features.map((feature) => feature.title)].join('\n'))
   if (found) throw new Error(`Not saved: ${label} holds what looks like ${found}. Never put a PAT or a token in a risk.`)
   const features = [...new Map(draft.features.map((feature) => [feature.id, { id: feature.id, title: feature.title.replace(/\s+/g, ' ').trim().slice(0, maxRiskFeatureTitle) }])).values()].sort((a, b) => a.id - b.id)
   if (features.some((feature) => !Number.isSafeInteger(feature.id) || feature.id < 1)) throw new Error(`Not saved: ${label} names a Feature without a usable ID.`)
@@ -191,7 +194,7 @@ export const reopenRisk = (file: RisksFile, id: string, by: string, at: string) 
 export const removeRisk = (file: RisksFile, id: string, by: string, at: string) => withRisk(file, id, (risk) => ({ id: risk.id, removedAt: at, removedBy: nameOf(by) }))
 // RSK-06: the commit message of a save.
 export type RiskSave = 'recorded' | 'changed' | 'closed' | 'reopened' | 'removed'
-export const riskCommitMessage = (kind: RiskSave, count: number, name: string) => `Risks: ${count} ${kind} by ${name.replace(/\s+/g, ' ').trim()}`
+export const riskCommitMessage = (kind: RiskSave, count: number, name: string) => `Risks: ${count} ${kind} by ${name.replace(/[[\]<>]/g, ' ').replace(/\s+/g, ' ').trim()}`
 
 // ---- rights (RSK-09) ----
 const person = (name: string) => name.replace(/\s+/g, ' ').trim().toLowerCase()
