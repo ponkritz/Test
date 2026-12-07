@@ -476,7 +476,13 @@ test('TC-ACT-34: Close Tasks and Add a new activity lock only the row of the Tas
   await saveNamed('Save 1 activity').click()
   await word(c, 'Saving…').waitFor()
   await first.arrived()
-  await navigate(page, 'My Tasks [Board]')
+  // ACT-46, ACT-50: C still counts as unsaved (its write has not returned), so leaving asks first — with the line about
+  // the running save; Discard changes opens the other page and the save goes on.
+  await page.locator('.sidebar nav button', { hasText: 'My Tasks [Board]' }).first().click()
+  const leave = page.getByRole('dialog', { name: 'Discard the unsaved Time Writing changes?' })
+  await leave.getByText('A save is still running and goes on in the background.', { exact: false }).waitFor()
+  await leave.getByRole('button', { name: 'Discard changes', exact: true }).click()
+  await page.locator('.activities-page').waitFor({ state: 'detached' })
   await navigate(page, 'Time Writing')
   await word(c, 'Saving…').waitFor()
   assert.deepEqual([await actual(c).isDisabled(), (await look(c)).marked, (await save.innerText()).trim(), await save.isDisabled(), await actual(a).isDisabled()], [true, true, 'Saving…', true, false], 'C is still held and tinted, Save still waits, A is editable')

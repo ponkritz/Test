@@ -439,21 +439,19 @@ export default function App() {
   // waits for the answer to one question; without them it runs at once. go: what was asked for; why: the reason named.
   const [leaveAsk, setLeaveAsk] = useState<{ go: () => void; why: LeaveCause; count: number; saving: boolean; monthLabel: string } | null>(null)
   const leaveGuard = useSyncExternalStore(subscribeLeaveGuard, leaveGuardSnapshot)
-  const guarded = useCallback((go: () => void, why: LeaveCause) => {
+  const guarded = (go: () => void, why: LeaveCause) => {
     const guard = leaveGuardSnapshot()
     if (guard && leaveAsks(guard)) setLeaveAsk({ go, why, count: guard.count, saving: guard.saving, monthLabel: guard.monthLabel }); else go()
-  }, [])
-  // Where the app is now, for the guarded setters below (they keep one identity, like the state setters they replace).
-  const shownNow = useRef({ requested, month: '' })
-  // Every page change asked for by the person passes here; the app's own page changes use setPageNow (ACT-51).
-  const setPage = useCallback((next: Page) => { if (next === shownNow.current.requested) setPageNow(next); else guarded(() => setPageNow(next), 'page') }, [guarded])
+  }
+  // Every page change asked for by the person passes here (the page already shown: nothing to ask); the app's own
+  // page changes use setPageNow (ACT-51).
+  const setPage = (next: Page) => { if (next === requested) setPageNow(next); else guarded(() => setPageNow(next), 'page') }
   const switchView = (next: StartView) => guarded(() => { setStartView(saveStartView(next)); setPageNow(startPageOf(next)) }, 'page')
   const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null)
   // The selected month starts on the current month in UTC (NAV-11, NAV-51), the same for every viewer.
   const [month, setMonthNow] = useState(() => utcMonthKey()!)
   // ACT-47: the header's Month asks first; the control shows the month in use until Discard changes.
-  const setMonth = useCallback((value: string | ((current: string) => string)) => { const next = typeof value === 'function' ? value(shownNow.current.month) : value; if (next !== shownNow.current.month) guarded(() => setMonthNow(next), 'month') }, [guarded])
-  useEffect(() => { shownNow.current = { requested, month } })
+  const setMonth = (value: string | ((current: string) => string)) => { const next = typeof value === 'function' ? value(month) : value; if (next !== month) guarded(() => setMonthNow(next), 'month') }
   // The Monthly pack is for the month before the header month (the month presented in the following month's call).
   const monthlyPack = useMonthlyPack(git, previousMonth(month))
 

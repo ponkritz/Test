@@ -176,8 +176,8 @@ test('ACT-41: the lock store holds exactly the keys of the rows a save writes an
     assert.ok(body.indexOf('beginRowSave(') > body.indexOf("runInBackground('activities:save'"), `${name} holds them inside its job, so a refused start holds nothing`)
   }
   // What each holds: Save the rows it counted (marked until it ends), Close the month Tasks being closed, Add the Task it replaces.
-  assert.match(saveAll, /const keys = \[\.\.\.chosen, \.\.\.changed\]\.map\(\(row\) => row\.key\)\s+beginRowSave\(keys, keys\)/)
-  assert.match(page, /beginRowSave\(selection\.items\.map\(\(item\) => `task:\$\{item\.id\}`\)\)/)
+  assert.match(saveAll, /const keys = \[\.\.\.chosen, \.\.\.changed\]\.map\(\(row\) => row\.key\)\s+beginRowSave\(keys, keys, scope\)/)
+  assert.match(page, /beginRowSave\(selection\.items\.map\(\(item\) => `task:\$\{item\.id\}`\), \[\], scope\)/)
   assert.match(page, /lockedKeys = existingTask \? \[`task:\$\{existingTask\.id\}`\] : \[\]/)
   // A holiday's hours, a new User Story and a new work Task hold no row.
   for (const [from, to] of [['function saveHolidayHours()', 'const capacityWhy'], ['function saveWorkTask()', 'function saveStory()'], ['function saveStory()', '// ACT-18']]) assert.doesNotMatch(part(from, to), /beginRowSave/)
@@ -185,7 +185,8 @@ test('ACT-41: the lock store holds exactly the keys of the rows a save writes an
 
 test('ACT-41: MyActivitiesPage disables the hour fields and the tick box per row key, not by the page-wide saving flag (TC-ACT-34)', () => {
   // The store is read with useSyncExternalStore, so the page follows a save that outlives it.
-  assert.match(page, /const rowSave = useSyncExternalStore\(subscribeRowSave, rowSaveSnapshot\)/)
+  // ACT-48: … and holds its rows only in the month and for the person it was started for (rowSaveFor).
+  assert.match(page, /const rowSave = rowSaveFor\(useSyncExternalStore\(subscribeRowSave, rowSaveSnapshot\), scope\)/)
   // The hour fields: the row's own reasons, or the row is held by the running save.
   assert.match(page, /const hourInput = \(row: Row, field: keyof Hours, disabled: boolean\) => <input className="act-hours"[^>]*disabled=\{disabled \|\| rowSave\.keys\.has\(row\.key\)\}/)
   // The tick box of a row to add and the Close tick box of a month Task: per row key.
@@ -238,15 +239,21 @@ test('ACT-42: draftsAfterSave keeps the hours typed on another row while the sav
 })
 
 test('ACT-42, ACT-43: MyActivitiesPage does not wipe the typed hours at the end of a save — no setHours({}) (TC-ACT-35)', () => {
-  assert.doesNotMatch(page, /setHours\(\s*\{\s*\}\s*\)/, 'no setHours({})')
-  assert.doesNotMatch(page, /setTicked\(\s*\{\s*\}\s*\)/, 'no setTicked({})')
-  // The typed hours change in two places only: a field typed in, and the end of a save through draftsAfterSave.
-  const setters = [...page.matchAll(/\bsetHours\(([^\n]{0,60})/g)].map((match) => match[1])
+  // ACT-46, ACT-50: the one place that empties them is Discard changes of the leave question (discardTyped), asked for
+  // by the person — never the end of a save.
+  const discard = page.split('\n').find((line) => line.includes('const discardTyped = '))
+  assert.match(discard, /const discardTyped = useCallback\(\(\) => \{ setHours\(\{\}\); setTicked\(\{\}\); setNewHours\(\{\}\); setClosing\(\{\}\); setCloseMode\(false\) \}, \[\]\)/)
+  const rest = page.replace(discard, '')
+  assert.doesNotMatch(rest, /setHours\(\s*\{\s*\}\s*\)/, 'no setHours({})')
+  assert.doesNotMatch(rest, /setTicked\(\s*\{\s*\}\s*\)/, 'no setTicked({})')
+  assert.doesNotMatch(saveAll, /discardTyped/, 'a save never discards')
+  // Besides it the typed hours change in two places only: a field typed in, and the end of a save through draftsAfterSave.
+  const setters = [...rest.matchAll(/\bsetHours\(([^\n]{0,60})/g)].map((match) => match[1])
   assert.equal(setters.length, 2, setters.join(' | '))
   assert.ok(setters.some((text) => text.startsWith('(current) => ({ ...current, [row.key]:')), 'typing in a field')
   assert.ok(setters.some((text) => text.startsWith('(current) => draftsAfterSave(current, edits,')), 'the end of a save')
   // The ticks: a tick box, Add, Add all, and the end of a save through tickedAfterSave — each keeps the other ticks.
-  const ticks = [...page.matchAll(/\bsetTicked\(([^\n]{0,60})/g)].map((match) => match[1])
+  const ticks = [...rest.matchAll(/\bsetTicked\(([^\n]{0,60})/g)].map((match) => match[1])
   assert.equal(ticks.length, 4, ticks.join(' | '))
   for (const text of ticks) assert.ok(text.startsWith('(current) => ({ ...current, ') || text.startsWith('(current) => tickedAfterSave(current, createdKeys)'), text)
   // The other jobs of the page (close, a new activity, a User Story, a Task, a holiday) do not touch the typed hours.
@@ -274,7 +281,8 @@ test('ACT-43: draftsAfterSave keeps the typed hours of a failed row and tickedAf
   assert.deepEqual(draftsAfterSave(retyped, retyped, { saved: ['task:2'] }), { 'feature:60:PTO': { planned: '8' } })
   // The page: a failed month Task and a row whose Task could not be added are named failed, with the reason in the result.
   assert.match(saveAll, /catch \(failure\) \{ failed\.push\(`#\$\{task\.id\}: \$\{failure instanceof Error \? failure\.message : 'failed'\}`\); failedKeys\.push\(row\.key\) \}/)
-  assert.match(saveAll, /failed\.push\(`\$\{row\.title\}: \$\{failure instanceof Error \? failure\.message : 'failed'\}`\)/)
+  // (a row to add: the reason alone when no Task was added; "Task #n added, its hours not saved: reason" when it was)
+  assert.match(saveAll, /const reason = failure instanceof Error \? failure\.message : 'failed'\s+failed\.push\(taskId != null && !written \? `\$\{row\.title\}: Task #\$\{taskId\} added, its hours not saved: \$\{reason\}` : `\$\{row\.title\}: \$\{reason\}`\)/)
   assert.match(saveAll, /if \(taskId == null\) failedKeys\.push\(row\.key\)/)
   assert.match(saveAll, /\$\{failed\.length \? ` \$\{failed\.length\} failed — \$\{failed\.join\(' · '\)\}` : ''\}/)
   // A month Task is named saved only after its write returned (it throws when Azure DevOps does not confirm the hours).
