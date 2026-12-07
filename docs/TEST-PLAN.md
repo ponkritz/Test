@@ -2172,6 +2172,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-ACT-09 Layout, KPI order and the Feature drop-down** — Req ACT-02, ACT-04, ACT-05, ACT-11 — E2E `shell.e2e.mjs` ("TC-ACT-02: Time Writing shows the person's KPI cards, month tasks, hours and deadline": columns Epic, Activity, Planned, Actual; Save in the heading row of Your activities; KPI cards Capacity, Planned hours, Actual hours, Tasks, Unsaved changes only after an hour is changed; the ring and the last day as tiles in the same row, all tiles one height; suggestions below Your activities; the Feature drop-down lists only your Features, typing narrows it, picking one fills in its Epic); browser check: the % badges equal Planned ÷ Capacity and Actual ÷ Capacity, and Actual's hint shows Actual ÷ Planned.
 
 **TC-ACT-10 Activities of another person** — Req ACT-14 — E2E `shell.e2e.mjs` ("TC-ACT-10: Time Writing can show another person, chosen at the top right"); browser check with the Time Writing connection: as a person without the right to create work for others, choose a colleague — their month shows and saving says it needs that right; with the right, add a task for them — it is assigned to them, not to you; choose Me to go back.
+- *Changed 7 Dec 2026 (ACT-47, ACT-48):* choosing a colleague or **Me** while something on the page is unsaved asks first (Keep editing / Discard changes, TC-ACT-41); the person chosen is shown with nothing typed or ticked from the person before (TC-ACT-42).
 
 **TC-ACT-11 Time Writing replaces Monthly Time Writing and the Bulk month tasks** — Req ACT-15 — E2E `shell.e2e.mjs` ("TC-ACT-01: …": the menu lists Time Writing, My Tasks [Board], Sprint check under My Work and no Monthly Time Writing or Bulk actions, also for a Team Member); browser check: My dashboard's My hours link and My Tasks [Board]'s month-tasks links open Time Writing; an old pinned Monthly Time Writing or Bulk actions page in a personal menu no longer shows.
 
@@ -2230,6 +2231,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 - Expected: each holiday appears once, as a row of the block, with Edit hours…; there is no card "Holidays already added for you"; the heading row has the ⚙ and the line with the region, the total hours and "do not add them as leave."; the ⚙ opens Holidays and common activities; without a region the warning notice shows under the table.
 
 **TC-ACT-32 Time Writing: the changed row is coloured and only the rows being saved are locked** — Req ACT-39, ACT-40, ACT-41, ACT-42, ACT-43, ACT-44, ACT-06 — **UAT** — E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-32: Time Writing — a changed row is tinted and reads Unsaved, only the rows being saved are locked, an edit made during the save is kept and saved with the next Save": the mocked dev.azure.com holds the PATCH of the first row until the test has typed in another row, no timer; "TC-ACT-36: a row whose write failed keeps its typed hours and its Unsaved mark, is named in the result and is written by the next Save") ; browser check with the Time Writing connection (dev.azure.com, DevTools Network set to Slow 3G so the save can be watched).
+- *Changed 7 Dec 2026 (ACT-42, ACT-43, ACT-45…ACT-50):* what is typed during a save or left on a failed row (steps 5…8) is kept while you stay on the page, in the month and with the person. Leaving them with something unsaved asks first — Keep editing / Discard changes (TC-ACT-38, TC-ACT-40, TC-ACT-41); Discard changes drops it, also for a row of a save that is still running (TC-ACT-44). Run this case without leaving the page or changing the month or the person.
 - Pre: the Time Writing connection with a PAT that may write; this month, not locked; three month Tasks of yours — A (Actual 2), B (Actual 0), C (Actual 0) — and a PTO month Task D in the Leave and holidays block; the Actual hours of A, B, C and D noted in Azure DevOps. For step 8: a month Task E that the PAT cannot write (another project, or its Task removed in Azure DevOps after the page was fetched).
 - Steps:
   1. Open **My Work → Time Writing**. Read the Save button and look at the rows.
@@ -2253,13 +2255,14 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   9. In the light and in the dark theme the marked row is tinted (light #fdf3dc, dark #352a12) and every text on it readable; the unchanged rows look as before.
 
 **TC-ACT-33 The marked rows are exactly the rows Save counts; the mark appears and goes with the change** — Req ACT-39, ACT-40, ACT-03, ACT-33, ACT-36 — L1 `time-writing-save.test.mjs` ("ACT-39, ACT-40: the changed set is the set Save counts — a month Task whose Planned or Actual differs from the saved value and a row ticked to add; typed back or unticked it leaves the set (TC-ACT-33)"; "ACT-40: draftsAfterSave drops the typed hours of each saved row and tickedAfterSave its tick, so its mark goes (TC-ACT-33)"; "ACT-39: MyActivitiesPage marks a row and counts it for Save from the same changed set — one rule (TC-ACT-33)") ; E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-33: every cell of an unsaved row has the amber tint in the light and the dark theme, also a leave row and a phone card; the rows reading Unsaved equal the number on Save; no tint in print": light rgb(253, 243, 220), dark rgb(53, 42, 18); text, small line, link, pill and hour field ≥ 4.5:1 on the tint in both themes) ; browser check on sample data (nothing is saved, so the marks can be made and undone freely).
+- *Changed 7 Dec 2026:* step 5 corrected — at phone width Your activities is still a table (scrolling sideways), not cards: the check is that every shown cell of the marked row is tinted and the row reads Unsaved. The cited E2E test keeps its name ("… and a phone card …") until it is renamed; it checks the cells of the table row at phone width.
 - Pre: synthetic sample; a person with at least two work month Tasks, a training row to add, a PTO month Task and Leave to add; one suggestion under Suggested missing items.
 - Steps:
   1. Open **Time Writing**; count the tinted rows and read Save.
   2. Type a Planned (h) value that differs from the saved one on a work row; type the saved value back.
   3. Type an Actual (h) on a work row, tick the training row to add, press **Add** on the suggestion, and type hours on the PTO row. Count the rows that read "Unsaved" and read the number on Save and on the Unsaved changes tile.
   4. Untick the training row; remove the suggestion's tick.
-  5. With Columns, hide and show a column; narrow the window to a phone width (cards).
+  5. With Columns, hide and show a column; narrow the window to a phone width (the table scrolls sideways) and scroll the marked row through its columns.
   6. Switch the theme: light, dark.
   7. Export → CSV; open the print preview (Ctrl+P).
 - Expected:
@@ -2267,11 +2270,12 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   2. The row is tinted and reads **Unsaved** as soon as the value differs, Save reads **Save 1 activity**; typed back, the tint and "Unsaved" go and Save reads **Nothing to save** — without a save.
   3. Four rows are tinted and read **Unsaved** (the work row, the training row, the row added from the suggestions, the PTO row); Save reads **Save 4 activities** and the Unsaved changes tile shows 4 — the same number three times; no other row is tinted.
   4. Each of the two rows loses its mark (the suggestion returns to the suggestions); Save reads **Save 2 activities** and two rows read Unsaved.
-  5. Every cell shown of a marked row has the tint, also the column shown again; on the phone card the whole card of the row has the tint and reads Unsaved.
+  5. Every cell shown of a marked row has the tint, also the column shown again; at phone width the rows are still table rows: every shown cell of the marked row is tinted, also the cells scrolled into view, and the row reads **Unsaved**.
   6. The tint is `--hl-amber-bg` in both themes (light #fdf3dc, dark #352a12); the PTO row shows it instead of the teal while the divider, the other leave and holiday rows and the outline of the block keep the teal; text, links, pills and hour fields are readable (≥ 4.5:1).
   7. The CSV has the rows and their saved hours and no column or word for the mark; the print preview shows no tinted row.
 
-**TC-ACT-34 Only the rows being written are read-only while a save runs** — Req ACT-41, ACT-06, ACT-18, ACT-04 — L1 `time-writing-save.test.mjs` ("ACT-41: the lock store holds exactly the keys of the rows a save writes and is cleared when the save ends, also when it throws (TC-ACT-34)"; "ACT-41: MyActivitiesPage disables the hour fields and the tick box per row key, not by the page-wide saving flag (TC-ACT-34)") ; E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-32: …": while the PATCH is held the saved row's Planned (h), Actual (h) and tick box are disabled and its small line reads Saving…, another row's fields are enabled and accept a value, Add of a suggestion and the sort still act; after the PATCH is released no field is disabled) ; browser check with the Time Writing connection, DevTools Network set to Slow 3G.
+**TC-ACT-34 Only the rows being written are read-only while a save runs** — Req ACT-41, ACT-06, ACT-18, ACT-04 — L1 `time-writing-save.test.mjs` ("ACT-41: the lock store holds exactly the keys of the rows a save writes and is cleared when the save ends, also when it throws (TC-ACT-34)"; "ACT-41: MyActivitiesPage disables the hour fields and the tick box per row key, not by the page-wide saving flag (TC-ACT-34)") ; E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-32: …": while the PATCH is held the saved row's Planned (h), Actual (h) and tick box are disabled and its small line reads Saving…, another row's fields are enabled and accept a value, Add of a suggestion and the sort still act; after the PATCH is released no field is disabled; "TC-ACT-34: Close Tasks and Add a new activity lock only the row of the Task they write; the lock holds when the page is left and opened again while the save runs": Close Tasks holds only the row of the Task being closed, without the tint; Add a new activity on a Feature with this month's Task holds only that Task's row; the row of a running Save still reads Saving… when Time Writing is opened again) ; browser check with the Time Writing connection, DevTools Network set to Slow 3G.
+- *Changed 7 Dec 2026 (ACT-41, ACT-46, ACT-50):* the lock is kept when the page is left and opened again in the month and for the person of the save (step 6). Leaving while a row of the save still counts as unsaved now asks first (TC-ACT-44): the E2E test's step that leaves the page while the write is held answers the question with **Discard changes** before it opens Time Writing again.
 - Pre: this month, not locked; month Tasks A, B and C of yours, C Closed; a holiday row; a suggestion; a Feature F where you already have this month's Task (row A).
 - Steps:
   1. Change the Actual (h) of A, press **Save 1 activity** and, while it runs, read A, B, C and the holiday row; tick a Leave to add row, press **Add** on the suggestion, open and fold **Leave to add**, sort a column, open **Columns**, press **Export**.
@@ -2279,14 +2283,17 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   3. After the result: **＋ Add a new activity** → Time Writing task → Feature F, other hours, **Save activity** and, while it runs, read row A and row B.
   4. **＋ Add a new activity** → User Story (title, Feature, Sprint), **Add User Story** and, while it runs, read the rows.
   5. Disconnect the network (DevTools → Offline), change an hour, press Save and wait for the error.
+  6. Reconnect and let the page read the data again. Change the Actual (h) of A (B is closed since step 2), press **Save 1 activity** and at once open **My Tasks [Board]** from the menu; in the question press **Discard changes** (TC-ACT-44); open Time Writing again while the save runs and read A, the other rows and Save; wait for the save to end.
 - Expected:
   1. Only A is read-only (Planned, Actual, tick box) and reads **Saving…** with its tint; B's fields accept input; C stays read-only as a closed Task and the holiday row as a holiday (their own reasons, not "Saving…"); the tick, Add, the fold, the sort, Columns and Export all act while the save runs.
   2. Only B is read-only and reads **Saving…**, without the tint (it has no unsaved change, ACT-41); A accepts the typed value, is tinted and reads Unsaved.
   3. Only row A (the Task being replaced) is read-only and reads **Saving…**, without the tint unless hours typed in its row are unsaved; row B stays editable.
   4. No row is read-only or reads Saving… while the User Story is added.
   5. The result gives the error; every row is editable again (none reads Saving…), and the changed row keeps its value and its mark.
+  6. Back on Time Writing A is read-only and reads **Saving…** and Save reads **Saving…**; no other row reads Saving… (B and C are read-only as closed Tasks). When the save has ended no row reads Saving…, A is editable and shows the value written (the same in Azure DevOps), unmarked.
 
 **TC-ACT-35 A change made while a save runs is kept and saved with the next Save** — Req ACT-42, SPD-09, SPD-10 — L1 `time-writing-save.test.mjs` ("ACT-42: draftsAfterSave keeps the hours typed on another row while the save ran and tickedAfterSave a row ticked meanwhile; the save writes the values of the moment it started (TC-ACT-35)"; "ACT-42, ACT-43: MyActivitiesPage does not wipe the typed hours at the end of a save — no setHours({}) (TC-ACT-35)") ; E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-32: …": the PATCH body holds only the first row's hours; the value typed in the second row while the PATCH was held is still in its field after the result, the row reads Unsaved, Save reads Save 1 activity and the second Save sends one PATCH with that value) ; browser check with the Time Writing connection, DevTools Network open and set to Slow 3G. The merge of the items read back and the full refresh themselves are TC-SPD-07 and TC-SPD-08.
+- *Changed 7 Dec 2026 (ACT-42):* the change is kept while you stay on the page, in the month and with the person; leaving them asks first and **Discard changes** drops it (TC-ACT-40, TC-ACT-41, TC-ACT-44). Stay on the page for every step of this case.
 - Pre: month Tasks A, B and C of yours with known Actual hours; a Leave to add row; a Feature without a month Task under Suggested missing items.
 - Steps:
   1. **Merge only (SPD-09):** type 4 in Actual (h) of A, press Save and, while it runs, type 5 in Actual (h) of B and tick the Leave to add row. Wait for the result.
@@ -2300,6 +2307,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   4. The result names what was updated and added; in Azure DevOps Completed Work of B is 5 and of C is 7 and the leave Task exists; no row is marked and Save reads **Nothing to save**.
 
 **TC-ACT-36 A row whose save failed keeps what was typed** — Req ACT-43, ACT-40, ACT-06, NFR-04 — L1 `time-writing-save.test.mjs` ("ACT-43: draftsAfterSave keeps the typed hours of a failed row and tickedAfterSave its tick; the saved rows of the same save are cleared (TC-ACT-36)"; "ACT-43: a new row whose Task was added but whose hours were not saved carries the typed hours under the key of the new Task (TC-ACT-36)") ; E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-36: a row whose write failed keeps its typed hours and its Unsaved mark, is named in the result and is written by the next Save": the mocked dev.azure.com answers 400 for one Task and 200 for the other; then 200 for both) ; browser check with the Time Writing connection.
+- *Changed 7 Dec 2026 (ACT-43, ACT-50):* a failed row keeps what was typed unless you left the page, the month or the person while the save ran and chose **Discard changes** — then Background jobs names the row and its typed hours are not kept (TC-ACT-44). Stay on the page until the result in step 1.
 - Pre: month Tasks A and E of yours, E not writable with this PAT (or removed in Azure DevOps after the fetch); a Leave to add row whose Task cannot be added (its leave story closed in Azure DevOps after the fetch).
 - Steps:
   1. Type 6 in Actual (h) of A and 1 in Actual (h) of E; tick the Leave to add row and type 8 in its Planned (h). Press **Save 3 activities** and wait for the result and the refresh.
@@ -2314,6 +2322,133 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 - Pre: two month Tasks of yours and a holiday row with Edit hours… enabled.
 - Steps: 1. Change an hour and press Save; while it runs press Save again (mouse and Enter) and read the button, the line next to it, ＋ Add a new activity, Close Features, Close Tasks and Edit hours…. 2. While it runs change an hour on the other row. 3. Wait for the result; read the button and count the PATCH requests in the Network list.
 - Expected: 1. Save is disabled and reads **Saving…**; the second press does nothing; next to it "A save is running: what you change now is kept and saved with the next Save."; ＋ Add a new activity, Close Features, Close Tasks and Edit hours… are disabled. 3. One PATCH was sent (the first row's); no second save started by itself — the other row is still Unsaved and Save reads **Save 1 activity**; the line is gone and the four buttons are enabled.
+
+**TC-ACT-38 Time Writing: leaving with unsaved changes asks first; another month or person starts empty** — Req ACT-45, ACT-46, ACT-47, ACT-48 — **UAT** — E2E `time-writing-leave.e2e.mjs` ("TC-ACT-38: Time Writing — a menu click with unsaved hours asks first: Keep editing keeps them, Discard changes leaves and nothing is typed on return; without unsaved changes nothing is asked"; "TC-ACT-41: a month or person change with unsaved changes asks first: Keep editing shows the month still in use; after Discard changes the new month has nothing ticked and Save reads Nothing to save") ; browser check with the Time Writing connection (dev.azure.com); nothing is saved in this case.
+- Pre: the Time Writing connection; this month and the next month not locked; month Tasks A (Actual 2) and B (Actual 0) of yours this month; a Feature F of yours under Suggested missing items in both months (no month Task of yours in either); a colleague you can choose in the Person picker; the Actual hours of A and B and the children of F noted in Azure DevOps.
+- Steps:
+  1. Open **My Work → Time Writing**. Without typing anything, open **My Tasks [Board]** from the menu and open Time Writing again.
+  2. Type 4 in Actual (h) of A. Read the Unsaved changes tile, then click **My Tasks [Board]** in the menu. Read the pop-up: eyebrow, title, text, the two buttons and which one has the focus.
+  3. Press **Keep editing**. Click the menu entry again and press Escape; once more and press ×.
+  4. Click the menu entry again and press **Discard changes**. Then open Time Writing again and read A, Save and the tiles.
+  5. Press **Add** on F and type 8 in its Planned (h); type 3 in Actual (h) of B. Choose the next month in the header's **Month**. Read the pop-up and the Month control.
+  6. Press **Keep editing**. Read the Month control, the rows and Save.
+  7. Choose the next month again and press **Discard changes**. Read the Month control, Your activities, Suggested missing items, the tiles and Save.
+  8. Choose this month again. Read A, B, F and Save.
+  9. Type 4 in Actual (h) of A and choose the colleague in the **Person** picker. Read the pop-up, press **Discard changes**, read the page; choose **Me**.
+  10. Open A, B and F in Azure DevOps.
+- Expected:
+  1. My Tasks [Board] opens at once: no pop-up. Back on Time Writing Save reads **Nothing to save** and no Unsaved changes tile is shown.
+  2. The tile shows 1. The page stays Time Writing and a pop-up opens: eyebrow **TIME WRITING · {MONTH}**, title **Discard the unsaved Time Writing changes?**, text "1 unsaved change on Time Writing for {month} is not saved to Azure DevOps. Opening another page discards it.", the buttons **Keep editing** (first, with the focus) and **Discard changes** (last, red). It is the app's pop-up, not a browser confirm box.
+  3. Each time the pop-up closes and nothing changed: Time Writing is still shown, the same month and person, A still shows 4, tinted, **Unsaved**; Save reads **Save 1 activity**.
+  4. My Tasks [Board] opens. Back on Time Writing A shows 2 (the saved value), not tinted; Save reads **Nothing to save**; no Unsaved changes tile.
+  5. The pop-up reads "2 unsaved changes on Time Writing for {month} are not saved to Azure DevOps. Changing the month discards them."; behind it the Month control still shows this month and the rows are those of this month.
+  6. The Month control shows this month; F is still in Your activities with 8, B shows 3, both tinted and **Unsaved**; Save reads **Save 2 activities**.
+  7. The Month control shows the next month and its rows are listed. F is under **Suggested missing items**, not in Your activities; no row is ticked, tinted or reads Unsaved; no hour field holds 8 or 3 typed; no Unsaved changes tile; Save reads **Nothing to save** (disabled).
+  8. No pop-up. A shows 2 and B shows 0 (the saved values), F is under Suggested missing items; Save reads **Nothing to save**.
+  9. The pop-up's text ends "Changing the person discards it." and the Person picker still shows you; after Discard changes the colleague's month is shown with no row tinted and Save **Nothing to save**; choosing Me asks nothing and A shows 2.
+  10. Completed Work of A is 2 and of B is 0, as noted; F has no month Task of yours in either month.
+
+**TC-ACT-39 One rule for "unsaved": the question follows the Unsaved changes tile** — Req ACT-45 — L1 `leave-guard.test.mjs` ("ACT-45: the leave question is asked only when the Unsaved changes count is above 0 — one count, no second rule (TC-ACT-39)"; "ACT-45: MyActivitiesPage gives the leave guard the count the Unsaved changes tile shows (TC-ACT-39)") ; E2E `time-writing-leave.e2e.mjs` ("TC-ACT-38: …": with the tile not shown the menu click opens the page without a question; with the tile at 1 it asks and the text says 1) ; browser check on sample data.
+- Pre: synthetic sample; a person with two work month Tasks, a Leave to add row, a suggestion and a holiday row with Edit hours… enabled.
+- Steps:
+  1. Open Time Writing; type an Actual (h) that differs from the saved one, tick the Leave to add row and press **Add** on the suggestion. Read the Unsaved changes tile and Save, click another page in the menu, read the number in the question, press **Keep editing**.
+  2. Type the hours back, untick the row and remove the suggestion's tick. Read the tiles and click another page in the menu; come back.
+  3. Tick **Close Tasks** and tick one Task (do not close it). Click another page in the menu; come back.
+  4. Open **＋ Add a new activity** → User Story and type a title and a description; close the pop-up with ×. Open **Edit hours…** on the holiday row, type a value and close with ×. Read the tiles and click another page in the menu.
+  5. Open **＋ Add a new activity** → Time Writing task, choose a Feature and type hours; read the Unsaved changes tile.
+- Expected:
+  1. The tile shows 3, Save reads **Save 3 activities** and the question says "3 unsaved changes … are not saved to Azure DevOps." — the same number three times.
+  2. No Unsaved changes tile; the other page opens at once, without a question.
+  3. No Unsaved changes tile; the other page opens at once, without a question (the ticks of Close Tasks do not count, LIM-419).
+  4. No Unsaved changes tile after either pop-up; the other page opens at once, without a question (text typed in a pop-up does not count, LIM-419).
+  5. The tile counts the filled hour field, as before (ACT-41); whenever the tile is shown, leaving asks with the tile's number, and never when it is not.
+
+**TC-ACT-40 Opening another page with unsaved changes asks first** — Req ACT-46 — L1 `leave-guard.test.mjs` ("ACT-46, ACT-47, ACT-51: the question names the count and the month and ends with its cause — another page, the month, the person, the tour — in the singular and the plural (TC-ACT-40)"; "ACT-46: Keep editing changes nothing; Discard changes clears what was typed before it opens what was asked for (TC-ACT-40)"; "ACT-46, ACT-47, ACT-51: App opens a page, changes the month and the person and starts Take the tour through the leave guard (TC-ACT-40)") ; E2E `time-writing-leave.e2e.mjs` ("TC-ACT-38: …": the dialog's title and text, Keep editing first and focused, Escape and × as Keep editing, Discard changes opens the page asked for) ; browser check on sample data, repeated for each way of leaving.
+- Pre: synthetic sample; a role that sees Search settings, a ⚙ settings pop-up with a link to a page (the ⚙ next to the Capacity tile) and View as; two work month Tasks.
+- Steps:
+  1. On Time Writing type an Actual (h) on one row. Then, one after another, each time reading the pop-up and pressing **Keep editing**: a menu entry; **Home** (the logo / Home entry); a link on the page that opens another page; an entry of the profile menu that opens a page; a result of **Search settings**; the link to its Admin page in the ⚙ Standard deductions pop-up; starting **View as** a role.
+  2. Type an Actual (h) on a second row and click a menu entry. Read the text.
+  3. Check the pop-up with the keyboard: Tab, Shift+Tab, Escape.
+  4. Click the menu entry again, press **Discard changes**; open Time Writing again.
+- Expected:
+  1. Each way opens the same pop-up before anything changes — title **Discard the unsaved Time Writing changes?**, text "1 unsaved change on Time Writing for {month} is not saved to Azure DevOps. Opening another page discards it." — and after Keep editing the page is still Time Writing (View as not started, no settings page opened), with the typed hour in its field and the row **Unsaved**.
+  2. "2 unsaved changes on Time Writing for {month} are not saved to Azure DevOps. Opening another page discards them."
+  3. The focus starts on **Keep editing** and stays inside the pop-up; Escape closes it and nothing changed.
+  4. The page asked for opens; back on Time Writing both rows show their saved values, no row is tinted, Save reads **Nothing to save** and no Unsaved changes tile is shown.
+
+**TC-ACT-41 Changing the month or the person asks the same question** — Req ACT-47 — L1 `leave-guard.test.mjs` ("ACT-46, ACT-47, ACT-51: the question names the count and the month and ends with its cause — another page, the month, the person, the tour — in the singular and the plural (TC-ACT-40)"; "ACT-46, ACT-47, ACT-51: App opens a page, changes the month and the person and starts Take the tour through the leave guard (TC-ACT-40)") ; E2E `time-writing-leave.e2e.mjs` ("TC-ACT-41: a month or person change with unsaved changes asks first: Keep editing shows the month still in use; after Discard changes the new month has nothing ticked and Save reads Nothing to save": the same for the Person picker) ; browser check on sample data.
+- Pre: synthetic sample; two months with data; a second person to choose.
+- Steps:
+  1. On Time Writing tick a row to add. Choose another month in the header's **Month**; read the pop-up and, behind it, the Month control and the rows.
+  2. Press **Keep editing**; read the Month control.
+  3. Choose a colleague in the **Person** picker; read the pop-up and the picker; press **Keep editing**.
+  4. Choose the other month again, **Discard changes**. Tick a row there, choose the colleague, **Discard changes**.
+  5. Without unsaved changes change the month and the person.
+- Expected:
+  1. The text ends "Changing the month discards it."; the Month control still shows the month in use and the rows are that month's.
+  2. The Month control shows the month in use, unchanged; the row is still ticked and **Unsaved**.
+  3. The text ends "Changing the person discards it."; the picker shows the person in use, before and after Keep editing.
+  4. Each time the control changes only after Discard changes, and the new month or person is shown without a tick or typed hour (TC-ACT-42).
+  5. Both change at once, without a question.
+
+**TC-ACT-42 Nothing typed carries to another month or person** — Req ACT-48 — L1 `leave-guard.test.mjs` ("ACT-48: MyActivitiesPage is keyed by the month and the person, so each change starts it empty (TC-ACT-42)") ; `time-writing-save.test.mjs` ("ACT-48: the lock and the tint of a running save apply only in the month and for the person it was started for (TC-ACT-42)"; "ACT-48: the end of a save of one month and person does not drop the hours typed for another (TC-ACT-42)") ; E2E `time-writing-leave.e2e.mjs` ("TC-ACT-41: …": after Discard changes month B has nothing ticked and Save reads Nothing to save; "TC-ACT-42: a save held in one month does not lock or mark the same Feature's row in another month") ; browser check with the Time Writing connection, DevTools Network set to Slow 3G for step 4. Regression case of KB-251.
+- Pre: months M1 and M2, not locked; a Feature F of yours under Suggested missing items in both; a Feature G where you have a month Task in M1 and in M2; a Leave to add row in both months; a colleague to choose.
+- Steps:
+  1. In M1 press **Add** on F, type 8 in its Planned (h), tick the Leave to add row, type an Actual (h) on G, fill the hours in **＋ Add a new activity** (so that the tile counts them), tick **Close Tasks** and a Task. Change to M2 and press **Discard changes**.
+  2. Read M2: Your activities, Suggested missing items, Leave to add, G's row, ＋ Add a new activity, Close Tasks, the tiles and Save.
+  3. Change back to M1 and read the same; choose the colleague and read; choose Me.
+  4. In M1 type an Actual (h) on G and press Save; as soon as the tile no longer counts the row (its hours written and read back) and while "Refreshing data…" still shows, change to M2 (nothing is asked, TC-ACT-44). Read G's row in M2; type an Actual (h) in it. Wait for the job to end and read the row again.
+  5. Open F and G in Azure DevOps.
+- Expected:
+  2. F is under Suggested missing items, not in Your activities; the leave row is unticked; G's M2 row shows its saved hours; the hour fields of ＋ Add a new activity are empty; Close Tasks is unticked; no row is tinted or reads Unsaved; no Unsaved changes tile; Save reads **Nothing to save**.
+  3. M1 and the colleague's month are equally empty: nothing ticked, typed, tinted or counted.
+  4. G's row in M2 is editable and reads neither **Saving…** nor **Unsaved** because of the M1 save; the value typed in it is still there, tinted and **Unsaved**, after the M1 save has ended, and Save reads **Save 1 activity**.
+  5. F has no month Task of yours in M1 or M2; G's M1 Task holds the value saved in step 4 and G's M2 Task is unchanged.
+
+**TC-ACT-43 Closing or reloading with unsaved changes brings the leave warning** — Req ACT-49 — E2E `time-writing-leave.e2e.mjs` ("TC-ACT-43: reloading with unsaved hours raises the browser's leave dialog; without unsaved changes it does not") — browser only ; browser check in Edge or Chrome. **Desktop app: manual check only** (step 5) — the system message box of ACT-49 is not built in this pull request and no automated test covers it; the step is to be run, and may be reworded, when the desktop part is delivered and the row is aligned.
+- Pre: synthetic sample; the web app in a browser. For step 5: the installed desktop app of a build that contains the desktop part of ACT-49.
+- Steps:
+  1. Open Time Writing and, without typing, reload (F5).
+  2. Type an Actual (h) on a row (click into the page first: a browser shows the warning only after the page was used, LIM-419). Reload (F5); in the browser's box choose to stay.
+  3. Close the tab; stay. Use **Force Update**; stay. Type another address in the address bar; stay.
+  4. Type the hours back to the saved value and reload.
+  5. **Desktop app — manual, not automated, not part of this pull request:** type an Actual (h) and close the window (×, Alt+F4), reload and use Force Update. Read the message box; press Escape, then repeat and choose **Stay**, then **Leave**.
+- Expected:
+  1. The page reloads at once, without a warning.
+  2. The browser's own leave warning appears (its text is the browser's and does not name Time Writing); after staying the page is unchanged: the typed hour is in its field, the row **Unsaved**, Save reads **Save 1 activity**.
+  3. The same warning each time; staying keeps everything typed.
+  4. No warning; the page reloads.
+  5. A system message box "Leave Demand Planning Hub? Changes that are not saved, or a job that is still running, will be lost." with **Stay** (the default) and **Leave**; Escape and Stay keep the window open with everything typed; Leave closes or reloads it. The window is never closed or kept open without the question.
+
+**TC-ACT-44 Leaving while a save runs** — Req ACT-50, ACT-41, ACT-42, ACT-43 — L1 `leave-guard.test.mjs` ("ACT-50: while rows of a running save still count the question adds the sentence about the save going on in the background; not when none counts (TC-ACT-44)") ; `time-writing-save.test.mjs` ("ACT-50: after Discard changes a row of the running save that fails keeps no typed hours and the result of the job names it with the reason (TC-ACT-44)") ; E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-34: Close Tasks and Add a new activity lock only the row of the Task they write; the lock holds when the page is left and opened again while the save runs": the page is left while the write is held — the question with the sentence about the running save, Discard changes — and opened again: the row reads Saving… until the write is answered) ; browser check with the Time Writing connection, DevTools Network set to Slow 3G.
+- Pre: this month, not locked; month Tasks A, B and E of yours, E not writable with this PAT (or removed in Azure DevOps after the fetch).
+- Steps:
+  1. Type 4 in Actual (h) of A, press **Save 1 activity** and at once, while A still counts on the Unsaved changes tile, click another page in the menu. Read the pop-up; press **Keep editing**; wait for the result.
+  2. Type 5 in Actual (h) of B, press Save and at once click another page in the menu; press **Discard changes**. Open Time Writing again in the same month while the save runs; read B. Wait until the job has ended; read B and open it in Azure DevOps.
+  3. Type 6 in Actual (h) of A, press Save; when the tile no longer counts A and while "Refreshing data…" still shows, click another page in the menu.
+  4. Type 1 in Actual (h) of E, press Save and at once click another page in the menu; press **Discard changes**. Wait for the job, open **Background jobs** (top bar), then open Time Writing again.
+  5. Repeat step 1 with a change of the header's Month instead of the menu.
+- Expected:
+  1. The pop-up of TC-ACT-40 with, after its text: "A save is still running and goes on in the background. If one of its rows fails after you leave, the hours typed for it are not kept; Background jobs names the row." After Keep editing the page is unchanged, A reads **Saving…** and the save ends as in TC-ACT-34…36: A shows 4, unmarked.
+  2. The other page opens and the save goes on (its job shows in Background jobs). Back on Time Writing B reads **Saving…** and is read-only, Save reads **Saving…**, A is editable. After the job B shows 5, is editable and not marked; Completed Work of B is 5 in Azure DevOps (the value of the moment Save was pressed).
+  3. The other page opens at once, without a question, although the refresh still runs.
+  4. The job in Background jobs ends with its result naming E by its Task ID (#…) and the reason. Back on Time Writing E shows its saved value — the typed 1 is not kept —, is not tinted and does not read Unsaved; Save reads **Nothing to save**.
+  5. The same pop-up, its text ending "Changing the month discards it." followed by the sentence about the running save.
+
+**TC-ACT-45 The guided tour and a page change by the app itself** — Req ACT-51, TOUR-01 — L1 `leave-guard.test.mjs` ("ACT-46, ACT-47, ACT-51: the question names the count and the month and ends with its cause — another page, the month, the person, the tour — in the singular and the plural (TC-ACT-40)"; "ACT-51: the tour's own steps, its return and a page change made by the app itself do not go through the leave guard; the tour does not start by itself over unsaved Time Writing changes (TC-ACT-45)") ; browser check on sample data; step 5 with Git storage and access.json, two browsers.
+- Pre: synthetic sample, Get started closed; for step 4 a browser profile in which the tour was never seen; for step 5 a role that sees Time Writing and a Tool Owner in a second browser.
+- Steps:
+  1. On Time Writing type an Actual (h). Open the profile menu and choose **Take the tour**. Read the pop-up; press **Keep editing**.
+  2. Choose Take the tour again and press **Discard changes**. Go through every step with Next to the end.
+  3. Without unsaved changes choose Take the tour.
+  4. In the profile that has not seen the tour, bring the app to the point where the tour would start by itself (TC-TOUR-01) while Time Writing holds a typed hour; then reload without unsaved changes.
+  5. With a typed hour on Time Writing, let the Tool Owner take Time Writing away from your role and save access.json; wait until the newer roles are loaded here.
+- Expected:
+  1. The pop-up of TC-ACT-40 with the text ending "Starting the tour discards it."; after Keep editing the tour has not started and the typed hour is still there, **Unsaved**.
+  2. The tour starts; none of the pages it opens asks again, and neither does the return to the page it was started from; back on Time Writing nothing is typed and Save reads **Nothing to save**.
+  3. The tour starts at once, without a question.
+  4. The tour does not start over the unsaved change: the typed hour stays, **Unsaved**, and no tour step is shown; after the next start of the app the tour starts by itself (it was not marked as seen).
+  5. The app leaves Time Writing without a question (the page is no longer in the menu); what was typed is gone (LIM-419, accepted).
 
 **TC-ACT-05 Suggestions by state, Add all** — Req ACT-09, ACT-10 — E2E `shell.e2e.mjs` ("TC-ACT-05: suggestions filter by Active / New / Both and Add all moves them into Your activities"); browser check with the Time Writing connection: with a New and an Active Feature of yours without a task, Active / New / Both narrow the suggestions; Add all puts the shown ones in Your activities and Save creates their tasks; the Features keep their state (ATM-28: a New Feature becomes Active only through an Active User Story).
 
@@ -4246,10 +4381,17 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-34 | TC-ACT-29 |
 | ACT-39 | TC-ACT-32, TC-ACT-33 |
 | ACT-40 | TC-ACT-32, TC-ACT-33, TC-ACT-36 |
-| ACT-41 | TC-ACT-32, TC-ACT-34 |
-| ACT-42 | TC-ACT-32, TC-ACT-35 |
-| ACT-43 | TC-ACT-32, TC-ACT-36 |
+| ACT-41 | TC-ACT-32, TC-ACT-34, TC-ACT-44 |
+| ACT-42 | TC-ACT-32, TC-ACT-35, TC-ACT-44 |
+| ACT-43 | TC-ACT-32, TC-ACT-36, TC-ACT-44 |
 | ACT-44 | TC-ACT-32, TC-ACT-37 |
+| ACT-45 | TC-ACT-38, TC-ACT-39 |
+| ACT-46 | TC-ACT-38, TC-ACT-40 |
+| ACT-47 | TC-ACT-38, TC-ACT-41 |
+| ACT-48 | TC-ACT-38, TC-ACT-42 |
+| ACT-49 | TC-ACT-43 |
+| ACT-50 | TC-ACT-44 |
+| ACT-51 | TC-ACT-45 |
 | OVW-01 | TC-OVW-01, TC-OVW-02, TC-OVW-03 |
 | OVW-02 | TC-OVW-02 |
 | OVW-03 | TC-OVW-01 |
@@ -4898,7 +5040,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PUB-18 | TC-PUB-09, TC-PUB-10, TC-PUB-13 |
 | PUB-19 | TC-PUB-11, TC-PUB-13 |
 | PUB-20 | TC-PUB-12, TC-PUB-13 |
-| TOUR-01 | TC-TOUR-01, TC-TOUR-05 |
+| TOUR-01 | TC-TOUR-01, TC-TOUR-05, TC-ACT-45 |
 | TOUR-02 | TC-TOUR-01, TC-TOUR-02 |
 | TOUR-03 | TC-TOUR-02 |
 | TOUR-04 | TC-TOUR-03, TC-TOUR-04, TC-TOUR-06 |
@@ -4950,7 +5092,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UC-25 | TC-WSP-01…07 |
 | UC-26 | TC-MYD-01…05, TC-QV-31, TC-QV-47, TC-QV-48, TC-QV-32, TC-QV-33, TC-QV-34, TC-QV-35, TC-QV-36, TC-QV-37, TC-MYD-06, TC-UI-17, TC-MYD-07, TC-MYD-08, TC-MYD-09, TC-QV-49, TC-MYD-10, TC-MYD-11, TC-MYD-15, TC-MYD-16, TC-CON-102 |
 | UC-27 | TC-HIS-01…11, TC-PIR-158, TC-CAP-49 |
-| UC-28 | TC-ACT-01…12, TC-ACT-24, TC-ACT-25, TC-ACT-30, TC-ACT-31, TC-ACT-32…37, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-ATM-21, TC-BKL-49 |
+| UC-28 | TC-ACT-01…12, TC-ACT-24, TC-ACT-25, TC-ACT-30, TC-ACT-31, TC-ACT-32…45, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-ATM-21, TC-BKL-49 |
 | UC-29 | *(Retired — Planning Overview removed, see TC-NAV-56)* TC-OVW-01…03 |
 | UC-30 | *(Retired — Capacity vs Actual removed, see TC-NAV-56)* TC-CVA-01…03 |
 | UC-31 | TC-KPT-01…03 |

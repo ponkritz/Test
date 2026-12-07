@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { isRunning, runInBackground, subscribeJobs } from '../backgroundJobs'
 import { addTask, addUserStory, currentIterationPairs, ensureAbsenceStoryMonthTask, ensureMonthTask, ensureStoryMonthTask, futureIterationPairs, readAzureIterations, updateAzureTimeWritingEffort, type AzureIteration } from '../azureDevOps'
 import { azureInsights, isTimeWritingStory, timeWritingMonth } from '../azureInsights'
@@ -28,7 +28,8 @@ import type { PageProps } from './types'
 import { usePageSettingsGear, useSettingGear } from '../usePageSettingsGear'
 import { useTimeWritingTitleCheck } from '../useTimeWritingTitleCheck'
 import { fetchAfterSave } from '../connectionSpeed'
-import { beginRowSave, draftsAfterSave, endRowSave, hoursText, isChanged, rowSaveSnapshot, subscribeRowSave, tickedAfterSave, type HoursDraft } from '../timeWritingSave'
+import { beginRowSave, draftsAfterSave, endRowSave, hoursText, isChanged, rowSaveFor, rowSaveSnapshot, subscribeRowSave, tickedAfterSave, type HoursDraft } from '../timeWritingSave'
+import { setLeaveGuard } from '../leaveGuard'
 
 // Time Writing (ACT-02…ACT-07): one page for a person's month — this month's activities with their planned and actual
 // hours (the ones still to add ticked, like copying last month's), a new activity under a stream and Feature, and the
@@ -62,7 +63,9 @@ const validHours = (text: string) => text.trim() === '' || (Number.isFinite(Numb
 const closedTask = (row: { task?: AzureWorkItem }) => Boolean(row.task && !isPending(row.task))
 const adhocTask = (task: AzureWorkItem) => task.tags.split(';').some((tag) => tag.trim().toLowerCase() === 'ad-hoc')
 
-export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup, onOpen }: { azure: AzureWorkspace; store: PageProps['store']; my: MyWork; month: string; assign?: { me: string; canChoose: boolean }; featureSetup?: FeatureSetups | null; onOpen: (page: 'mywork' | 'bulk') => void }) {
+// scope: the month and person shown, as the app names them (ACT-48). The app mounts the page anew for each scope, so
+// nothing typed carries over, and a running save holds its rows only in the scope it was started for.
+export function MyActivitiesPage({ azure, store, my, month, scope, assign, featureSetup, onOpen }: { azure: AzureWorkspace; store: PageProps['store']; my: MyWork; month: string; scope: string; assign?: { me: string; canChoose: boolean }; featureSetup?: FeatureSetups | null; onOpen: (page: 'mywork' | 'bulk') => void }) {
   // SET-32: ⚙ Settings for this page (page actions, last), for the people who may change one of its settings.
   const settingsGear = usePageSettingsGear()
   // SET-46: the item ⚙ of a tile / panel whose figure a shared setting drives (null without the right, SET-53).
@@ -105,7 +108,8 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
   const [holidayEdit, setHolidayEdit] = useState<{ entry: HolidayEntry; text: string } | null>(null)
   const saving = useSyncExternalStore(subscribeJobs, () => isRunning('activities:save'))
   // ACT-41: only the rows the running save writes are read-only (kept outside the page: the job outlives it).
-  const rowSave = useSyncExternalStore(subscribeRowSave, rowSaveSnapshot)
+  // ACT-48: … and only in the month and for the person the save was started for.
+  const rowSave = rowSaveFor(useSyncExternalStore(subscribeRowSave, rowSaveSnapshot), scope)
   // ACT-44: one save at a time — why Save and the other actions that start a save are disabled meanwhile.
   const savingWhy = saving ? 'A save is running: what you change now is kept and saved with the next Save.' : ''
   const label = monthName(month)
@@ -225,6 +229,22 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
   }
   const capacityWhy = names.length && !ownRows.length ? capacityGap(capacityModel(azure.items, month, locks), names) : undefined
   const unsaved = pendingCount + Object.keys(newHours).filter((key) => newHours[key as keyof Hours]?.trim()).length
+  // ACT-45: the unsaved changes the app asks about before the page, the month or the person is left are the count of
+  // the Unsaved changes tile — shown exactly when the tile is. ACT-50: a running save of this month and person still
+  // has rows that count. Discard changes clears what is typed and ticked (also the Close ticks).
+  const leaveCount = my.known && azure.items.length ? unsaved : 0
+  const leaveSaving = saving && [...rowSave.marked].some((key) => pendingKeys.has(key))
+  const discardTyped = useCallback(() => { setHours({}); setTicked({}); setNewHours({}); setClosing({}); setCloseMode(false) }, [])
+  useEffect(() => { setLeaveGuard({ count: leaveCount, saving: leaveSaving, monthLabel: label, discard: discardTyped }) }, [leaveCount, leaveSaving, label, discardTyped])
+  useEffect(() => () => setLeaveGuard(null), [])
+  // ACT-49: closing or reloading the tab with unsaved changes brings the browser's own leave warning, as a running job
+  // does (NAV-36). Browser only: the desktop app (its bridge on window) keeps its window behaviour as it is.
+  useEffect(() => {
+    if (!leaveCount || window.azureDevOps) return
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [leaveCount])
   // A small share of capacity next to the planned and actual hours (ACT-11).
   const pctOf = (hours: number | null, whole: number | null) => whole && hours != null ? <span className="act-pct" title="Share of your capacity">{Math.round(hours / whole * 100)}%</span> : null
 
@@ -266,7 +286,7 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
     const started = runInBackground('activities:save', `Save ${chosen.length + changed.length} activit${chosen.length + changed.length === 1 ? 'y' : 'ies'} for ${label}`, async (progress) => {
       // ACT-41: only the rows this save writes are read-only, and they keep their mark until it ends.
       const keys = [...chosen, ...changed].map((row) => row.key)
-      beginRowSave(keys, keys)
+      beginRowSave(keys, keys, scope)
       try {
         const failed: string[] = [], notes: string[] = []
         // ACT-42, ACT-43: what happened to each row — a saved row loses its draft, a failed one keeps what was typed.
@@ -282,7 +302,8 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
             const result = candidate.story ? await ensureStoryMonthTask(config, pat, candidate.story.id, assignee, label, undefined, planLocked, hours)
               : candidate.leave && candidate.kind ? await ensureAbsenceStoryMonthTask(config, pat, candidate.feature.id, candidate.kind, candidate.storyTitle, absenceStoryType, assignee, label, undefined, planLocked)
               : await ensureMonthTask(config, pat, candidate.feature.id, assignee, label, undefined, planLocked, hours)
-            taskId = result.task.id
+            // The Task exists from here on: it counts as added also when its hours are then not written.
+            taskId = result.task.id; created += 1
             // BKL-60: said once when a new item went to the project root (no current Sprint found).
             if (result.iterationNote && !notes.includes(result.iterationNote)) notes.push(result.iterationNote)
             const effort = effortOf(edits[row.key] ?? {})
@@ -293,9 +314,10 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
               const activation = await activateAfterHours(config, pat, [...azure.items, result.story], updated)
               notes.push(...activation.notes, ...activation.failed)
             }
-            created += 1; createdKeys.push(row.key); savedKeys.push(row.key)
+            createdKeys.push(row.key); savedKeys.push(row.key)
           } catch (failure) {
-            failed.push(`${row.title}: ${failure instanceof Error ? failure.message : 'failed'}`)
+            const reason = failure instanceof Error ? failure.message : 'failed'
+            failed.push(taskId != null && !written ? `${row.title}: Task #${taskId} added, its hours not saved: ${reason}` : `${row.title}: ${reason}`)
             // ACT-43: no Task — the row stays ticked with its hours; the Task added but its hours not written — the
             // typed hours go to the row of the new Task.
             if (taskId == null) failedKeys.push(row.key)
@@ -413,7 +435,7 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
     const config = azure.config!, pat = azure.pat
     const started = runInBackground('activities:save', `Close ${features.length} ${kind}${features.length === 1 ? '' : 's'}`, async (progress) => {
       // ACT-41: the rows whose month Task is being closed are read-only until the job ends.
-      beginRowSave(selection.items.map((item) => `task:${item.id}`))
+      beginRowSave(selection.items.map((item) => `task:${item.id}`), [], scope)
       try {
         const result = await closeChosen(config, pat, selection, undefined, progress)
         if (result.closed.length) azure.applyWorkItems(result.closed, `Close ${kind}`, result.closed.map((entry) => `#${entry.id} → ${entry.state}`).join(', '))
@@ -439,7 +461,7 @@ export function MyActivitiesPage({ azure, store, my, month, assign, featureSetup
     const config = azure.config!, pat = azure.pat, feature = chosenFeature, entry = entryToSave, lockedKeys = existingTask ? [`task:${existingTask.id}`] : []
     const started = runInBackground('activities:save', `Add ${feature.title} for ${label}`, async (progress) => {
       // ACT-41: the row of the month Task this writes to (when the person already has one) is read-only meanwhile.
-      beginRowSave(lockedKeys)
+      beginRowSave(lockedKeys, [], scope)
       try {
         progress('Adding the month task…')
         const result = await ensureMonthTask(config, pat, feature.id, assignee, label, undefined, planLocked, entry.planned?.trim() || planLocked ? undefined : setupHours(featureSetup, epicOf(feature)?.id))

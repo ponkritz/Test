@@ -57,15 +57,20 @@ export function tickedAfterSave(current: Record<string, boolean>, createdKeys: I
 
 // ACT-41: the rows the running save writes — read-only until it ends. keys: the locked rows; marked: those that keep
 // the unsaved tint until the save ends (the rows Save counted when pressed), also once their value was read back.
+// scope: the month and person the save was started for (ACT-48) — its rows are held only there.
 // Module-level, not page state: the save is a background job and goes on when the page is left and opened again.
-export type RowSave = { readonly keys: ReadonlySet<string>; readonly marked: ReadonlySet<string> }
-const idle: RowSave = { keys: new Set<string>(), marked: new Set<string>() }
+export type RowSave = { readonly keys: ReadonlySet<string>; readonly marked: ReadonlySet<string>; readonly scope: string }
+const idle: RowSave = { keys: new Set<string>(), marked: new Set<string>(), scope: '' }
 let rowSave: RowSave = idle
 const listeners = new Set<() => void>()
 const emit = () => { for (const listener of listeners) listener() }
 
 // One save runs at a time (ACT-44), so a new save replaces the set.
-export function beginRowSave(keys: Iterable<string>, marked: Iterable<string> = []) { rowSave = { keys: new Set(keys), marked: new Set(marked) }; emit() }
+export function beginRowSave(keys: Iterable<string>, marked: Iterable<string> = [], scope = '') { rowSave = { keys: new Set(keys), marked: new Set(marked), scope }; emit() }
+// ACT-48: what a page showing `scope` (a month and a person) holds of the running save — its rows when the save was
+// started for that month and person, nothing otherwise (the same Feature's row in another month is not locked or
+// marked by it). The same object for the same input, so it can be a useSyncExternalStore result.
+export const rowSaveFor = (save: RowSave, scope: string): RowSave => save.scope === scope ? save : idle
 // Always called when the save ends — also after a failure or an error (try / finally).
 export function endRowSave() { if (rowSave === idle) return; rowSave = idle; emit() }
 export function subscribeRowSave(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener) } }
