@@ -1144,6 +1144,8 @@ Each DP release has milestone User Stories under its Feature on the QMS-0025 boa
 
 Point at the column's heading to see whether automatic updates are On or Off. The column is searched and exported with the table. The numbers are text, not links. It shows "—" on a computer without the Time Writing PAT, with the Time Writing connection on an on-premises server and with the synthetic sample, because the Sprints are read from Azure DevOps.
 
+**Once a day.** Each person's app checks the milestones once a day: the first time the data is loaded that day it matches each DP release to its Feature (this can take a few seconds on a large board) and keeps the result in the browser, and the job runs then — not again that day. A milestone set to Done during the day is handled the next day.
+
 **Who it runs for.** Once switched On, it runs by itself, without a button, when a person opens the app whose roles allow **Change the state**, **Move to another Sprint or PI** and **DP milestone Sprints: move and close the milestone User Stories of DP releases automatically** (by default Tool Owner and Admin; Admin → People & access → Role rights) — after the fetch at start and after every later fetch of Time Writing or DP. It changes the stories of every assignee with that person's PAT, so Azure DevOps names that person as the one who changed them. It does not run in View as, with the sample, for a read-only role, without a PAT or without Git storage connected. The result is in **Background jobs** ("DP milestone Sprints") and each changed story gets an entry in the audit trail.
 
 To switch it on or off, see [Streams and custom streams](#streams-and-custom-streams).
