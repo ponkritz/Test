@@ -1,7 +1,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { useExportActions, type OtherViewEnv } from './OtherViewActions'
 import { isRunning, recordJob, runInBackground, subscribeJobs } from '../backgroundJobs'
-import { projectLevels, windchillOps, windchillCell, type WindchillFilter, type WindchillLogic, type WindchillView } from '../windchillViews'
+import { projectLevels, windchillCell, type WindchillLogic, type WindchillView } from '../windchillViews'
 import { streamNamed, windchillOptionsForView } from '../streams'
 import { ResultTabs } from './ResultTabs'
 import { DataTable, type DataColumn } from './DataTable'
@@ -14,8 +14,6 @@ import { EmptyState, Notice, Page, Panel, Pill, TablePanel } from './ui'
 import { WindchillReleasesPanel, type ReleaseBoard } from './WindchillReleasesPanel'
 import { useWindchillReading } from '../useWindchillReading'
 import { usePageSettingsGear } from '../usePageSettingsGear'
-
-const blank = (): WindchillView => ({ id: crypto.randomUUID().replaceAll('-', ''), name: '', entitySet: '', filters: [{ field: '', op: 'eq', value: '' }], columns: [], showInMenu: true })
 
 // Opens the view's search in the browser, where the company sign-in works, and imports the results saved (Ctrl+S) or
 // copied from there; a next page from Windchill is added the same way. QV-63: a file or clipboard that cannot be read
@@ -39,44 +37,6 @@ function WindchillImport({ view, windchill }: { view: WindchillView; windchill: 
     <button type="button" className="ghost" onClick={() => paste(nextPage)}>{nextPage ? 'Paste next page' : 'Paste results'}</button>
   </>
   return <div className="windchill-import">{!window.windchill && <button type="button" className="ghost" disabled={!url} title={url ? undefined : 'Set the Windchill host in Settings first'} onClick={() => windchill.fetchViaTab([view.id])}>Fetch via Windchill tab</button>}{steps(false, url)}{source?.next && steps(true, source.next)}</div>
-}
-
-// Settings: the Windchill views — object type, filter rows and columns — with Fetch, Open in browser and Import.
-export function WindchillViewsPanel({ windchill }: { windchill: WindchillWorkspace }) {
-  const [form, setForm] = useState<(WindchillView & { columnsText: string }) | null>(null)
-  const [error, setError] = useState('')
-  const edit = (view: WindchillView) => { setError(''); setForm({ ...view, filters: view.filters.length ? view.filters : [{ field: '', op: 'eq', value: '' }], columnsText: view.columns.join(', ') }) }
-  const setFilter = (index: number, patch: Partial<WindchillFilter>) => setForm((current) => current && { ...current, filters: current.filters.map((filter, position) => position === index ? { ...filter, ...patch } : filter) })
-  function save(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!form) return
-    try { windchill.saveView({ ...form, columns: form.columnsText.split(',') }); setForm(null); setError('') } catch (failure) { setError(failure instanceof Error ? failure.message : 'The view could not be saved.') }
-  }
-  return <Panel className="connection-panel" eyebrow="WINDCHILL" title="Windchill views" info="Each view is one search: an object type, filter rows and the columns to show. Open in browser runs it where your company sign-in works; save the results (Ctrl+S) or copy them, then Import file or Paste results. Fetch runs it directly, from the browser with your Windchill sign-in there or from the desktop app, where Windchill allows that. With Git storage connected the results are also saved to Git for the web app." action={<button type="button" className="primary" onClick={() => edit(blank())}>＋ New view</button>}>
-    {windchill.views.length ? <div className="azure-table"><table><thead><tr><th>View</th><th>Object type</th><th>Filters</th><th>Results</th><th /></tr></thead><tbody>{windchill.views.map((view) => {
-      const source = windchill.sources.find((entry) => entry.viewId === view.id), status = windchill.status[view.id]
-      return <tr key={view.id}><td><strong>{view.name}</strong>{!view.showInMenu && <small>not in menu</small>}</td><td>{view.entitySet}</td><td>{view.filters.map((filter) => `${filter.field} ${windchillOps.find((entry) => entry.op === filter.op)?.label} ${filter.value}`).join(' · ') || '—'}</td>
-        <td>{source ? `${source.rows.length} · ${formatDateTime(source.fetchedAt)}${source.fromGit ? ' (via Git)' : ''}` : '—'}{status && <small className={status.state === 'error' ? 'negative' : ''}>{status.message}</small>}<WindchillImport view={view} windchill={windchill} /></td>
-        <td><div className="button-row"><button type="button" className="ghost" disabled={status?.state === 'busy'} onClick={() => void windchill.fetchView(view.id)}>{status?.state === 'busy' ? 'Searching…' : 'Fetch'}</button><button type="button" className="ghost" onClick={() => edit(view)}>Edit</button><button type="button" className="text-button" onClick={() => { if (window.confirm(`Remove the Windchill view “${view.name}” and its saved results from this app?`)) windchill.removeView(view.id) }}>Remove</button></div></td></tr>
-    })}</tbody></table></div> : !form && <EmptyState title="No Windchill views yet." detail="Add one: e.g. Documents (v7/DocMgmt/Documents — domains and versions are listed by Test connection) where Number starts with DHF and State/Value equals RELEASED, showing Number, Name, Version, State/Value." />}
-    {form && <form className="connection-form windchill-form" onSubmit={save}>
-      <label>View name<input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="e.g. Released DHF documents" /></label>
-      <label>Object type<input required value={form.entitySet} onChange={(event) => setForm({ ...form, entitySet: event.target.value })} placeholder="e.g. v7/DocMgmt/Documents or v7/ProdMgmt/Parts" /></label>
-      <div className="wide-field windchill-filters"><span className="field-label">Filters (all must match)</span>
-        {form.filters.map((filter, index) => <div key={index} className="windchill-filter">
-          <input aria-label={`Field ${index + 1}`} value={filter.field} onChange={(event) => setFilter(index, { field: event.target.value })} placeholder="Field, e.g. Number" />
-          <select aria-label={`Condition ${index + 1}`} value={filter.op} onChange={(event) => setFilter(index, { op: event.target.value as WindchillFilter['op'] })}>{windchillOps.map((entry) => <option key={entry.op} value={entry.op}>{entry.label}</option>)}</select>
-          <input aria-label={`Value ${index + 1}`} value={filter.value} onChange={(event) => setFilter(index, { value: event.target.value })} placeholder="Value; dates as YYYY-MM-DD" />
-          <button type="button" className="text-button" aria-label={`Remove filter ${index + 1}`} onClick={() => setForm({ ...form, filters: form.filters.filter((_, position) => position !== index) })}>✕</button>
-        </div>)}
-        <button type="button" className="ghost" onClick={() => setForm({ ...form, filters: [...form.filters, { field: '', op: 'eq', value: '' }] })}>＋ Add filter</button>
-      </div>
-      <label className="wide-field">Columns (comma-separated)<input required value={form.columnsText} onChange={(event) => setForm({ ...form, columnsText: event.target.value })} placeholder="e.g. Number, Name, Version, State/Value, LastModified" /></label>
-      <label className="check"><input type="checkbox" checked={form.showInMenu} onChange={(event) => setForm({ ...form, showInMenu: event.target.checked })} />Show in the menu</label>
-      <div className="connection-actions"><button className="primary">Save view</button><button type="button" className="ghost" onClick={() => { setForm(null); setError('') }}>Cancel</button></div>
-    </form>}
-    {error && <Notice tone="error">{error}</Notice>}
-  </Panel>
 }
 
 // A Windchill view page (S&S IT, ECP and every other export or search): its Release page with the parts of
@@ -138,16 +98,15 @@ export function WindchillPage({ view, windchill, git, gitNote, month, board, oth
     counted={<ul><li><strong>Releases in {monthName(month)}</strong>: the {noun}s the Releases table lists for the month — each {noun} with at least one document whose {result.dateColumn ? `“${result.dateColumn}”` : 'date'} is in the month (UTC), read from the {result.source === 'location' ? 'Location' : 'document names'} as chosen under Read from.</li><li><strong>Supported</strong>: the same {noun}s — Pulse Check and the Monthly pack count every {noun} of a Windchill stream with a document dated in the month as supported (with Read from on Automatic).</li><li><strong>Completed</strong> is not counted: the export has no completion event (no signature, milestone or Release Notes rule), only the documents' dates.</li>{!dated && <li>The export has no date column (a column named like Last Modified, Modified, Released or Date), so nothing can be counted for a month.</li>}</ul>} /> : null
   // ⋯ → About this source… (QV-70): the Git copy of the results (saved, unchanged); a failed save to Git stays on the page as a warning.
   const about = gitNote && gitNote.tone !== 'error' ? <p>{gitNote.text}</p> : undefined
-  return <Page className="release-page" actions={settingsGear ?? undefined}>
-    <ReleaseSourceBar name={view.name} source={view.exportFile ? `Windchill export ${view.exportFile}` : view.entitySet}
+  // QV-73: the source bar on the row of the page actions (⚙ last); the import form and the warnings under that row.
+  return <Page className="release-page" actions={settingsGear ?? undefined} bar={<ReleaseSourceBar name={view.name} source={view.exportFile ? `Windchill export ${view.exportFile}` : view.entitySet}
       fetched={source ? `${source.rows.length} results · ${view.exportFile ? 'imported' : 'fetched'} ${formatDateTime(source.fetchedAt)}${source.fromGit ? ' (desktop app, via Git)' : ''}` : undefined}
-      about={about} period={source && month ? <PeriodSelect month={month} value={scope} onChange={setScope} /> : undefined} primary={primary} menu={menu} last={exportActions.items}>
+      about={about} period={source && month ? <PeriodSelect month={month} value={scope} onChange={setScope} /> : undefined} primary={primary} menu={menu} last={exportActions.items} />}>
       {upload}
       {!view.exportFile && <WindchillImport view={view} windchill={windchill} />}
       {/* Warnings about the data shown (§8): the last fetch failed, so the results are older; the Git copy is not saved. */}
       {source && status?.state === 'error' && <Notice tone="warning">Not refreshed: {status.message} The results shown are from {formatDateTime(source.fetchedAt)}.</Notice>}
       {gitNote?.tone === 'error' && <Notice tone="warning">{gitNote.text}</Notice>}
-    </ReleaseSourceBar>
     {counts}
     {!source ? <Panel><EmptyState title={`“${view.name}” has not been fetched yet.`} detail="Fetch it from Windchill, or Open in browser, save the results (Ctrl+S) or copy them, then Import file or Paste results. Results saved to Git from another computer also appear here." /></Panel>
       // QV-47: the consolidation (the releases; ECP's projects) and the source data (the imported rows) are two tabs of the page.

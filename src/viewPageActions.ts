@@ -1,5 +1,4 @@
-// SET-19, CON-118: the delete item in the ⋯ of a page listed under Other views in the menu (product owner,
-// 2026-11-25: "No option to delete a shared view; only Other Views can be deleted").
+// SET-19, CON-118: the delete item in the ⋯ of a page listed under Other views in the menu.
 // - A view of the person's own (My views, SET-17): "Delete this view…", the same deletion as My settings → My views;
 //   disabled with the reason while viewing as someone else (View as is read-only).
 // - A Windchill export listed under Other views (CON-118): "Delete this export…" for whoever may import Windchill
@@ -24,7 +23,7 @@ export function viewPageActions(viewer: { other: boolean; mine: boolean; viewing
 export function exportDeleteBlocked({ viewingAs, isSample, git }: { viewingAs: boolean; isSample: boolean; git?: GitState }) {
   if (viewingAs) return viewAsBlocked
   if (isSample || git?.isSample) return 'Not while the synthetic sample data is loaded.'
-  if (!git?.connected) return 'Connect Git storage (Admin → Data & history) first: the export is saved in Git.'
+  if (!git?.connected) return 'Connect Git storage (My settings → Servers and PATs) first: the export is saved in Git.'
   if (git.readOnly) return 'Your Git token is read-only, so the export cannot be deleted from Git.'
   return ''
 }

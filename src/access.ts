@@ -42,6 +42,10 @@ export const actions = [
   { key: 'work.hours', group: 'Work items in Azure DevOps', label: 'Enter planned and actual hours (Time Writing)', legacy: 'azure.write' },
   { key: 'work.comment', group: 'Work items in Azure DevOps', label: 'Add a comment', legacy: 'azure.write' },
   { key: 'work.bulk', group: 'Work items in Azure DevOps', label: 'Bulk create Features (DP, IOCC, Content)', legacy: 'azure.write' },
+  // DMS-13 (permissions 13): let this person's app move and close the milestone User Stories of DP releases by itself
+  // (with Change the state and Move to another Sprint or PI). A file older than permissions 13 gives it as the starting
+  // matrix does (Tool Owner, Admin) to the roles it lists.
+  { key: 'work.milestoneSprints', group: 'Work items in Azure DevOps', label: 'DP milestone Sprints: move and close the milestone User Stories of DP releases automatically', legacy: 'work.milestoneSprints', since: 13 },
   // CON-113 (permissions 7, PIR-13): post the PI Review of any Feature as a new comment (the leads). A Feature's own
   // assignee posts its review with "Add a comment". A file older than permissions 7 gives it as the starting matrix does
   // (Tool Owner, Admin, People Manager) to the roles it lists.
@@ -58,7 +62,7 @@ export const actions = [
   { key: 'setup.values', group: 'Setup', label: 'Edit Epic setup value lists and User Story templates', legacy: 'settings.manage', since: 3 },
   // CON-114 (permissions 8, PIR-19…PIR-24): set up the PI Review form — its fields, the headings written in the comment,
   // types, options, required, defaults and help (pi-review-form.json in Git). A file older than permissions 8 gives it
-  // as the starting matrix does (Scrum Master and Tool Owner) to the roles it lists; nobody had it before.
+  // as the starting matrix does (Scrum Master and Tool Owner) to the roles it lists.
   { key: 'pireview.setup', group: 'Setup', label: 'PI Review: set up the review form (fields, headings, choices)', legacy: 'pireview.setup', since: 8 },
   // PIR-180 (permissions 10): conduct the PI Review Meeting — Conduct PI Meeting, Download .pptx and the Conduct mode of the
   // meeting on screen (arrange and hide its sections and slides, saved with the PI's meeting in Git). The starting matrix:
@@ -66,9 +70,14 @@ export const actions = [
   // it lists and also to every role that holds "PI Review: post the review of a Feature" or "PI Review: set up the review
   // form" there (who could conduct before keeps it).
   { key: 'pireview.conduct', group: 'Reports and sharing', label: 'PI Review Meeting: conduct (build, download, arrange and hide slides)', legacy: 'pireview.conduct', since: 10 },
+  // PUB-03 (permissions 12): publish a report page (Team Capacity, Team overview, the KPI tracker, a stream's Release page,
+  // Snapshots, Backlog Health) as an interactive HTML file — on the pages whose menu area the person sees (PUB-02). The
+  // starting matrix: Tool Owner, Admin, Product Owner and Scrum Master. A file older than permissions 12 gives it as the
+  // starting matrix does to the roles it lists.
+  { key: 'pages.publish', group: 'Reports and sharing', label: 'Publish report pages as interactive HTML', legacy: 'pages.publish', since: 12 },
   // CON-115 (permissions 9, LST-12): create, refresh from Azure DevOps, edit and remove the built-in lists (shared-lists.json
   // in Git) that On-Demand columns use. A file older than permissions 9 gives it as the starting matrix does (Tool Owner,
-  // Admin and Scrum Master) to the roles it lists; nobody had it before. Page co-owners create and refresh lists too
+  // Admin and Scrum Master) to the roles it lists. Page co-owners create and refresh lists too
   // (src/sharedLists.ts, listsBlock) — ownership is per page in menu-layout.json, not a role.
   { key: 'lists.manage', group: 'Setup', label: 'Manage built-in lists (create, refresh from Azure DevOps, edit, remove)', legacy: 'lists.manage', since: 9 },
   { key: 'capacity.settings', group: 'Capacity and time', label: 'Capacity and absence, calculation profiles', legacy: 'settings.manage' },
@@ -94,7 +103,7 @@ export const actions = [
   // does: to a listed Tool Owner only (a file without the Tool Owner role gives that role every right, CON-93).
   { key: 'pages.manage', group: 'On-Demand', label: 'Manage pages and menu groups (Tool Owner)', legacy: 'pages.manage', since: 5 },
   // CON-107 (permissions 6): building the On-Demand Dashboards (DSH-09) — add, edit, arrange and copy blocks, tabs and
-  // filters — on every dashboard; "Set up On-Demand pages" no longer gives it (it keeps the table pages). A file older
+  // filters — on every dashboard; "Set up On-Demand pages" does not give it (it covers the table pages). A file older
   // than permissions 6 gives it as the starting matrix does: to a listed Tool Owner only (a file without the Tool Owner
   // role gives that role every right, CON-93). The page's and its group's co-owners keep building their dashboard.
   { key: 'dashboards.build', group: 'On-Demand', label: 'Build On-Demand Dashboards (blocks, tabs, filters — every dashboard)', legacy: 'dashboards.build', since: 6 },
@@ -126,10 +135,10 @@ export function defaultPolicy(adminEmail = ''): AccessPolicy {
       'Tool Owner': { areas: [...allAreas], actions: [...allActions] },
       'Admin': { areas: [...allAreas], actions: allActions.filter((action) => action !== 'streams.manage' && action !== 'pages.manage' && action !== 'dashboards.build' && action !== 'pireview.setup') },
       // CON-94: the starting matrix; each cell can be set to Allow, Deny or Not set in Role rights.
-      'Product Owner': { areas: ['overview', 'board', 'health', 'release', 'baselines', 'docs', 'ondemand'], actions: [...workActions, 'work.bulk', 'azure.createForOthers', 'baselines.edit', 'data.export', 'pack.text'] },
+      'Product Owner': { areas: ['overview', 'board', 'health', 'release', 'baselines', 'docs', 'ondemand'], actions: [...workActions, 'work.bulk', 'azure.createForOthers', 'baselines.edit', 'data.export', 'pack.text', 'pages.publish'] },
       'People Manager': { areas: ['overview', 'insights', ...myWork, 'board', 'release', 'baselines', 'snapshots', 'docs', 'ondemand'], actions: [...workActions, 'work.bulk', 'pireview.post', 'pireview.conduct', 'azure.createForOthers', 'baselines.edit', 'data.export', 'pack.text'] },
       // CON-150 (permissions 11, D3): the Scrum Master sees all of Team insights, so they open PI Review and conduct there.
-      'Scrum Master': { areas: ['overview', 'insights', ...myWork, 'board', 'health', 'release', 'docs', 'ondemand'], actions: [...workActions, 'azure.createForOthers', 'data.export', 'setup.feature', 'setup.epic', 'pireview.setup', 'lists.manage', 'pireview.conduct'] },
+      'Scrum Master': { areas: ['overview', 'insights', ...myWork, 'board', 'health', 'release', 'docs', 'ondemand'], actions: [...workActions, 'azure.createForOthers', 'data.export', 'setup.feature', 'setup.epic', 'pireview.setup', 'lists.manage', 'pireview.conduct', 'pages.publish'] },
       'Team Member': { areas: ['overview', ...myWork, 'board', 'release', 'docs', 'ondemand'], actions: [...workActions, 'data.export'] },
     },
     members: isEmail(adminEmail) ? { [normalEmail(adminEmail)]: ['Admin'] } : {},
@@ -185,7 +194,7 @@ export function parseAccess(text: string): AccessPolicy {
   const split = version >= 2 || Object.values(rolesIn).some((role) => Array.isArray(role?.actions) && role.actions.some((key) => newKeys.has(key as Action)))
   const actionsOf = (raw: unknown, role: Role) => {
     const listed = Array.isArray(raw) ? raw as string[] : []
-    const read = split ? allActions.filter((key) => listed.includes(key) || added(key, role) || (version >= 2 && sinceOf(key) > version && starting.roles[role].actions.includes(key)))
+    const read = split ? allActions.filter((key) => listed.includes(key) || added(key, role) || (version >= 2 && sinceOf(key) > version && Boolean(rolesIn[role]) && starting.roles[role].actions.includes(key)))
       : allActions.filter((key) => { const legacy = actions.find((entry) => entry.key === key)!.legacy; return listed.includes(key) || added(key, role) || legacy === '*' || listed.includes(legacy) })
     // PIR-180: before permissions 10 the PI Review leads and the form setup holders conducted the meeting; they keep it.
     return version < 10 && !read.includes('pireview.conduct') && (read.includes('pireview.post') || read.includes('pireview.setup')) ? allActions.filter((key) => key === 'pireview.conduct' || read.includes(key)) : read
@@ -202,7 +211,7 @@ export function parseAccess(text: string): AccessPolicy {
 
 export function serializeAccess(policy: AccessPolicy) {
   const members = Object.fromEntries(Object.entries(policy.members).filter(([email, assigned]) => isEmail(email) && assigned.length).sort(([a], [b]) => a.localeCompare(b)).map(([email, assigned]) => [normalEmail(email), roles.filter((role) => assigned.includes(role))]))
-  return `${JSON.stringify({ schema: 1, permissions: 11, defaultRole: policy.defaultRole, roles: Object.fromEntries(roles.map((role) => [role, { areas: allAreas.filter((area) => policy.roles[role].areas.includes(area)), actions: allActions.filter((action) => policy.roles[role].actions.includes(action)), ...(policy.roles[role].deny?.length ? { deny: ([...allAreas, ...allActions] as Permission[]).filter((key) => policy.roles[role].deny!.includes(key)) } : {}) }])), members }, null, 2)}\n`
+  return `${JSON.stringify({ schema: 1, permissions: 13, defaultRole: policy.defaultRole, roles: Object.fromEntries(roles.map((role) => [role, { areas: allAreas.filter((area) => policy.roles[role].areas.includes(area)), actions: allActions.filter((action) => policy.roles[role].actions.includes(action)), ...(policy.roles[role].deny?.length ? { deny: ([...allAreas, ...allActions] as Permission[]).filter((key) => policy.roles[role].deny!.includes(key)) } : {}) }])), members }, null, 2)}\n`
 }
 
 // A person's rights: the union of their roles, or the default role when their email is not listed (or not known yet).

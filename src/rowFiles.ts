@@ -32,7 +32,6 @@ const rowOut = ({ id, key, seq, addedBy, addedAt, log, hidden, refs, cells }: On
 export const serializeRow = (row: OnDemandRow) => `${JSON.stringify(rowOut(row), null, 1)}\n`
 // page.json: the page file of OND-08 without rows, marked storage 'rows' (the parser and the merge of OND-09 read it).
 export const serializeHead = (page: OnDemandPage) => serializeOnDemandPage({ ...page, rows: [], storage: 'rows' }, { fill: false })
-export interface Counter { next: number }
 export const serializeCounter = (next: number) => `${JSON.stringify({ schema: 1, kind: 'on-demand-counter', next })}\n`
 export function parseCounter(text: string | null): number | null {
   if (!text) return null
@@ -71,7 +70,7 @@ export function convertedFiles(page: OnDemandPage, stem: string = page.id): { pa
 }
 
 // ---- a change of the page as files (OND-33) ----
-export const headOf = (page: OnDemandPage) => ({ name: page.name, description: page.description, keyPrefix: page.keyPrefix, columns: page.columns, insights: page.insights, colors: page.colors ?? null })
+export const headOf = (page: OnDemandPage) => ({ name: page.name, description: page.description, keyPrefix: page.keyPrefix, columns: page.columns, insights: page.insights, colors: page.colors ?? null, tabs: page.tabs ?? [], tabOf: page.tabOf ?? '' }) // PGB-37: the tabs and the host are the head's too
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export interface PageDiff { head: boolean; added: OnDemandRow[]; updated: OnDemandRow[]; removed: OnDemandRow[] }
 export function diffPages(before: OnDemandPage, after: OnDemandPage): PageDiff {

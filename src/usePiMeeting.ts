@@ -32,7 +32,7 @@ export interface MeetingGit {
 // PIR-180…PIR-189: the meeting on screen — the snapshot built (scoped or the whole deck: full), its file name and time,
 // what was not read, and this PI's arrangement in Git (who saved it, why none could be read).
 // PIR-172: template — the team's PowerPoint template from Storage (null: none), so the slides on screen have its look.
-// PIR-187 (changed 30 Nov 2026; KB-179…KB-181): pi — the PI the deck was built for, which Save and Download use whatever
+// PIR-187 (KB-179…KB-181): pi — the PI the deck was built for, which Save and Download use whatever
 // PI is chosen on the page now; base — the arrangement text read when it was built (null: none saved), what a save is
 // compared with; blocked — why this deck must not save (the arrangement could not be read or used); newer — an
 // arrangement someone else saved since, kept in Git, until the person reloads it.
@@ -45,7 +45,7 @@ type Saved = { state: 'idle' | 'loading' | 'done' | 'error'; paths: string[]; er
 const fileOf = (path: string) => path.slice(path.lastIndexOf('/') + 1)
 const sizeText = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
 
-// PIR-181 (changed 30 Nov 2026, PM-60): scope — whose slides Review shows; required, so a new caller that forgets it
+// PIR-181 (PM-60): scope — whose slides Review shows; required, so a new caller that forgets it
 // cannot show the whole deck to anyone (no fail-open default).
 export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, readBlocked, viewer, git, context, scope, lists = true }: MeetingInput) {
   const jobs = useSyncExternalStore(subscribeJobs, listJobs)
@@ -83,7 +83,7 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
   // PIR-183: a PI's saved slide arrangement (none without Git storage, with sample data or when it cannot be read —
   // the setup order is then used, with the reason; PM-46: on the deck also when none is read at all).
   const readsArrangement = Boolean(git?.readMeetingArrangement && git.connected && !git.isSample && !viewer.isSample)
-  const unreadWhy = viewer.isSample || git?.isSample ? 'Synthetic sample data is loaded: the setup order is used; a saved slide arrangement is not read.' : 'Git storage is not connected (Admin → Data & history): the setup order is used; a saved slide arrangement is not read.'
+  const unreadWhy = viewer.isSample || git?.isSample ? 'Synthetic sample data is loaded: the setup order is used; a saved slide arrangement is not read.' : 'Git storage is not connected (My settings → Servers and PATs): the setup order is used; a saved slide arrangement is not read.'
   const readSaved = (at: string, onDeck = false) => readSavedArrangement(readsArrangement && git?.readMeetingArrangement ? git.readMeetingArrangement : null, at, onDeck ? unreadWhy : '')
   // PIR-112, PIR-118, PIR-172: the team template from Storage when there is one (else the built-in layout / look).
   async function readTemplate(target: MeetingGit | undefined, format: 'html' | 'pptx') {
@@ -170,7 +170,7 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
   // PIR-187: the save state of the arrangement (the rights are checked again in saveArrangement itself).
   const arrangeState: ArrangementSaveState = { canConduct: shown, viewingAs: viewer.viewingAs, rolesMissing: viewer.readOnly, isSample: viewer.isSample || Boolean(git?.isSample), connected: Boolean(git?.connected && git.writeMeetingArrangement), readOnly: Boolean(git?.readOnly) }
   const arrangeWhy = arrangementSaveBlock(arrangeState)
-  // PIR-187 (changed 30 Nov 2026, decision D1): for the PI the deck was built for (KB-179), from the arrangement it read
+  // PIR-187 (decision D1): for the PI the deck was built for (KB-179), from the arrangement it read
   // (KB-180, KB-181): when someone else saved one since, theirs is kept, the person is told and may reload it; the
   // person's changes stay on screen (they are not replaced unasked, PM-64).
   async function saveDeckArrangement(value: MeetingArrangement) {

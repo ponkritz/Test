@@ -1,10 +1,10 @@
-import type { InsightType } from './onDemand.ts'
+import { hiddenFigure, isHiddenFigure, type InsightType } from './onDemand.ts'
 
 // CHT-26…CHT-35 Chart elements, modelled on Excel's Chart Elements: chart title, axes, axis titles, data labels (on / off,
 // position, contents, number format), data table, gridlines, legend and a linear trendline. The page owner (or the
 // dashboard's builders) sets them for everyone as `options.elements` of an insight or block — written only when an
-// element differs from its default, validated when read. Each default reproduces the chart as it was drawn before, so a
-// chart without `elements` looks exactly as before. Kept free of React (tests/chart-elements.test.mjs).
+// element differs from its default, validated when read. A chart without `elements` is drawn with the defaults.
+// Kept free of React (tests/chart-elements.test.mjs).
 
 export type ChartKind = 'bar' | 'column' | 'pareto' | 'line' | 'pie'
 export type LabelPosition = 'center' | 'insideEnd' | 'insideBase' | 'outsideEnd' | 'left' | 'right' | 'above' | 'below' | 'bestFit'
@@ -18,13 +18,13 @@ export interface ChartElements {
   titleX?: false // the horizontal axis title hidden
   titleY?: false // the vertical axis title hidden
   labels?: boolean // the owner's data labels: on or off for everyone (absent: each viewer's default); a viewer's own switch still wins
-  position?: LabelPosition // where the data labels go (absent: as before)
+  position?: LabelPosition // where the data labels go (absent: the chart's default)
   content?: LabelContent[] // what a label says, in Excel's order (series, category, value, percentage) (absent: the value; the percentage for a pie or Percent of total)
-  decimals?: 0 | 1 | 2 // the number format: thousand separators and this many decimals (absent: as before, 12.3K)
+  decimals?: 0 | 1 | 2 // the number format: thousand separators and this many decimals (absent: the short form, 12.3K)
   code?: true // the currency code after an amount
   dataTable?: true // the numbers in a table under the chart, with legend keys
-  gridlines?: Gridline[] // the gridlines drawn (absent: as before — the major lines of the value axis)
-  legend?: LegendPosition // where the legend goes (absent: as before — above the chart, beside a pie)
+  gridlines?: Gridline[] // the gridlines drawn (absent: the major lines of the value axis)
+  legend?: LegendPosition // where the legend goes (absent: above the chart, beside a pie)
   trendline?: 'linear' // a least-squares straight line per series
 }
 // Excel's order, in the pop-up and in a label: Series name, Category name, Value, Percentage.
@@ -92,8 +92,8 @@ export function cleanElements(type: InsightType, options: { orientation?: 'verti
   return Object.keys(out).length ? out : undefined
 }
 
-// Every element resolved for drawing. `plain`: the data labels are drawn exactly as before (default position, contents
-// and number format), so the old size rules (e.g. a stack's label only when it is wider than 34 px) apply unchanged.
+// Every element resolved for drawing. `plain`: the data labels are drawn with the default position, contents
+// and number format, so the plain size rules (e.g. a stack's label only when it is wider than 34 px) apply.
 export interface ResolvedElements {
   kind: ChartKind
   title: boolean; axisX: boolean; axisY: boolean; titleX: boolean; titleY: boolean
@@ -124,13 +124,14 @@ export function withElement<K extends keyof ChartElements>(type: InsightType, op
   return cleanElements(type, options, next)
 }
 
-// CHT-28: a number as the label shows it. Without a number format: as before (the chart's short form, e.g. 12.3K); with
+// CHT-28: a number as the label shows it. Without a number format: the chart's short form (e.g. 12.3K); with
 // decimals: thousand separators and exactly that many decimals; with the currency code: "1,950.00 EUR".
 export function labelNumber(value: number, { decimals, code, currency = '', short }: { decimals?: 0 | 1 | 2; code?: boolean; currency?: string; short: (value: number) => string }) {
+  if (isHiddenFigure(value)) return hiddenFigure // OND-143
   const text = decimals == null ? short(value) : value.toLocaleString('en', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
   return code && currency ? `${text} ${currency}` : text
 }
-export const labelPercent = (share: number, decimals: 0 | 1 | 2 | undefined, fallback: 0 | 1 | 2) => `${share.toLocaleString('en', { minimumFractionDigits: decimals ?? 0, maximumFractionDigits: decimals ?? fallback })}%`
+export const labelPercent = (share: number, decimals: 0 | 1 | 2 | undefined, fallback: 0 | 1 | 2) => isHiddenFigure(share) ? hiddenFigure : `${share.toLocaleString('en', { minimumFractionDigits: decimals ?? 0, maximumFractionDigits: decimals ?? fallback })}%`
 // The parts of one label, in the order of `content`, joined with ", " as Excel does.
 export function labelText(parts: Partial<Record<LabelContent, string>>, content: LabelContent[]) {
   return content.map((entry) => parts[entry]).filter((part): part is string => Boolean(part)).join(', ')
@@ -271,7 +272,7 @@ export const trendName = (series: string) => `Linear (${series})`
 export interface DataTableModel { categories: string[]; rows: { name: string; key: number | null; cells: string[] }[] }
 export function dataTableModel({ categories, series, values, format, cumulative }: { categories: string[]; series: string[]; values: (number | null)[][]; format: (value: number | null) => string; cumulative?: number[] }): DataTableModel {
   const rows = series.map((name, col) => ({ name, key: col as number | null, cells: values.map((row) => format(row[col] ?? null)) }))
-  if (cumulative) rows.push({ name: 'Cumulative share (%)', key: null, cells: cumulative.map((share) => `${share.toFixed(1)}%`) })
+  if (cumulative) rows.push({ name: 'Cumulative share (%)', key: null, cells: cumulative.map((share) => isHiddenFigure(share) ? hiddenFigure : `${share.toFixed(1)}%`) })
   return { categories, rows }
 }
 

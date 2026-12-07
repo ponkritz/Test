@@ -1,8 +1,8 @@
 import { csvCell } from './csv.ts'
 import { merge3 } from './gitSaveQueue.ts'
-import { blankNarrative, cleanOptions, hasOptions, measureKeys, moneyOf, narrativeError, narrativeOut, parseColors, parseNarrative, pivotLevels, pivotLevelsOut, valuesOf, type ChartOptions, type Narrative, type Insight, type InsightFilter, type InsightMeasure, type OnDemandColumn, type OnDemandPage, type OnDemandRow, type ColorPins } from './onDemand.ts'
+import { blankNarrative, cleanOptions, hasOptions, hiddenFigure, isHiddenFigure, measureKeys, narrativeError, narrativeOut, parseColors, parseNarrative, pivotLevels, pivotLevelsOut, type ChartOptions, type Narrative, type Insight, type InsightFilter, type InsightMeasure, type OnDemandColumn, type OnDemandPage, type OnDemandRow, type ColorPins } from './onDemand.ts'
 import { parseQueryRefs, queryOfSource, queryRefOut, type AzureQueryRef } from './azureQueryRef.ts'
-import { bucketsOf, categoryColumns, chartData, pivotColumnFields, pivotRowFields, dateGroupLabels, filterColumns, formatValue, grainOf, insightProblems, kpiData, measureText, noneKey, numberOf, otherKey, passesFilter, secondColumns, valueColumns, withType, type ChartData } from './onDemandInsights.ts'
+import { bucketsOf, categoryColumns, chartData, pivotColumnFields, pivotRowFields, dateGroupLabels, filterColumns, formatValue, grainOf, insightProblems, kpiData, measureText, noneKey, otherKey, passesFilter, secondColumns, valueColumns, withType, type ChartData } from './onDemandInsights.ts'
 
 // DSH-01…DSH-12 On-Demand Dashboard pages: a page type of the page builder (PGB-01) that is read only for everyone and
 // built by its owners from blocks — KPI tiles, bar, line and pie charts and summary tables — over the rows of any table
@@ -66,7 +66,8 @@ export const hoursSource = 'hours:time-writing'
 export const hoursSourceName = 'Time Writing hours'
 // DSH-17, DSH-18: an Azure DevOps query the app reads ('azv:<connection id>', a My view 'azm:<connection id>') or a saved
 // query the owners added to the dashboard ('azq:<reference id>').
-export const sourcePattern = /^(page:[a-z0-9][a-z0-9-]{0,39}|hours:time-writing|tools:master|tools:expiry|azq:[A-Za-z0-9][\w-]{0,39}|azv:[A-Za-z0-9_-]{1,80}|azm:[A-Za-z0-9_-]{1,80})$/
+// PGB-39: 'builtin:<page>' — the rows of a built-in page (Team Capacity's member rows), offered on that page only.
+export const sourcePattern = /^(page:[a-z0-9][a-z0-9-]{0,39}|builtin:[a-z][a-z-]{0,29}|hours:time-writing|tools:master|tools:expiry|azq:[A-Za-z0-9][\w-]{0,39}|azv:[A-Za-z0-9_-]{1,80}|azm:[A-Za-z0-9_-]{1,80})$/
 // TVL-26: the Tool Validations sources and their expiry status fields (Status, Days left), which a block may leave out.
 export const isToolSource = (source: string) => source === 'tools:master' || source === 'tools:expiry'
 export const toolStatusColumns = ['tv-status', 'tv-days']
@@ -76,7 +77,9 @@ export const pageOfSource = (source: string) => source.startsWith('page:') ? sou
 // kind: how the block editor names it ('table page' unless given); note: the line under the editor's Data source.
 // statusDays (TVL-26): the team default window the Tool Validations sources' Status is worked out with.
 // capped (DSH-21): why the rows are not complete (an Azure query over 5,000 rows or 30 columns); readAt: when they were read.
-export interface Dataset { key: string; name: string; page: OnDemandPage; problem?: string; kind?: string; note?: string; statusDays?: number; capped?: string; readAt?: string }
+// sample (OND-143): the rows are the synthetic Azure DevOps sample's (a publish refuses them); samePerson (OND-143): who a
+// Team member value is, so that two spellings of one person count once (the Time Writing hours only).
+export interface Dataset { key: string; name: string; page: OnDemandPage; problem?: string; kind?: string; note?: string; statusDays?: number; capped?: string; readAt?: string; sample?: boolean; samePerson?: (name: string) => string }
 const asPage = (id: string, name: string, columns: OnDemandColumn[], rows: OnDemandRow[]): OnDemandPage => ({ schema: 1, kind: 'on-demand-page', id, name, description: '', keyPrefix: 'DSH', columns, rows, insights: [] })
 // A table page's rows as saved in Git (the viewer's unsaved changes are not shown).
 export const pageDataset = (page: OnDemandPage): Dataset => ({ key: pageSource(page.id), name: page.name, page })
@@ -158,7 +161,7 @@ export function parseDashboard(raw: string, expectedId?: string, pattern: RegExp
   dropped.push(...queries.dropped)
   return { dashboard: { schema: 1, kind: 'dashboard', id, tabs: keptTabs, filters: filters.slice(0, maxViewerFilters), blocks: blocks.slice(0, maxBlocks), ...(colors ? { colors } : {}), ...(queries.refs.length ? { queries: queries.refs } : {}) }, dropped }
 }
-// CHT: options and colours are written only when set, so a dashboard without them stays byte for byte as before.
+// CHT: options and colours are written only when set.
 // CHT-79: a Pivot table's nested fields after the field they follow, only when set (an older app drops them, LIM-104).
 const blockOut = ({ id, title, type, source, category, second, measure, value, filters, sort, period, tab, options, narrative, hideStatus, rows2, rows3, second2 }: DashboardBlock) =>
   ({ id, title, type, source, ...(category ? { category } : {}), ...(second ? { second } : {}), ...pivotLevelsOut({ type, rows2: category ? rows2 : undefined, rows3, second2: second ? second2 : undefined }), measure, ...(value ? { value } : {}), ...(filters.length ? { filters } : {}), sort, ...(period ? { period } : {}), ...(tab ? { tab } : {}), ...(options && Object.keys(options).length ? { options } : {}), ...(type === 'narrative' ? { narrative: narrativeOut(narrative) } : {}), ...(hideStatus && isToolSource(source) ? { hideStatus: true } : {}) })
@@ -393,9 +396,9 @@ export function summaryRows(data: ChartData): SummaryRow[] {
     .sort((a, b) => a.rank - b.rank || (b.total ?? -Infinity) - (a.total ?? -Infinity) || a.label.localeCompare(b.label, undefined, { numeric: true, sensitivity: 'base' }))
 }
 // DSH-14: the Total row goes with the export, after the rows (as the table shows it).
-export const summaryCsv = (head: string[], rows: SummaryRow[], totals?: { values: (number | null)[]; total: number | null }) => [head, ...rows.map((row) => [row.label, ...(row.values.length > 1 ? row.values : []), row.total]), ...(totals ? [['Total', ...(totals.values.length > 1 ? totals.values : []), totals.total]] : [])].map((line) => line.map((value) => csvCell(value == null ? '' : typeof value === 'number' ? String(Number(value.toFixed(2))) : value)).join(',')).join('\r\n')
+export const summaryCsv = (head: string[], rows: SummaryRow[], totals?: { values: (number | null)[]; total: number | null }) => [head, ...rows.map((row) => [row.label, ...(row.values.length > 1 ? row.values : []), row.total]), ...(totals ? [['Total', ...(totals.values.length > 1 ? totals.values : []), totals.total]] : [])].map((line) => line.map((value) => csvCell(value == null ? '' : isHiddenFigure(value) ? hiddenFigure : typeof value === 'number' ? String(Number(value.toFixed(2))) : value)).join(',')).join('\r\n')
 // DSH-14: the Total row's values as the shared table exports them (column ids of the summary table, numbers to 2 decimals).
-const exported = (value: number | null) => value == null ? '' : Number(value.toFixed(2))
+const exported = (value: number | null) => value == null ? '' : isHiddenFigure(value) ? hiddenFigure : Number(value.toFixed(2))
 export function summaryExportTotals(data: ChartData, split: boolean): Record<string, number | string> {
   return { ...Object.fromEntries(split ? data.seriesTotals.map((value, at) => [`dsh-s${at}`, exported(value)]) : []), 'dsh-total': exported(data.total) }
 }
@@ -422,9 +425,6 @@ export function periodNote(dataset: Dataset, block: DashboardBlock) {
   const column = dataset.page.columns.find((entry) => entry.id === block.period)
   return column ? `Period on ${column.name}` : 'Not filtered by the period (no Date column chosen)'
 }
-// A cell of a Currency or Number column (for a KPI's hint): used by tests and the editor's preview.
-export const cellNumber = (column: OnDemandColumn, value: OnDemandRow['cells'][string] | undefined) => column.type === 'currency' ? moneyOf(value, column.currency)?.amount ?? null : numberOf(value)
-export const cellValues = valuesOf
 
 // ---- copying a block (DSH-15) ----
 // A copy of a block on another dashboard (or this one): a new id, the same settings and data source. Its tab: the
@@ -453,6 +453,6 @@ export function copyBlock(target: Dashboard, block: DashboardBlock, sourceTabs: 
 
 // ---- rights (DSH-09, CON-107) ----
 // The role right "Build On-Demand Dashboards" (every dashboard) or a co-owner of the page or of its group builds it
-// (menuLayout.ts canBuildDashboard); "Set up On-Demand pages" no longer does. The menu reasons (rename, remove) are
+// (menuLayout.ts canBuildDashboard); "Set up On-Demand pages" does not. The menu reasons (rename, remove) are
 // those of the page builder.
 export const viewerKey = (pageId: string) => `dashboard-page:${pageId}`

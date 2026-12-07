@@ -12,8 +12,7 @@ import { loadSample, menuOf, navigate, openPage, openSection, profileItem, roles
 // their current value and where they count; both are shown only with a right that changes the setting (View as: the
 // viewed role, read only, nothing saved) and are drawn in orange (the settings-icon tokens) in both themes. No ⚙ in the Monthly pack
 // .pptx, a published HTML file or the printed page. The signed-in person is a person of the sample who counts for the
-// capacity (Chen Wei, QE), so the tiles of Time Writing, My Tasks [Board] and My dashboard are shown; Planning Overview
-// and Capacity vs Actual (Testing) are in the menu of the Admin role only (ACT-01), so those scenarios open as Admin.
+// capacity (Chen Wei, QE), so the tiles of Time Writing, My Tasks [Board] and My dashboard are shown.
 // Synthetic data only; every step waits for what it needs, never for a time.
 let app
 before(async () => { app = await startApp() })
@@ -42,10 +41,8 @@ async function open({ role = 'Tool Owner', streams = false } = {}) {
   return opened
 }
 
-// A tile of a .metric-grid by its label (the ⚙ adds nothing to the label's text), a tile of Planning Overview /
-// Capacity vs Actual, and a panel by the start of its title.
+// A tile of a .metric-grid by its label (the ⚙ adds nothing to the label's text), and a panel by the start of its title.
 const tile = (page, name) => page.locator('.metric-grid article').filter({ has: page.locator('span', { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) }).first()
-const card = (page, name) => page.locator('article.ovw-tile').filter({ has: page.locator('span', { hasText: new RegExp(`^${name}$`) }) }).first()
 const panel = (page, title) => page.locator('.panel').filter({ has: page.locator('.panel-heading h2', { hasText: title }) }).first()
 const change = (scope, setting) => scope.getByRole('button', { name: `Change ${setting}`, exact: true })
 const pageGear = (page, name) => page.getByRole('button', { name: `Settings for ${name}`, exact: true })
@@ -114,7 +111,7 @@ test('TC-SET-33: a Tool Owner changes Standard deductions from the ⚙ of Time W
   // Step 1: the ⚙ next to the label; the pop-up holds the Standard deductions only.
   assert.equal(await capacity.locator('span').first().innerText(), 'Capacity', 'the ⚙ adds nothing to the text of the tile’s label')
   const dialog = await openSetting(page, change(capacity, 'Standard deductions'), 'Standard deductions', 'Time Writing')
-  assert.equal(await alsoUsed(dialog), 'Also used by My dashboard, Team overview, Team Capacity, Planning Overview and Capacity vs Actual.')
+  assert.equal(await alsoUsed(dialog), 'Also used by My dashboard, Team overview and Team Capacity.')
   assert.deepEqual(await fieldLabels(dialog), ['Travel (h)', 'Breaks (h)', 'Meetings (h)'], 'only the fields of the Standard deductions')
   for (const other of ['Funded hours per day', 'Overloaded above (%)', 'Has capacity below (%)', 'Team Holidays and Training Epic ID']) assert.equal(await dialog.getByLabel(other).count(), 0, `no ${other}`)
   for (const name of ['Travel (h)', 'Breaks (h)', 'Meetings (h)']) assert.equal(await dialog.getByLabel(name).inputValue(), '0', `${name}: the saved value`)
@@ -247,7 +244,7 @@ test('TC-SET-33: no ⚙ in the Monthly pack .pptx, in an HTML export or on the p
   await navigate(page, 'Time Writing')
   const capacity = tile(page, 'Capacity')
   await change(capacity, 'Standard deductions').waitFor()
-  await page.locator('.act-holidays').waitFor()
+  await page.locator('.act-absence-head').waitFor()
   const shown = (selector) => page.locator(selector).evaluateAll((list) => list.map((button) => `${button.getAttribute('aria-label')}: ${getComputedStyle(button).display === 'none' ? 'hidden' : 'shown'}`))
   assert.deepEqual(await shown('.settings-gear'), ['Settings for Time Writing: shown', 'Change Standard deductions: shown', 'Change Month locks: shown', 'Change Holidays and common activities: shown'])
   const onScreen = await text(capacity)
@@ -278,9 +275,10 @@ test('TC-SET-34: the item ⚙s of Time Writing and My Tasks [Board] open Month l
   assert.equal(await locks.getByRole('button', { name: 'Lock now', exact: true }).count(), 2)
   assert.equal(await locks.getByLabel('Travel (h)').count(), 0, 'no other setting')
   await closeSetting(page, locks, 'Change Month locks')
-  // Step 2: the holidays card → Holidays and common activities, without the bucket rules of the same Admin section.
-  const holidaysCard = page.locator('.act-holidays')
-  assert.match(await text(holidaysCard.locator('h3')), new RegExp(`^Holidays already added for you in ${label}( · \\w[\\w ]*)?$`), 'the ⚙ adds nothing to the card’s title')
+  // Step 2: the Leave and holidays block (ACT-38: the holidays are shown there only) → Holidays and common activities,
+  // without the bucket rules of the same Admin section.
+  const holidaysCard = page.locator('.act-absence-head')
+  assert.equal(await text(holidaysCard.locator('.act-absence-title')), 'Leave and holidays', 'the ⚙ adds nothing to the block’s title')
   const holidays = await openSetting(page, change(holidaysCard, 'Holidays and common activities'), 'Holidays and common activities', 'Time Writing')
   await holidays.getByRole('button', { name: '＋ Map an Epic or Feature…', exact: true }).waitFor()
   assert.deepEqual(await holidays.locator('.page-settings-body .panel-heading h2').evaluateAll((list) => list.map((heading) => heading.childNodes[0].textContent.trim())), ['Holidays and common activities'], 'that list and nothing else')
@@ -323,7 +321,7 @@ test('TC-SET-35: the item ⚙s of My dashboard and Team overview — the tiles, 
   assert.deepEqual(await fieldLabels(deductions), ['Travel (h)', 'Breaks (h)', 'Meetings (h)'])
   await closeSetting(page, deductions, 'Change Standard deductions')
   const bands = await openSetting(page, change(tile(page, 'Utilization'), 'Utilization bands'), 'Utilization bands', 'My dashboard')
-  assert.deepEqual(await fieldLabels(bands), ['Overloaded above (%)', 'Has capacity below (%)'], 'the two bands only')
+  assert.deepEqual(await fieldLabels(bands), ['Overloaded above (%)', 'Has capacity below (%)', 'Planning not completed below (% of available)', 'Actuals not completed below (% of plan)'], 'the bands only (CAP-82, CAP-84: with Planning not completed and Actuals not completed below)')
   await closeSetting(page, bands, 'Change Utilization bands')
   const openWork = panel(page, /^My open work/)
   const epic = await openSetting(page, change(openWork.locator('.panel-heading h2'), 'Team Holidays and Training Epic'), 'Team Holidays and Training Epic', 'My dashboard')
@@ -338,7 +336,7 @@ test('TC-SET-35: the item ⚙s of My dashboard and Team overview — the tiles, 
   assert.deepEqual(await gearNames(row), ['Change Utilization bands', 'Change Standard deductions'])
   assert.ok(await row.locator('article').count() > 2, 'the row has more tiles than ⚙s')
   const overviewBands = await openSetting(page, change(tile(page, 'Planned utilization'), 'Utilization bands'), 'Utilization bands', 'Team overview')
-  assert.deepEqual(await fieldLabels(overviewBands), ['Overloaded above (%)', 'Has capacity below (%)'])
+  assert.deepEqual(await fieldLabels(overviewBands), ['Overloaded above (%)', 'Has capacity below (%)', 'Planning not completed below (% of available)', 'Actuals not completed below (% of plan)'])
   await closeSetting(page, overviewBands, 'Change Utilization bands')
   const overviewDeductions = await openSetting(page, change(tile(page, 'Unplanned capacity'), 'Standard deductions'), 'Standard deductions', 'Team overview')
   assert.deepEqual(await fieldLabels(overviewDeductions), ['Travel (h)', 'Breaks (h)', 'Meetings (h)'])
@@ -384,10 +382,10 @@ test('TC-SET-35: the item ⚙s of My dashboard and Team overview — the tiles, 
   await context.close()
 })
 
-test('TC-SET-36: the item ⚙s of Team Capacity, Planning Overview and Capacity vs Actual open the setting behind each tile', async () => {
-  // Planning Overview and Capacity vs Actual (Testing) are in the menu of the Admin role, which holds the capacity rights.
+test('TC-SET-36: the item ⚙s of Team Capacity open the setting behind each tile', async () => {
+  // The Admin role holds the capacity rights.
   const { page, context, errors } = await open({ role: 'Admin' })
-  // Step 1: Team Capacity — four tiles, four settings.
+  // Step 1: Team Capacity — five tiles, five settings (CAP-82: the Actual work tile → Utilization bands with Actuals not completed below).
   await navigate(page, 'Team Capacity')
   await change(tile(page, 'Standard deductions (h)'), 'Standard deductions').waitFor()
   const deductions = await openSetting(page, change(tile(page, 'Standard deductions (h)'), 'Standard deductions'), 'Standard deductions', 'Team Capacity')
@@ -406,21 +404,12 @@ test('TC-SET-36: the item ⚙s of Team Capacity, Planning Overview and Capacity 
   assert.deepEqual(await rules.locator('.page-settings-body .panel-heading h2').evaluateAll((list) => list.map((heading) => heading.childNodes[0].textContent.trim())), ['Bucket rules'], 'the bucket rules, without the holidays list')
   assert.equal(await rules.getByRole('button', { name: '＋ Map an Epic or Feature…', exact: true }).count(), 0)
   await closeSetting(page, rules, 'Change Hour classification')
-  assert.deepEqual((await gearNames(page.locator('.content'))).sort(), ['Change Funded hours per day', 'Change Holidays and common activities', 'Change Hour classification', 'Change Standard deductions'])
-  // Step 2 and 3: Capacity risk and Actual utilization → Utilization bands, its two fields only.
-  for (const [name, label] of [['Planning Overview', 'Capacity risk'], ['Capacity vs Actual', 'Actual utilization']]) {
-    await navigate(page, name)
-    const tileOf = card(page, label)
-    await change(tileOf, 'Utilization bands').waitFor()
-    assert.equal(await tileOf.locator('span').first().innerText(), label, 'the ⚙ adds nothing to the tile’s label')
-    const bands = await openSetting(page, change(tileOf, 'Utilization bands'), 'Utilization bands', name)
-    assert.deepEqual(await fieldLabels(bands), ['Overloaded above (%)', 'Has capacity below (%)'])
-    await closeSetting(page, bands, 'Change Utilization bands')
-    assert.deepEqual(await gearNames(page.locator('.content')), ['Change Utilization bands'], `${name}: one item ⚙`)
-  }
-  // Step 4: each of the three pages has its page ⚙, last in the page actions.
-  for (const name of ['Team Capacity', 'Planning Overview', 'Capacity vs Actual']) {
-    await navigate(page, name)
+  const actualBands = await openSetting(page, change(tile(page, 'Actual work (h)'), 'Utilization bands'), 'Utilization bands', 'Team Capacity')
+  assert.deepEqual(await fieldLabels(actualBands), ['Overloaded above (%)', 'Has capacity below (%)', 'Planning not completed below (% of available)', 'Actuals not completed below (% of plan)'])
+  await closeSetting(page, actualBands, 'Change Utilization bands')
+  assert.deepEqual((await gearNames(page.locator('.content'))).sort(), ['Change Funded hours per day', 'Change Holidays and common activities', 'Change Hour classification', 'Change Standard deductions', 'Change Utilization bands'])
+  // Step 2: the page has its page ⚙, last in the page actions.
+  for (const name of ['Team Capacity']) {
     await pageGear(page, name).waitFor()
     assert.equal(await pageGear(page, name).count(), 1)
     assert.equal(await page.locator('.page-toolbar button').evaluateAll((list) => list.map((button) => button.getAttribute('aria-label') ?? button.textContent).at(-1)), `Settings for ${name}`, `${name}: last in the page actions`)
@@ -485,14 +474,10 @@ async function settingsList(page, name) {
   return { dialog, rows: await dialog.locator('table.settings-list tbody tr').evaluateAll((rows) => rows.map((row) => [...row.cells].map((cell) => cell.textContent.trim()))) }
 }
 
-test('TC-SET-38: Settings for My dashboard, Team Capacity, Planning Overview and Capacity vs Actual list their settings with the current value and where it counts', async () => {
-  // The Admin role: every capacity right, and Planning Overview and Capacity vs Actual in its menu.
+test('TC-SET-38: Settings for My dashboard and Team Capacity list their settings with the current value and where it counts', async () => {
+  // The Admin role: every capacity right.
   const { page, context, errors } = await open({ role: 'Admin' })
-  const deductions = 'Travel 0 h · Breaks 0 h · Meetings 0 h', bands = 'Overloaded above 100% · has capacity below 80%'
-  const compare = [
-    ['Utilization bands', bands, 'The utilization tile and the over / on track / under counts'], ['Standard deductions', deductions, 'Taken off each person’s capacity'],
-    ['Funded hours per day', '8 h', 'Full capacity: working days × hours per day'], ['Holidays and common activities', '0 entries', 'Holidays taken off the capacity'],
-  ]
+  const deductions = 'Travel 0 h · Breaks 0 h · Meetings 0 h', bands = 'Overloaded above 100% · has capacity below 80% · planning not completed below 50% of available · actuals not completed below 50% of plan'
   const expected = {
     'My dashboard': [
       ['Standard deductions', deductions, 'My hours: the capacity under Planned'], ['Funded hours per day', '8 h', 'My hours: the capacity'], ['Utilization bands', bands, 'My hours: when Utilization turns red'],
@@ -502,9 +487,8 @@ test('TC-SET-38: Settings for My dashboard, Team Capacity, Planning Overview and
     'Team Capacity': [
       ['Standard deductions', deductions, 'The tile and column Standard deductions (h)'], ['Funded hours per day', '8 h', 'Full capacity (h)'], ['Holidays and common activities', '0 entries', 'Holidays (h)'],
       ['Hour classification', 'Built-in words and tags', 'PTO (h): which Tasks are PTO'], ['Capacity roles', 'Built-in', 'Who is left out of the capacity'], ['Team Holidays and Training Epic', '#37778', 'Leave under it counts as PTO'],
+      ['Utilization bands', bands, 'Plan status, Actual status, the utilization colours, Planning not completed and Actuals not completed (the Actual work tile)'],
     ],
-    'Planning Overview': compare,
-    'Capacity vs Actual': compare,
   }
   for (const [name, rows] of Object.entries(expected)) {
     await navigate(page, name)
@@ -512,13 +496,13 @@ test('TC-SET-38: Settings for My dashboard, Team Capacity, Planning Overview and
     const list = await settingsList(page, name)
     assert.deepEqual(list.rows, rows, `${name}: its settings in order, each with its value now and where it counts`)
     for (const personal of ['Table & chart defaults', 'My templates', 'My bulk creation Epics']) assert.ok(!list.rows.some((entry) => entry[0] === personal), `${name}: no ${personal}`)
-    if (name === 'Planning Overview') {
+    if (name === 'My dashboard') {
       // One click: the editor in the same pop-up, ← back to the list with the focus on the row that was opened.
       await list.dialog.locator('table.settings-list').getByRole('button', { name: 'Utilization bands', exact: true }).click()
       await list.dialog.getByLabel('Overloaded above (%)').waitFor()
-      assert.deepEqual(await fieldLabels(list.dialog), ['Overloaded above (%)', 'Has capacity below (%)'])
+      assert.deepEqual(await fieldLabels(list.dialog), ['Overloaded above (%)', 'Has capacity below (%)', 'Planning not completed below (% of available)', 'Actuals not completed below (% of plan)'])
       assert.equal(await list.dialog.getByRole('button', { name: 'Open in Admin →', exact: true }).count(), 1)
-      await list.dialog.getByRole('button', { name: '← All settings for Planning Overview', exact: true }).click()
+      await list.dialog.getByRole('button', { name: '← All settings for My dashboard', exact: true }).click()
       await list.dialog.locator('table.settings-list').waitFor()
       await page.waitForFunction(() => document.activeElement?.getAttribute('data-setting') === 'bands')
     }
@@ -683,7 +667,7 @@ test('TC-SET-40: every settings ⚙ is drawn in orange in the light and the dark
     // Every settings ⚙ shown on Time Writing (the page ⚙ and the three item ⚙s) is orange.
     await navigate(page, 'Time Writing')
     await change(tile(page, 'Capacity'), 'Standard deductions').waitFor()
-    await page.locator('.act-holidays').waitFor()
+    await page.locator('.act-absence-head').waitFor()
     await page.mouse.move(0, 0)
     const all = page.locator('.settings-gear')
     assert.equal(await all.count(), 4)

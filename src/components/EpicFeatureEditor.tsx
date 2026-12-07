@@ -16,7 +16,7 @@ import { useMyStoryTemplates } from '../useMyStoryTemplates'
 // left; on the right a preview of a new Feature and four sections in the order it is built — Fields & title, Definition
 // of Done, User Stories, Month Task — each with one "Customize for this Epic" switch (off: All Epics applies). "Use my
 // own version" edits the person's own copy; one Save writes the Epic setup and the Feature setup together.
-// SET-38: the Epic's Product Owner (EPS-11) is set in Admin → PO & Team mapping → Product Owners, no longer here.
+// SET-38: the Epic's Product Owner (EPS-11) is set in Admin → PO & Team mapping → Product Owners, not here.
 type Section = 'fields' | 'dod' | 'stories' | 'task'
 const emptyFile = (): FeatureSetupFile => ({ schema: 1, kind: 'feature-setup', epics: [] })
 const sectionField: Record<Exclude<Section, 'fields'>, InheritField> = { dod: 'featureDoD', stories: 'stories', task: 'estimate' }
@@ -198,7 +198,7 @@ export function EpicFeatureEditor({ setup, epicSetup, git, items, initialEpicId 
         <h2>{title}</h2>
         {!isAll && <button type="button" role="switch" aria-checked={useMine} className="efe-switch" disabled={!setup.email} title={setup.email ? undefined : 'Set your work email (My settings) to keep your own version'} onClick={() => setMine(!mine)}><span className="efe-track" data-on={useMine}><span /></span>Use my own version (only me)</button>}
       </div>
-      {!git.connected && <Notice tone="info">Connect Git storage (Admin → Data &amp; history) to change the setup; the one last loaded here is shown.</Notice>}
+      {!git.connected && <Notice tone="info">Connect Git storage (My settings → Servers and PATs) to change the setup; the one last loaded here is shown.</Notice>}
       {git.connected && !editable && <Notice tone="info">{git.readOnly ? 'View only: your Git token can read but not save.' : useMine ? 'Set your work email to keep your own version.' : 'View only: your role is not allowed “Edit the shared Feature setup”.'}</Notice>}
       {useMine && <Notice tone="warning">Your own version of {title}: only you see it when you create Features. What you don’t customize comes from the shared setup.</Notice>}
 
@@ -334,7 +334,7 @@ function fieldRank(field: EpicField) {
 
 // DPF-10: per value of the Release Classification list, the parts of the release number that give it (the deepest
 // non-zero part decides). A part may be given to one value only: a part given twice is named and the setup is not saved.
-// Without rules the value named like the release type (Major, Minor, MLD, Platform Update) is pre-filled, as before;
+// Without rules the value named like the release type (Major, Minor, MLD, Platform Update) is pre-filled;
 // "Fill with the usual rules" proposes those for the values named so.
 function ClassRulesEditor({ field, values, disabled, onChange }: { field: EpicField; values: string[]; disabled: boolean; onChange: (rules: ClassRule[]) => void }) {
   const rules = field.classRules ?? []

@@ -23,7 +23,9 @@ export async function startApp() {
   const port = await freePort()
   // vite is started directly with this Node (no npx wrapper), so that killing the process ends the server.
   const vite = fileURLToPath(new URL('node_modules/vite/bin/vite.js', root))
-  const server = spawn(process.execPath, [vite, 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] })
+  // --bypass-lock: every test file serves dist/ on its own port at the same time; vite 8.4 otherwise refuses a second
+  // preview process for the same project.
+  const server = spawn(process.execPath, [vite, 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--bypass-lock'], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] })
   const url = `http://127.0.0.1:${port}/`
   const started = Date.now()
   for (;;) {
@@ -38,21 +40,23 @@ export async function startApp() {
 
 // CON-101: the app is read-only until a roles file is loaded. A scenario that changes something opens with one cached in
 // this browser (as after an earlier read from Git), the starting matrix with everyone else in `role` (Tool Owner: every
-// right, no Testing pages, as the app had before without a file).
+// right, as the app had before without a file).
 export const cachedRoles = (role = 'Tool Owner') => { const policy = defaultPolicy(); policy.defaultRole = role; return serializeAccess(policy) }
 // The same roles as access.json in a mocked GitHub contents answer (a read that finds no file would drop the cached copy).
 export const rolesFile = (role = 'Tool Owner') => ({ type: 'file', encoding: 'base64', content: Buffer.from(cachedRoles(role)).toString('base64'), sha: 'roles' })
 
-// A fresh browser context (clean storage) with the Get started pop-up dismissed unless asked for, and page errors recorded.
+// A fresh browser context (clean storage) with the Get started pop-up dismissed unless asked for, the guided tour seen
+// unless asked for (TOUR-01: tour: true leaves it to start by itself), and page errors recorded.
 // roles: a role name (or true for Tool Owner) caches a roles file first (cachedRoles); a scenario's own init runs after.
 // scale: the device scale factor (2 for sharp screenshots); the default is the browser's (1). The suite uses en-US
 // so date assertions have the same format across runner locales.
 // loadFromGit (GIT-29): the forced "Load latest Release Details" pop-up (GIT-36), which shows once per change of the shared Streams
 // file, is answered whenever it is in the way (Playwright's locator handler); false leaves it to the scenario.
-export async function openPage(app, { width = 1300, height = 1000, guide = false, roles, init, initArg, scale, loadFromGit = true } = {}) {
+export async function openPage(app, { width = 1300, height = 1000, guide = false, tour = false, roles, init, initArg, scale, loadFromGit = true } = {}) {
   const context = await app.browser.newContext({ viewport: { width, height }, acceptDownloads: true, locale: 'en-US', ...(scale ? { deviceScaleFactor: scale } : {}) })
   const errors = []
   if (!guide) await context.addInitScript(() => { localStorage.setItem('demand-planning-setup-guide-v1', 'dismissed') })
+  if (!tour) await context.addInitScript(() => { localStorage.setItem('demand-planning-tour-v1', 'seen') })
   if (roles) await context.addInitScript((text) => { localStorage.setItem('demand-planning-access-v1', text) }, cachedRoles(roles === true ? 'Tool Owner' : roles))
   if (init) await context.addInitScript(init, initArg)
   const page = await context.newPage()
@@ -186,4 +190,41 @@ export function gitDataApi(files, writes, repo = '/repos/example/storage') {
     }
     return false
   }
+}
+
+// UI-33, QV-73: the row of the page actions — the page's own bar (Page `bar`: a Release page's source bar, a period or
+// filter bar) and the page actions with ⚙ last on one row, and no empty band under it. Waits for the page ⚙, then
+// measures (CSS px): sameRow — ⚙ overlaps the bar's last line of controls vertically; gap — from the row to the next
+// thing shown; height — of the row; line — the tallest control of the bar's last line; toolbars — rows of page actions.
+export async function actionRow(page, gearName) {
+  const toolbar = page.locator('.content > .page-toolbar')
+  const gearButton = toolbar.getByRole('button', { name: gearName, exact: true })
+  await gearButton.waitFor()
+  return toolbar.evaluate((row, name) => {
+    const shown = (element) => element.getClientRects().length > 0
+    const box = (element) => element.getBoundingClientRect()
+    const buttons = [...row.querySelectorAll('button')].filter(shown)
+    const gear = box(buttons.find((button) => button.getAttribute('aria-label') === name))
+    const controls = [...row.querySelectorAll('.page-bar button, .page-bar select, .page-bar input, .page-bar .me-bar')].filter(shown).map(box)
+    if (!controls.length) return { toolbars: row.parentElement.querySelectorAll(':scope > .page-toolbar').length, sameRow: false, gearLast: true, gap: 0, height: Math.round(box(row).height), line: 0 }
+    const lastLine = Math.max(...controls.map((control) => control.bottom))
+    const onLast = controls.filter((control) => control.bottom > lastLine - 12)
+    let next = row.nextElementSibling
+    while (next && !shown(next)) next = next.nextElementSibling
+    return {
+      toolbars: row.parentElement.querySelectorAll(':scope > .page-toolbar').length,
+      sameRow: onLast.some((control) => gear.top < control.bottom && gear.bottom > control.top),
+      gearLast: gear.right >= Math.max(...controls.map((control) => control.right)),
+      gap: next ? Math.round(box(next).top - box(row).bottom) : 0,
+      height: Math.round(box(row).height),
+      line: Math.round(Math.max(...onLast.map((control) => control.height))),
+    }
+  }, gearName)
+}
+
+// SET-55: Git storage (repository, Git PAT, Load everything) is in My settings → Servers and PATs.
+export async function openGitStorage(page) {
+  await profileItem(page, 'My settings')
+  await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Servers and PATs' }).click()
+  await page.locator('.connection-panel', { hasText: 'Git storage' }).first().waitFor()
 }

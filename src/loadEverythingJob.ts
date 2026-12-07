@@ -8,14 +8,13 @@ import { beginStreamsLoad, endStreamsLoad, markStreamsLoaded } from './streamsUp
 //   companions: the connection setup (azure-views.json with its clean-up and removal markers and the person's Other
 //   views, CON-120) and the custom streams (custom-streams.json). Not the planning data, roles, Feature setup, on-prem
 //   view data or Windchill exports: the Release Details pages fetch their data as they always do.
-// - "Load everything from Git" (everything): Admin → Data & history → Git storage (GIT-37) — everything shared in Git.
+// - "Load everything from Git" (everything): My settings → Servers and PATs (GIT-37) — everything shared in Git.
 // One load at a time, of either kind (GIT-34, GIT-38): while one runs, neither starts (null). Both read the Streams file,
 // so either records its version when every part loaded (markStreamsLoaded), and a write of this computer to the file
 // during either counts as loaded (beginStreamsLoad, GIT-29).
 export type LoadKind = 'mapping' | 'everything'
 export const loadJobKeys: Record<LoadKind, string> = { mapping: 'git:load-release-details', everything: 'git:load-everything' }
 export const loadJobLabels: Record<LoadKind, string> = { mapping: 'Load latest Release Details', everything: 'Load everything from Git' }
-export const loadEverythingJobKey = loadJobKeys.everything
 export const loadJobRunning = () => isRunning(loadJobKeys.mapping) || isRunning(loadJobKeys.everything)
 export interface LoadResult { loaded: string[]; failed: string[] }
 export type Load = (progress: (text: string) => void) => Promise<LoadResult>

@@ -1,0 +1,72 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import type { AzureWorkItem } from './domain'
+import type { AzureConfig } from './azureDevOps'
+import { readAzureIterations, type AzureIteration } from './azureRead'
+import { utcToday } from './businessTime'
+import { dailyFeatureMatcher, jobRanToday, markJobDay } from './dpMilestoneMatches'
+import { dpMilestonePlan, type ReleasePlan } from './dpMilestoneSprints'
+import { dpMilestoneSprintsBlocked, startDpMilestoneSprintsJob, stepKey, triedKeys, type MilestoneAudit, type MilestoneGuard, type MilestoneJobResult } from './dpMilestoneSprintsJob'
+import type { DpMilestoneSprintSettings } from './dpMilestoneSprintSettings'
+
+// DMS-10, DMS-13, DMS-15, DMS-18: DP milestone Sprints in the app. The plan is worked out for everyone who has the DP
+// data and the Time Writing data loaded (the DP table's column and the Admin preview show it); the Sprints are read —
+// read only — from the Time Writing connection once it is fetched and after every later fetch. The job itself starts
+// only when dpMilestoneSprintsBlocked gives no reason, each User Story and target once per page load.
+// want: a page that shows the plan asks for it while it is open (returns the release).
+export interface DpMilestoneView { plans: ReleasePlan[]; byRow: Map<number, ReleasePlan>; on: boolean; blocked: string; ready: boolean; sprintsError: string; want: () => () => void }
+const none: DpMilestoneView = { plans: [], byRow: new Map(), on: false, blocked: 'not-ready', ready: false, sprintsError: '', want: () => () => undefined }
+export const DpMilestoneContext = createContext<DpMilestoneView>(none)
+// PERF: matching every DP release to the board is slow on a large board (seconds), so the plan is worked out only
+// while the switch is On or a page that shows it is open (shown: the DP table, the Admin panel) — never for the others.
+export function useDpMilestoneView(shown = true): DpMilestoneView {
+  const view = useContext(DpMilestoneContext), { want } = view
+  useEffect(() => shown ? want() : undefined, [shown, want])
+  return view
+}
+
+export interface DpMilestoneEnv extends Omit<MilestoneGuard, 'on' | 'hasConfig' | 'dpLoaded'> {
+  config: AzureConfig | null
+  rows: AzureWorkItem[] | undefined
+  dpFetchedAt: string
+  board: AzureWorkItem[]
+  epicIds: readonly number[]
+  threshold: number
+  settings: DpMilestoneSprintSettings
+  onDone: (result: MilestoneJobResult) => void
+  onStep: (audit: MilestoneAudit) => void
+}
+const noRows: AzureWorkItem[] = [], noPlans: ReleasePlan[] = []
+export function useDpMilestoneSprints(env: DpMilestoneEnv): DpMilestoneView {
+  const { config, pat, rows = noRows, board, epicIds, threshold, settings, timeWritingFetched, isSample, cloud } = env
+  const [sprints, setSprints] = useState<{ at: string; iterations: AzureIteration[]; error: string } | null>(null)
+  const canRead = Boolean(config && pat.trim() && cloud && !isSample && timeWritingFetched && rows.length)
+  const latest = useRef(env)
+  useEffect(() => { latest.current = env })
+  useEffect(() => {
+    if (!canRead) return
+    let live = true
+    const { config: current, pat: token } = latest.current
+    readAzureIterations(current!, token).then((iterations) => { if (live) setSprints({ at: timeWritingFetched, iterations, error: '' }) }, (error: unknown) => { if (live) setSprints({ at: timeWritingFetched, iterations: [], error: error instanceof Error ? error.message : String(error) }) })
+    return () => { live = false }
+  }, [canRead, timeWritingFetched])
+  const loaded = canRead && sprints?.at === timeWritingFetched && !sprints.error ? sprints.iterations : null
+  const [today] = useState(utcToday)
+  const [wanted, setWanted] = useState(0)
+  const want = useCallback(() => { setWanted((count) => count + 1); return () => setWanted((count) => count - 1) }, [])
+  const needed = settings.on || wanted > 0
+  // DMS-21: each release's Feature is matched once a day on this computer and kept; later plans of the day use it.
+  const matcher = useMemo(() => dailyFeatureMatcher({ board, epicIds, threshold, today }), [board, epicIds, threshold, today])
+  const plans = useMemo(() => loaded && needed ? dpMilestonePlan({ rows, board, featureOf: matcher.featureOf, iterations: loaded, settings, today, threshold }) : noPlans, [loaded, needed, rows, board, matcher, settings, today, threshold])
+  useEffect(() => { if (plans !== noPlans) matcher.save() }, [plans, matcher])
+  const guard: MilestoneGuard = { ...env, on: settings.on, hasConfig: Boolean(config), dpLoaded: rows.length > 0 }
+  const blocked = dpMilestoneSprintsBlocked(guard)
+  const tried = useRef(new Set<string>())
+  useEffect(() => {
+    // DMS-21: the job runs once a day per person (this computer): after its first check of the day, not again.
+    if (blocked || !loaded || !settings.on || jobRanToday(today)) return
+    const now = latest.current
+    if (!now.config) return
+    startDpMilestoneSprintsJob({ config: now.config, pat: now.pat, rows, board, iterations: loaded, epicIds, threshold, from: settings.from, dpFetchedAt: now.dpFetchedAt, today, plans, featureOf: matcher.featureOf, onChecked: () => markJobDay(today), onDone: (result) => latest.current.onDone(result), onStep: (audit) => latest.current.onStep(audit), filter: (step) => !tried.current.has(stepKey(step)), onPlanned: (steps) => { for (const step of steps) for (const key of triedKeys(step)) tried.current.add(key) } })
+  }, [blocked, loaded, rows, board, epicIds, threshold, settings.from, settings.on, today, plans, matcher])
+  return useMemo(() => ({ plans, byRow: new Map(plans.flatMap((plan) => plan.rowIds.map((id) => [id, plan] as const))), on: settings.on, blocked, ready: Boolean(loaded) && needed, sprintsError: canRead && sprints?.at === timeWritingFetched ? sprints.error : '', want }), [plans, settings.on, blocked, loaded, needed, canRead, sprints, timeWritingFetched, want])
+}

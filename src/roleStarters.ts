@@ -3,8 +3,7 @@ import { roles, type Role } from './access.ts'
 import { streamNamedBy } from './streams.ts'
 import { duplicateOf } from './viewDefinitions.ts'
 
-// SET-21…SET-25: starter views per access role (product owner, 2026-11-26: "I want to be able to Set-up Role Wise My
-// Views for users … Users can still setup Custom Views, But let them start with what I set up as Admin / Tool Owner").
+// SET-21…SET-25: starter views per access role.
 // An admin ("Shared setup in Git", storage.shared) defines read-only views — a name, a server, a project and a WIQL
 // query, as a My view has (SET-17) — each for one or more access roles, kept for everyone in Git next to the Other views
 // (other-views/role-starters.json; never a PAT or email of a connection). A person whose roles include a starter view gets
@@ -106,7 +105,7 @@ export function applyStarters(file: StartersFile, mine: readonly Role[], reposit
 export function startersBlocked({ email, connected, isSample, viewingAs }: { email: string; connected: boolean; isSample: boolean; viewingAs: boolean }) {
   if (viewingAs) return 'Not while viewing as someone else.'
   if (isSample) return 'Not while the synthetic sample data is loaded.'
-  if (!connected) return 'Your admin’s starter views come from Git: connect Git storage (Admin → Data & history).'
+  if (!connected) return 'Your admin’s starter views come from Git: connect Git storage (My settings → Servers and PATs).'
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return 'Your admin’s starter views for your role need your work email: set it under My settings → Your work email.'
   return ''
 }

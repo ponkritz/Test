@@ -79,7 +79,7 @@ export const isAzureKind = (sourceKind: ToolSourceKind) => sourceKind === 'strea
 // mapping…: a **Tool List** (one row per tool: it feeds the master list — Merge into master list…, and for the Tool
 // Validations query the automatic append) or **Validation Documents** (documents of the validations: listed on the
 // source's own tab with every column, never added to or changing the master list). Stored as `category` on the source in
-// tool-validations.json; a source without it reads as a Tool List (sources from before TVL-32 behave as before). The
+// tool-validations.json; a source without it reads as a Tool List. The
 // Tool Validations query (source "stream") is always a Tool List: its Validation Documents query is set in Stream mapping
 // (TVL-33).
 export type SourceCategory = 'tools' | 'documents'
@@ -702,7 +702,7 @@ export function removeSource(file: ToolValidationsFile, id: string): ToolValidat
 // (the Tools query's rows) and Validation Documents [TFS] (the Signed documents query's rows — only when Tool
 // Validations reads two queries), then one tab per other source in the order added — a removed source's tab goes with
 // it — and Setup last (the sources and the team settings). Tabs of a later kind (e.g. custom pages of the owners) go in
-// `between`: after the source tabs, before Setup. There is no Releases table any more (TVL-14, v10.23).
+// `between`: after the source tabs, before Setup. There is no Releases table (TVL-14).
 export const toolTabExpiry = 'tool-expiry', toolTabMaster = 'tool-master', toolTabTools = 'tool-tfs-tools', toolTabDocuments = 'tool-tfs-documents', toolTabSetup = 'tool-setup'
 export const toolListTabLabel = 'Tool List [TFS]', documentsTabLabel = 'Validation Documents [TFS]'
 export const toolSourceTab = (id: string) => `tool-source:${id}`
@@ -752,8 +752,9 @@ export const removeTab = (file: ToolValidationsFile, pageId: string): ToolValida
 // page left behind when its tab was removed with "Kept in Git, hidden", or when an app version before the tabs dropped
 // them from tool-validations.json (LIM-70). The sample pages are never offered. By name.
 export interface PageChoice { id: string; name: string; kind: PageKind; rows: number }
-export function hiddenPageChoices(pages: { id: string; name: string; rows: unknown[]; sample?: boolean }[], layout: MenuLayout, file: Pick<ToolValidationsFile, 'tabs'>): PageChoice[] {
-  return pages.filter((page) => !page.sample && isHidden(layout, page.id) && !file.tabs.some((tab) => tab.pageId === page.id))
+// PGB-34: a page that is a tab of another added page (tabOf) is not offered.
+export function hiddenPageChoices(pages: { id: string; name: string; rows: unknown[]; sample?: boolean; tabOf?: string }[], layout: MenuLayout, file: Pick<ToolValidationsFile, 'tabs'>): PageChoice[] {
+  return pages.filter((page) => !page.sample && !page.tabOf && isHidden(layout, page.id) && !file.tabs.some((tab) => tab.pageId === page.id))
     .map((page) => ({ id: page.id, name: page.name, kind: kindOf(layout, page.id), rows: page.rows.length }))
     .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }))
 }

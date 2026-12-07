@@ -347,13 +347,32 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-NAV-55 Resource Mapping tile on Home** — Req NAV-55, NAV-43 — E2E `home-resource-mapping.e2e.mjs` ("TC-NAV-55: Home shows a Resource Mapping tile when the page exists, and it opens the page; no page, no tile"); browser check: with the Resource Mapping page in Git, Home shows its tile next to On-Demand and it opens the page.
 
+**TC-NAV-56 The Testing menu, Planning Overview and Capacity vs Actual removed** — Req NAV-56 — L1 `remove-testing.test.mjs` ("TC-NAV-56: the registry has no Testing group and neither Planning Overview nor Capacity vs Actual (NAV-56)", "TC-NAV-56: a stale pin, hidden entry or usage count of a removed page is left out without an error (NAV-56)", "TC-NAV-56: an older menu layout naming the testing group is read — the group is dropped and its page falls back to On-Demand (NAV-56, PGB-04)") ; E2E `remove-testing.e2e.mjs` ("TC-NAV-56: no Testing heading, Planning Overview or Capacity vs Actual in the menu, on Home, in Search settings or Customize menu; a stored pin of a removed page does not break the menu").
+- Pre: synthetic sample with an access policy and a known person of the sample in the **Admin** role (the only role that had the Testing heading before, ACT-01 retired). Personal views kept from an earlier version: Planning Overview (`planover`) and Snapshots pinned, Capacity vs Actual (`capactual`) hidden, and My page usage on with a count for `planover`. For step 6 (L1): a `menu-layout.json` written by an earlier version that names the group `testing` and holds one added page placed in it. Note the values of Utilization bands, Standard deductions, Funded hours per day and Holidays and common activities in Admin → Capacity & time.
+- Steps:
+  1. Open the app as the Admin and read the headings and entries of the menu, PINNED included.
+  2. Open Home: read the tiles and their links; type "Planning Overview", then "Capacity vs Actual" in its page search.
+  3. Press Ctrl K (Search settings): type "Planning Overview", then "Capacity vs Actual", then "Testing".
+  4. Profile menu → Customize menu: read the pages it offers to pin or hide; open My page usage.
+  5. Open the page ⚙ "Settings for Team Capacity" and, on Time Writing, the ⚙ of the Capacity tile (Standard deductions); then Admin → Capacity & time.
+  6. L1: read the older `menu-layout.json` of the Pre; read the personal views of the Pre; list the page registry and its groups.
+- Expected:
+  - Step 1: the menu has no heading **TESTING** and no entry Planning Overview or Capacity vs Actual — for the Admin role too; PINNED shows Snapshots only; the other headings and their pages are as before, no error message is shown and the start page opens (nobody lands on an empty page).
+  - Step 2: no Home tile links to Planning Overview or Capacity vs Actual; the search finds nothing for either name.
+  - Step 3: no result names Planning Overview, Capacity vs Actual or a Testing menu group.
+  - Step 4: Customize menu offers neither page and no Testing group; My page usage lists no row for Planning Overview.
+  - Step 5: no settings list is offered for the two pages; the line "Also used by …" of Standard deductions reads "Also used by My dashboard, Team overview and Team Capacity."; the four settings noted in the Pre have the same values as before (no shared setting changed, nothing deleted from the Git data repository).
+  - Step 6: the layout is read without an error, its `testing` group entry is dropped and the page placed in it is listed under **On-Demand** (PGB-04); the pin, the hidden entry and the count of `planover` / `capactual` are left out while the Snapshots pin is kept; the registry has no group `testing` and no page `planover` or `capactual`.
+
+**TC-NAV-57 The Person pickers leave out the people not part of the team** — Req NAV-57, NAV-47, PIR-24, CAP-33 — L1 `person-not-team.test.mjs` ("TC-NAV-57: a person marked Not part of the team is left out of the Person list; Left, Active and people without a profile stay (NAV-57)"; "TC-NAV-57: the profile is found by the rule of capacity — another spelling of the same name counts (NAV-57)"; "TC-NAV-57: the viewer themselves stays listed even when marked Not part of the team (NAV-57)"); E2E `person-not-team.e2e.mjs` ("TC-NAV-57: a person marked Not part of the team is no longer offered by the Person pickers; a person already chosen stays shown": synthetic sample with a work email no sample item carries; Fatima Zahra offered by the top bar's Person on My Tasks [Board] and by My PI Review's Person, then chosen in the top bar; marked Not part of the team in her People drawer; the top bar still shows her as chosen, its list starts with Me, keeps Chen Wei and no longer offers her — typing "Fatima" finds no one; another person can be picked; My PI Review's list is the same as before without her); browser check with real data: mark a colleague Not part of the team and Save to Git — Time Writing, Sprint check, Team / Individual and My PI Review no longer offer them; a colleague who Left is still offered; Restore brings them back.
+
 **TC-NAV-50 Pages fill the width inside a border, with set margins** — Req NAV-50 — L1 `page-layout.test.mjs` ("NAV-50: the page margins default to 10 / 20 / 10 / 20 px with a border"; "NAV-50: each side is kept between 0 and 64 px; anything else falls back to its default"; "NAV-50: a saved layout is read back; a broken saved value gives the defaults"; "NAV-50: applying sets one CSS variable per side and turns the border off only when asked"); E2E `shell.e2e.mjs` ("TC-NAV-50: every page fills the width beside the menu inside a border, with the margins of Look & feel, also when the menu is folded"); browser check in the desktop app: fold the menu — the page widens; set Left to 40 — the gap grows at once.
 
 **TC-NAV-45 My page usage** — Req NAV-45 — L1 `usage-counts.test.mjs` ("NAV-45: page usage is off until turned on; nothing is counted or stored while off (TC-NAV-45)"; "NAV-45: on, each opening of a page counts; off deletes the counts; most used first (TC-NAV-45)"; "NAV-45: a tampered or broken entry is read safely (TC-NAV-45)"); E2E `shell.e2e.mjs` ("TC-NAV-45: My page usage is off by default; turned on, it counts the pages opened in this browser; off deletes the counts"); inspection: an exported JSON backup and a Git snapshot contain no usage counts.
 
 **TC-NAV-36 Background jobs** — Req NAV-36 — L1 `background-jobs.test.mjs` ("background jobs: run, report progress and the result; the same job is not started twice"; "… a failed result or a thrown error marks the job; Clear finished keeps the running ones"); browser check (QMS-0025 with a saved PAT): New Feature → Save closes the form at once and the top bar shows “⟳ 1 running” with its progress, then “✓ Jobs done” with “#id … Hierarchy complete”; the menu and other pages stay usable meanwhile; Bulk actions → Create month tasks and Move run the same way and their buttons wait while the job runs; Monthly Time Writing → Save leaves a failed Task staged; reloading while a job runs asks first.
 
-**TC-NAV-34 Settings editors as pop-ups** — Req NAV-34 — browser check: Data & history shows the Git storage summary; "Connect Git storage…" opens a pop-up, a click beside them keeps them open, Cancel closes them; Settings → Azure DevOps: Edit on the Time Writing row and "＋ Add server" open pop-ups; Settings → Capacity & periods: "Edit…" on a row of the Capacity summary (e.g. "Edit Standard deductions…"; one per setting since SET-47, formerly the one "Edit capacity settings…") opens that setting's editor in a pop-up; "＋ Map an Epic or Feature…" maps #424242 and closes, the mapping's Edit opens "Change the mapping of #424242"; Settings → Feature setup: Go to Epic #13946 → the summary and "View setup…" (no Git) open "Shared Feature setup · Epic #13946", Close closes it; every pop-up form is one column (title, input, explanation per field) with Cancel then the main action at the bottom right; at 390 × 844 the connection pop-up fits without horizontal scrolling; no page errors. **UAT**
+**TC-NAV-34 Settings editors as pop-ups** — Req NAV-34 — browser check: My settings → Servers and PATs shows the Git storage summary; "Connect Git storage…" opens a pop-up, a click beside them keeps them open, Cancel closes them; Settings → Azure DevOps: Edit on the Time Writing row and "＋ Add server" open pop-ups; Settings → Capacity & periods: "Edit…" on a row of the Capacity summary (e.g. "Edit Standard deductions…"; one per setting since SET-47, formerly the one "Edit capacity settings…") opens that setting's editor in a pop-up; "＋ Map an Epic or Feature…" maps #424242 and closes, the mapping's Edit opens "Change the mapping of #424242"; Settings → Feature setup: Go to Epic #13946 → the summary and "View setup…" (no Git) open "Shared Feature setup · Epic #13946", Close closes it; every pop-up form is one column (title, input, explanation per field) with Cancel then the main action at the bottom right; at 390 × 844 the connection pop-up fits without horizontal scrolling; no page errors. **UAT**
 
 **TC-CON-28 Work email required for Time Writing** — Req CON-60, CON-02 — browser check: a saved Time Writing connection without an email shows "Work email missing: Edit to add it" in the Stream mapping; Edit → Save without the email is blocked ("Please fill out this field"); with me@company.com it saves, the pop-up closes, the connection stores the email and the hint disappears; in the form at 1300px the PAT and email titles are one line and the inputs of each row line up. **UAT**
 
@@ -482,8 +501,8 @@ Cases marked **UAT** are also run in acceptance testing.
   3. Press Discard.
   4. Fetch again and press "Save preview — replace Azure cache".
 - Expected:
-  - Step 2: the saved items are unchanged, the FET-05 message shows, and the chip reads "Unsaved result".
-  - Step 3: "Preview discarded. Previously saved work items are unchanged."
+  - Step 2: the saved items are unchanged, the FET-05 message shows (the preview notice above the page), and the chip reads "Unsaved result".
+  - Step 3: Background jobs lists "Discard preview" — "Preview discarded. Previously saved work items are unchanged." (FET-25).
   - Step 4: the cache is now empty and the audit shows "Sync".
   - Changing the connection before step 4 gives the FET-06 message instead.
 
@@ -516,9 +535,44 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-FET-09 Start-up fetch does not wait for slow Git** — Req FET-21, FET-20 — E2E `shell.e2e.mjs` ("TC-FET-09: the start-up fetch does not wait for slow Git and shows in the top bar"); browser check: with Git storage and many on-prem views, opening the app shows "Fetch Azure DevOps at start" in the top bar right after the connection setup is read, with "1 of 1 connection fetched" or the reason (no PAT here, on-premises); with no connection set up nothing is shown.
 
-**TC-FET-10 Fetch Time Writing from the top bar** — Req FET-22 — L1 `app-frame.test.mjs` ("FET-22: Refresh fetches the Time Writing connection first, then the read-only ones; a duplicate Time Writing connection is left out (TC-FET-10)"); browser check with a Time Writing connection and its PAT: ⟳ Time Writing in the top bar fetches it and says it was saved (as Admin → Streams → Fetch does); ↻ Refresh with an on-prem view and no VPN still updates Time Writing first.
+**TC-FET-10 Fetch Time Writing from the top bar** — Req FET-22 — L1 `app-frame.test.mjs` ("FET-22: Refresh fetches the Time Writing connection first, then the read-only ones; a duplicate Time Writing connection is left out (TC-FET-10)"); browser check with a Time Writing connection and its PAT: ⟳ Time Writing in the top bar fetches it and says it was saved in Background jobs (FET-25; as Admin → Streams → Fetch does); ↻ Refresh with an on-prem view and no VPN still updates Time Writing first.
 
-**TC-FET-11 Finished states and the close date** — Req FET-23, FET-24, DSK-04 — L1 `closed-history.test.mjs` ("Owner decision 10: finished is Closed, Resolved, Completed or Done — not Removed, Cut, Active"; "Owner decision 10: a finished item without a Closed Date takes its State Change Date, else Resolved Date"; "Owner decision 10: the history gives the change that moved the item into a finished state, the last such one"; "Owner decision 10: history is read only for finished items without a date, at most the limit, and kept per revision"; "Owner decision 10: the desktop proxy reads a work item's history with one GET, nothing else"); browser check with a Time Writing connection: a Resolved Feature with no Closed Date counts in Pulse Check in the month it was resolved, not the month it was last edited.
+**TC-FET-11 Finished states and the close date** — Req FET-23, FET-24, DSK-04 — L1 `closed-history.test.mjs` ("Owner decision 10: finished is Closed, Resolved, Completed or Done — not Removed, Cut, Active (TC-FET-11)"; "Owner decision 10: a finished item without a Closed Date takes its State Change Date, else Resolved Date (TC-FET-11)"; "Owner decision 10: the history gives the change that moved the item into a finished state, the last such one (TC-FET-11)"; "Owner decision 10: history is read only for finished items without a date, at most the limit, and kept per revision (TC-FET-11)"; "Owner decision 10: the desktop proxy reads a work item's history with one GET, nothing else (TC-FET-11)"); browser check with a Time Writing connection: a Resolved Feature with no Closed Date counts in Pulse Check in the month it was resolved, not the month it was last edited. What is kept of the history reads, and its bound, is in TC-FET-13 and TC-FET-14.
+
+**TC-FET-13 A history read that found no close date is not repeated** — Req FET-24 — L1 `closed-history.test.mjs` ("FET-24: a history read that succeeded but found no close date is remembered per item version and not read again at the next fetch (TC-FET-13)"; "FET-24: a history read that failed is not remembered and is tried again at the next fetch (TC-FET-13)") ; browser check with a Time Writing connection (TD-02), DevTools Network and Application open.
+- Pre: A new browser profile; the connection returns at least one finished item (Closed, Resolved, Completed or Done) with no Closed Date, no State Change Date and no Resolved Date whose history holds no change into a finished state (e.g. created in that state), and one such item whose history does hold that change.
+- Steps:
+  1. Press ⟳ Time Writing; in the Network tab count the GETs of work-item updates (`…/workItems/{id}/updates`) and note the IDs read.
+  2. Without changing anything in Azure DevOps press ⟳ Time Writing again.
+  3. Open `demand-planning-closed-history-v1` and `demand-planning-closed-history-none-v1` in DevTools → Application.
+  4. Change the title of the item without a close date in its history in Azure DevOps (a new item version) and press ⟳ Time Writing.
+  5. Set the network to Offline for the updates request of one item not read before (block the request URL), fetch, remove the block and fetch again.
+- Expected:
+  - Step 1: one updates GET for each of the two items, and no write.
+  - Step 2: **no** updates GET for either item — also not for the one whose history gave no close date; the fetch sends that many requests fewer (Requests in My settings → Connection speed, SPD-01).
+  - Step 3: `demand-planning-closed-history-v1` has one entry for the item whose history gave a date — the item with its version (changed date), and the close date found, a whole ISO date and time; `demand-planning-closed-history-none-v1` has one entry for the other item — the item, and the version it was read for. Neither record holds a title or any other field (well-formed entries and the bound of 5,000: TC-FET-14).
+  - Step 4: exactly one updates GET, for the changed item (its new version); the other is not read again. `demand-planning-closed-history-none-v1` still has one entry for that item, now with the new version.
+  - Step 5: the blocked read leaves no entry in either record and the item is read again at the next fetch; the fetch itself does not fail.
+  - The item without a date in its history still shows its last-changed date as the close date (owner decision 10), before and after.
+
+**TC-FET-14 The history records are taken over only when well-formed and hold at most 5,000 entries** — Req FET-24 — L1 `closed-history.test.mjs` ("FET-24: a stored history record is taken over only when well-formed — of the date record only whole ISO dates, anything else is ignored and the item is read again (TC-FET-14)"; "FET-24: each history record holds at most 5,000 entries, the ones added longest ago dropped first (TC-FET-14)"; "FET-24: a record stored with more than 5,000 entries is cut to the newest 5,000 when read and when written (TC-FET-14)"; "FET-24: a found date that is not a whole ISO date is used for the item but not kept (TC-FET-14)"; "FET-24: a no-date entry replaced by the item's next version moves to the end of its record (TC-FET-14)") ; browser check with a Time Writing connection (TD-02), DevTools Network, Application and Console open.
+- Pre: The profile of TC-FET-13 after its step 2: item D (its history gave a close date) has one entry in `demand-planning-closed-history-v1`, item N (no close date in its history) one entry in `demand-planning-closed-history-none-v1`; nothing changed in Azure DevOps since.
+- Steps:
+  1. In `demand-planning-closed-history-v1` replace the date of D's entry by `2026-03-04` (no time), reload and press ⟳ Time Writing; count the updates GETs (`…/workItems/{id}/updates`) and open the record.
+  2. Replace D's date by `2026-03-04T10:00:00Z and more`, then by the number `5`, each time reloading and fetching as in step 1.
+  3. Replace the whole record by `not json`, reload and fetch; then by `[1,2]`, reload and fetch.
+  4. In the Console write 5,001 well-formed entries `old-1@v` … `old-5001@v` (each with the date `2026-01-01T00:00:00Z`) to `demand-planning-closed-history-v1` and remove D's entry; reload, press ⟳ Time Writing and count the entries of the record.
+  5. In the Console write N's own entry **first**, followed by 4,999 entries `old-1` … `old-4999` (each with the version `v`), to `demand-planning-closed-history-none-v1` (5,000 entries); change N's title in Azure DevOps (a new item version), reload, press ⟳ Time Writing and open the record.
+- Expected:
+  - Step 1: exactly one updates GET, for D — the entry that is not a whole ISO date and time was not taken over; D shows the close date of its history as before; the record holds D's entry with the whole date and time again.
+  - Step 2: the same each time: one updates GET for D, no error shown, and the record holds the well-formed date afterwards — the text after the date and the number are not shown anywhere as a close date.
+  - Step 3: no error is shown and the fetch does not fail; D is read once more and the record is valid JSON again with D's entry.
+  - Step 4: one updates GET for D; the record holds exactly **5,000** entries: `old-1@v` and `old-2@v` are gone, `old-3@v` … `old-5001@v` are kept and D's entry is the last one.
+  - Step 5: one updates GET for N; the record still holds exactly 5,000 entries, none of `old-1` … `old-4999` is gone, and N's entry — with its new version — is no longer the first but the **last** one, after `old-4999`: a replaced entry counts as added now and is dropped last.
+  - No step sends a write to Azure DevOps, and every item shows the same close date as before the records were edited.
+  - L1: the bound is `maxHistoryEntries` = 5,000 for each record; `boundedHistory` keeps the last entries in the order they were added and returns a record that fits unchanged; a date the history gives in another form than a whole ISO date and time is set on the item of that fetch and not written to the record, so the item is read again at the next fetch.
+
+**TC-FET-12 Fetch results in Background jobs** — Req FET-25, FET-22, FET-09 — L1 `app-frame.test.mjs` ("FET-25: the result of a fetch is a Background jobs entry, not a notice above every page; partly done counts as failed (TC-FET-12)"); E2E `month-task-states.e2e.mjs` ("TC-FET-12: the result of ⟳ Time Writing and of ↻ Refresh is a Background jobs entry, not a notice above the page"); browser check: ⟳ Time Writing adds "Fetch Time Writing · {connection}" — "Time Writing fetched from Azure DevOps and saved." to Background jobs and no notice above the page; ↻ Refresh adds "Fetch all connections" — "1 of 1 connection fetched and saved."; with a refused PAT the entry needs a look and the error notice about the kept data stays above the page; Discard of an empty preview adds "Discard preview".
 
 **TC-FET-08 Cloud fetch at start** — Req FET-20, CON-45 — browser check with Azure DevOps mocked: with a cloud Time Writing connection and an on-prem connection, opening the app sends the cloud fetch once and nothing to the on-prem server; a rejected PAT shows the usual error and keeps the saved data. Settings shows one tab at a time, the shared tabs only with "manage shared settings", and reopens on the last tab; "Fetch work items from Azure DevOps →" opens the Azure DevOps tab. Live check needed: the QMS-0025 data refreshes after Force Update. **UAT**
 
@@ -692,7 +746,7 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-ATM-19 Missing leave and training stories** — Req ATM-27 — L1 `my-work.test.mjs` ("a leave Feature with one story per leave type lists one row per story of mine, never \"Choose story\" (TC-ATM-18)", "ensureAbsenceStoryMonthTask creates \"<Name> \| <Type> \| Time Writing\" and its month Task once, or uses my story of that type (TC-ATM-19)"); browser check: with your Feature "#<id> <your name>" under the Absence and Training Epic holding only a PTO story, Bulk actions → Leave and training shows "Story + task missing" rows for Training, Sick Leave and Unplanned Leave; ticking Training and creating adds "<your name> \| Training \| Time Writing" with "<Month> \| <your name> \| Training \| Time Writing" under it, assigned to you; running again creates nothing.
 
-**TC-ATM-20 Sprint check** — Req ATM-07, ATM-08, ATM-09, ATM-20 — E2E `shell.e2e.mjs` ("TC-ATM-20: Sprint check offers the move to the current PI + Sprint and the state checks, without month tasks"); browser check with the Time Writing connection: Find current Sprint, move a User Story from an ended Sprint, close a Feature from the state checks — as on Bulk actions before.
+**TC-ATM-20 Sprint check** — Req ATM-07, ATM-08, ATM-09, ATM-20 — E2E `shell.e2e.mjs` ("TC-ATM-20: Sprint check offers the move to the current PI + Sprint and the state checks, without month tasks"); browser check with the Time Writing connection: Find current Sprint, move a User Story from an ended Sprint, close a Feature from the state checks — as on Bulk actions before; after a move in which every item was confirmed, and after one state check applied to one item, the saved items are merged and the Time Writing connection is not fetched again (SPD-09, TC-SPD-07), after a failed move or a close of several items it is (SPD-10, TC-SPD-08).
 
 **TC-ATM-21 A Feature becomes Active only through an Active User Story** — Req ATM-28 — L1 `my-work.test.mjs` ("ATM-28: a Feature becomes Active only when one of its User Stories is Active"); browser check with the Time Writing connection: create a Feature — it stays New, also after its month Task is added on Time Writing; on My Tasks [Board] the New Feature shows "Set a User Story to Active first"; set one of its User Stories to Active — the Feature becomes Active and the result says so; in Edit, choosing Active for a Feature without an Active User Story is refused with the reason; a New Feature whose User Story was set Active in Azure DevOps is listed under Sprint check → State checks with Set Feature to Active.
 
@@ -733,7 +787,7 @@ Cases marked **UAT** are also run in acceptance testing.
   3. Repeat and confirm.
 - Expected:
   - Cancel writes nothing.
-  - Confirm writes only State, after which the item leaves the list on refresh.
+  - Confirm writes only State and reads the item back; when only that one item was written it is merged into the loaded data and leaves the list at once, without "Refreshing data…" and without a new fetch of the Time Writing connection (SPD-09, TC-SPD-07); the full refresh follows when the pop-up of BKL-39 closed several items, a Feature was set to Active with it, related items were closed with it or a write failed (SPD-10, TC-SPD-08).
   - A state the process rejects shows Azure's error.
 
 **TC-ATM-04 Current Sprint and move** — Req ATM-07…09, OI-08 — **UAT**
@@ -744,7 +798,7 @@ Cases marked **UAT** are also run in acceptance testing.
   3. Untick nothing and press Move.
 - Expected:
   - Only S3 is offered. S4, S5, Features and Tasks are not.
-  - After confirmation only S3's Iteration Path changes, and the result shows "1 moved".
+  - After confirmation only S3's Iteration Path changes, and the result shows "1 moved"; S3 leaves the list at once without "Refreshing data…" and without a new fetch of the Time Writing connection (every move confirmed, SPD-09, TC-SPD-07); when a move failed the failed count is shown and the Time Writing connection is fetched again (SPD-10, TC-SPD-08).
   - With no dated current Sprint, the ATM-07 message shows.
 
 **TC-ATM-05 Month tasks** — *(Retired — see TC-ACT-11)* Req ATM-10…12, TWN-09 — **UAT**
@@ -847,6 +901,7 @@ Cases marked **UAT** are also run in acceptance testing.
 **TC-BKL-30 Hours make the Time Writing Task and story Active** — Req BKL-41 *(retired — see TC-ACT-19)* — L1 `hours-active.test.mjs` ("BKL-41: hours on a month Task make the Task and its Time Writing story Active, and say so"; "ACT-24: a Closed Task or story is not reopened and is named; Active ones are left alone; Removed stays Removed"; "BKL-41: nothing changes without hours, for a Task that is not a month Task, or under a story that is not Time Writing"; "BKL-41: a failed write is reported, not thrown"); browser check with a Time Writing connection: enter hours on a New month Task and Save — the message names the Task and the story set to Active; close the story, enter hours again — the story stays Closed and the message says it is not reopened.
 
 **TC-BKL-31 Close Task on Time Writing and My Tasks [Board]** — Req BKL-42 — L1 `close-list.test.mjs` ("BKL-42: Close Tasks lists the ticked Task alone, with the hours question; a User Story close removes later months only when it closes the Feature"); E2E `shell.e2e.mjs` ("TC-ACT-02: Time Writing shows the person's KPI cards, month tasks, hours and deadline", Close Tasks steps); browser check: My Tasks [Board] → Close on a month Task opens the pop-up with the hours question.
+- *Changed 6 Dec 2026 (ACT-41):* on Time Writing, while Close Tasks runs only the rows of the Tasks being closed are read-only ("Saving…"); hours typed on another row meanwhile are kept as an unsaved change (TC-ACT-34, TC-ACT-35).
 
 **TC-BKL-32 Early close removes later months' Time Writing Tasks** — Req BKL-43 — L1 `close-list.test.mjs` ("BKL-43: closing a Feature early lists its later months’ Time Writing Tasks to remove (everyone’s, ticked; not those with Completed Work)"; "BKL-43: a later month that cannot be removed keeps its story and the Feature open"); browser check with a Feature whose Time Writing runs to next year: Close Feature — the later months are listed "→ Removed, 0 h", ticked; after Close they are Removed with 0 h Original Estimate.
 
@@ -877,6 +932,8 @@ Cases marked **UAT** are also run in acceptance testing.
 **TC-BKL-45 The month Task under the User Story** — Req BKL-56, BKL-28 — L1 `story-hours.test.mjs` ("BKL-56: on a Feature switched on, a User Story row holds its own month Tasks; the Time Writing story and other Features keep the Feature rule (TC-BKL-45)"): the story row is the holder; the Feature row, the Time Writing story and a Feature not switched on are not; the warning lists only the story's Tasks; "December 2026 \| Design review" made under the story once and reused, no Time Writing story created. Browser check: switch a Feature on, ＋ Time Writing Task on one of its User Stories — the pop-up names the story and the Task appears under it.
 
 **TC-BKL-46 Hours per User Story in Admin** — Req BKL-57, BKL-55 — L1 `story-hours.test.mjs` ("BKL-57: the Admin table and who may change it (TC-BKL-46)"), `admin-pages.test.mjs` (the section in Feature setup for everyone): switched-on first, removed Features and stories left out, a switched-on Feature not fetched listed; the reasons without the right, without Git, with a read-only token and with the sample. Browser check: as Scrum Master, Switch on → Save to Git, the row shows On and Background jobs the result; as Team Member the buttons are disabled with the reason.
+
+**TC-BKL-51 Hours per User Story for a whole Epic; closed ones never** — Req BKL-62, BKL-56, BKL-57 — L1 `story-hours.test.mjs` ("BKL-62: an Epic switched on covers its open Features, a Feature’s own entry wins, closed Features and Epics never track; the file keeps Epics apart (TC-BKL-51)": a story of a Feature under an Epic switched on holds its month Task; a Feature switched off on its own, a closed Feature and a Feature of a done Epic do not; Admin lists open Epics and open Features only, "On (Epic)"; Epics written apart and sorted, a file without Epics as before; merged by Epic and Feature) ; E2E `hours-per-story.e2e.mjs` ("TC-BKL-51: the Scrum Master switches an Epic on — its open Features follow, one switched off on its own stays off; closed Epics and Features are not offered": the closed Epic and the closed Feature not listed; Switch on for Epic #100 saves `epics` to Git and both open Features read "On (Epic)"; Feature #202 switched off stays off under the Epic).
 **TC-BKL-47 Hours in the Close pop-up** — Req BKL-58, BKL-39 — L1 `close-list.test.mjs` ("BKL-58: the hours typed in the pop-up are saved before the Task closes; a Task whose hours fail stays open with its parents (TC-BKL-47)"): the changed hours of a month Task are written before its close, only the values that differ; a Task whose hours fail is left open with its story and Feature, and the failure names it; E2E `shell.e2e.mjs` ("TC-BKL-47, TC-BKL-48: Close shows the hours of each Time Writing Task being closed and a confirmation that stands out until ticked"): Close on a Feature of My Tasks [Board] shows one Original Estimate and Completed Work pair per ticked month Task (yours; another person's is not ticked). Browser check: a locked month's field is read only with the reason; a letter or a negative number shows the error and disables Close.
 
 **TC-BKL-48 The hours confirmation stands out** — Req BKL-59 — E2E `shell.e2e.mjs` ("TC-BKL-47, TC-BKL-48: Close shows the hours of each Time Writing Task being closed and a confirmation that stands out until ticked"): the confirmation is a highlighted group "Confirm your Time Writing hours", not ticked; "Tick “I have updated my Time Writing hours” to close." is next to Close; ticking it turns the box calm and the reason goes. Browser check: light and dark theme, the box is readable and stands out.
@@ -1093,6 +1150,8 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-QV-54 Create Feature titles carry the stream's name** — Req QV-46 — L1 `dp-board-match.test.mjs` ("QV-46: Create Feature titles and the QMS-0025 search use the stream’s name; a Feature titled earlier with the view name stays a 100% match (TC-QV-54)"); browser check with the Content connection named "Content [Completed Releases]": Create Feature on a Content release opens the form titled "Content | <release name>"; a Feature already titled "Content [Completed Releases] | <release name>" shows as the release's 100% match and the release cannot be ticked for Create Features.
 
+**TC-QV-55 Release page actions on one row, no empty band** — Req QV-73, QV-70, UI-33 — E2E `documents-and-data.e2e.mjs` ("TC-QV-55: every Release page shows Show, Product Owner, ↻, ⋯ and ⚙ on one row, with no empty band above the tiles": on DP, CP, IOCC, Content, Tool Validations and an imported S&S IT export, at 1536 px with a Product Owner in the Epic setup — one row of page actions; ⚙ Settings for {page} vertically on the line of Show / Product Owner / ↻ / ⋯ and last at the right; the row one control high; at most 20 px from the row to the next thing shown and from the row and its warnings to the tiles or tabs; ⋯ and the Product Owner filter in the row) ; browser check: open DP at about 1500 px and 390 px, light and dark — Show, Product Owner (label beside the field), ↻, ⋯ and ⚙ on one line (wrapping right-aligned on a phone, ⚙ beside the last line), the warnings under it, then the tiles; in the Releases panel the State / Type / People strip lines up with the title and the toolbar; the same on CP, IOCC, Content, Tool Validations and a Windchill export page.
+
 **TC-CON-68 Remove a shared view for everyone, the next start of every browser drops it, Restore brings it back** — Req CON-109, CON-110, CON-111, CON-112, GIT-26, SET-17 — **UAT** — L1 `views-remove.test.mjs` ("CON-111: a removal marker is applied once — the shared view goes (also when changed here), My views and PATs stay (TC-CON-68)", "CON-110: Git wins for a removed view — not added from Git, not merged back by a computer that still has it (TC-CON-68)", "GIT-26: the first sync from another repository removes nothing for a removal marker there and marks it as seen (TC-CON-68)", "CON-109, CON-110, CON-112: Remove and Delete for everyone in Git — backup, marker, setup without it, data files deleted; Restore clears the marker (TC-CON-68, TC-CON-69)"); E2E `remove-views-for-everyone.e2e.mjs` ("TC-CON-68: the Tool Owner removes a shared view for everyone — the next start of another browser drops it with a notice, keeps My view and the PAT; Restore brings it back"); UAT with two people on two computers on the same data repository: the second person has the shared views, one view of their own (My views) and a server PAT. The Tool Owner opens Admin → Data & history → Other views, ⋯ of a shared view → Remove for everyone… — the pop-up names the view and says it affects everyone who uses the shared setup (the number of people is not known) and that My views and PATs are kept; Remove for everyone. The second person (whose ⋯ items are disabled with "Only the Tool Owner …") restarts the app: the notice "The Tool Owner removed 1 shared view: …" shows once, the view is gone from Other views and the menu, their own view and PAT are still there; a further restart shows no notice. The Tool Owner restores the view in Admin → Streams → Removed connections (listed first, "Removed for everyone by …"); after the second person's next start it is back.
 
 **TC-CON-69 Delete a shared view for everyone with its data in Git** — Req CON-110, CON-111 — L1 `views-remove.test.mjs` ("CON-109, CON-110, CON-112: Remove and Delete for everyone in Git — backup, marker, setup without it, data files deleted; Restore clears the marker (TC-CON-68, TC-CON-69)"); E2E `remove-views-for-everyone.e2e.mjs` ("TC-CON-69: Delete for everyone lists and deletes the view’s data file in Git; a browser that still has the view loses it"); browser check (Tool Owner, Git storage that can save): ⋯ → Delete for everyone… on an on-prem view with data in Git lists `azure-data/<id>.json`; after Delete for everyone the file is gone from the repository (its history stays in GitHub), `azure-views-removed.json` records it with mode "delete", and another browser that still had the view loses it at its next start and does not get it back from the on-prem data in Git.
@@ -1232,15 +1291,15 @@ TC-OVR-01 to TC-OVR-03 tested the earlier Overview and are **retired** with OVR-
 
 **TC-CAP-36 Team Capacity arithmetic** — Req CAP-65, CAP-67, CAP-63 — L1 `team-capacity.test.mjs` (person-month calculation) and `git-storage.test.mjs` ("TC-CAP-36: monthly Team Capacity deductions round-trip through the shared planning file independently of Old Calculation"): in a synthetic month the full capacity from the employed weekdays, the regional holiday only for its region, the standard deductions for everyone; a PTO plan without an actual deducted, an explicit 0 actual deducting nothing, a recorded actual replacing the plan; plan and actual utilization over the available hours; totals from summed hours, a zero capacity without an infinite share; removed Tasks and other months left out; the deductions saved and read back (negative, non-numeric and infinite values as 0, none kept when all are 0) without touching the Standard Hours.
 
-**TC-CAP-37 Team Capacity filters and member detail** — Req CAP-65, CAP-66, CAP-67, CAP-68, CAP-69, CAP-70, CAP-71, CAP-72 — **UAT** — E2E `team-capacity.e2e.mjs` ("TC-CAP-37: Team Capacity filters reconcile Task hours and show each member’s shared deductions after reload"; "TC-CAP-37: every team member is listed and a member without planned work is highlighted as Planning not updated"; "TC-CAP-37: a viewer without the capacity settings permission cannot edit shared deductions"; "TC-CAP-37: a joiner saved under another name is counted from the default until Same person as… links the profile"; "TC-CAP-37: without Edit people the Same person as… link is disabled with the reason"; "TC-CAP-37: Same person as… in Admin → People links a name not in Azure DevOps to the Azure DevOps name"): the Tool Owner sets Travel 3 h, Breaks 1.5 h, Meetings 0.5 h (the summary names them; kept after a reload); Team Capacity in April of this year (top-bar month): the tiles and the Total / team row reconcile with the Tasks (Planned 50, Actual 27, Standard deductions 10 for two members, utilization from the summed hours); Region, Role and Team member narrow the people (deductions 5), one member shows their Time Writing Tasks with IDs, type Work, estimate and completed work, not another month's; Stream and Product owner narrow the work hours, not the capacity; May and April of last year by the top-bar month. A viewer without *Manage shared settings* has no Edit… of a capacity setting (formerly Edit capacity settings…). *Added 1 Dec 2026 (CAP-68):* a joiner from May whose profile is saved with other letter case and spaces has no row in April and one row in May. *Added 1 Dec 2026:* "TC-CAP-37: Team Capacity stripes follow displayed rows in both themes and preserve totals" — in the light and the dark theme the rows of Team workload alternate the two surface colours (also after sorting by Team member and filtering to one member), the Total row keeps the summary surface, and the member's Tasks alternate in both sort orders. *Added 1 Dec 2026 (CAP-69, CAP-70; KB-236):* the joiner from May saved as " joy\u00a0EXAMPLE " is shown in May as Counted from "May 1 (saved as joy EXAMPLE)"; a joiner whose Time tracking started (1 December) is saved as "Example, Joy" while Azure DevOps has "Joy Example": in October Joy Example is counted from "January 1 (default)" (another member "(own)") and the warning notice names "Example, Joy (from December 1)"; Same person as… opens with nothing chosen and Link waits for the choice ("Choose the Azure DevOps name first."); Link to Joy Example — no row in October, no notice, Planned work 6; in December Joy Example is counted from "December 1 (own)" with the moved region US. A viewer whose role denies *Edit people* sees the button disabled with the reason. In Admin → People & access → People, the drawer of "Example, Joy" (Status Not in Azure DevOps) offers the same Same person as…; after Link the row is gone and Joy Example is "Active since December 1". *Added 1 Dec 2026 (CAP-71, CAP-72):* against a mocked dev.azure.com whose Time Writing team lists Ada (a month Task with 40 h Original Estimate), Ben (no Time Writing) and Nia (Time tracking started on the first of next month): in this month Ben is listed (from the team list), his Status is the warning pill "Planning not updated", his row is in the amber highlight over the stripes, Ada's is not (Status Capacity); the tile Planning not updated (people) shows 1; Nia is not listed; Status → Planning not updated leaves only Ben; next month Nia is listed and flagged, the tile shows 3.
+**TC-CAP-37 Team Capacity filters and member detail** — Req CAP-65, CAP-66, CAP-67, CAP-68, CAP-69, CAP-70, CAP-71, CAP-72 — **UAT** — E2E `team-capacity.e2e.mjs` ("TC-CAP-37: Team Capacity filters reconcile Task hours and show each member’s shared deductions after reload"; "TC-CAP-37: every team member is listed and a member without planned work is highlighted as Planning not completed"; "TC-CAP-37: a viewer without the capacity settings permission cannot edit shared deductions"; "TC-CAP-37: a joiner saved under another name is counted from the default until Same person as… links the profile"; "TC-CAP-37: without Edit people the Same person as… link is disabled with the reason"; "TC-CAP-37: Same person as… in Admin → People links a name not in Azure DevOps to the Azure DevOps name"): the Tool Owner sets Travel 3 h, Breaks 1.5 h, Meetings 0.5 h (the summary names them; kept after a reload); Team Capacity in April of this year (top-bar month): the tiles and the Total / team row reconcile with the Tasks (Planned 50, Actual 27, Standard deductions 10 for two members, utilization from the summed hours); Region, Role and Team member narrow the people (deductions 5), one member shows their Time Writing Tasks with IDs, type Work, estimate and completed work, not another month's; Stream (Platform, then Services) narrows the work hours, not the capacity, and there is no Product owner filter (*changed 3 Dec 2026*, CAP-66); May and April of last year by the top-bar month. A viewer without *Manage shared settings* has no Edit… of a capacity setting (formerly Edit capacity settings…). *Added 1 Dec 2026 (CAP-68):* a joiner from May whose profile is saved with other letter case and spaces has no row in April and one row in May. *Added 1 Dec 2026:* "TC-CAP-37: Team Capacity stripes follow displayed rows in both themes and preserve totals" — in the light and the dark theme the rows of Team workload alternate the two surface colours (also after sorting by Team member and filtering to one member), the Total row keeps the summary surface, and the member's Tasks alternate in both sort orders. *Added 1 Dec 2026 (CAP-69, CAP-70; KB-236):* the joiner from May saved as " joy\u00a0EXAMPLE " is shown in May as Counted from "May 1 (saved as joy EXAMPLE)"; a joiner whose Time tracking started (1 December) is saved as "Example, Joy" while Azure DevOps has "Joy Example": in October Joy Example is counted from "January 1 (default)" (another member "(own)") and the warning notice names "Example, Joy (from December 1)"; Same person as… opens with nothing chosen and Link waits for the choice ("Choose the Azure DevOps name first."); Link to Joy Example — no row in October, no notice, Planned work 6; in December Joy Example is counted from "December 1 (own)" with the moved region US. A viewer whose role denies *Edit people* sees the button disabled with the reason. In Admin → People & access → People, the drawer of "Example, Joy" (Status Not in Azure DevOps) offers the same Same person as…; after Link the row is gone and Joy Example is "Active since December 1". *Added 1 Dec 2026 (CAP-71, CAP-72):* against a mocked dev.azure.com whose Time Writing team lists Ada (a month Task with 40 h Original Estimate), Ben (no Time Writing) and Nia (Time tracking started on the first of next month): in this month Ben is listed (from the team list), his Status is the warning pill "Planning not updated", his row is in the amber highlight over the stripes, Ada's is not (Status Capacity); the tile Planning not updated (people) shows 1; Nia is not listed; Status → Planning not updated leaves only Ben; next month Nia is listed and flagged, the tile shows 3.
 
 **TC-CAP-38 New joiners: the profile found by name, letter case and spaces, or e-mail** — Req CAP-68, CAP-65, CAP-15 — L1 `team-capacity.test.mjs` ("CAP-68: a joiner’s Time tracking started is found by exact name, by letter case and spaces, or by e-mail — 0 days before it, one row (TC-CAP-38)"): four people with Tasks in October, November and December 2026 and Time tracking started 1 Dec 2026 — the profile under the exact name, under " omar\u00a0 NEW " (case, non-breaking and extra spaces), under another name with the person's e-mail, and two profiles that both match ("quinn ray", "Quinn  Ray"): the first three have no days in October and November and 23 days in December, the ambiguous one keeps the default (counted from May); Team Capacity has no joiner row before December and one row each in December (the profile's region used), the two ambiguous profiles listed as before. E2E `team-capacity.e2e.mjs` (TC-CAP-37): a joiner from May saved as " joy\u00a0EXAMPLE " with Tasks in April and May has no row in April and one row in May.
 
 **TC-CAP-41 A profile without dates takes them from the other spelling** — Req CAP-68, CAP-69 — L1 `team-capacity.test.mjs` ("CAP-68: a profile without dates takes them from the other spelling of the same person (TC-CAP-41)": the team list's "Example , Joy" (listed, region, role, no date) and People's "Example, Joy" (Time tracking started 4 Dec 2026) — no row in October and November, one row in December counted from 4 Dec (own, saved as "Example, Joy"), region and role kept, no warning, October hours not counted; two other spellings with dates: none).
 
-**TC-CAP-42 Everyone in the team and Planning not updated** — Req CAP-71, CAP-72, CAP-65, CAP-68 — L1 `team-capacity.test.mjs` ("CAP-71, CAP-72: every team member listed, Planning not updated for available hours without planned work (TC-CAP-42)"; "CAP-71: a team-list spelling and an Assigned To spelling of the same person are one row (TC-CAP-42)"): with the team list given, a member with no profile and no Tasks is listed with the full month (22 days, 176 h, standard deductions 6 h, 170 h available, counted from the default) and Status "Planning not updated"; a member with a month Task with an Original Estimate and no actual yet is "Capacity", not flagged; a whole month of leave gives 0 h and "No capacity", not flagged; removed, a team role not counted, a joiner before the start and a leaver after Left on are not listed (the joiner is from their month); the team list's "Example , Joy" with the Assigned To "Example, Joy" and "Jay Example" with "Example, Jay" (same work e-mail) are one row each, under the Assigned To name with its Tasks; with the listed profile "Example , Joy" (no dates) and "Example, Joy" (dates) one row, with or without the team list; the Stream filter narrows a member's planned work to 0 without flagging them; the Status filter keeps only the flagged people and the totals follow; without the team list (sample) a member with nothing is not listed. E2E: TC-CAP-37.
+**TC-CAP-42 Everyone in the team and Planning not updated** — Req CAP-71, CAP-72, CAP-65, CAP-68 — L1 `team-capacity.test.mjs` ("CAP-71, CAP-72, CAP-85: every team member listed, Planning not completed for available hours without (enough) planned work (TC-CAP-42)"; "CAP-71: a team-list spelling and an Assigned To spelling of the same person are one row (TC-CAP-42)"): with the team list given, a member with no profile and no Tasks is listed with the full month (22 days, 176 h, standard deductions 6 h, 170 h available, counted from the default) and Status "Planning not updated"; a member with a month Task with an Original Estimate and no actual yet is "Capacity", not flagged; a whole month of leave gives 0 h and "No capacity", not flagged; removed, a team role not counted, a joiner before the start and a leaver after Left on are not listed (the joiner is from their month); the team list's "Example , Joy" with the Assigned To "Example, Joy" and "Jay Example" with "Example, Jay" (same work e-mail) are one row each, under the Assigned To name with its Tasks; with the listed profile "Example , Joy" (no dates) and "Example, Joy" (dates) one row, with or without the team list; the Stream filter narrows a member's planned work to 0 without flagging them; the Status filter keeps only the flagged people and the totals follow; without the team list (sample) a member with nothing is not listed. E2E: TC-CAP-37.
 
-**TC-CAP-43 Holidays already added for you** — Req CAP-73 — L1 `regional-holidays.test.mjs` ("CAP-73: the holidays already added for a person — everyone’s and their region’s, by name, with hours; other regions not; no region: only everyone’s (TC-CAP-43)"); E2E `shell.e2e.mjs` ("TC-CAP-43: Time Writing lists the holidays already added for the person, with their region"): with the sample data, Ana Costa's Time Writing shows "Holidays already added for you in {month} · Netherlands" and "Do not add these as leave". Browser check: in December the two Netherlands holidays are listed with 8 h each and 16 h in total; a person without a region gets the warning notice.
+**TC-CAP-43 Holidays already added for you** — Req CAP-73 — L1 `regional-holidays.test.mjs` ("CAP-73: the holidays already added for a person — everyone’s and their region’s, by name, with hours; other regions not; no region: only everyone’s (TC-CAP-43)"); E2E `shell.e2e.mjs` ("TC-CAP-43: Time Writing lists the holidays already added for the person, with their region"): with the sample data, Ana Costa's Time Writing shows, under the heading row Leave and holidays (ACT-38: no separate card), "Public holidays · Netherlands: {total} h, added for everyone in Netherlands … — do not add them as leave." or, in a month without one, "No public holidays for Netherlands in {month}." Browser check: in December the two Netherlands holidays are rows of the block with 8 h each and the line says 16 h; a person without a region gets the warning notice under the table.
 
 **TC-CAP-44 Standard deductions in the v3 calculation** — Req CAP-74, CAP-67, ACT-28 — L1 `standard-deductions.test.mjs` ("CAP-74: v3 takes the standard deductions off every capacity figure, pro-rated by the working days employed; v2 does not (TC-CAP-44)"): with Travel 2 h, Breaks 6 h and Meetings 4 h in November 2026 (21 working days) and v3 the default, a person employed the whole month has 168 − 12 = 156 h, a joiner on 16 Nov (11 days) 88 − 6.29 = 81.71 h, on Time Writing (hint "168h contractual − 12h standard deductions") and on Team Capacity alike; with v2 (the default) nothing is taken off; none set: 0; a typed formula reads [Standard deductions]; `team-capacity.test.mjs` ("Team Capacity uses recorded zero for PTO and applies mapped holidays and shared hours by person"): with v3 the default, a member employed 11 of 22 days has half the 6 h deductions. Browser check: Admin → Capacity & time → Calculation profiles → Edit offers "Standard deductions" in the Bottom (not ticked on v1 and v2); making v3 the default changes Time Writing's Capacity tile and Team Capacity's Standard deductions column.
 
@@ -1249,6 +1308,44 @@ TC-OVR-01 to TC-OVR-03 tested the earlier Overview and are **retired** with OVR-
 **TC-CAP-47 v3 is the default calculation** — Req CAP-77, CAP-74, CAP-42 — L1 `standard-deductions.test.mjs` ("CAP-77: v3 (with standard deductions) is the default without a choice; v2 chosen is kept (TC-CAP-47)"): without a choice the default is v3 and the standard deductions come off (Time Writing 168 h − 12 h = 156 h; Team Capacity pro-rated); v3 needs no stored entry, v2 chosen is kept; `calculation-profiles.test.mjs` ("CAP-41/42: the default profile is v3 (CAP-77) until another one is chosen; v2 when chosen"); E2E `shell.e2e.mjs` ("TC-CAP-16: Settings → Calculation profiles — built-ins, a copied profile edited and made the default for every page"): the v3 row shows Default, v2 does not; `team-capacity.e2e.mjs` ("TC-CAP-37: Team Capacity filters reconcile Task hours and show each member’s shared deductions after reload"): the deductions come off Team Capacity with no profile chosen.
 
 **TC-CAP-48 A v2 default saved before v3 reads as v3** — Req CAP-78, CAP-77 — L1 `standard-deductions.test.mjs` ("CAP-78: a v2 default saved before v3 became the default reads as v3 once; a choice made since is kept (TC-CAP-48)"): a stored v2 default without the mark is dropped, the default is v3 and Time Writing's capacity takes the deductions off (168 h − 12 h = 156 h); v2 with the mark is kept and stays kept when read back; v1 is not changed; `calculation-profiles.test.mjs` ("CAP-41/42 …"): v2 made the default with Make default is kept.
+
+**TC-CAP-49 Historical hours on Team Capacity** — Req CAP-79, HIS-05, HIS-09, HIS-12, HIS-13, CAP-72 — **UAT** — L1 `team-capacity.test.mjs` ("TC-CAP-49: a month before the cut-off counts the imported planned and actual hours, PTO and holidays, and leaves out the Azure DevOps Time Writing Tasks of that month (CAP-79, HIS-05, HIS-09, HIS-12, HIS-13)"; "TC-CAP-49: a month from the cut-off on is unchanged by the Historical hours (CAP-79, HIS-05)"; "TC-CAP-49: Planning not completed (no planned work) is not shown for a person with imported Expected hours; a person without an imported row is flagged as before (CAP-79, CAP-72)"): August (cut-off October) counts Ana's imported 100 h planned / 90 h actual, her imported 16 h leave as PTO and the All-BLR holiday, not her 99 h Azure DevOps Task; a leaver of the history is listed with the region and role of People in August and not after Left on; the member's table marks the imported rows, without a link or stand-in IDs; October gives the same rows, tiles and totals with and without the history; imported Expected hours are planned work (not flagged), a team member without an imported row is flagged; E2E `team-capacity-history.e2e.mjs` ("TC-CAP-49: Team Capacity shows the Historical hours for a month before the cut-off and Azure DevOps from it on, never both"): with history-hours.json in a fake Git (cut-off May), April shows 42 h planned / 35 h actual from the history (not the Azure DevOps April Tasks), the intro names the Historical hours, the leaver listed, Planning not updated only for the person with no imported row, the member's Time Writing row "(Historical hours)" with no link; May shows the Azure DevOps hours only. Browser check (UAT): with the team's real history file, compare a month before the cut-off on Team Capacity with the same month on the Team overview (planned, actual, PTO per person).
+
+**TC-CAP-50 Team Capacity fits the window, even tiles, utilization and status colours** — Req CAP-66, UI-37 — E2E `team-capacity.e2e.mjs` ("TC-CAP-50: Team Capacity fits the window at 1280 and 1920 px, with even tiles and utilization colours"): with synthetic members (one planned far above the month's capacity, one far below), at 1280 and 1920 px the page does not scroll sideways (also at 390 px), the filter fields, Reset filters, the table's toolbar controls and the tiles stay inside the panel and page, the first filter field and the notice line up with the panel title, Reset filters sits on the fields' line at their height, **Group by** follows Reset filters on the filters' line with the same vertical middle as a filter field (within 3 px; *added 3 Dec 2026*, UI-37), Columns, the density pick list and Export share one height (36 px), and the eight tiles stand in two rows of four of one width; in the light and the dark theme the over-planned member's Plan utilization (%) reads "↑ n.n" in the danger colour and the other's "↓ n.n" in the series blue, the Planned work (h) tile hint keeps its band colour, and the statuses are the danger pill (Overloaded) and the info pill (Capacity); the Total / team row's utilizations read with their band arrow (TC-CAP-37's first scenario). Fails on the build before KB-241 (Reset filters ran past the panel at 1280 px) ; browser check: Team Capacity at 1280, 1536 and 1920 px and on a phone in both themes — compared with Team overview.
+
+**TC-CAP-51 Group by on Team Capacity with group subtotals** — Req CAP-80, UI-35, UI-37, UI-25, UI-27, UI-28 — L1 `team-capacity.test.mjs` ("CAP-80: group subtotals are the sums of their members and add up to the Total / team row; utilizations from the sums (TC-CAP-51)", "CAP-80: a group of one member’s Tasks sums the Original estimate and Completed work that are recorded; none recorded stays empty (TC-CAP-51)"); E2E `team-capacity.e2e.mjs` ("TC-CAP-51: Team workload groups by Region with subtotals that add up to the Total / team row, and groups close and open"): with synthetic members in two regions, grouped by **Role, then Region** by default with the groups open (*changed 3 Dec 2026*: "Role: QE 2 rows" with India and US under it, then "Role: QMS"), Group by offers Role, Region and Status only and there is no Filter by column; grouped by Region each group row shows its count and, under every hour column, the sum of its members, the utilizations recomputed from the sums with a band colour and Status empty; the groups add up to the Total / team row; a group closes and opens, Collapse all leaves the group rows, Expand all brings the rows back; the grouping stays after a reload, No grouping brings the plain list back and a chosen No grouping is still there after a reload — not replaced by the default (also with `E2E_CPU_SLOWDOWN=4`); browser check: group the one-member Time Writing table by Type — each group row sums its Original estimate and Completed work; Export of a grouped Team workload writes the member rows and the Total / team row, no group rows.
+
+**TC-CAP-53 Actuals not updated in its window, the actual-hours highlight and the split tile** — Req CAP-82, CAP-83, CAP-72, CAP-81, SET-50, SET-52 — **UAT** — L1 `team-capacity.test.mjs` ("CAP-82: below the threshold is Actuals not completed — 49 % is, 50 % and 51 % are not; only with planned work and in the window (TC-CAP-53)", "CAP-82: the window runs from the last seven days of the month until the actuals closure, in UTC; past and future months are outside (TC-CAP-53)", "CAP-82, CAP-85: a member is Actuals not completed in the window only, after Planning not completed and before the load statuses; the team flag on the totals (TC-CAP-53)", "CAP-82: Actuals not completed below is a whole number from 1 to 100, 50 by default and for an old settings file; saved with the Utilization bands (TC-CAP-53)"): 49 / 50 / 51 h of 100 h planned at the default 50 %; 0 h planned never flagged; October 2026 window 25 Oct 00:00 UTC (open) to the end of 4 Nov (closed on 5 Nov), the day before (closed), a past month and a future month (closed), February from 22 Feb, a moved closure day, an early lock by hand, the actuals lock day 2; precedence No capacity → Planning not updated → Actuals not updated → Overloaded / Balanced / Capacity; the default 50, a settings file without the field and invalid values (0, 101, 50.5, "x") as 50, a custom 60, and a save of the bands without the field keeping the saved value; E2E `team-capacity.e2e.mjs` ("TC-CAP-53: Actuals not completed in its window — the pill, the amber actual-hours block and tile, the split tile, and the threshold from the Actual work tile") with the page clock fixed.
+- Pre: synthetic sample; Team Capacity as a person with the capacity rights; a member with planned work and little actual work in the month shown (e.g. 90 h planned, 30 h actual).
+- Steps:
+  1. Open the month on a day before its last 7 days (the clock of the test: 20 April).
+  2. Open it inside the window (28 April).
+  3. ⚙ of the **Actual work (h)** tile → Utilization bands: set *Actuals not updated below* to 60, Save; then to 30.
+  4. Look at the last tile at 1280, 1920 and 390 px wide.
+- Expected:
+  - Step 1: nobody is "Actuals not updated"; the tile **Not updated (people)** has two halves, Planning with its count and Actuals with "—", whose label / tooltip reads "Actuals not updated is checked from April 24 until May 4".
+  - Step 2: the member's Status is **Actuals not updated** in the warning pill; their Actual work, Actual utilization and Actual free cells are amber (the other cells and the group / Total rows are not); a member with Balanced or Overloaded actuals has a green or red block, one with capacity none; the Actuals half counts the flagged members; Export has no tint.
+  - Step 3: at 60 the **Actual work (h)** tile turns amber and its hint begins "Actuals not updated · "; at 30 nobody is flagged and the tile shows the band of the team's actual utilization (blue when it has capacity).
+  - Step 4: the split tile is as wide and as tall as the other tiles of its row (±1 px); at 390 px nothing runs out of it and the page does not scroll sideways.
+
+**TC-CAP-54 Planning not completed below its threshold** — Req CAP-84, CAP-72, CAP-81 — L1 `team-capacity.test.mjs` ("CAP-84, CAP-85: Planning not completed below the set share of the available hours, no planned work included, before the bands (TC-CAP-54)", "CAP-84: Planning not completed below is a whole number from 1 to 100, 50 by default and for an old settings file; saved with the Utilization bands (TC-CAP-54)"), `targeted-settings.test.mjs` (the bands part, its Changes entry and its short value with *planning not completed below 50% of available*): for every member at the default 50 % and at 1, 30 and 100 %: No capacity without available hours, Planning not updated with 0 h own plan, Planning not completed when the own plan is above 0 h and below the share of the available hours, else a band; the Plan status filter keeps only those members and the totals follow; the default 50, a settings file without the field and invalid values (0, 101, 50.5, "", "x", null) as 50, a custom 40, a save of the bands without the field keeping the saved value and the other settings kept; browser check: Admin → Capacity & time → Utilization bands shows *Planning not completed below (% of available)* before *Actuals not updated below (% of plan)*.
+
+**TC-CAP-55 Plan status and Actual status in two columns** — Req CAP-84, CAP-80, CAP-81, CAP-82, CAP-83, PGB-39 — **UAT** — L1 `team-capacity.test.mjs` ("CAP-84: Actual status — Actuals not completed in the window, else the band of the actual utilization; its own filter (TC-CAP-55)"), `page-tabs.test.mjs` ("PGB-39: Team Capacity’s rows as a data source, its builders, its file; a dashboard file keeps blocks over it (TC-PGB-30)": the fields *Plan status* and *Actual status*): the Actual status is No capacity without available hours, Actuals not updated in its window, else the band of the actual utilization (the same as its colour) at three band settings; the Plan status does not change with the actuals; both filters together keep only rows with both; E2E `team-capacity.e2e.mjs` ("TC-CAP-55: Plan status and Actual status in two columns, Planning not completed below its threshold, one Status filter for both"; the existing TC-CAP-37, TC-CAP-50, TC-CAP-51 and TC-CAP-53 scenarios read the two pills, the five Group by options and the amber Actual status cell; also with `E2E_CPU_SLOWDOWN=4`).
+- Pre: synthetic sample; Team Capacity as a person with the capacity rights; a month with two members whose planned work is small (e.g. 11 % and 17 % of their available hours), outside the Actuals not updated window.
+- Steps:
+  1. Look at the columns of Team workload.
+  2. ⚙ of the **Actual work (h)** tile → Utilization bands: set *Planning not completed below* to 15, Save.
+  3. Status filter: tick **Plan: Planning not completed**; then also **Actual: Overloaded**; then Reset filters.
+  4. Group by **Actual status**.
+- Expected:
+  - Step 1: **Plan status** after Free / gap (h) and **Actual status** after Actual free (h); no single Status column; both members **Planning not completed** (amber pill, the row not tinted) and **Capacity** (blue pill) as Actual status.
+  - Step 2: the member at 11 % stays Planning not completed; the member at 17 % shows the band of their plan utilization (Capacity).
+  - Step 3: only the member at 11 % is listed; with Actual: Overloaded too nobody is listed; Reset filters lists both again. The filters, Reset filters and Group by stay on one line at 1280 px.
+  - Step 4: one group "Actual status: Capacity" with both members.
+
+**TC-CAP-56 One "not completed" bucket for plan and actuals** — Req CAP-85, CAP-72, CAP-82, CAP-83, CAP-84 — L1 `team-capacity.test.mjs` ("CAP-71, CAP-72, CAP-85: every team member listed, Planning not completed for available hours without (enough) planned work (TC-CAP-42)", "CAP-84, CAP-85: Planning not completed below the set share of the available hours, no planned work included, before the bands (TC-CAP-54)", "CAP-82, CAP-85: a member is Actuals not completed in the window only, after Planning not completed and before the load statuses; the team flag on the totals (TC-CAP-53)"), `targeted-settings.test.mjs` ("SET-52: the current value of a setting in short"); E2E `team-capacity.e2e.mjs` ("TC-CAP-37: every team member is listed and a member without planned work is highlighted as Planning not completed", "TC-CAP-53: Actuals not completed in its window — the pill, the amber actual-hours block and tile, the split tile, and the threshold from the Actual work tile"), `team-capacity-history.e2e.mjs` ("TC-CAP-49: Team Capacity shows the Historical hours for a month before the cut-off and Azure DevOps from it on, never both"): no planned work and planned work below the share are one Plan status **Planning not completed** (the flag, the status and the row highlight agree for every row; at 1 % a member without planned work is still in it); the Plan statuses are Planning not completed, Overloaded, Balanced, Capacity, No capacity — no Planning not updated; the Actual status **Actuals not completed** in its window; the tile **Not completed (people)** counts each bucket (Planning 2 for April's Ada and Sam, Actuals 1 in the window); the setting label *Actuals not completed below (% of plan)* and the summaries; a member planning above the share (120 h) is not highlighted.
+
+**TC-CAP-52 Status on the Utilization bands** — Req CAP-81, CAP-66, CAP-72 — L1 `team-capacity.test.mjs` ("CAP-81: Overloaded, Balanced and Capacity follow the Utilization bands of the settings, as the colour of the plan utilization (TC-CAP-52)"): with synthetic members and the bands 100 / 80, 5 / 2, 120 / 1 and 1 / 0, every member with available hours and planned work has the Status of the band of their plan utilization (bandOf), the default unchanged and a lower *Overloaded above* making a member Overloaded sooner; E2E `team-capacity.e2e.mjs` ("TC-CAP-50: …": Overloaded in the danger pill beside the ↑ red utilization with the default bands); browser check: set *Overloaded above* to 90 % in Admin → Capacity & time — a member planned at 95 % shows ↑ red and Overloaded.
 
 **TC-CAP-46 Change a holiday's hours on Time Writing** — Req CAP-76, CAP-73, CAP-60, MON-06, MON-07 — **UAT** — L1 `regional-holidays.test.mjs` ("CAP-76: a holiday’s hours can be changed for your own region; everyone’s or another region’s need the right to edit the holidays; not after the actuals lock (TC-CAP-46)", "CAP-76: the new holiday hours follow Time Writing’s lock rules and are checked (TC-CAP-46)", "CAP-76: each listed holiday keeps its own Original Estimate and Completed Work (TC-CAP-46)"); E2E `holiday-hours.e2e.mjs` ("TC-CAP-46: Time Writing — a Team Member changes the hours of their own region’s holiday; everyone’s holiday needs the right to edit the holidays"): against a mocked dev.azure.com, a Team Member in the Netherlands changes Kings Day from 8 h to 4 h (a negative value is refused, Save hours disabled); one PATCH to dev.azure.com for that Task only, with Original Estimate and Completed Work before the planning lock, Completed Work only after it; the list shows 4 h; everyone's Year-end shutdown is disabled with the reason.
 
@@ -1370,11 +1467,11 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-GIT-28 Load latest Release Details runs as a background job** — Req GIT-33, GIT-35, GIT-36 — **UAT** — `other-views.test.mjs` ("GIT-33…GIT-38: Load everything and Load latest Release Details as background jobs — listed in Jobs done, one at a time (either kind), the version recorded only when every part loaded (TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-31)") ; E2E `own-other-views.e2e.mjs` ("TC-GIT-28: Load latest Release Details runs as a background job reading the Stream mapping only — the pop-up closes at once and stays closed while it runs; Load everything stays on the Git storage tab, one load at a time (TC-GIT-29, TC-GIT-30, TC-GIT-31)") ; browser check: in the forced pop-up press Load latest Release Details — the pop-up closes at once, the top bar shows "1 running" and Background jobs lists "Load latest Release Details · Running" with the part being loaded; the app can be used; the job ends Done with what was loaded and the pop-up does not come back.
 
-**TC-GIT-29 One load at a time; Load everything on the Git storage tab** — Req GIT-33, GIT-34, GIT-37, GIT-38 — `other-views.test.mjs` ("GIT-33…GIT-38: Load everything and Load latest Release Details as background jobs — listed in Jobs done, one at a time (either kind), the version recorded only when every part loaded (TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-31)") ; E2E `own-other-views.e2e.mjs` ("TC-GIT-28: …": the Admin button disabled "Loading in the background…" while the job runs; afterwards it starts the same job, the panel shows its result) ; browser check: while a load job runs Admin → Data & history → Git storage shows Load everything from Git disabled with the line pointing to Background jobs; afterwards Load everything from Git adds a second job and the panel shows Loaded: ….
+**TC-GIT-29 One load at a time; Load everything on the Git storage tab** — Req GIT-33, GIT-34, GIT-37, GIT-38 — `other-views.test.mjs` ("GIT-33…GIT-38: Load everything and Load latest Release Details as background jobs — listed in Jobs done, one at a time (either kind), the version recorded only when every part loaded (TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-31)") ; E2E `own-other-views.e2e.mjs` ("TC-GIT-28: …": the Admin button disabled "Loading in the background…" while the job runs; afterwards it starts the same job, the panel shows its result) ; browser check: while a load job runs My settings → Servers and PATs (Git storage) shows Load everything from Git disabled with the line pointing to Background jobs; afterwards Load everything from Git adds a second job and the panel shows Loaded: ….
 
 **TC-GIT-30 A failed background load brings the pop-up back** — Req GIT-35, GIT-31, GIT-32 — `other-views.test.mjs` ("GIT-33…GIT-38: Load everything and Load latest Release Details as background jobs — listed in Jobs done, one at a time (either kind), the version recorded only when every part loaded (TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-31)") ; E2E `own-other-views.e2e.mjs` ("TC-GIT-26: …": the job needs a look and the pop-up comes back with what failed, the Git storage setup and Retry; Retry starts a new job) ; browser check: with GitHub refusing the token, Load everything from Git closes the pop-up, the job ends Needs a look naming Connection setup, and the pop-up comes back in its failed state; Retry closes it again and starts a new job.
 
-**TC-GIT-31 The forced load reads the Stream mapping only; Load everything reads everything** — Req GIT-36, GIT-37, GIT-38 — L1 `other-views.test.mjs` ("GIT-33…GIT-38: Load everything and Load latest Release Details as background jobs — listed in Jobs done, one at a time (either kind), the version recorded only when every part loaded (TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-31)") ; E2E `own-other-views.e2e.mjs` ("TC-GIT-28: …": the mocked GitHub's request log during Load latest Release Details holds only azure-views.json, its markers, custom-streams.json and other-views/ files; Load everything from Git on the Git storage tab reads the planning data (setup/ or planning-data.json), access.json, azure-data/ and windchill-data/ too; no Load from Git tab) ; browser check: the pop-up's job lists "Loaded: custom streams; connection setup"; the Release Details pages fetch as before; Admin → Data & history → Git storage has the Load everything from Git panel and there is no Load from Git section.
+**TC-GIT-31 The forced load reads the Stream mapping only; Load everything reads everything** — Req GIT-36, GIT-37, GIT-38 — L1 `other-views.test.mjs` ("GIT-33…GIT-38: Load everything and Load latest Release Details as background jobs — listed in Jobs done, one at a time (either kind), the version recorded only when every part loaded (TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-31)") ; E2E `own-other-views.e2e.mjs` ("TC-GIT-28: …": the mocked GitHub's request log during Load latest Release Details holds only azure-views.json, its markers, custom-streams.json and other-views/ files; Load everything from Git on the Git storage tab reads the planning data (setup/ or planning-data.json), access.json, azure-data/ and windchill-data/ too; no Load from Git tab) ; browser check: the pop-up's job lists "Loaded: custom streams; connection setup"; the Release Details pages fetch as before; My settings → Servers and PATs (Git storage) has the Load everything from Git panel and there is no Load from Git section.
 
 **TC-GIT-02 Connect, create, save, load** — Req GIT-02…04, GIT-06, GIT-08, GIT-12 — **UAT**
 - Pre: TD-03.
@@ -1424,6 +1521,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-GIT-43 A later save writes only the parts that changed** — Req GIT-44 — L1 `planning-split.test.mjs` ("GIT-44: a later save writes only the parts that changed; a part changed by someone else is a conflict only when written here (TC-GIT-43)"); E2E `planning-split.e2e.mjs` ("TC-GIT-42: …; TC-GIT-43: a People change then saves only setup/people.json"), `dp-bulk-dates.e2e.mjs` ("TC-DPF-16: …": the second save writes only `setup/release-sources.json`); browser check with two browsers: A changes a person's region and B a holiday mapping, both Save to Git — both saves go through, one commit each with only its file.
 
 **TC-GIT-44 No token or PAT in the part files** — Req GIT-45 — L1 `planning-split.test.mjs` ("GIT-45: no token or PAT in any part file (TC-GIT-44)"); E2E `planning-split.e2e.mjs` ("TC-GIT-42: …": no part file holds the Git token or the PAT); browser check: after a save, search the seven files and the commit in GitHub for the token's first characters — not found.
+
+**TC-GIT-45 A GitHub request that never answers is given up and said in plain words** — Req GIT-46, GIT-27 — L1 `page-tabs.test.mjs` ("GIT-46: a GitHub request without an answer is given up after the time limit and reported in plain words (TC-GIT-45)"); browser check: block api.github.com so the request hangs (a proxy that drops answers), press Save to Git — after 2 minutes the save is tried once more, then the message "GitHub did not answer within 2 minutes (network, VPN or proxy): … is not saved. Your change is kept here …" with Retry; nothing is stuck "Saving…".
+
+**TC-GIT-46 The on-prem views' data from Git is loaded after start, file by file** — Req GIT-47, FET-21, SPD-33 — L1 `git-snapshots.test.mjs` ("GIT-47: at start the on-prem views' data is read only after the setup and the start-up fetch (or 60 seconds), once the browser is idle (TC-GIT-46)"; "GIT-47: the files are read one after another and each is applied as soon as it is read, with a turn for the browser between files (TC-GIT-46)"; "GIT-47: applying the files one by one gives the same data as applying them together; an older file never replaces newer data (TC-GIT-46)"); browser check (web app, Git storage with several on-prem view files): reload — the Time Writing fetch runs first; the on-prem views' data arrives view after view after it, and the pages answer clicks meanwhile; Settings → Connection speed shows one Git measurement per file; the Git storage read at start (SPD-33) no longer includes these files.
 
 ### 6.12 Snapshots (requires TD-04)
 
@@ -1480,7 +1581,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-SET-05 Manager not on the board** — Req SET-13 — E2E `shell.e2e.mjs` ("TC-SET-05": synthetic sample, People & roles → People, Chen Wei's drawer → Edit → Reports to → Other (type a name)… → "Maria Lopez" → Save; the drawer and the list show Maria Lopez (not on the board), the Team tree tab shows Maria Lopez at the top marked "not on the board" with Chen Wei under her, and Diya Sharma's Reports to offers Maria Lopez under "Not on the board").
 
-**TC-SET-06 Admin pages, My settings and sections** — Req SET-15, SET-16, NAV-17 — L1 `my-views.test.mjs` ("Admin and My settings: the pages, and older links opening where they moved (SET-15, TC-SET-06)"); E2E `shell.e2e.mjs` ("TC-SET-06: Admin lists the shared setup pages, My settings opens from your name; sections show one at a time with their scope, and the last one is remembered" — also opens the connection editor from Streams, KB-24; also "TC-NAV-01 / TC-NAV-17" for the Admin group and entries); browser check: the menu has an ADMIN group with Overview, Streams, People & access, Pages & reports and Data & history (and, with their permissions, Feature setup, PI Review setup and Capacity & time, SET-26, SET-42); each opens its page with its name in the header; your name in the sidebar opens My settings with Your work email · Servers and PATs · My views; every section shows its scope chip; after another page and back, the section last shown is open; a page with only one section the person may see has no section row; Get started → Open for the token step lands on My settings → Servers and PATs, for Git on Data & history → Git storage; a stream not set up in the menu (＋) opens Streams; no page errors.
+**TC-SET-06 Admin pages, My settings and sections** — Req SET-15, SET-16, NAV-17 — L1 `my-views.test.mjs` ("Admin and My settings: the pages, and older links opening where they moved (SET-15, TC-SET-06)"); E2E `shell.e2e.mjs` ("TC-SET-06: Admin lists the shared setup pages, My settings opens from your name; sections show one at a time with their scope, and the last one is remembered" — also opens the connection editor from Streams, KB-24; also "TC-NAV-01 / TC-NAV-17" for the Admin group and entries); browser check: the menu has an ADMIN group with Overview, Streams, People & access, Pages & reports and Data & history (and, with their permissions, Feature setup, PI Review setup and Capacity & time, SET-26, SET-42); each opens its page with its name in the header; your name in the sidebar opens My settings with Your work email · Servers and PATs · Connection speed · My views; every section shows its scope chip; after another page and back, the section last shown is open; a page with only one section the person may see has no section row; Get started → Open for the token step lands on My settings → Servers and PATs, for Git on Data & history → Git storage; a stream not set up in the menu (＋) opens Streams; no page errors.
 
 **TC-SET-07 My views** — Req SET-17, CON-42 — L1 `my-views.test.mjs` ("My views: on a server with a PAT, never named after a stream, never a stream connection, never in Git, kept when the shared setup is reset (SET-17, TC-SET-07)"); E2E `shell.e2e.mjs` ("TC-SET-07: My views — a view of your own on a server you have a PAT for, under Other views in the menu, never a stream and never in the shared setup"); browser check: My settings → My views offers only servers with a PAT; a view named DP is refused; a view with a name, project and WIQL query is added, fetched and listed under Other views in the menu; it is not in Data & history → Other views, not in Shared setup in Git (Save stream mapping to Git leaves it out), not in a JSON backup; Back up and remove all keeps it.
 
@@ -1559,7 +1660,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   6. Time Writing → the Capacity tile's ⚙ → Open in Admin →.
   7. Pulse Check → Monthly pack: download the .pptx; on an On-Demand page choose **Publish interactive HTML…** → Publish now (the app's only HTML export) and open the saved file in a browser, each of its tabs; open the print preview of Time Writing.
 - Expected:
-  - Step 1: a pop-up titled "Standard deductions" with the eyebrow `SETTINGS · TIME WRITING`, the chip "Everyone · Shared in Git", the line "Also used by My dashboard, Team overview, Team Capacity, Planning Overview and Capacity vs Actual.", Open in Admin →, and only the fields Travel (h), Breaks (h) and Meetings (h) with their saved values — no Funded hours per day, no Utilization bands, no tabs; the buttons are Cancel and Save Standard deductions (no second Close). The tile's text is still "Capacity" and its value.
+  - Step 1: a pop-up titled "Standard deductions" with the eyebrow `SETTINGS · TIME WRITING`, the chip "Everyone · Shared in Git", the line "Also used by My dashboard, Team overview and Team Capacity." (no Planning Overview or Capacity vs Actual since NAV-56), Open in Admin →, and only the fields Travel (h), Breaks (h) and Meetings (h) with their saved values — no Funded hours per day, no Utilization bands, no tabs; the buttons are Cancel and Save Standard deductions (no second Close). The tile's text is still "Capacity" and its value.
   - Step 2: "Travel (h): enter a number of 0 or more." is shown and Save Standard deductions is disabled; nothing is saved.
   - Step 3: the pop-up stays open with "Standard deductions saved here. Save to Git (bar above) so everyone gets it."; with Git storage connected the Save to Git bar shows the unsaved change.
   - Step 4: the pop-up closes and the focus is on the Capacity tile's ⚙; the Capacity tile shows the new capacity.
@@ -1571,14 +1672,14 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 - Pre: synthetic sample, a Tool Owner who is a known person of the sample, counts for capacity (a Lead or Manager is shown "Not counted for capacity: …" instead of the tiles) and has My Tasks [Board] in the menu (the tiles of both pages need the person); a month with a holiday of the person's region and at least one month Task missing.
 - Steps:
   1. Time Writing: the ⚙ of the tile "Plan / Actuals: last day".
-  2. Time Writing: the ⚙ of the card "Holidays already added for you in (month)".
+  2. Time Writing: the ⚙ of the heading row "Leave and holidays" of Your activities (ACT-38).
   3. My Tasks [Board]: the ⚙ of the tile "(month) tasks missing".
   4. Count the item ⚙s on each page.
 - Expected:
   - Step 1: "Change Month locks" opens the pop-up "Month locks" (`SETTINGS · TIME WRITING`) with the default last days and the dates of the month shown in the top bar; no "Also used by" line (used on Time Writing only).
   - Step 2: "Change Holidays and common activities" opens the pop-up of that name with the list of holidays and common activities and nothing else.
   - Step 3: "Change Team Holidays and Training Epic" opens a pop-up with the one field Team Holidays and Training Epic ID and the line "Also used by Time Writing, My dashboard and Team Capacity."; no Funded hours per day field.
-  - Step 4: Time Writing has three item ⚙s (Capacity, last day, holidays card) and the page ⚙ "Settings for Time Writing" at the top right — none inside the "last day" tile named "Settings for Time Writing"; My Tasks [Board] has one item ⚙.
+  - Step 4: Time Writing has three item ⚙s (Capacity, last day, Leave and holidays) and the page ⚙ "Settings for Time Writing" at the top right — none inside the "last day" tile named "Settings for Time Writing"; My Tasks [Board] has one item ⚙.
 
 **TC-SET-35 The item ⚙s of My dashboard and Team overview** — Req SET-49, SET-46 — L1 `targeted-settings.test.mjs` ("SET-48…SET-51: the item ⚙ of each tile / panel opens the setting behind it", "SET-47: the thresholds of one insight are saved merged with the others") ; E2E `targeted-settings.e2e.mjs` ("TC-SET-35: the item ⚙s of My dashboard and Team overview — the tiles, one insight’s thresholds only and the profile line").
 - Pre: synthetic sample, a Tool Owner who is a known person of the sample, counts for capacity (a Lead or Manager is shown "Not counted for capacity: …") and has My dashboard in the menu (its sections My hours and My open work need the person); Team overview with its tabs Plan quality, Capacity and workload, Streams, Utilization and Old Calculation.
@@ -1595,17 +1696,14 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   - Step 4: "Change Calculation profiles" opens the Calculation profiles table of Admin.
   - Step 5: the Old Calculation tab adds no ⚙ of its own (Standard Hours and groups are edited in place): the only ⚙s on the page are the two of the tiles above the tabs, "Change Utilization bands" and "Change Standard deductions"; My dashboard has its three ⚙s of step 1 and none on a custom block. No panel or tile of Team overview has a "Change Release counts" ⚙: Release counts are in the list of the page ⚙ (TC-SET-38 step 6) and the Delivery tile opens Pulse Check (TC-SET-37).
 
-**TC-SET-36 The item ⚙s of Team Capacity, Planning Overview and Capacity vs Actual** — Req SET-50, SET-46 — L1 `targeted-settings.test.mjs` ("SET-48…SET-51: the item ⚙ of each tile / panel opens the setting behind it") ; E2E `targeted-settings.e2e.mjs` ("TC-SET-36: the item ⚙s of Team Capacity, Planning Overview and Capacity vs Actual open the setting behind each tile").
-- Pre: synthetic sample, a known person of the sample in the **Admin** role: Planning Overview and Capacity vs Actual (Testing group) are in the menu of the Admin role only (ACT-01), not the Tool Owner's; the Admin role holds the capacity rights the ⚙s need.
+**TC-SET-36 The item ⚙s of Team Capacity** — Req SET-50, SET-46 — L1 `targeted-settings.test.mjs` ("SET-48…SET-51: the item ⚙ of each tile / panel opens the setting behind it") ; E2E `targeted-settings.e2e.mjs` ("TC-SET-36: …": the item ⚙s of Team Capacity open the setting behind each tile). *(Changed 3 Dec 2026 by NAV-56: the steps on Planning Overview — Capacity risk — and Capacity vs Actual — Actual utilization — went with the two pages, see TC-NAV-56.)*
+- Pre: synthetic sample, a known person of the sample holding the capacity rights the ⚙s need (the E2E uses a person in the **Admin** role).
 - Steps:
-  1. Team Capacity: the ⚙ of the tiles Standard deductions (h), Full capacity (h), Holidays (h) and PTO (h).
-  2. Planning Overview: the ⚙ of the tile Capacity risk.
-  3. Capacity vs Actual: the ⚙ of the tile Actual utilization.
-  4. On each of the three pages look at the page actions (top right).
+  1. Team Capacity: the ⚙ of the tiles Standard deductions (h), Full capacity (h), Holidays (h), PTO (h) and Actual work (h).
+  2. Look at the page actions of Team Capacity (top right).
 - Expected:
-  - Step 1: the pop-ups are "Standard deductions", "Funded hours per day" (one field), "Holidays and common activities" and "Hour classification" (the bucket rules, without the holidays list), each with the eyebrow `SETTINGS · TEAM CAPACITY`.
-  - Step 2 and 3: "Change Utilization bands" opens "Utilization bands" with Overloaded above (%) and Has capacity below (%) only.
-  - Step 4: each page has the ⚙ "Settings for (page)" last in its page actions (none of the three had one before).
+  - Step 1: the pop-ups are "Standard deductions", "Funded hours per day" (one field), "Holidays and common activities", "Hour classification" (the bucket rules, without the holidays list) and "Utilization bands" (Overloaded above, Has capacity below and Actuals not updated below (% of plan), CAP-82), each with the eyebrow `SETTINGS · TEAM CAPACITY`.
+  - Step 2: the page has the ⚙ "Settings for Team Capacity" last in its page actions.
 
 **TC-SET-37 Pulse Check and Release Details: the stream's settings** — Req SET-51, SET-46 — L1 `page-settings.test.mjs` ("SET-52, SET-53: a Tool Owner gets every setting of every page; a Team Member none (no page ⚙)" — DP, CP, Content and S&S IT by stream) ; L1 `targeted-settings.test.mjs` ("SET-53: an item ⚙ only with a right that changes its setting; none without a role; streams without the setting have none", "SET-51: Release counts fixed to a stream without counts show nothing — never the counts of another stream") ; E2E `page-settings.e2e.mjs` ("TC-SET-37: on Release Details → DP the ⚙ lists DP’s row of Stream mapping, its Release counts and its Release Classification") ; E2E `targeted-settings.e2e.mjs` ("TC-SET-37: on Pulse Check the ⚙ of a stream’s Release counts, of the NPRA table and of the Monthly pack open that setting only").
 - Pre: synthetic sample with the read-only views DP, CP, IOCC and Content beside Time Writing (the E2E adds them in the browser's connection list; their queries are never answered); a Tool Owner; Pulse Check with its tabs Releases, Current month releases, Last month and Monthly pack.
@@ -1624,22 +1722,22 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   - Step 5: the list is Stream mapping, Release counts, Release Classification; Stream mapping shows DP's row only (no Time Writing, CP, IOCC, Content or Tool Validations row and none of the panels below the mapping); Release counts has the stream DP fixed; Release Classification shows the Setup per Epic of DP's bulk creation Epic or, without a mapped one, the line saying where to map it.
   - Step 6: CP lists Stream mapping and Release counts; Content Stream mapping and Release Classification; S&S IT Stream mapping only.
 
-**TC-SET-38 Settings for the page lists the page's settings, one click away** — Req SET-52, SET-46 — **UAT** — L1 `page-settings.test.mjs` ("SET-52: the settings each page lists, in order — individual settings, not Admin sections", "SET-52: which app pages have settings") ; L1 `targeted-settings.test.mjs` ("SET-52: the current value of a setting in short") ; E2E `page-settings.e2e.mjs` ("TC-SET-38: a Tool Owner opens ⚙ Settings for Time Writing, changes a Month lock day there and Admin shows the same change; ← All settings and Open in Admin → work") ; E2E `targeted-settings.e2e.mjs` ("TC-SET-38: Settings for My dashboard, Team Capacity, Planning Overview and Capacity vs Actual list their settings with the current value and where it counts") ; UAT day 7.
-- Pre: synthetic sample, a Tool Owner (steps 1–5 and, in step 6, Team overview and Pulse Check); for Planning Overview and Capacity vs Actual in step 6 a known person in the **Admin** role — those two pages (Testing group) are in the menu of the Admin role only (ACT-01), not the Tool Owner's; the E2E opens My dashboard and Team Capacity as that Admin too.
+**TC-SET-38 Settings for the page lists the page's settings, one click away** — Req SET-52, SET-46 — **UAT** — L1 `page-settings.test.mjs` ("SET-52: the settings each page lists, in order — individual settings, not Admin sections", "SET-52: which app pages have settings") ; L1 `targeted-settings.test.mjs` ("SET-52: the current value of a setting in short") ; E2E `page-settings.e2e.mjs` ("TC-SET-38: a Tool Owner opens ⚙ Settings for Time Writing, changes a Month lock day there and Admin shows the same change; ← All settings and Open in Admin → work") ; E2E `targeted-settings.e2e.mjs` ("TC-SET-38: …": Settings for My dashboard and Team Capacity list their settings with the current value and where it counts) ; UAT day 7. *(Changed 3 Dec 2026 by NAV-56: the lists of Planning Overview and Capacity vs Actual went with the two pages, see TC-NAV-56.)*
+- Pre: synthetic sample, a Tool Owner (the E2E `targeted-settings.e2e.mjs` opens My dashboard and Team Capacity as a known person in the **Admin** role).
 - Steps:
   1. Time Writing: press the ⚙ "Settings for Time Writing" at the top right (last in the page actions).
   2. Choose Month locks; set "Last day to update the plan" to 9.
   3. Press ← All settings for Time Writing; press Escape.
   4. Admin → Capacity & time → Month locks.
   5. My Tasks [Board] → ⚙ → User Story templates; ← back; Team Holidays and Training Epic; Open in Admin →.
-  6. Open the page ⚙ of Team overview, Pulse Check, My dashboard, Team Capacity, Planning Overview and Capacity vs Actual.
+  6. Open the page ⚙ of Team overview, Pulse Check, My dashboard and Team Capacity.
 - Expected:
   - Step 1: the pop-up "Settings for Time Writing" shows a table Setting / Now / Where it counts on this page with nine rows in this order — Standard deductions, Funded hours per day, Team Holidays and Training Epic, Calculation profiles, Hour classification, Holidays and common activities, Month locks, Setup per Epic, User Story templates — each with its current value in short (e.g. "Travel … h · Breaks … h · Meetings … h") and a sentence saying where on the page it counts; no tabs; there is exactly one "Settings for Time Writing" button.
   - Step 2: the Month locks editor opens in the same pop-up (one click) with ← All settings for Time Writing and Open in Admin →; the field keeps 9.
   - Step 3: the list is shown again with the focus on the Month locks row; Escape closes the pop-up and the focus is on the ⚙.
   - Step 4: "Last day to update the plan" is 9 (one store; saved the same way).
   - Step 5: the list is Team Holidays and Training Epic, Setup per Epic, User Story templates; User Story templates shows the shared templates and no "My templates"; the Epic editor has only the field Team Holidays and Training Epic ID; Open in Admin → closes the pop-up and opens Admin → Capacity & time on the tab Capacity.
-  - Step 6: Team overview — Utilization bands, Standard deductions, Funded hours per day, Calculation profiles, Capacity roles, Hour classification, Holidays and common activities, the eight "Insight thresholds: …" rows, Release counts; Pulse Check — Release counts, Monthly pack setup, Calculation profiles, NPRA maximum; My dashboard — Standard deductions, Funded hours per day, Utilization bands, Calculation profiles, Hour classification, Holidays and common activities, Team Holidays and Training Epic; Team Capacity — Standard deductions, Funded hours per day, Holidays and common activities, Hour classification, Capacity roles, Team Holidays and Training Epic; Planning Overview and Capacity vs Actual — Utilization bands, Standard deductions, Funded hours per day, Holidays and common activities. No list has Table & chart defaults, My templates or My bulk creation Epics.
+  - Step 6: Team overview — Utilization bands, Standard deductions, Funded hours per day, Calculation profiles, Capacity roles, Hour classification, Holidays and common activities, the eight "Insight thresholds: …" rows, Release counts; Pulse Check — Release counts, Monthly pack setup, Calculation profiles, NPRA maximum; My dashboard — Standard deductions, Funded hours per day, Utilization bands, Calculation profiles, Hour classification, Holidays and common activities, Team Holidays and Training Epic; Team Capacity — Standard deductions, Funded hours per day, Holidays and common activities, Hour classification, Capacity roles, Team Holidays and Training Epic, Utilization bands ("Overloaded above 100% · has capacity below 80% · actuals not updated below 50% of plan"). No list has Table & chart defaults, My templates or My bulk creation Epics.
 
 **TC-SET-39 No ⚙ without the right; View as read only** — Req SET-53 — L1 `targeted-settings.test.mjs` ("SET-53: an item ⚙ only with a right that changes its setting; none without a role; streams without the setting have none", "SET-53: in View as every editor of a ⚙ pop-up is read only — disabled, and its saves write nothing") ; L1 `page-settings.test.mjs` ("SET-53: a Scrum Master, an Admin and a Product Owner see only the settings their role may change; View as follows the viewed role") ; E2E `page-settings.e2e.mjs` ("TC-SET-39: a Team Member sees no ⚙ settings on Time Writing, My Tasks [Board] or a Release Details page") ; E2E `targeted-settings.e2e.mjs` ("TC-SET-39: View as a Team Member shows no ⚙; View as a role with the right opens the pop-up read only and nothing is saved") ; E2E `team-capacity.e2e.mjs` ("TC-CAP-37: a viewer without the capacity settings permission cannot edit shared deductions").
 - Pre: synthetic sample with the views DP, CP, IOCC and Content; the starting role matrix; a Team Member, and a Tool Owner who can use View as; note the Standard deductions in Admin → Capacity & time → Capacity and, in Admin → Capacity & time → Month locks, the two default last days, the month's two dates and whether Planning and Actuals read Open or Locked.
@@ -1659,6 +1757,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   - Step 6: only the Holidays (h) tile has a ⚙; "Settings for Team Capacity" lists Holidays and common activities only (not Hour classification, not Standard deductions).
 
 **TC-SET-40 The settings icons in orange** — Req SET-54 — L1 `targeted-settings.test.mjs` ("SET-54: every ⚙ that opens settings shares one class, drawn with the settings-icon tokens only", "SET-54: the orange of a ⚙ keeps a contrast of at least 3:1 on a tile or panel, on the page background and on hover, in the light theme and both dark-theme blocks") ; E2E `targeted-settings.e2e.mjs` ("TC-SET-40: every settings ⚙ is drawn in orange in the light and the dark theme; a disabled one stays muted") ; inspection and browser check below.
+
+**TC-SET-41 Git storage in My settings → Servers and PATs** — Req SET-55, SET-28 — L1 `admin-pages.test.mjs` ("SET-55: Git storage is in My settings → Servers and PATs — every old place, the Get started step and Search settings open it there (TC-SET-41)": Data & history → Git storage and the former Load from Git open My settings → Servers and PATs; Data & history has no Git storage section; the Get started step opens it there; Search settings finds Servers and PATs for "git storage token repository"), L1 `admin-pages.test.mjs` ("SET-26, SET-42: nine Admin pages in order, each with its sections (TC-SET-13)": Data & history without Git storage) ; E2E `own-other-views.e2e.mjs` ("TC-GIT-28: …": Data & history has no Git storage tab; Load everything from Git is run from My settings → Servers and PATs), E2E `admin-seven-pages.e2e.mjs` ("TC-SET-13: …"); browser check: My settings → Servers and PATs shows the Azure DevOps servers and PATs, then Git storage (repository, Git token) and Load everything from Git.
 - Pre: synthetic sample, a Tool Owner; a page with an item ⚙ and a page ⚙ (Time Writing), My PI Review with the ⚙ PI Review Setup; the theme button of the top bar.
 - Steps:
   1. Inspection: read the rules of `.settings-gear` in `src/fresh.css` and the class of the three ⚙ buttons (`PageSettings.tsx`, `PiFormSetupPanel.tsx`).
@@ -1805,6 +1905,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-DOC-04 User guide with screenshots and clips** — Req DOC-12, DOC-13, DOC-14 — L1 `user-guide.test.mjs` ("DOC-13: every screenshot, clip and poster the guide shows is a file of docs/user-guide, and every file there is shown"; "DOC-13: every clip has a poster, a title and a caption, and its steps are written out next to it"; "DOC-13: the guide's pictures and clips stay small"; "DOC-12: every chapter is listed in Contents, and every link in the guide lands on a heading"; "DOC-12: the guide describes the features of its build: no placeholder is left, and My dashboard editing, Save view for everyone and the chart editor's tabs have their sections"; "DOC-12, DOC-14: the user guide is the first document of the Documentation page, and every picture is made by the screenshot script"), `markdown.test.mjs` ("DOC-13: images are inline parts with their alt text, and a video line is a block of plain values, never markup"), `csp.test.mjs` (media-src); E2E `documents-and-data.e2e.mjs` ("TC-DOC-04: the user guide is the first tab and the profile menu's User guide opens it; its screenshots load from the build and its clips play from the build"); inspection: `pnpm build:web && pnpm docs:shots && pnpm docs:videos` remakes every picture and clip and stops on anything but made-up data.
 
 **TC-DOC-05 Version history** — Req DOC-15, DOC-01 — L1 `version-history.test.mjs` ("DOC-15: the release notes as rows — date, version, kind, title, text and PR per change, in the file’s order (TC-DOC-05)", "DOC-15: one row per release — its date, kinds, changes and PR, newest first (TC-DOC-05)", "DOC-15: change titles and inline markdown (TC-DOC-05)", "DOC-15: every version of this build’s release notes is in the Version history, the newest first (TC-DOC-05)"); E2E `documents-and-data.e2e.mjs` ("TC-DOC-05: Documentation → Version history — date, version and changes, one row per release, newest first; filter by kind and search", "TC-DOC-01: the Documentation page has one tab per document in docs/, each rendered without raw Markdown"): the tab right before Release notes; columns Date, Version, Kind, Changes, PR; the first row is the version of package.json; search "#49" gives one row, v15.5.0 with its two changes (Added, Changed); Kind Added keeps it, Kind Fixed leaves none; Reset filters brings all back; the Release notes stay a document.
+
+**TC-DOC-06 Quick start** — Req DOC-16, DOC-01 — L1 `user-guide.test.mjs` ("DOC-16: the Quick start has its three sections, shows only pictures and the clip of the user guide's folders, and every link lands on a heading of the user guide"; "DOC-16: the Quick start is the second document of the Documentation page, and the user guide shows its clip"); inspection: `pnpm build:web && node scripts/user-guide-shots.mjs --videos --only clip-first-steps` remakes the clip from the synthetic sample; browser check: Documentation → Quick start shows the pictures and plays the clip.
 - Steps:
   1. Open the profile menu and choose **User guide**.
   2. Scroll through the guide; open a section from "On this page".
@@ -1815,6 +1917,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   - Every screenshot shows (no broken image); every picture shows only made-up names (example.com emails, the synthetic sample).
   - The clip plays from the build without sound; the steps next to it describe the same task in full.
   - No section is a placeholder: My dashboard editing, Save view for everyone and the chart editor's tabs are described with their steps and screenshots.
+  - The **Quick start** names each button it asks you to click and where it is (the top bar from left to right; ＋ Add a new activity, Planned (h) / Actual (h) and Save n activities on Time Writing; the type filter, Edit and Close <type> on My Tasks [Board]; ＋ Add block… and Customize on My dashboard), each with a close-up that outlines those buttons (`qs-top-bar`, `qs-time-writing`, `qs-my-tasks`, `qs-my-dashboard`); its clip outlines each button in turn.
 
 ### 6.19 User interface
 
@@ -1832,7 +1935,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-UI-07 Desktop zoom and Auto** — Req UI-14 — L1 `desktop-zoom.test.mjs` ("UI-14: Auto zoom fits the 1440 × 880 layout into the window, 67%–100% in 5% steps; − / + in 10% steps, 50%–200%"; "UI-14: the zoom setting is kept per computer — Auto on by default, a hand-set zoom turns it off"); E2E `shell.e2e.mjs` ("TC-UI-07: the desktop app zooms — Auto fits the window, − / + / 100% and Ctrl keys set it by hand and turn Auto off; the browser has no zoom control"); desktop check: on a 1366 × 768 screen (or a smaller window) the app opens zoomed out so the whole page fits; resize the window — the zoom follows; Ctrl + / Ctrl − / Ctrl + wheel change it and untick Auto; restart — the zoom is kept.
 
-**TC-UI-08 My Work page names** — Req UI-15 — L1 `format.test.mjs` ("page registry has unique ids, known groups and header text for every page": My Work lists Time Writing, My Tasks [Board], Sprint check); E2E `shell.e2e.mjs` ("TC-ACT-01: Time Writing is under My Work for everyone; the Testing heading is for the Admin role only"); browser check: the menu shows Time Writing and My Tasks [Board] under My Work, each opens with that heading, and My dashboard's links read Time Writing → and My Tasks [Board] →.
+**TC-UI-08 My Work page names** — Req UI-15 — L1 `format.test.mjs` ("page registry has unique ids, known groups and header text for every page": My Work lists Time Writing, My Tasks [Board], Sprint check); E2E `shell.e2e.mjs` ("TC-ACT-01: Time Writing is under My Work for everyone; no role has a Testing heading"); browser check: the menu shows Time Writing and My Tasks [Board] under My Work, each opens with that heading, and My dashboard's links read Time Writing → and My Tasks [Board] →.
 
 **TC-UI-09 Side menu folds to icons** — Req UI-16 — E2E `shell.e2e.mjs` ("TC-UI-09: the side menu folds to icons and back, names on hover, kept after a reload"); browser check at 1440 px: « folds the menu to icons, hovering shows the page name, » shows the names again, a reload keeps the choice; below 1000 px the toggle is hidden.
 
@@ -1905,6 +2008,18 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-UI-27 A row that cannot be ticked says why** — Req UI-31, CAP-60 — E2E `pi-review-form.e2e.mjs` ("TC-PIR-38: …": the tick box of Feature 207 disabled with the reason in its name and tooltip; "Select every row shown" ticks only the three rows that can be ticked); browser check: People's bulk edit (TC-CAP-32) unchanged — every person tickable.
 
 **TC-UI-28 Form fields have a clearly visible border** — Req UI-32 — L1 `ui-field-contrast.test.mjs` ("UI-32: the field border keeps 3:1 against the surfaces in the light and both dark themes (TC-UI-28)", "UI-32: fields and the segmented control draw their border with --field-border, not the faint --line (TC-UI-28)"); browser check: Change the query (a Table (Query) page → ⋯), Add page and a settings editor in the light and the dark theme — every field’s outline is clearly visible.
+
+**TC-UI-29 A page's own bar shares the row of its page actions** — Req UI-33 — E2E `shell.e2e.mjs` ("TC-UI-29: Pulse Check, Team overview and My Tasks [Board] show their period, filter or who bar and the page ⚙ on one row, with no near-empty row above": with the synthetic sample at 1536 px — one row of page actions; ⚙ Settings for {page} on the line of the bar's controls and last at the right; at most 20 px to the next thing shown; the period and streams bar, the Dashboard filters and Work assigned to inside that row) ; browser check: the three pages at 1440 px and 390 px in light and dark mode — no row holding only ⚙; on a phone the filters wrap and ⚙ stays beside their last line.
+
+**TC-UI-31 Group rows with subtotals under their columns** — Req UI-35 — L1 `table-groups.test.mjs` ("UI-35: a group row with subtotals spans the label over the columns before the first subtotal and gives every later column its cell, following order and hidden columns (TC-UI-31)"); E2E `team-capacity.e2e.mjs` (TC-CAP-51) on Team Capacity; the On-Demand grouping without subtotals unchanged (`table-group-filter.e2e.mjs`, TC-UI-20, TC-UI-23, TC-UI-25); browser check: on Team Capacity grouped by Region, move Available (h) before Region and hide PTO (h) — the label spans only the columns before the first subtotal and every subtotal stays under its column.
+
+**TC-UI-32 Band tints, the split tile and the row-part highlight** — Req UI-36, CAP-83 — E2E `team-capacity.e2e.mjs` ("TC-CAP-53: Actuals not completed in its window — the pill, the amber actual-hours block and tile, the split tile, and the threshold from the Actual work tile": the tile's `data-band` and its background equal to the `--hl-amber-bg` token, the three row cells in that token over the stripes, the split tile the size of its neighbours, each half a group named "Not updated (people): Actuals, …"); E2E `team-capacity.e2e.mjs` ("TC-CAP-37: Team Capacity stripes follow displayed rows in both themes and preserve totals": the stripes unchanged where no tint is set); browser check: in light and dark, the text on each tint (label, hint, value and `Util` in `--danger-text` / `--success-text` / `--link`) at 4.5:1 or more (a contrast checker on the screenshots `team-capacity-actual-tile*.png`, `team-capacity-actuals-status*.png`), and Export of Team workload without classes or tints.
+
+**TC-UI-33 Group by on the filters' line and a built-in grouping** — Req UI-37, CAP-80, CAP-66 — L1 `table-views.test.mjs` ("UI-37: a table’s built-in grouping applies until a view chooses one; a deliberate No grouping is kept (TC-UI-33)"): the built-in grouping with nothing saved and with views that have no grouping, none for a table without one, the view for everyone's grouping and its No grouping win, the own No grouping wins over both and survives the round trip through the browser; E2E `team-capacity.e2e.mjs` ("TC-CAP-50: …": at 1280 and 1920 px Group by after Reset filters with the vertical middle of a filter field; "TC-CAP-51: …": Role / Region by default, the chosen No grouping kept after a reload; "TC-CAP-37: Team Capacity stripes …": the stripes of the plain list after No grouping); the On-Demand Group by row unchanged (`table-group-filter.e2e.mjs`, TC-UI-20); browser check: Team Capacity at 1280, 1536 and 1920 px and on a phone — one line of filters and Group by where it fits, wrapping otherwise; the member's Time Writing table keeps Group by on its own row (no filter bar); a screen reader names the groups "Team capacity filters" and "Group the table"; Reset layout brings Role / Region back.
+
+**TC-UI-34 A filter list over a short or empty table is not cut off** — Req UI-38, CAP-84 — E2E `team-capacity.e2e.mjs` ("TC-UI-34: a filter list opened over a short or empty table is shown whole, not cut off by the panel"): on Team Capacity at 1440 px, filtered to no rows (Status: Actual: Overloaded and Plan: Planning not updated, "No people match the selected filters."), the Status list opens past the bottom of the short panel, the panel's overflow is visible while it is open, every option (the last included) is on top at its centre and can be ticked; after Escape the panel scrolls its overflow again (auto); no console error. Without the rule the test fails (the panel's overflow stays auto and the list is cut off).
+
+**TC-UI-35 Assigned to stays in its column on the Edit form** — Req UI-39, BKL-20 — E2E `backlog.e2e.mjs` ("TC-UI-35: the Edit form of a User Story keeps every field in its own column — Assigned to does not run into State": a User Story read from a fake dev.azure.com into the Edit form at 1440 px; no input, drop-down or person picker of the first row of fields ends past its column — before the fix Assigned to ran 63 px into State; KB-249); browser check: open Edit on a User Story — Assigned to, State, Sprint, Story Points and Priority each in their own box.
 
 **TC-INS-03 Accessibility markup** — Req UI-03, UI-04
 - Inspect the components.
@@ -2071,13 +2186,15 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-HIS-11 Tag column** — Req HIS-16, CAP-32 — L1 `history.test.mjs` ("historical hours: a Tag column marks training / NPRA rows; the app's own tags cannot be set from it (TC-HIS-11)"); browser check: add a Tag column to the workbook and mark training rows "Training" under the person's absence Feature — after saving, Pulse Check and My dashboard count them as NPRA and the untagged PTO rows as absence; a Tag "Shared: everyone" is ignored.
 
-### 6.25 Time Writing and Testing
+### 6.25 Time Writing
 
-**TC-ACT-01 Testing heading for admins only; Time Writing in My Work** — Req ACT-01, ACT-02, ACT-07 — E2E `shell.e2e.mjs` ("TC-ACT-01: Time Writing is under My Work for everyone; the Testing heading is for the Admin role only"); browser check: with access.json, an Admin sees TESTING › Time Writing, a Team Member does not (also not through View as a Team Member); without a policy nobody sees it; on a phone the cards stack and the stream shows under the activity.
+**TC-ACT-01 Time Writing in My Work for everyone** — Req ACT-02, ACT-07 — E2E `shell.e2e.mjs` ("TC-ACT-01: Time Writing is under My Work for everyone; no role has a Testing heading"); browser check: with access.json, an Admin and a Team Member (also through View as a Team Member) both see Time Writing under MY WORK, and so does everyone without a policy; the menu has no TESTING heading for any role (TC-NAV-56); Time Writing opens with the row of tiles, Your activities and Add a new activity; on a phone the cards stack and the stream shows under the activity. *(Changed 3 Dec 2026 by NAV-56: the Testing heading for the Admin role, ACT-01, is retired; its removal is tested by TC-NAV-56.)*
 
 **TC-ACT-02 Time Writing lists the month and saves once** — Req ACT-03, ACT-05, ACT-06 — **UAT** — E2E `shell.e2e.mjs` ("TC-ACT-02: Time Writing shows the person's KPI cards, month tasks, hours and deadline"); L1 `my-work.test.mjs` (TC-ATM-16…19, the month-task rules it reuses); browser check with the Time Writing connection: a Feature of yours without a task is listed only under Suggested missing items, not in Your activities, and Save stays disabled; Add moves it into Your activities, enter hours, Save adds "<Month> \| <Feature>" with those hours, once; unticking it returns it to the suggestions; change an actual and Save updates Completed Work; tick a leave row and its task is added under your leave story; with sample data or during View as nothing is saved and the reason is shown; the KPI cards, the last day and the suggestions follow.
+- *Changed 6 Dec 2026 (ACT-39…ACT-44):* "saves once" means one "<Month> \| <Feature>" Task per Feature and one save running at a time (TC-ACT-37). A changed or ticked row is tinted and reads **Unsaved** until it is saved (TC-ACT-33); while Save runs only the rows it writes are read-only and read **Saving…**, the other rows stay editable (TC-ACT-34); hours typed meanwhile are kept for the next Save (TC-ACT-35) and a row that failed keeps its hours and its mark and is named in the result (TC-ACT-36). The page no longer becomes read-only as a whole during a save.
 
 **TC-ACT-03 Add a new activity** — Req ACT-04, ACT-06 — **UAT** — browser check: choose a stream, then a Feature (yours listed first), enter hours, Save activity — your month task appears under it with the hours; choose a Feature where you already have one — its current hours show in the fields and the hint says what you save replaces them; Save replaces them and adds no second task; only Active Epics and their Active or New Features are offered, each with its ID; only your own Features are listed and typing in the search box narrows them; a Feature can be chosen first and its Epic fills in; the chosen Epic's and Feature's ID and each activity's ID open the item in Azure DevOps.
+- *Changed 6 Dec 2026 (ACT-41, ACT-44):* Save activity on a Feature where you already have a month Task makes only that Task's row read-only ("Saving…") while it is written; a new month Task, User Story or work Task locks no row. ＋ Add a new activity is disabled while any Time Writing save runs (TC-ACT-34, TC-ACT-37).
 
 **TC-ACT-04 Add a User Story** — Req ACT-08, ACT-06 — E2E `shell.e2e.mjs` ("TC-ACT-02: Time Writing shows the person's KPI cards, month tasks, hours and deadline": the User Story choice shows Title, Description and Comment); browser check with the Time Writing connection: choose User Story, an Epic and a Feature, enter a title, a description and a comment, Add User Story — the story appears under the Feature, assigned to you, in the Sprint chosen (the current one preselected), with the description and the comment in its Discussion; without a title the button stays disabled; with sample data or during View as nothing is saved.
 
@@ -2090,14 +2207,16 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-ACT-09 Layout, KPI order and the Feature drop-down** — Req ACT-02, ACT-04, ACT-05, ACT-11 — E2E `shell.e2e.mjs` ("TC-ACT-02: Time Writing shows the person's KPI cards, month tasks, hours and deadline": columns Epic, Activity, Planned, Actual; Save in the heading row of Your activities; KPI cards Capacity, Planned hours, Actual hours, Tasks, Unsaved changes only after an hour is changed; the ring and the last day as tiles in the same row, all tiles one height; suggestions below Your activities; the Feature drop-down lists only your Features, typing narrows it, picking one fills in its Epic); browser check: the % badges equal Planned ÷ Capacity and Actual ÷ Capacity, and Actual's hint shows Actual ÷ Planned.
 
 **TC-ACT-10 Activities of another person** — Req ACT-14 — E2E `shell.e2e.mjs` ("TC-ACT-10: Time Writing can show another person, chosen at the top right"); browser check with the Time Writing connection: as a person without the right to create work for others, choose a colleague — their month shows and saving says it needs that right; with the right, add a task for them — it is assigned to them, not to you; choose Me to go back.
+- *Changed 7 Dec 2026 (ACT-47, ACT-48):* choosing a colleague or **Me** while something on the page is unsaved asks first (Keep editing / Discard changes, TC-ACT-41); the person chosen is shown with nothing typed or ticked from the person before (TC-ACT-42).
 
-**TC-ACT-11 Time Writing replaces Monthly Time Writing and the Bulk month tasks** — Req ACT-15, ACT-01 — E2E `shell.e2e.mjs` ("TC-ACT-01: Time Writing is under My Work for everyone; the Testing heading is for the Admin role only": the menu lists Time Writing, My Tasks [Board], Sprint check under My Work and no Monthly Time Writing or Bulk actions, also for a Team Member); browser check: My dashboard's My hours link and My Tasks [Board]'s month-tasks links open Time Writing; an old pinned Monthly Time Writing or Bulk actions page in a personal menu no longer shows.
+**TC-ACT-11 Time Writing replaces Monthly Time Writing and the Bulk month tasks** — Req ACT-15 — E2E `shell.e2e.mjs` ("TC-ACT-01: …": the menu lists Time Writing, My Tasks [Board], Sprint check under My Work and no Monthly Time Writing or Bulk actions, also for a Team Member); browser check: My dashboard's My hours link and My Tasks [Board]'s month-tasks links open Time Writing; an old pinned Monthly Time Writing or Bulk actions page in a personal menu no longer shows.
 
 **TC-ACT-12 A new Feature from Time Writing uses the New Feature form** — Req ACT-16, BKL-26 — E2E `shell.e2e.mjs` ("TC-ACT-02: Time Writing shows the person's KPI cards, month tasks, hours and deadline": the Feature choice has no form of its own, only Open New Feature, disabled with the sample-data reason); browser check with the Time Writing connection: Add a new activity → Feature → Open New Feature opens the New Feature form with the person shown as assignee and the header month in "Time Writing (<Month>)"; under an Epic with a Feature setup its title fields, DoD and User Stories appear as on Backlogs; Save creates the Feature in the Epic's Area Path and the chosen PI, the stories in the Sprint and the Time Writing story and Task with the setup's paths (else the project root and the Feature's area).
 
 **TC-ACT-13 A work Task from Time Writing** — Req ACT-17, BKL-27 — L1 `my-work.test.mjs` ("ACT-17: addTask — a work Task under a User Story by the User Story rules; never a Time Writing Task") ; E2E `shell.e2e.mjs` ("TC-ACT-02: Time Writing shows the person's KPI cards, month tasks, hours and deadline": the Task choice asks for the User Story, Title, Description and Comment, and Add Task stays disabled without a title); browser check with the Time Writing connection: Add a new activity → Task, pick a Feature and one of its User Stories, enter a title, description, Sprint and comment → Add Task creates the Task under that story, assigned to the person, in the story's Area Path and the chosen Sprint, with the comment in its Discussion.
 
 **TC-ACT-14 Close Features on Time Writing** — Req ACT-18 — L1 `close-feature.test.mjs` ("ACT-18: Close Feature closes only my open items, children first; the Feature too when nothing else is open (TC-ACT-14)"; "ACT-18: open work of others keeps their story and the Feature open; a Feature of someone else is never closed (TC-ACT-14)"; "ACT-18: closing runs New → Active → Closed for stories and Features; a failure keeps everything above it open (TC-ACT-14)"); E2E `shell.e2e.mjs` ("TC-ACT-02: Time Writing shows the person's KPI cards, month tasks, hours and deadline": Close Features shows tick boxes, Close 1 Feature, nothing written with sample data); browser check with the Time Writing connection: tick Close Features, tick a Feature of yours → the confirmation lists your Tasks, User Stories and the Feature; after OK they are Closed in Azure DevOps, the month row shows Closed · read-only with its hours disabled; a Feature with someone else's open Task keeps that story and the Feature open and says why.
+- *Changed 6 Dec 2026 (ACT-41, ACT-44):* while Close Features runs only the rows whose month Task is being closed are read-only and read "Saving…"; the other rows stay editable, and Save, ＋ Add a new activity, Close Features, Close Tasks and Edit hours… are disabled until it ends (TC-ACT-34, TC-ACT-37).
 
 **TC-ACT-15 Add a new activity as a pop-up** — Req ACT-20, ACT-19 — E2E `shell.e2e.mjs` ("TC-ACT-02: Time Writing shows the person's KPI cards, month tasks, hours and deadline": ＋ Add a new activity next to Activities of, the list full width, the form in a pop-up that closes); browser check: ＋ Add a new activity opens the pop-up with Time Writing task / User Story / Task / Feature; a save shows its message in the pop-up; Open New Feature closes it and opens New Feature.
 
@@ -2124,23 +2243,297 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 - Steps: 1. Open **My Work → Time Writing** for that person and read the pill of each leave and training row in **Your activities**. 2. Read the small line under each of those rows. 3. Read the pills in the **Leave and training** suggestions. 4. Compare the tiles and the rows' Planned (h) / Actual (h) with the values noted.
 - Expected: the two rows of the one Feature show the pills **PTO** and **Sick Leave** (no longer the same text); a story or Task naming unplanned leave shows **Unplanned Leave**; the training row shows **Training**; the type is read from the User Story title, else from the Task's own title, and the User Story wins when both name one; the pill reads **Leave** only on the row where neither title says which. The small line under the training row shows "GMP refresher course" before "Added"; rows whose story title is "<Name> | <Type> | Time Writing" or "<Name> | Time Writing" — also written with - or _ as the separator — show no title there. The Leave and training suggestions show the type in their pill too. Leave pills keep one colour, Training the other. Capacity, Planned hours, Actual hours and every row's hours are unchanged, and no item in Azure DevOps is changed.
 
+**TC-ACT-26 A regional holiday assigned to a person is a holiday, not leave** — Req ACT-31, ATM-24, ATM-27, ACT-30, CAP-11 — L1 `my-work.test.mjs` ("TC-ACT-26: a holiday Feature assigned to a person is not their leave Feature — its four leave rows go, their own Feature keeps its four (ACT-31)"; "TC-ACT-26: a Feature mapped as holidays outside the absence Epic is never a missing month Task; a common activity still is (ACT-31)"; "TC-ACT-26: the holiday Task assigned to a person is counted once — the region's holiday, never also their leave (ACT-31, CAP-11)") ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-26: a regional holiday assigned to a person is a holiday, not leave — no leave rows under it, hours under the columns, counted once"); browser check with the Time Writing connection, as below.
+- Pre: a person of region US with their own Feature under the Team Holidays and Training Epic; a Feature "Public Holiday - USA" under the same Epic mapped as a holiday for everyone in US (Admin → Capacity & time → Holidays and common activities), its Time Writing User Story and this month's Task (40 h planned and actual) assigned to that person; a second person of region US.
+- Steps: 1. Open **My Work → Time Writing** for the first person. 2. Read the holiday row in **Your activities** (pill, small line, Planned (h), Actual (h)). 3. Open **▸ Leave to add** under the divider "Leave and holidays" and count its rows, noting the Feature of each; find the training rows above the divider. 4. Compare the left and right edges of a leave row's hour fields with the Planned (h) and Actual (h) columns. 5. Read the Holidays block and the Capacity tile; open Team Capacity for both people.
+- Expected: the holiday row reads **Public holiday** and "Public Holiday - USA · for everyone in US · Added" with **Edit hours…** (enabled, ACT-37), its hour fields are read-only; the Leave to add list has the leave types without a story of the person (in the E2E: PTO, Sick Leave, Unplanned Leave) under the person's own Feature only, none under the holiday Feature, and Training is not in it — a training story without a Task this month is a Training row to add above the divider (ACT-33); the leave rows' hour fields sit in the Planned (h) and Actual (h) columns; "Public holidays · US: 40 h, added for everyone in US and already taken off your capacity — do not add them as leave." shows under the heading (ACT-38); no separate holidays card, the holiday is named once on the page (its row) and the Capacity tile reads "… − 40h holiday" (no leave) — the same 40 h off for the second person, once.
+
+**TC-ACT-27 A User Story or Task under my own Feature of Team Holidays and Training** — Req ACT-32, ACT-04, ACT-08, ACT-17 — L1 `my-work.test.mjs` ("TC-ACT-27: Add a new activity — User Story and Task list the absence Epic and the person's own Feature under it; never the holiday Feature or someone else's; Time Writing task and Feature do not (ACT-32)") ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-27: Add a new activity — a User Story can go under my own Feature of Team Holidays & Trainings; never the holiday Feature"); browser check with the Time Writing connection: as in TC-ACT-26, plus another person's Feature under the Epic. **＋ Add a new activity**: Time Writing task lists no Team Holidays and Training Epic and no Feature under it; **User Story** and **Task** list the Epic and only the person's own Feature under it (not the holiday Feature, not the other person's); choosing it shows the hint to say the type in the title; add a User Story "GMP refresher training" — it is created under that Feature, assigned to the person, in the Sprint chosen, and shows in Leave and training as **Training** (New task).
+
+**TC-ACT-28 Leave and holidays as one grouped block in a contrasting colour, training with the work rows** — Req ACT-33, ACT-35, ACT-36, ACT-31 — L1 `theme.test.mjs` ("TC-ACT-28: the leave and holidays block takes its own colour tokens, tokens only, a rounded outline on all sides, teal and lighter than the page in the dark theme (ACT-33, ACT-35, ACT-36)"), `my-work.test.mjs` ("TC-ACT-28: the export of Your activities lists the work and training rows first, then the leave and holiday rows, each part in its sorted order (ACT-33)": only leave-kind rows — leave and public holidays — are in the block, training and work are not) ; E2E `holiday-not-leave.e2e.mjs` ("TC-ACT-28: leave and holidays after a divider, as one block in a contrasting colour with a rounded teal outline on all sides, lighter than the page in the dark theme, training with the work rows, whatever the sort"; ACT-36: the block's background #d5f2ee (rgb 213, 242, 238) in the light theme and #114440 (rgb 17, 68, 64) in the dark theme, the outline #0d9488 / #2dd4bf, every text on it ≥ 4.5:1; ACT-35: in both themes one 2 px outline in `--act-leave-line` on the top and both sides of the divider, on the left and right of every leave and holiday row and under the last row, the four outer corners rounded 10 px; the divider reads "Leave and holidays ▸ Leave to add (3)"; above the divider the work row, the training Task of the month and the Training row to add (both with the Training pill), below it only the Public holiday and the PTO, Sick Leave and Unplanned Leave rows — also after sorting by Planned (h) and Activity both ways; the Training row to add is not ticked; the CSV export lists the work and training rows, then the leave and holiday rows; in light and in dark theme the divider and every cell of every leave and holiday row share one background that differs from the work rows' and from the card's, the work rows have no background of their own, the card's text colour and no edge, the divider has its 3 px top line and the divider and every row of the block the 4 px edge in that line's colour, and the block's colour changes with the theme; contrast of text, small line, link, pill and hour field ≥ 4.5:1 in both); browser check with the Time Writing connection: a person with a work month Task, a training month Task, a training story without a Task, a PTO month Task, a holiday Task assigned to them and leave to add — in light and in dark theme (top bar), and in Auto with the system setting switched, the training rows sit with the work rows (unticked when to add), the divider and the leave and holiday rows below it read as one teal-tinted group with a teal outline, the work rows look as before, everything readable; sort each column — no leave or holiday row above the divider, no training row below it; Columns hides a column in both parts; Export → CSV lists the work and training rows first, then the leave and holiday rows, whatever the sort; Save writes the hours of a training and of a leave row as before; the tiles and the capacity do not change.
+- *Changed 6 Dec 2026 (ACT-39):* "every cell of every leave and holiday row shares one background" holds for the rows without an unsaved change. A leave or holiday row with an unsaved change shows the amber tint `--hl-amber-bg` (#fdf3dc light, #352a12 dark) in every cell until it is saved, then the teal again; the divider, the outline of the block (2 px, `--act-leave-line`, rounded) and the unchanged rows keep the teal (TC-ACT-33). While a save runs only the rows it writes are read-only (TC-ACT-34).
+
+**TC-ACT-29 The row of Your activities on top, sticky with the cards** — Req ACT-34, ACT-22, ACT-20, ACT-18, UI-33 — E2E `activities-header-row.e2e.mjs` ("TC-ACT-29: the title of Your activities, ＋ Add a new activity, Close Features, Close Tasks and Save share the row of the page ⚙ and stay under the top bar with the cards": at 1280 and 1920 px the title, ＋ Add a new activity, both check boxes, the save button and the page ⚙ have the same middle (within 4 px), in that order with ⚙ last; the row is above the cards; no heading in the row, the card keeps one heading "Your activities for …" and the intro sentence; both check boxes unticked; scrolled to the end, the row sits right under the top bar and the cards right under the row, every part of the row visible and not covered; at 760 px the row is not sticky and wraps without overflowing; "TC-ACT-29: Save in the top row of Time Writing writes the hours as before": against a mocked dev.azure.com, Nothing to save disabled, an actual hour entered, Save 1 activity in the row writes Completed Work of the month Task (PATCH body checked) and goes back to Nothing to save); `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the row; scrolled, the row and the cards sit under the top bar); browser check: Time Writing at desktop width, light and dark theme — the row holds the title, the buttons, the check boxes and ⚙ on one line; scroll a long month — the row and the cards stay; tick Close Features — the save button becomes Tick Features to close in the same place; at a phone width the row wraps and scrolls with the page.
+
+**TC-ACT-30 Every holiday of the month in the Leave and holidays block, with Edit hours… on its row** — Req ACT-37, ACT-31, ACT-33, CAP-76, CAP-73 — **UAT** — E2E `holiday-hours.e2e.mjs` ("TC-ACT-30: Time Writing — the holidays of the month are rows of the Leave and holidays block, each with Edit hours…, even when their Task is not the person’s"), `holiday-not-leave.e2e.mjs` ("TC-ACT-26: …": the person's own holiday row with the new small line and Edit hours… enabled).
+- Pre: a Team Member of region Netherlands; a holiday Feature for Netherlands with this month's Task "Kings Day" (8 h) and a Feature mapped as a holiday for everyone with this month's Task "Year-end shutdown" (16 h), both Tasks assigned to nobody; connected to a (mocked) dev.azure.com.
+- Steps: 1. Open **My Work → Time Writing**. 2. Find both holidays below the divider "Leave and holidays" and read each row (pill, small line, Planned (h), Actual (h)). 3. Read the Edit hours… of Year-end shutdown. 4. Choose **Edit hours…** on the Kings Day row, enter 6 and **Save hours**. 5. Tick **Close Tasks**.
+- Expected: both holidays are rows after the divider with the pill **Public holiday** and "Kings Day · for everyone in Netherlands · Added for you" / "Year-end shutdown · for everyone · Added for you", their hour fields read-only (Kings Day planned 8); Year-end shutdown's Edit hours… is disabled with "This holiday is for everyone: changing it needs the right to edit the holidays …"; the pop-up of CAP-76 opens for Kings Day and saving writes only Task #303 on dev.azure.com, the result "Kings Day (#303) is now 6 h for Netherlands …" and the row shows 6 after the refresh; no Unsaved changes tile; with Close Tasks neither holiday row has a box; no console error.
+
+**TC-ACT-31 The holidays shown in one place** — Req ACT-38, CAP-73, SET-48 — E2E `holiday-hours.e2e.mjs` ("TC-CAP-46: …": the holidays are rows of the block, the heading row's line "Public holidays · Netherlands: 24 h, added for everyone in Netherlands and already taken off your capacity — do not add them as leave.", no `.act-holidays` card; the hours of Kings Day edited from its row), `holiday-not-leave.e2e.mjs` ("TC-ACT-26: …": one holiday row, the holiday named once on the page, the line with 40 h), `shell.e2e.mjs` ("TC-CAP-43: …"), `targeted-settings.e2e.mjs` ("TC-SET-34: …": the ⚙ Holidays and common activities on the heading row Leave and holidays; four ⚙s on Time Writing, none in print).
+- Pre: a person of a region with holidays this month (one their own Task, one shared); a person without a region.
+- Steps: 1. Open **My Work → Time Writing**. 2. Look for each holiday on the page. 3. Read the heading row **Leave and holidays**. 4. Choose its ⚙. 5. Open the page for the person without a region.
+- Expected: each holiday appears once, as a row of the block, with Edit hours…; there is no card "Holidays already added for you"; the heading row has the ⚙ and the line with the region, the total hours and "do not add them as leave."; the ⚙ opens Holidays and common activities; without a region the warning notice shows under the table.
+
+**TC-ACT-32 Time Writing: the changed row is coloured and only the rows being saved are locked** — Req ACT-39, ACT-40, ACT-41, ACT-42, ACT-43, ACT-44, ACT-06 — **UAT** — E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-32: Time Writing — a changed row is tinted and reads Unsaved, only the rows being saved are locked, an edit made during the save is kept and saved with the next Save": the mocked dev.azure.com holds the PATCH of the first row until the test has typed in another row, no timer; "TC-ACT-36: a row whose write failed keeps its typed hours and its Unsaved mark, is named in the result and is written by the next Save") ; browser check with the Time Writing connection (dev.azure.com, DevTools Network set to Slow 3G so the save can be watched).
+- *Changed 7 Dec 2026 (ACT-42, ACT-43, ACT-45…ACT-50):* what is typed during a save or left on a failed row (steps 5…8) is kept while you stay on the page, in the month and with the person. Leaving them with something unsaved asks first — Keep editing / Discard changes (TC-ACT-38, TC-ACT-40, TC-ACT-41); Discard changes drops it, also for a row of a save that is still running (TC-ACT-44). Run this case without leaving the page or changing the month or the person.
+- Pre: the Time Writing connection with a PAT that may write; this month, not locked; three month Tasks of yours — A (Actual 2), B (Actual 0), C (Actual 0) — and a PTO month Task D in the Leave and holidays block; the Actual hours of A, B, C and D noted in Azure DevOps. For step 8: a month Task E that the PAT cannot write (another project, or its Task removed in Azure DevOps after the page was fetched).
+- Steps:
+  1. Open **My Work → Time Writing**. Read the Save button and look at the rows.
+  2. Type 4 in Actual (h) of A and 3 in Actual (h) of D. Read both rows, the Save button and the Unsaved changes tile.
+  3. Type 2 back in Actual (h) of A, read the row, then type 4 again.
+  4. Press **Save 2 activities**. While it runs: read rows A and D, the Save button, the line next to it, ＋ Add a new activity, Close Features, Close Tasks and an Edit hours… of a holiday row; try to type in A.
+  5. Still while it runs: type 5 in Actual (h) of B and sort by Planned (h).
+  6. Wait for the result of the save. Read rows A, B and D, the Save button and the result; open A, B and D in Azure DevOps.
+  7. Press **Save 1 activity**; open B in Azure DevOps.
+  8. Type 6 in Actual (h) of C and 1 in Actual (h) of E, press **Save 2 activities** and wait. Read both rows, the result and the Save button.
+  9. Switch the theme (top bar) with a row marked and read it again.
+- Expected:
+  1. Save reads **Nothing to save** (disabled); no row is tinted and no row reads Unsaved.
+  2. A and D are tinted amber over the whole row (every column shown; D amber instead of the teal of its block, the outline of the block unchanged) and each reads **Unsaved** in the small line under the activity name; B and C are not tinted. Save reads **Save 2 activities**; the Unsaved changes tile shows 2.
+  3. With 2 typed back, A loses the tint and "Unsaved" and Save reads **Save 1 activity**; with 4 it is marked again and Save reads **Save 2 activities**.
+  4. A and D keep the tint, read **Saving…** in place of Unsaved, and their Planned (h), Actual (h) and tick box are read-only (typing changes nothing). Save reads **Saving…** and is disabled; next to it: "A save is running: what you change now is kept and saved with the next Save."; ＋ Add a new activity, Close Features, Close Tasks and Edit hours… are disabled.
+  5. B accepts 5, is tinted at once and reads **Unsaved**; the table sorts; A and D stay locked.
+  6. The result names 2 updated and nothing failed. A and D are no longer tinted, show 4 and 3 and are editable; B still shows 5, tinted, **Unsaved**; Save reads **Save 1 activity**; the line "A save is running…" is gone and the four buttons are enabled again. In Azure DevOps Completed Work of A is 4 and of D is 3; B is unchanged (0).
+  7. The result names 1 updated; B is no longer tinted; Save reads **Nothing to save**; in Azure DevOps Completed Work of B is 5.
+  8. The result names 1 updated and 1 failed, with E's Task ID (#…) and the reason. C is not tinted and shows 6 (Completed Work 6 in Azure DevOps); E still shows the typed 1, tinted, **Unsaved**, editable; Save reads **Save 1 activity**.
+  9. In the light and in the dark theme the marked row is tinted (light #fdf3dc, dark #352a12) and every text on it readable; the unchanged rows look as before.
+
+**TC-ACT-33 The marked rows are exactly the rows Save counts; the mark appears and goes with the change** — Req ACT-39, ACT-40, ACT-03, ACT-33, ACT-36 — L1 `time-writing-save.test.mjs` ("ACT-39, ACT-40: the changed set is the set Save counts — a month Task whose Planned or Actual differs from the saved value and a row ticked to add; typed back or unticked it leaves the set (TC-ACT-33)"; "ACT-40: draftsAfterSave drops the typed hours of each saved row and tickedAfterSave its tick, so its mark goes (TC-ACT-33)"; "ACT-39: MyActivitiesPage marks a row and counts it for Save from the same changed set — one rule (TC-ACT-33)") ; E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-33: every cell of an unsaved row has the amber tint in the light and the dark theme, also a leave row and at phone width; the rows reading Unsaved equal the number on Save; no tint in print": light rgb(253, 243, 220), dark rgb(53, 42, 18); text, small line, link, pill and hour field ≥ 4.5:1 on the tint in both themes) ; browser check on sample data (nothing is saved, so the marks can be made and undone freely).
+- *Changed 7 Dec 2026:* step 5 corrected — at phone width Your activities is still a table (scrolling sideways), not cards: the check is that every shown cell of the marked row is tinted and the row reads Unsaved. The cited E2E test was renamed with it ("… also a leave row and at phone width …"); it checks the cells of the table row at phone width.
+- Pre: synthetic sample; a person with at least two work month Tasks, a training row to add, a PTO month Task and Leave to add; one suggestion under Suggested missing items.
+- Steps:
+  1. Open **Time Writing**; count the tinted rows and read Save.
+  2. Type a Planned (h) value that differs from the saved one on a work row; type the saved value back.
+  3. Type an Actual (h) on a work row, tick the training row to add, press **Add** on the suggestion, and type hours on the PTO row. Count the rows that read "Unsaved" and read the number on Save and on the Unsaved changes tile.
+  4. Untick the training row; remove the suggestion's tick.
+  5. With Columns, hide and show a column; narrow the window to a phone width (the table scrolls sideways) and scroll the marked row through its columns.
+  6. Switch the theme: light, dark.
+  7. Export → CSV; open the print preview (Ctrl+P).
+- Expected:
+  1. No tinted row, no "Unsaved"; Save reads **Nothing to save**.
+  2. The row is tinted and reads **Unsaved** as soon as the value differs, Save reads **Save 1 activity**; typed back, the tint and "Unsaved" go and Save reads **Nothing to save** — without a save.
+  3. Four rows are tinted and read **Unsaved** (the work row, the training row, the row added from the suggestions, the PTO row); Save reads **Save 4 activities** and the Unsaved changes tile shows 4 — the same number three times; no other row is tinted.
+  4. Each of the two rows loses its mark (the suggestion returns to the suggestions); Save reads **Save 2 activities** and two rows read Unsaved.
+  5. Every cell shown of a marked row has the tint, also the column shown again; at phone width the rows are still table rows: every shown cell of the marked row is tinted, also the cells scrolled into view, and the row reads **Unsaved**.
+  6. The tint is `--hl-amber-bg` in both themes (light #fdf3dc, dark #352a12); the PTO row shows it instead of the teal while the divider, the other leave and holiday rows and the outline of the block keep the teal; text, links, pills and hour fields are readable (≥ 4.5:1).
+  7. The CSV has the rows and their saved hours and no column or word for the mark; the print preview shows no tinted row.
+
+**TC-ACT-34 Only the rows being written are read-only while a save runs** — Req ACT-41, ACT-06, ACT-18, ACT-04 — L1 `time-writing-save.test.mjs` ("ACT-41: the lock store holds exactly the keys of the rows a save writes and is cleared when the save ends, also when it throws (TC-ACT-34)"; "ACT-41: MyActivitiesPage disables the hour fields and the tick box per row key, not by the page-wide saving flag (TC-ACT-34)") ; E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-32: …": while the PATCH is held the saved row's Planned (h), Actual (h) and tick box are disabled and its small line reads Saving…, another row's fields are enabled and accept a value, Add of a suggestion and the sort still act; after the PATCH is released no field is disabled; "TC-ACT-34: Close Tasks and Add a new activity lock only the row of the Task they write; the lock holds when the page is left and opened again while the save runs": Close Tasks holds only the row of the Task being closed, without the tint; Add a new activity on a Feature with this month's Task holds only that Task's row; the row of a running Save still reads Saving… when Time Writing is opened again) ; browser check with the Time Writing connection, DevTools Network set to Slow 3G.
+- *Changed 7 Dec 2026 (ACT-41, ACT-46, ACT-50):* the lock is kept when the page is left and opened again in the month and for the person of the save (step 6). Leaving while a row of the save still counts as unsaved now asks first (TC-ACT-44): the E2E test's step that leaves the page while the write is held answers the question with **Discard changes** before it opens Time Writing again.
+- Pre: this month, not locked; month Tasks A, B and C of yours, C Closed; a holiday row; a suggestion; a Feature F where you already have this month's Task (row A).
+- Steps:
+  1. Change the Actual (h) of A, press **Save 1 activity** and, while it runs, read A, B, C and the holiday row; tick a Leave to add row, press **Add** on the suggestion, open and fold **Leave to add**, sort a column, open **Columns**, press **Export**.
+  2. After the result: tick **Close Tasks**, tick B, close it and, while it runs, read A and B and type in A.
+  3. After the result: **＋ Add a new activity** → Time Writing task → Feature F, other hours, **Save activity** and, while it runs, read row A and row B.
+  4. **＋ Add a new activity** → User Story (title, Feature, Sprint), **Add User Story** and, while it runs, read the rows.
+  5. Disconnect the network (DevTools → Offline), change an hour, press Save and wait for the error.
+  6. Reconnect and let the page read the data again. Change the Actual (h) of A (B is closed since step 2), press **Save 1 activity** and at once open **My Tasks [Board]** from the menu; in the question press **Discard changes** (TC-ACT-44); open Time Writing again while the save runs and read A, the other rows and Save; wait for the save to end.
+- Expected:
+  1. Only A is read-only (Planned, Actual, tick box) and reads **Saving…** with its tint; B's fields accept input; C stays read-only as a closed Task and the holiday row as a holiday (their own reasons, not "Saving…"); the tick, Add, the fold, the sort, Columns and Export all act while the save runs.
+  2. Only B is read-only and reads **Saving…**, without the tint (it has no unsaved change, ACT-41); A accepts the typed value, is tinted and reads Unsaved.
+  3. Only row A (the Task being replaced) is read-only and reads **Saving…**, without the tint unless hours typed in its row are unsaved; row B stays editable.
+  4. No row is read-only or reads Saving… while the User Story is added.
+  5. The result gives the error; every row is editable again (none reads Saving…), and the changed row keeps its value and its mark.
+  6. Back on Time Writing A is read-only and reads **Saving…** and Save reads **Saving…**; no other row reads Saving… (B and C are read-only as closed Tasks). When the save has ended no row reads Saving…, A is editable and shows the value written (the same in Azure DevOps), unmarked.
+
+**TC-ACT-35 A change made while a save runs is kept and saved with the next Save** — Req ACT-42, SPD-09, SPD-10 — L1 `time-writing-save.test.mjs` ("ACT-42: draftsAfterSave keeps the hours typed on another row while the save ran and tickedAfterSave a row ticked meanwhile; the save writes the values of the moment it started (TC-ACT-35)"; "ACT-42, ACT-43: MyActivitiesPage does not wipe the typed hours at the end of a save — no setHours({}) (TC-ACT-35)") ; E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-32: …": the PATCH body holds only the first row's hours; the value typed in the second row while the PATCH was held is still in its field after the result, the row reads Unsaved, Save reads Save 1 activity and the second Save sends one PATCH with that value) ; browser check with the Time Writing connection, DevTools Network open and set to Slow 3G. The merge of the items read back and the full refresh themselves are TC-SPD-07 and TC-SPD-08.
+- *Changed 7 Dec 2026 (ACT-42):* the change is kept while you stay on the page, in the month and with the person; leaving them asks first and **Discard changes** drops it (TC-ACT-40, TC-ACT-41, TC-ACT-44). Stay on the page for every step of this case.
+- Pre: month Tasks A, B and C of yours with known Actual hours; a Leave to add row; a Feature without a month Task under Suggested missing items.
+- Steps:
+  1. **Merge only (SPD-09):** type 4 in Actual (h) of A, press Save and, while it runs, type 5 in Actual (h) of B and tick the Leave to add row. Wait for the result.
+  2. Read the PATCH requests of the save in the Network list.
+  3. **Full refresh (SPD-10):** press **Add** on the suggestion, enter hours, press Save (a Task is added, so the Time Writing connection is fetched again) and, while it runs, type 7 in Actual (h) of C. Wait until "Refreshing data…" is gone.
+  4. Press Save again and open B, C and the leave Task in Azure DevOps.
+- Expected:
+  1. After the result B still shows 5 and the leave row its tick; both are tinted and read **Unsaved**; Save reads **Save 2 activities** and the Unsaved changes tile shows 2. No new fetch of the Time Writing connection (TC-SPD-07).
+  2. One PATCH, for A, with Completed Work 4; none for B and no Task created for the leave row.
+  3. After the refresh (TC-SPD-08) the new Task's row shows its saved hours unmarked; C still shows 7, tinted, **Unsaved**, and counts in Save together with the rows of step 1.
+  4. The result names what was updated and added; in Azure DevOps Completed Work of B is 5 and of C is 7 and the leave Task exists; no row is marked and Save reads **Nothing to save**.
+
+**TC-ACT-36 A row whose save failed keeps what was typed** — Req ACT-43, ACT-40, ACT-06, NFR-04 — L1 `time-writing-save.test.mjs` ("ACT-43: draftsAfterSave keeps the typed hours of a failed row and tickedAfterSave its tick; the saved rows of the same save are cleared (TC-ACT-36)"; "ACT-43: a new row whose Task was added but whose hours were not saved carries the typed hours under the key of the new Task (TC-ACT-36)") ; E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-36: a row whose write failed keeps its typed hours and its Unsaved mark, is named in the result and is written by the next Save": the mocked dev.azure.com answers 400 for one Task and 200 for the other; then 200 for both) ; browser check with the Time Writing connection.
+- *Changed 7 Dec 2026 (ACT-43, ACT-50):* a failed row keeps what was typed unless you left the page, the month or the person while the save ran and chose **Discard changes** — then Background jobs names the row and its typed hours are not kept (TC-ACT-44). Stay on the page until the result in step 1.
+- Pre: month Tasks A and E of yours, E not writable with this PAT (or removed in Azure DevOps after the fetch); a Leave to add row whose Task cannot be added (its leave story closed in Azure DevOps after the fetch).
+- Steps:
+  1. Type 6 in Actual (h) of A and 1 in Actual (h) of E; tick the Leave to add row and type 8 in its Planned (h). Press **Save 3 activities** and wait for the result and the refresh.
+  2. Read A, E, the leave row, the result and Save.
+  3. Change E's value to 2. Make E writable again (or pick the right PAT) and press Save.
+- Expected:
+  1. While the save runs the three rows read Saving…; "Refreshing data…" follows the result (a write failed, TC-SPD-08).
+  2. The result reads "0 activities added, 1 updated for {month}." and then "2 failed — " with the two entries separated by " · ": E as "#{Task ID}: {reason}", the leave row as "{its title}: {reason}". A shows 6, not tinted (Completed Work 6 in Azure DevOps). E shows the typed 1 and the leave row its tick and 8; both are tinted, read **Unsaved** (not Saving…), are editable and count: Save reads **Save 2 activities**.
+  3. E accepts 2; after the save the result names it updated, E is no longer tinted and Completed Work of E is 2 in Azure DevOps.
+- Note (ACT-43, by the L1 test "…carries the typed hours under the key of the new Task"; not reliably made by hand): when the Task of a row to add is created and only its hours fail, the result counts it — "1 activity added, …" — and names it among the failed as "{title}: Task #{id} added, its hours not saved: {reason}"; the typed hours are on the row of the new Task, tinted and **Unsaved**.
+
+**TC-ACT-37 One save at a time** — Req ACT-44, ACT-06 — L1 `time-writing-save.test.mjs` ("ACT-44: a save started while one runs is refused and not queued (TC-ACT-37)") ; E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-32: …": while the PATCH is held Save is disabled and reads Saving…, the line "A save is running: what you change now is kept and saved with the next Save." shows, ＋ Add a new activity, Close Features, Close Tasks and Edit hours… are disabled, exactly one PATCH has been sent; after the release the line is gone and Save reads Save 1 activity) ; browser check with the Time Writing connection, DevTools Network open and set to Slow 3G.
+- Pre: two month Tasks of yours and a holiday row with Edit hours… enabled.
+- Steps: 1. Change an hour and press Save; while it runs press Save again (mouse and Enter) and read the button, the line next to it, ＋ Add a new activity, Close Features, Close Tasks and Edit hours…. 2. While it runs change an hour on the other row. 3. Wait for the result; read the button and count the PATCH requests in the Network list.
+- Expected: 1. Save is disabled and reads **Saving…**; the second press does nothing; next to it "A save is running: what you change now is kept and saved with the next Save."; ＋ Add a new activity, Close Features, Close Tasks and Edit hours… are disabled. 3. One PATCH was sent (the first row's); no second save started by itself — the other row is still Unsaved and Save reads **Save 1 activity**; the line is gone and the four buttons are enabled.
+
+**TC-ACT-38 Time Writing: leaving with unsaved changes asks first; another month or person starts empty** — Req ACT-45, ACT-46, ACT-47, ACT-48 — **UAT** — E2E `time-writing-leave.e2e.mjs` ("TC-ACT-38: Time Writing — a menu click with unsaved hours asks first: Keep editing keeps them, Discard changes leaves and nothing is typed on return; without unsaved changes nothing is asked"; "TC-ACT-41: a month or person change with unsaved changes asks first: Keep editing shows the month still in use; after Discard changes the new month has nothing ticked and Save reads Nothing to save") ; browser check with the Time Writing connection (dev.azure.com); nothing is saved in this case.
+- Pre: the Time Writing connection; this month and the next month not locked; month Tasks A (Actual 2) and B (Actual 0) of yours this month; a Feature F of yours under Suggested missing items in both months (no month Task of yours in either); a colleague you can choose in the Person picker; the Actual hours of A and B and the children of F noted in Azure DevOps.
+- Steps:
+  1. Open **My Work → Time Writing**. Without typing anything, open **My Tasks [Board]** from the menu and open Time Writing again.
+  2. Type 4 in Actual (h) of A. Read the Unsaved changes tile, then click **My Tasks [Board]** in the menu. Read the pop-up: eyebrow, title, text, the two buttons and which one has the focus.
+  3. Press **Keep editing**. Click the menu entry again and press Escape; once more and press ×.
+  4. Click the menu entry again and press **Discard changes**. Then open Time Writing again and read A, Save and the tiles.
+  5. Press **Add** on F and type 8 in its Planned (h); type 3 in Actual (h) of B. Choose the next month in the header's **Month**. Read the pop-up and the Month control.
+  6. Press **Keep editing**. Read the Month control, the rows and Save.
+  7. Choose the next month again and press **Discard changes**. Read the Month control, Your activities, Suggested missing items, the tiles and Save.
+  8. Choose this month again. Read A, B, F and Save.
+  9. Type 4 in Actual (h) of A and choose the colleague in the **Person** picker. Read the pop-up, press **Discard changes**, read the page; choose **Me**.
+  10. Open A, B and F in Azure DevOps.
+- Expected:
+  1. My Tasks [Board] opens at once: no pop-up. Back on Time Writing Save reads **Nothing to save** and no Unsaved changes tile is shown.
+  2. The tile shows 1. The page stays Time Writing and a pop-up opens: eyebrow **TIME WRITING · {MONTH}** (the month shown, in capitals with its year, e.g. TIME WRITING · DECEMBER 2026; {month} in the text reads "December 2026"), title **Discard the unsaved Time Writing changes?**, text "1 unsaved change on Time Writing for {month} is not saved to Azure DevOps. Opening another page discards it.", the buttons **Keep editing** (first, with the focus) and **Discard changes** (last, red). It is the app's pop-up, not a browser confirm box.
+  3. Each time the pop-up closes and nothing changed: Time Writing is still shown, the same month and person, A still shows 4, tinted, **Unsaved**; Save reads **Save 1 activity**.
+  4. My Tasks [Board] opens. Back on Time Writing A shows 2 (the saved value), not tinted; Save reads **Nothing to save**; no Unsaved changes tile.
+  5. The pop-up reads "2 unsaved changes on Time Writing for {month} are not saved to Azure DevOps. Changing the month discards them."; behind it the Month control still shows this month and the rows are those of this month.
+  6. The Month control shows this month; F is still in Your activities with 8, B shows 3, both tinted and **Unsaved**; Save reads **Save 2 activities**.
+  7. The Month control shows the next month and its rows are listed. F is under **Suggested missing items**, not in Your activities; no row is ticked, tinted or reads Unsaved; no hour field holds 8 or 3 typed; no Unsaved changes tile; Save reads **Nothing to save** (disabled).
+  8. No pop-up. A shows 2 and B shows 0 (the saved values), F is under Suggested missing items; Save reads **Nothing to save**.
+  9. The pop-up's text ends "Changing the person discards it." and the Person picker still shows you; after Discard changes the colleague's month is shown with no row tinted and Save **Nothing to save**; choosing Me asks nothing and A shows 2.
+  10. Completed Work of A is 2 and of B is 0, as noted; F has no month Task of yours in either month.
+
+**TC-ACT-39 One rule for "unsaved": the question follows the Unsaved changes tile** — Req ACT-45 — L1 `leave-guard.test.mjs` ("ACT-45: the leave question is asked only when the Unsaved changes count is above 0 — one count, no second rule (TC-ACT-39)"; "ACT-45: MyActivitiesPage gives the leave guard the count the Unsaved changes tile shows (TC-ACT-39)") ; E2E `time-writing-leave.e2e.mjs` ("TC-ACT-38: …": with the tile not shown the menu click opens the page without a question; with the tile at 1 it asks and the text says 1) ; browser check on sample data.
+- Pre: synthetic sample; a person with two work month Tasks, a Leave to add row, a suggestion and a holiday row with Edit hours… enabled.
+- Steps:
+  1. Open Time Writing; type an Actual (h) that differs from the saved one, tick the Leave to add row and press **Add** on the suggestion. Read the Unsaved changes tile and Save, click another page in the menu, read the number in the question, press **Keep editing**.
+  2. Type the hours back, untick the row and remove the suggestion's tick. Read the tiles and click another page in the menu; come back.
+  3. Tick **Close Tasks** and tick one Task (do not close it). Click another page in the menu; come back.
+  4. Open **＋ Add a new activity** → User Story and type a title and a description; close the pop-up with ×. Open **Edit hours…** on the holiday row, type a value and close with ×. Read the tiles and click another page in the menu; come back.
+  5. Open **＋ Add a new activity** → Time Writing task, choose a Feature and type Planned and Actual hours; read the Unsaved changes tile behind the pop-up. Close the pop-up with × (do not save) and read the tile again; click another page in the menu, read the number in the question and press **Discard changes**; come back and open ＋ Add a new activity.
+- Expected:
+  1. The tile shows 3, Save reads **Save 3 activities** and the question says "3 unsaved changes … are not saved to Azure DevOps." — the same number three times.
+  2. No Unsaved changes tile; the other page opens at once, without a question.
+  3. No Unsaved changes tile; the other page opens at once, without a question (the ticks of Close Tasks do not count, LIM-419).
+  4. No Unsaved changes tile after either pop-up; the other page opens at once, without a question (the title and description of a new User Story and the value of Edit hours… do not count, LIM-419).
+  5. The tile counts each filled hour field of Add a new activity — 2 with Planned and Actual filled — while the pop-up is open and still after it was closed with × (the two fields keep what was typed). The question says "2 unsaved changes …"; after Discard changes and back, no tile is shown and the hour fields of Add a new activity are empty. Whenever the tile is shown, leaving asks with the tile's number, and never when it is not.
+
+**TC-ACT-40 Opening another page with unsaved changes asks first** — Req ACT-46 — L1 `leave-guard.test.mjs` ("ACT-46, ACT-47, ACT-51: the question names the count and the month and ends with its cause — another page, the month, the person, the tour — in the singular and the plural (TC-ACT-40)"; "ACT-46: Keep editing changes nothing; Discard changes clears what was typed before it opens what was asked for (TC-ACT-40)"; "ACT-46, ACT-47, ACT-51: App opens a page, changes the month and the person and starts Take the tour through the leave guard (TC-ACT-40)"; "ACT-46, ACT-51: no page, month, person or View-as change in App goes around the leave guard except the tour's own steps and navigation by the app itself (TC-ACT-40)") ; E2E `time-writing-leave.e2e.mjs` ("TC-ACT-38: …": the dialog's title and text, Keep editing first and focused, Escape and × as Keep editing, Discard changes opens the page asked for; "TC-ACT-40: the profile menu, Search settings and View as ask the same question; Exit View as for a person asks as a change of the person") ; browser check on sample data, repeated for each way of leaving.
+- Pre: synthetic sample; a role that sees Search settings, a ⚙ settings pop-up (the ⚙ next to the Capacity tile opens Standard deductions, with **Open in Admin →** at its top right) and View as; two work month Tasks; a stream backlog and, where there are any, an on-demand page and a Windchill export in the menu.
+- Steps:
+  1. On Time Writing type an Actual (h) on one row. Then, one after another, each time reading the pop-up and pressing **Keep editing**: a menu entry; a stream's backlog, an on-demand page and a Windchill export in the menu; **Home** (the logo / Home entry); a link on the page that opens another page; in the profile menu **My settings**, **User guide** and **Tile view / Classic view**; a result of **Search settings**; **Open in Admin →** in the ⚙ Standard deductions pop-up; starting **View as** a role.
+  2. Type an Actual (h) on a second row and click a menu entry. Read the text.
+  3. Check the pop-up with the keyboard: Tab, Shift+Tab, Escape.
+  4. Click the menu entry again, press **Discard changes**; open Time Writing again.
+  5. Start **View as** a role (nothing unsaved, so nothing is asked), open Time Writing, type an Actual (h) and press **Exit View as** in the banner.
+  6. Type an Actual (h), start **View as** a person and press **Discard changes**; on Time Writing type an Actual (h) and press **Exit View as**. Read the pop-up; press **Keep editing**, then Exit View as again and **Discard changes**.
+- Expected:
+  1. Each way opens the same pop-up before anything changes — title **Discard the unsaved Time Writing changes?**, text "1 unsaved change on Time Writing for {month} is not saved to Azure DevOps. Opening another page discards it." — and after Keep editing the page is still Time Writing (View as not started and its pop-up still open, no settings page opened, the start view unchanged), with the typed hour in its field and the row **Unsaved**. Search settings and the ⚙ settings pop-up have closed themselves and are opened again for the next try (LIM-422).
+  2. "2 unsaved changes on Time Writing for {month} are not saved to Azure DevOps. Opening another page discards them."
+  3. The focus starts on **Keep editing** and stays inside the pop-up; Escape closes it and nothing changed.
+  4. The page asked for opens; back on Time Writing both rows show their saved values, no row is tinted, Save reads **Nothing to save** and no Unsaved changes tile is shown.
+  5. View as ends without a question; Time Writing still shows the typed hour, tinted and **Unsaved** (leaving a role view changes neither the month nor the person).
+  6. Starting View as a person asks with "Opening another page discards it."; Exit View as from the person asks with "Changing the person discards it." and the banner stays until **Discard changes**; after it View as has ended and Time Writing shows nothing typed.
+
+**TC-ACT-41 Changing the month or the person asks the same question** — Req ACT-47 — L1 `leave-guard.test.mjs` ("ACT-46, ACT-47, ACT-51: the question names the count and the month and ends with its cause — another page, the month, the person, the tour — in the singular and the plural (TC-ACT-40)"; "ACT-46, ACT-47, ACT-51: App opens a page, changes the month and the person and starts Take the tour through the leave guard (TC-ACT-40)") ; E2E `time-writing-leave.e2e.mjs` ("TC-ACT-41: a month or person change with unsaved changes asks first: Keep editing shows the month still in use; after Discard changes the new month has nothing ticked and Save reads Nothing to save": the same for the Person picker) ; browser check on sample data.
+- Pre: synthetic sample; two months with data; a second person to choose.
+- Steps:
+  1. On Time Writing tick a row to add. Choose another month in the header's **Month**; read the pop-up and, behind it, the Month control and the rows.
+  2. Press **Keep editing**; read the Month control.
+  3. Choose a colleague in the **Person** picker; read the pop-up and the picker; press **Keep editing**.
+  4. Choose the other month again, **Discard changes**. Tick a row there, choose the colleague, **Discard changes**.
+  5. Without unsaved changes change the month and the person.
+  6. With **Me** shown in the Person picker, type an Actual (h) and choose your own name in the picker; read the pop-up, press **Discard changes** and read the page.
+- Expected:
+  1. The text ends "Changing the month discards it."; the Month control still shows the month in use and the rows are that month's.
+  2. The Month control shows the month in use, unchanged; the row is still ticked and **Unsaved**.
+  3. The text ends "Changing the person discards it."; the picker shows the person in use, before and after Keep editing.
+  4. Each time the control changes only after Discard changes, and the new month or person is shown without a tick or typed hour (TC-ACT-42).
+  5. Both change at once, without a question.
+  6. Your own name instead of Me is a change of the person: the text ends "Changing the person discards it."; after Discard changes the picker shows your name and the same month of yours is shown with nothing typed, ticked or tinted.
+
+**TC-ACT-42 Nothing typed carries to another month or person** — Req ACT-48 — L1 `leave-guard.test.mjs` ("ACT-48: MyActivitiesPage is keyed by the month and the person, so each change starts it empty (TC-ACT-42)") ; `time-writing-save.test.mjs` ("ACT-48: the lock and the tint of a running save apply only in the month and for the person it was started for (TC-ACT-42)"; "ACT-48: the end of a save of one month and person does not drop the hours typed for another (TC-ACT-42)") ; E2E `time-writing-leave.e2e.mjs` ("TC-ACT-41: …": after Discard changes month B has nothing ticked and Save reads Nothing to save; "TC-ACT-42: a save held in one month does not lock or mark the same Feature's row in another month") ; browser check with the Time Writing connection, DevTools Network set to Slow 3G for step 4. Regression case of KB-251.
+- Pre: months M1 and M2, not locked; a Feature F of yours under Suggested missing items in both; a Feature G where you have a month Task in M1 and in M2; a Leave to add row in both months; a colleague to choose.
+- Steps:
+  1. In M1 press **Add** on F, type 8 in its Planned (h), tick the Leave to add row, type an Actual (h) on G, fill the hours in **＋ Add a new activity** (so that the tile counts them), tick **Close Tasks** and a Task, open the **Leave to add** fold, set the suggestions filter to **Active**; where the result message of an earlier save is still shown on the page, leave it there. Change to M2 and press **Discard changes**.
+  2. Read M2: Your activities, Suggested missing items, Leave to add, G's row, ＋ Add a new activity, Close Tasks, the tiles and Save.
+  3. Change back to M1 and read the same; choose the colleague and read; choose Me.
+  4. In M1 type an Actual (h) on G and press Save; as soon as the tile no longer counts the row (its hours written and read back) and while "Refreshing data…" still shows, change to M2 (nothing is asked, TC-ACT-44). Read G's row in M2; type an Actual (h) in it. Wait for the job to end and read the row again.
+  5. Open F and G in Azure DevOps.
+- Expected:
+  2. F is under Suggested missing items, not in Your activities; the leave row is unticked; G's M2 row shows its saved hours; the hour fields and the choices of ＋ Add a new activity are empty; Close Tasks is unticked; the Leave to add fold is closed, the suggestions filter is on **Both** and no result message is shown (the page is started anew, ACT-48); no row is tinted or reads Unsaved; no Unsaved changes tile; Save reads **Nothing to save**.
+  3. M1 and the colleague's month are equally empty: nothing ticked, typed, tinted or counted.
+  4. G's row in M2 is editable and reads neither **Saving…** nor **Unsaved** because of the M1 save; the value typed in it is still there, tinted and **Unsaved**, after the M1 save has ended, and Save reads **Save 1 activity**.
+  5. F has no month Task of yours in M1 or M2; G's M1 Task holds the value saved in step 4 and G's M2 Task is unchanged.
+
+**TC-ACT-43 Closing or reloading with unsaved changes brings the leave warning** — Req ACT-49 — E2E `time-writing-leave.e2e.mjs` ("TC-ACT-43: reloading with unsaved hours raises the browser's leave dialog; without unsaved changes it does not") — browser only ; L1 `leave-guard.test.mjs` ("ACT-49: the leave warning of Time Writing is registered only while something is unsaved, in the browser and in the desktop app (TC-ACT-43)") ; browser check in Edge or Chrome. **Desktop app: a known limit, not a test step** — ACT-49 is a browser requirement; the desktop app does not ask on close, reload or update (LIM-420), and it was not run for this change.
+- Pre: synthetic sample; the web app in a browser.
+- Steps:
+  1. Open Time Writing and, without typing, reload (F5).
+  2. Type an Actual (h) on a row (click into the page first: a browser shows the warning only after the page was used, LIM-419). Reload (F5); in the browser's box choose to stay.
+  3. Close the tab; stay. Use **Force Update**; stay. Type another address in the address bar; stay.
+  4. Type the hours back to the saved value and reload.
+- Expected:
+  1. The page reloads at once, without a warning.
+  2. The browser's own leave warning appears (its text is the browser's and does not name Time Writing); after staying the page is unchanged: the typed hour is in its field, the row **Unsaved**, Save reads **Save 1 activity**.
+  3. The same warning each time; staying keeps everything typed.
+  4. No warning; the page reloads.
+- Note: in the desktop app the same steps bring the Stay / Leave box instead of the browser's warning — TC-ACT-46.
+
+**TC-ACT-46 The desktop app asks before its window is left** — Req ACT-52, ACT-49 — L1 `leave-guard.test.mjs` ("ACT-52: the desktop app answers a prevented unload of its main window with the Stay / Leave box — Stay is the default and the cancel button, only Leave lets the unload go on, fixed text (TC-ACT-46)") ; desktop app check (installed build; not automated: the E2E suite runs the web build in a browser).
+- Pre: the installed desktop app, synthetic sample.
+- Steps:
+  1. Open Time Writing and, without typing, close the window (×).
+  2. Open the app again, type an Actual (h) on a row and close the window (×).
+  3. Choose **Stay**. Then press Escape in the box of a second attempt.
+  4. Use **Force Update** (or reload) with the hour still typed; choose **Stay**.
+  5. Close the window again and choose **Leave**.
+  6. Open the app, start a background job that runs for a while (for example ↻ Refresh) and close the window while it runs; choose **Stay**.
+- Expected:
+  1. The window closes at once, without a box.
+  2. A system message box **Leave Demand Planning Hub?** with the text "Something is not saved yet or is still being saved — unsaved Time Writing hours, a save or a background job. If you leave now it is lost." and the buttons **Stay** (the default) and **Leave**.
+  3. The window stays open both times; the typed hour is in its field, the row reads **Unsaved**.
+  4. The same box; after Stay nothing is reloaded and the hour is kept.
+  5. The window closes; opened again, the typed hour is gone (it was not saved).
+  6. The same box; after Stay the job runs to its end.
+
+**TC-ACT-44 Leaving while a save runs** — Req ACT-50, ACT-41, ACT-42, ACT-43 — L1 `leave-guard.test.mjs` ("ACT-50: while rows of a running save still count the question adds the sentence about the save going on in the background; not when none counts (TC-ACT-44)") ; `time-writing-save.test.mjs` ("ACT-50: after Discard changes a row of the running save that fails keeps no typed hours and the result of the job names it with the reason (TC-ACT-44)") ; E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-34: Close Tasks and Add a new activity lock only the row of the Task they write; the lock holds when the page is left and opened again while the save runs": the page is left while the write is held — the question with the sentence about the running save, Discard changes — and opened again: the row reads Saving… until the write is answered) ; `time-writing-leave.e2e.mjs` ("TC-ACT-44: a write that fails after Discard changes — the row keeps no typed hours and Background jobs names it with the reason") ; browser check with the Time Writing connection, DevTools Network set to Slow 3G.
+- Pre: this month, not locked; month Tasks A, B and E of yours, E not writable with this PAT (or removed in Azure DevOps after the fetch).
+- Steps:
+  1. Type 4 in Actual (h) of A, press **Save 1 activity** and at once, while A still counts on the Unsaved changes tile, click another page in the menu. Read the pop-up; press **Keep editing**; wait for the result.
+  2. Type 5 in Actual (h) of B, press Save and at once click another page in the menu; press **Discard changes**. Open Time Writing again in the same month while the save runs; read B. Wait until the job has ended; read B and open it in Azure DevOps.
+  3. Type 6 in Actual (h) of A, press Save; when the tile no longer counts A and while "Refreshing data…" still shows, click another page in the menu.
+  4. Type 1 in Actual (h) of E, press Save and at once click another page in the menu; press **Discard changes**. Wait for the job, open **Background jobs** (top bar), then open Time Writing again.
+  5. Repeat step 1 with a change of the header's Month instead of the menu.
+  6. Type 2 in Actual (h) of B (do not save). Open **＋ Add a new activity** → Time Writing task on a Feature, enter hours and press **Save activity**; while it runs click another page in the menu and read the pop-up; **Keep editing**.
+  7. Type 3 in Actual (h) of A, press Save and at once change to another month; press **Discard changes** in the question (the save goes on). In that month, while the save still runs, type an Actual (h) on a row and click another page in the menu. Read the pop-up.
+- Expected:
+  1. The pop-up of TC-ACT-40 with, after its text: "A save is still running and goes on in the background. If one of its rows fails after you leave, the hours typed for it are not kept; Background jobs names the row." After Keep editing the page is unchanged, A reads **Saving…** and the save ends as in TC-ACT-34…36: A shows 4, unmarked.
+  2. The other page opens and the save goes on (its job shows in Background jobs). Back on Time Writing B reads **Saving…**, is read-only and tinted, and shows the value Azure DevOps holds — 0 until its write is answered, then 5 — not a typed text; it does not count (no Unsaved changes tile because of it); Save reads **Saving…**, A is editable. After the job B shows 5, is editable and not marked; Completed Work of B is 5 in Azure DevOps (the value of the moment Save was pressed).
+  3. The other page opens at once, without a question, although the refresh still runs.
+  4. The job in Background jobs ends with its result naming E by its Task ID (#…) and the reason. Back on Time Writing E shows its saved value — the typed 1 is not kept —, is not tinted and does not read Unsaved; Save reads **Nothing to save**.
+  5. The same pop-up, its text ending "Changing the month discards it." followed by the sentence about the running save.
+  6. The pop-up asks with the number of the Unsaved changes tile — B's row and the filled hour fields of Add a new activity, which count until that save has written them (ACT-45) — and **without** the sentence about a running save: Add a new activity holds no row that Save counted (ACT-50).
+  7. The pop-up names the other month and its 1 unsaved change and has **no** sentence about the first month's save.
+- Note (LIM-421): when the running save writes the last counted row while the question is open, the question stays open with the count from when it was asked; either answer is safe.
+
+**TC-ACT-45 The guided tour and a page change by the app itself** — Req ACT-51, TOUR-01 — L1 `leave-guard.test.mjs` ("ACT-46, ACT-47, ACT-51: the question names the count and the month and ends with its cause — another page, the month, the person, the tour — in the singular and the plural (TC-ACT-40)"; "ACT-51: the tour's own steps, its return and a page change made by the app itself do not go through the leave guard; the tour does not start by itself over unsaved Time Writing changes (TC-ACT-45)") ; E2E `time-writing-leave.e2e.mjs` ("TC-ACT-45: Take the tour with unsaved hours asks first; Keep editing starts no tour; after Discard changes the tour runs to its end without another question and returns to Time Writing with nothing typed") ; browser check on sample data; step 5 with Git storage and access.json, two browsers.
+- Pre: synthetic sample, Get started closed; for step 4 a browser profile in which the tour was never seen; for step 5 a role that sees Time Writing and a Tool Owner in a second browser.
+- Steps:
+  1. On Time Writing type an Actual (h). Open the profile menu and choose **Take the tour**. Read the pop-up; press **Keep editing**.
+  2. Choose Take the tour again and press **Discard changes**. Go through every step with Next to the end.
+  3. Without unsaved changes choose Take the tour.
+  4. In the profile that has not seen the tour, bring the app to the point where the tour would start by itself (TC-TOUR-01) while Time Writing holds a typed hour; then reload without unsaved changes.
+  5. With a typed hour on Time Writing, let the Tool Owner take Time Writing away from your role and save access.json; wait until the newer roles are loaded here.
+- Expected:
+  1. The pop-up of TC-ACT-40 with the text ending "Starting the tour discards it."; after Keep editing the tour has not started and the typed hour is still there, **Unsaved**.
+  2. The tour starts; none of the pages it opens asks again, and neither does the return to the page it was started from; back on Time Writing nothing is typed and Save reads **Nothing to save**.
+  3. The tour starts at once, without a question.
+  4. The tour does not start over the unsaved change: the typed hour stays, **Unsaved**, and no tour step is shown; after the next start of the app the tour starts by itself (it was not marked as seen).
+  5. The app leaves Time Writing without a question (the page is no longer in the menu); what was typed is gone (LIM-419, accepted).
+
 **TC-ACT-05 Suggestions by state, Add all** — Req ACT-09, ACT-10 — E2E `shell.e2e.mjs` ("TC-ACT-05: suggestions filter by Active / New / Both and Add all moves them into Your activities"); browser check with the Time Writing connection: with a New and an Active Feature of yours without a task, Active / New / Both narrow the suggestions; Add all puts the shown ones in Your activities and Save creates their tasks; the Features keep their state (ATM-28: a New Feature becomes Active only through an Active User Story).
 
 ### 6.26 Planning Overview
 
-**TC-OVW-01 Delivery and health by Target date** — Req OVW-03, OVW-07, OVW-01 — L1 `planning-overview.test.mjs` ("Planning Overview: delivery by Target date — done, overdue, open; the absence Epic left out (TC-OVW-01)"); browser check: Testing → Planning Overview — the Delivery tile counts the Features due this month that are done; Delivery health lists the Epics with completed / open / overdue Features of the next six months; only Active Epics in the Epic filter.
+*Retired with the Testing menu and the Planning Overview page (NAV-56): its removal is tested by TC-NAV-56.*
 
-**TC-OVW-02 Exceptions and filters** — Req OVW-02, OVW-04, OVW-06, OVW-01 — L1 `planning-overview.test.mjs` ("Planning Overview: exceptions — over 25% baseline, missing baseline, capacity risk; filters narrow them (TC-OVW-02)"); browser check: with baselines set, a release booked more than 25% over its baseline is listed with its % over and the tile counts it; a release without a baseline is "Missing baseline"; a person planned over the overload threshold is "Capacity risk"; Region, Epic and Owner narrow every figure; the type chips filter the queue; an item's ID opens it in Azure DevOps.
+**TC-OVW-01 Delivery and health by Target date** — *(Retired — see TC-NAV-56)* Req OVW-03, OVW-07, OVW-01 — L1 `planning-overview.test.mjs` ("Planning Overview: delivery by Target date — done, overdue, open; the absence Epic left out (TC-OVW-01)"); browser check: Testing → Planning Overview — the Delivery tile counts the Features due this month that are done; Delivery health lists the Epics with completed / open / overdue Features of the next six months; only Active Epics in the Epic filter.
 
-**TC-OVW-03 The page for admins** — Req OVW-01, OVW-05, OVW-08 — E2E `shell.e2e.mjs` ("TC-OVW-03: an Admin opens the Planning Overview with its tiles, chart, queue and health"); browser check: the chart shows 12 months with the legend, hover gives the month's figures and "Show as a table" the same numbers; Generate Monthly Pack opens Settings → Monthly pack; a Team Member does not see the page.
+**TC-OVW-02 Exceptions and filters** — *(Retired — see TC-NAV-56)* Req OVW-02, OVW-04, OVW-06, OVW-01 — L1 `planning-overview.test.mjs` ("Planning Overview: exceptions — over 25% baseline, missing baseline, capacity risk; filters narrow them (TC-OVW-02)"); browser check: with baselines set, a release booked more than 25% over its baseline is listed with its % over and the tile counts it; a release without a baseline is "Missing baseline"; a person planned over the overload threshold is "Capacity risk"; Region, Epic and Owner narrow every figure; the type chips filter the queue; an item's ID opens it in Azure DevOps.
+
+**TC-OVW-03 The page for admins** — *(Retired — see TC-NAV-56)* Req OVW-01, OVW-05, OVW-08 — E2E `shell.e2e.mjs` ("TC-OVW-03: an Admin opens the Planning Overview with its tiles, chart, queue and health"); browser check: the chart shows 12 months with the legend, hover gives the month's figures and "Show as a table" the same numbers; Generate Monthly Pack opens Settings → Monthly pack; a Team Member does not see the page.
 
 ### 6.27 Capacity vs Actual
 
-**TC-CVA-01 Tiles, people and Epics** — Req CVA-02, CVA-04, CVA-05 — L1 `capacity-actual.test.mjs` ("Capacity vs Actual: tiles, bands per person and hours by Epic (TC-CVA-01)"); browser check: Testing → Capacity vs Actual — Actual equals the Completed Work booked in the month; utilization = actual ÷ capacity; a person over the overload threshold shows **Over**, below the available threshold **Under**; the Epic list adds up to Actual.
+*Retired with the Testing menu and the Capacity vs Actual page (NAV-56): its removal is tested by TC-NAV-56.*
 
-**TC-CVA-02 Filters** — Req CVA-01 — L1 `capacity-actual.test.mjs` ("Capacity vs Actual: Region, Owner and Epic filters (TC-CVA-02)"); browser check: Region and Owner narrow the people and every figure; an Epic narrows the actual hours to that Epic while capacity stays the same; Clear filters restores all.
+**TC-CVA-01 Tiles, people and Epics** — *(Retired — see TC-NAV-56)* Req CVA-02, CVA-04, CVA-05 — L1 `capacity-actual.test.mjs` ("Capacity vs Actual: tiles, bands per person and hours by Epic (TC-CVA-01)"); browser check: Testing → Capacity vs Actual — Actual equals the Completed Work booked in the month; utilization = actual ÷ capacity; a person over the overload threshold shows **Over**, below the available threshold **Under**; the Epic list adds up to Actual.
 
-**TC-CVA-03 The page for admins** — Req CVA-01, CVA-03, CVA-06 — E2E `shell.e2e.mjs` ("TC-CVA-03: an Admin opens Capacity vs Actual with its tiles, chart and people"); browser check: 12 months on the chart, bars over capacity in red, hover and the table view give the same figures; on a phone the tiles stack; a Team Member does not see the page.
+**TC-CVA-02 Filters** — *(Retired — see TC-NAV-56)* Req CVA-01 — L1 `capacity-actual.test.mjs` ("Capacity vs Actual: Region, Owner and Epic filters (TC-CVA-02)"); browser check: Region and Owner narrow the people and every figure; an Epic narrows the actual hours to that Epic while capacity stays the same; Clear filters restores all.
+
+**TC-CVA-03 The page for admins** — *(Retired — see TC-NAV-56)* Req CVA-01, CVA-03, CVA-06 — E2E `shell.e2e.mjs` ("TC-CVA-03: an Admin opens Capacity vs Actual with its tiles, chart and people"); browser check: 12 months on the chart, bars over capacity in red, hover and the table view give the same figures; on a phone the tiles stack; a Team Member does not see the page.
 
 **TC-KPT-01 KPI tracker from the Git copy** — Req KPT-01, KPT-04 — E2E `shell.e2e.mjs` ("TC-KPT-01: the KPI tracker page is hidden from the menu (kept in the build)"); L1 `kpi-tracker.test.mjs` ("KPT-04: a sheet shows as a table — the first row with text is the header; blank and repeated headings get names"); browser check: Data Insights has no KPI tracker entry and Customize menu does not offer it (hidden since v7.11.0); once shown again: with Git storage connected and kpi-tracker.json saved, the page shows the table, the Sheet choice and "Showing the copy saved in Git …".
 
@@ -2202,6 +2595,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-EPS-07 QE page in Setup per Epic** — Req EPS-09, DPF-02 — L1 `dp-bulk.test.mjs` ("EPS-09: the QE page is stored by id in the Epic setup; the page named Resource Mapping is the default; an older setup with only QE Mapping columns is kept and asks for the page, nothing guessed (TC-EPS-07)"); E2E `qe-page.e2e.mjs` ("TC-DPF-02: …": the default and the save by id), `remove-qe-mapping.e2e.mjs` ("TC-GIT-23: …": a bulk Epic still on the old columns is named in the delete pop-up); browser check: a Feature setup with only `qeColumns` shows "The old QE Mapping columns (“…”, “…”) need choosing again on the QE page." under the three selects.
 
 **TC-EPS-08 Sprint from: the Sprint of a story from a DP milestone date** — Req EPS-10 — L1 `dp-create-plan.test.mjs` ("EPS-10: the Sprint of a milestone date — the current or future Sprint holding it (UTC days, both ends), in any PI; none in a gap; a finished Sprint is never used (TC-EPS-08)", "EPS-10: each story’s Sprint from its “Sprint from” date of the DP release (prefix allowed); else the default Sprint with the reason (TC-EPS-08)", "EPS-10: “Sprint from” is kept by the strict reader (field name, by its last part); an older setup without it is None (TC-EPS-08)", "EPS-10: a story with a Sprint is created in it; the others in the Sprint chosen; the Feature keeps its PI (TC-EPS-08)"); browser check: an IOCC bulk creation with a story set to Sprint from SFV puts the story in the Sprint chosen (IOCC has no DP dates).
+- Changed 7 Dec 2026 (EPS-10 amended, the gap rule): a date between two Sprints no longer gets the default Sprint — the story is created in the last Sprint that finished before the date, with the note. The second test above asserts it ("SFV 28 Dec 2026: no Sprint holds it — the last Sprint before it (Sprint 3)"); the first test still reads "none in a gap" because the search for the Sprint holding a day finds none there — the last Sprint before it is then taken by the step that sets each story's Sprint. A date inside a finished Sprint still gets the default Sprint ("… is in a past Sprint — default Sprint"), and so does a date with no Sprint on or before it.
+- Browser check of the gap rule (no E2E covers it): in Setup per Epic set Sprint from SFV on a story of the DP bulk creation Epic; pick a DP release whose DRfH Date lies after the end of one Sprint and before the start of the next. Expected: DP Create Features and Create Feature on that row show the note "SFV {date}: no Sprint holds it — the last Sprint before it ({Sprint})" for the story; after creation the story's Iteration Path in Azure DevOps is that Sprint, the Feature keeps its PI and the other stories are in the Sprint chosen.
 
 **TC-EPS-09 Sprint from set in Setup per Epic and used by bulk and Create Feature** — Req EPS-10, DPF-18 — **UAT** — E2E `dp-single-create.e2e.mjs` ("TC-DPF-18: …; TC-EPS-09: each User Story in the Sprint of its “Sprint from” milestone date, else the default Sprint with a note"); UAT: in Admin → Feature setup → Setup per Epic → the DP bulk creation Epic → User Stories set "Sprint from" SFV on one story and PRD on another, Save to Git; on Release Details → DP pick a release whose DRfH Date is in a coming Sprint and whose DRPC Date is in a finished one: DP Create Features shows "SFV → Sprint n · PRD → default Sprint" and "PRD … is in a past Sprint — default Sprint" on its row; Create Feature on that row shows the same next to each story; in Azure DevOps the SFV story is in the Sprint holding the DRfH Date, the PRD story in the PI / Sprint chosen, the Feature in its PI.
 
@@ -2348,7 +2743,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-OND-90 A table page publishes only the rows that pass the filter row** — Req OND-91, OND-93 — L1 `standalone-html.test.mjs` ("OND-91, OND-93: a table page publishes only the rows that pass the publisher’s filter row, never a hidden row, with the filters and counts in its header (TC-OND-90)"); browser check: on CoNQ with the Insights filter row at Q3 and Department QRE the pop-up says "This file contains the {n} rows of CoNQ that pass your filters." with the same {n} as the line under the filter row; with Reset filters (the current year) the number follows; on a Table page (no Insights) it is every row that is not hidden.
 
-**TC-OND-91 A dashboard publishes, per data source, only the rows a block counts** — Req OND-92 — L1 `standalone-html.test.mjs` ("OND-92: a dashboard publishes, for each table page a block reads, only the rows a block counts with the publisher’s period and filters (TC-OND-91)"); browser check: a dashboard with a block over the Time Writing hours says in the pop-up and in the file "1 block over the Time Writing hours is not published."; the file's KPI tiles show the same numbers as the dashboard at publishing.
+**TC-OND-91 A dashboard publishes, per data source, only the rows a block counts** — Req OND-92 — L1 `standalone-html.test.mjs` ("OND-92: a dashboard publishes, for each table page a block reads, only the rows a block counts with the publisher’s period and filters (TC-OND-91)"); browser check: a dashboard with a block over a table page that is gone says in the pop-up and in the file "1 block over a table page that is no longer there is left out." (the Time Writing hours: TC-OND-144); the file's KPI tiles show the same numbers as the dashboard at publishing.
 
 **TC-OND-92 The interactive file: escaped data block, CSP by hash, no address** — Req OND-94, OND-93 — L1 `standalone-html.test.mjs` ("OND-94: the file — the data block escaped, the viewer inline with its CSP hashes, no address, nothing but its own script and styles (TC-OND-92)"); browser check: a row with `</script><script>alert(1)</script>` in a Text column shows that text in the file's Rows tab and nothing runs; the developer tools show no request and no Content-Security-Policy report when the file is opened from a folder.
 
@@ -2383,6 +2778,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-OND-142 Start a Table (Build your own) page from a file** — Req OND-136, OND-137, OND-138, OND-108 — **UAT** — E2E `bulk-upload.e2e.mjs` ("TC-OND-142: ＋ Add page… with Table (Build your own) and Start from a file — the suggested types checked and one changed, the rows previewed; Save to Git creates the columns and the valid rows in one commit"); browser check (also on a 4x slower CPU): ＋ Add page…, Table (Build your own), **Start from a file (optional)** an Excel file of 6 columns and 6 rows ("6 columns and 6 rows read"), name the page and **Add page**: the page opens with **Start from a file**; check the suggested types, make a column with "n/a" in it a Number (that row becomes an error and is left out), tick Required on the first column, rename a column; **Save to Git** — the columns and the 5 valid rows are on the page with their IDs, a formula-like text stored with an apostrophe, and every choice can be changed in Set up columns….
 
 **TC-OND-143 Start from a file… on an empty page and its rights** — Req OND-136, OND-139, OND-107 — E2E `bulk-upload.e2e.mjs` ("TC-OND-143: an empty Build-your-own page offers Start from a file… next to Set up columns…; a file with many columns opens full size"); browser check: an empty Build-your-own page shows **Start from a file…** next to **Set up columns…** and the empty message names both; a Table (Query) page and a Dashboard never show it; a page with columns does not show it (Upload Excel… instead). In View as, in Sample, with a read-only token, without Git storage, without "Set up On-Demand pages" and on a page of row files without a work email, Start from a file… is greyed out with the reason as its tooltip (and the page's reason line for a missing permission); a file of 14 columns opens the pop-up full size.
+
+**TC-OND-144 Time Writing hours published as totals without names, small groups withheld, sample refused** — Req OND-143, OND-92, OND-99, DSH-16 — L1 `publish-hours.test.mjs` ("OND-143: a Stream × Month block over the Time Writing hours is published as totals equal to the app’s where 3 or more people booked them; no team member’s name is anywhere in the file (TC-OND-144)", "OND-143: a Team member, Region or Role ticked by the publisher in the filter row leaves every block over the hours out (TC-OND-144)", "OND-143: a title or colour pin that names a team member is not published — the block left out, a Stream or Feature withheld; without the right nothing is published (TC-OND-144)", "OND-143: a cell from 1 or 2 people is published as “fewer than 3 people” and its hours appear nowhere in the file — two spellings of one person count once (TC-OND-144)", "OND-143: a cell from 3 or more people keeps its total, equal to the app’s (TC-OND-144)", "OND-143: a total that would reveal a withheld cell by subtraction is withheld too — a row, column or grand total, a sub-total, a tile or a share that includes it (TC-OND-144)", "OND-143: with the synthetic Azure DevOps sample loaded, the blocks over the Time Writing hours are not published; the pop-up and the file say why (TC-OND-144)"); E2E `publish-hours-totals.e2e.mjs` ("TC-OND-144: a dashboard over the Time Writing hours is published as totals that match the app where 3 or more people booked them; a stream of 1 person and every total including it read “fewer than 3 people”; the block by team member is left out and no person’s name or withheld hours are in the file", "TC-OND-144: with the synthetic sample loaded, the blocks over the Time Writing hours are not published by default — the pop-up and the file say so; TC-OND-145: ticked, they are published marked as sample data and the choice is remembered"); browser check (also on a 4x slower CPU): with live (or fake) Time Writing data where one stream has 3 or more people with booked hours this month and another stream 1 person, a dashboard with a Planned hours tile, a Planned hours tile filtered to the first stream, a table Month × Stream, a bar chart by Stream and a table by Team member over the Time Writing hours; **Publish interactive HTML…** — the pop-up says "1 block over the Time Writing hours per team member is not published: it shows, filters or averages hours by team member, region or role.", "Time Writing hours are published as totals by stream, Feature and month, without names: …" and "A figure of the Time Writing hours from fewer than 3 people shows “fewer than 3 people” instead of the hours, and so does every total that includes one: those hours are not in this file."; the file shows the three notes in its header; the first stream's tile and table cell with the app's figures; the one-person stream's cell, the table's Totals and the unfiltered Planned hours tile read "fewer than 3 people"; the bar chart has no bar for that stream (not 0), its label and tooltip read "fewer than 3 people"; no block by team member; its Rows tab only Stream, Month, Planned hours and Booked hours, the one-person stream's hours reading "fewer than 3 people" (also in Export); no synthetic person's name and none of the one-person stream's hours are in the file (search the saved file). Tick a team member in the dashboard's filter row and publish again: no block over the hours is published and the note says the filter row narrows them to a team member, region or role. Load the synthetic sample and publish: no block over the hours is in the file; the pop-up and the file say "… are not published: Sample data is shown for the Time Writing hours: load your Azure DevOps data to publish them."
+
+**TC-OND-145 The publisher chooses how the Time Writing hours are published** — Req OND-144, OND-143 — L1 `publish-hours.test.mjs` ("OND-144: without a choice the safe ones are used — totals only, small groups hidden, sample refused — and the file’s header states them (TC-OND-145)", "OND-144: By team member publishes every block over the hours with each person’s hours and name, equal to the app’s; the header warns (TC-OND-145)", "OND-144: with Hide figures from fewer than 3 people switched off, small groups keep their hours and the header says so (TC-OND-145)", "OND-144: Publish the sample hours puts them in the file marked as sample data (TC-OND-145)"); E2E `publish-hours-totals.e2e.mjs` ("TC-OND-145: the publisher chooses By team member (with a warning; the file names the people and says so) or switches off Hide figures from fewer than 3 people", "TC-OND-144: with the synthetic sample loaded, the blocks over the Time Writing hours are not published by default — the pop-up and the file say so; TC-OND-145: ticked, they are published marked as sample data and the choice is remembered"; the defaults also in "TC-OND-144: a dashboard over the Time Writing hours is published as totals …"); browser check (also on a 4x slower CPU): a dashboard with blocks over the Time Writing hours, **Publish interactive HTML…** — the group **Time Writing hours** shows **Totals only, without names** selected, **Hide figures from fewer than 3 people** ticked and (with live data) no sample choice, and the line "Time Writing hours: totals only, without names; figures from fewer than 3 people hidden; sample hours refused."; untick Hide figures and publish: a one-person stream's hours are in the file and its header says they are not hidden; open the pop-up again: the choice is remembered (another dashboard still starts with the safe ones); choose **By team member, with names**: the warning "This file will contain the Time Writing hours of named team members. …" shows and Hide figures is disabled with "Not with names: …"; publish: the file names the people, its block by team member is drawn and its header shows the banner "Named team members’ hours. …". Load the synthetic sample: **Publish the sample hours, marked as sample data** is offered unticked; publish: no hours; tick it and publish: the blocks are in the file with the banner "Sample data. …". Save a schedule with a choice: its saved line names the choices; a schedule saved before publishes with the safe ones.
 
 **TC-OND-103 Grouped and filtered On-Demand rows: drawer, search and Export** — Req OND-132, UI-25, UI-26 — E2E `table-group-filter.e2e.mjs` ("TC-OND-103: on a grouped and filtered On-Demand table a row opens in the drawer with Previous / Next in the order shown, a text filter works with the search, and Export writes the filtered rows in the order of the groups"); browser check: group an On-Demand page by a Multi-select column and filter a text column; a row opens in the drawer with "n of m" over the rows shown; Edit and Hide in the row and a row locked by someone else (TC-OND-30) behave as without grouping; Export (Excel and CSV) holds the filtered rows shown once each, in the order of the groups (rows in closed groups left out, TC-UI-25), with a hidden grouped-by column included; the sticky scroll bar (TC-UI-18) follows the table when groups open and close.
 
@@ -2468,7 +2867,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PGB-10 No ownership: everything disabled with the reason** — Req PGB-11, PGB-12, OND-07 — E2E `page-builder.e2e.mjs` ("TC-PGB-10: a person with no ownership and no rights sees Pages & menu and the added pages with every change disabled and the reason"); browser check: no ⋯ on the menu groups; Admin → Pages & reports → Menu groups & pages and the page show the rows with every button disabled and the reason as a line and as the tooltip; nothing is written.
 
-**TC-PGB-11 Edit, move, reorder and remove pages; pin and hide them** — Req PGB-07, PGB-04, PGB-06, PGB-14 — browser check as a Tool Owner: Edit a page → change its icon and type to Table + Insights, move it to On-Demand — the menu follows and the Insights tab appears; with unsaved changes on the page a rename is refused with "Save or discard the unsaved changes …"; ↑ ↓ reorder pages in a group and groups of your own; Remove a page names its rows and columns and deletes its file; Remove an empty group asks first; a group holding pages cannot be removed ("Move or remove its N pages first …"); a group set to not accept added pages hides its ⋯ and its co-owners' buttons; Customize menu pins an added page under PINNED and hides another; a page placed in Testing is shown to the Admin role only; the co-owners' emails are shown only in Admin → Pages & reports → Menu groups & pages and the page's ⓘ and are removed with Edit.
+**TC-PGB-11 Edit, move, reorder and remove pages; pin and hide them** — Req PGB-07, PGB-04, PGB-06, PGB-14 — browser check as a Tool Owner: Edit a page → change its icon and type to Table + Insights, move it to On-Demand — the menu follows and the Insights tab appears; with unsaved changes on the page a rename is refused with "Save or discard the unsaved changes …"; ↑ ↓ reorder pages in a group and groups of your own; Remove a page names its rows and columns and deletes its file; Remove an empty group asks first; a group holding pages cannot be removed ("Move or remove its N pages first …"); a group set to not accept added pages hides its ⋯ and its co-owners' buttons; Customize menu pins an added page under PINNED and hides another; no built-in group Testing is offered when a page is moved (NAV-56), and a page whose group no longer exists is listed under On-Demand (TC-NAV-56); the co-owners' emails are shown only in Admin → Pages & reports → Menu groups & pages and the page's ⓘ and are removed with Edit.
 
 **TC-PGB-12 Unique page names** — Req PGB-15, PGB-16 — L1 `page-builder.test.mjs` ("PGB-15, PGB-16: page names are compared ignoring case, spaces and width forms; a clash names the page and its group"); E2E `page-builder.e2e.mjs` ("TC-PGB-12: a page name already in the menu — another case, extra spaces, full-width letters, a built-in page — shows the error at the name field and Save stays disabled (Add page, Edit, Rename page)"); browser check as a Tool Owner: ＋ Add page… named "  conq " — "There is already a page named “CoNQ” (in On-Demand). Choose another name." under the name field, Add page disabled; "DP" (a release stream) and "Pages & menu" (an Admin page) are refused the same way; Rename page… on an On-Demand Dashboard to an existing name is refused; Edit of a page moving it to another group keeps working with its own name.
 
@@ -2493,6 +2892,20 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-PGB-22 The custom query validated when read — exactly one query, only its keys, the WIQL capped** — Req PGB-29, PGB-27 — L1 `page-type.test.mjs` ("PGB-29: the page file keeps a saved query or a custom query — exactly one, only their keys, the WIQL capped; a bad one read only with its reason (TC-PGB-22)"); browser check: hand-edit a custom query page's file in Git with `ASOF` in its text — the page opens read only with "The table's custom query is not valid — …" and "The rows cannot be read.", nothing is sent to Azure DevOps; add a `query` reference next to `wiql` — "The table's source has both a saved query and a custom query …"; a saved-query page (TC-PGB-18) and a page without `source` work as before.
 
 **TC-PGB-23 Change query… — the query changes, the table's source stays fixed** — Req PGB-31, PGB-26, PGB-28 — L1 `page-type.test.mjs` ("PGB-31: Change query… — the query of a Table (Query) page changes (saved ↔ custom, or the WIQL edited), the table’s source stays fixed (TC-PGB-23)", "PGB-26: Edit page — the family and the table source are fixed, only Insights switches (TC-PGB-19)"); E2E `query-table-pages.e2e.mjs` ("TC-PGB-21, TC-PGB-23: …"); browser check: on a custom query page as its owner ⋯ → Change query… — "Query now" names the custom query, its WIQL opens for editing; drop a column from the SELECT and Save to Git — the table follows, the chart over another column stays, Background jobs names the page file; switch to Saved query, pick a saved query, Save to Git — the page reads it; Edit page still disables Table (Build your own) with the reason; as a person without the page's setup right Change query… is disabled with the reason; a Build your own page has no Change query….
+
+**TC-PGB-24 The Add page pop-up is never left busy — a refused start file is said, Close leaves a save GitHub never answers** — Req PGB-32, GIT-46 — E2E `page-tabs-insights.e2e.mjs` ("TC-PGB-24: the Add page pop-up is never left busy — …"); browser check: Pages & reports → ＋ Add page…, Start from a file with an empty CSV — the reason under the field and Add page disabled; press Enter in Page name — the notice "Choose a file the app can read, or clear Start from a file." and Cancel still works (before KB-244 the pop-up stayed "Saving to Git…" with Cancel disabled); clear the file, add a dashboard with the network cut (DevTools → Offline after pressing Add page) — the button reads "Saving to Git…", the other one **Close** with "Close leaves it saving: the result is in Background jobs."; Close shuts the pop-up; within 2 minutes Background jobs says GitHub did not answer (GIT-46).
+
+**TC-PGB-25 Who may add tabs and insights** — Req PGB-33 — L1 `page-tabs.test.mjs` ("PGB-33: who may change a page’s tabs and insights — the page’s setup right, a dashboard’s build right; never a tab, a sample or without Git (TC-PGB-25)"); browser check: as a Team Member (no co-ownership, no role right) the page's ⋯ shows ＋ Add tab… and ＋ Add insights… disabled with the reason; as a co-owner of the group they are enabled; with the sample loaded or View as on, disabled with the reason; a tab page's ⋯ has no ＋ Add tab….
+
+**TC-PGB-26 A tab added to an existing page, renamed, reordered and removed** — Req PGB-34, PGB-35, PGB-33 — **UAT** — L1 `page-tabs.test.mjs` ("PGB-34, PGB-35: tab names unique on the page (and not the page’s own), add / rename / move / remove (TC-PGB-26)"); E2E `page-tabs-insights.e2e.mjs` ("TC-PGB-26: a tab is added to an existing page (a table of its own), renamed and removed — …"); UAT: as the Tool Owner open a table page → ⋯ → ＋ Add tab…, name "Actions", Page type Table (Build your own) → Add tab — the page shows the tabs "{page}" and "Actions", Actions chosen, an empty table there; GitHub has a new hidden page "{page} · Actions" naming the host and the host's file lists the tab; add a second tab "Charts" as an On-Demand Dashboard; ⋯ → Tabs… — rename Actions to "Follow-up", move Charts up, Save to Git — the tab row follows; a name already used or the page's own name is refused with the reason; remove Follow-up — the tab is gone, its page stays in Git hidden (Admin → Pages & menu shows it); reload — the tabs and the chosen tab come back.
+
+**TC-PGB-27 ＋ Add insights — the user picks the page the insights go to** — Req PGB-36, PGB-33, PGB-34 — **UAT** — L1 `page-tabs.test.mjs` ("PGB-36: Add insights offers the pages the viewer may change and says where the insights go (TC-PGB-27)"); E2E `page-tabs-insights.e2e.mjs` ("TC-PGB-27: ＋ Add insights on a page — the user picks the page the insights go to: …"); UAT: on a table page ⋯ → ＋ Add insights… — Add to page lists the pages you may change, this page chosen, with a line saying it gets a tab "Insights"; Add insights… opens the block editor with this page's rows chosen; add a bar chart by a Dropdown column — the page opens on its new Insights tab with the chart; again from the same page choose an On-Demand Dashboard in Add to page, add a KPI tile over another table page — that dashboard opens with the tile; Background jobs names each file saved; as a Team Member the pages you may not change are not listed.
+
+**TC-PGB-28 The page file keeps its tabs; older files load as before** — Req PGB-37 — L1 `page-tabs.test.mjs` ("PGB-37: a page without tabs is written byte for byte as before; tabs and tabOf round trip through the page file (TC-PGB-28)", "PGB-37: the tabs are validated when the file is read — bad ids, repeats, the page itself, at most 8; tabOf not itself (TC-PGB-28)", "PGB-37, PGB-38: two saves of the tabs merge by id, the order of the save that changed it; an older app that drops the field does not keep the tabs (TC-PGB-28, TC-PGB-29)"); browser check: open a page file saved before this version — it loads unchanged and has no tabs; after adding a tab the host's file holds `tabs` and the tab's file `tabOf`, nothing else changed.
+
+**TC-PGB-29 Tabs dropped by an older app version are put back** — Req PGB-38 — L1 `page-tabs.test.mjs` ("PGB-37, PGB-38: two saves of the tabs merge by id, the order of the save that changed it; an older app that drops the field does not keep the tabs (TC-PGB-28, TC-PGB-29)"); browser check: remove the `tabs` field of a host page's file in GitHub (as an older version saving it would) and reload — the page warns that the tabs are no longer on it and names them; as its owner Put the tabs back — the tabs come back in their order, Background jobs names the file; as a Team Member the button is replaced by the reason.
+
+**TC-PGB-30 Charts on Team Capacity — added, moved and sized for everyone, kept after a reload** — Req PGB-39, CHT-47 — **UAT** — L1 `page-tabs.test.mjs` ("PGB-39: Team Capacity’s rows as a data source, its builders, its file; a dashboard file keeps blocks over it (TC-PGB-30)"); E2E `page-tabs-insights.e2e.mjs` ("TC-PGB-30: charts are added to Team Capacity over its rows, moved and sized for everyone, and kept after a reload"); UAT: as the Tool Owner on Team Capacity (a month with planned and actual work) Insights → ＋ Add chart…, a bar chart of Planned work (h) by Team member — it shows the table's rows; add a second of Actual work (h); filter the table by Region — the charts follow; Arrange on the page, drag the second chart to the left and size the first taller with its corner, Done arranging; reload — the charts, their place and size are kept; `dashboards/builtin-teamcapacity.json` holds only the blocks; as a Team Member the charts show read only, ＋ Add chart… disabled with the reason.
 
 ### 6.31 On-Demand Dashboard pages
 
@@ -3217,6 +3630,587 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-LST-11 Keys from Azure DevOps; one display name, two people** — Req LST-04, LST-09, LST-15 — L1 `shared-lists.test.mjs` ("LST-04, LST-15: keys from Azure DevOps — identity ids, no email in Git; two people with one display name stay two, told apart in the picker (TC-LST-11)": the team read keeps identity.id in lower case and the email for the screen, groups and bad ids left out; People & access's read unchanged; the saved file holds no "@" (who created it written as "someone" when only an email is known); the twins shown as "Sam Lee (#a1a1a)" and "Sam Lee (#a1a1f)" and a row keyed to the right one; when one leaves, the other is shown as "Sam Lee" again and their row follows by the id; no email in the page file); E2E `builtin-lists.e2e.mjs` ("TC-LST-09: …": the second Ana Silva in the template's list); browser check with a real team: the ids in shared-lists.json are the team members' identity ids, and a colleague renamed in Azure DevOps keeps their rows.
 
+### 6.36 Publish report pages
+
+**TC-PUB-01 Who may publish a report page** — Req PUB-03, PUB-02, CON-94, CON-103 — L1 `publish-report.test.mjs` ("PUB-03: “Publish report pages as interactive HTML” — Tool Owner, Admin, Product Owner and Scrum Master; permissions 12; an older file gives it to the roles it lists as the starting matrix does (TC-PUB-01)": the starting matrix — Tool Owner, Admin, Product Owner and Scrum Master allowed, People Manager and Team Member not; permissions 12; an access.json of permissions 11 gives the right to the roles it lists as the starting matrix does and nothing to a role it does not list; a right taken away in a permissions 12 file stays away) ; browser check: Admin → People & access → Role rights lists "Publish report pages as interactive HTML" under Reports and sharing.
+
+**TC-PUB-02 Totals only, the safe default** — Req PUB-07, PUB-08, PUB-09, PUB-10, PUB-15 — L1 `publish-report.test.mjs` ("PUB-08…PUB-10, PUB-15: Totals only (the default) — tables of team members keep their Total, hand-built person rows are dropped, figures of fewer than 3 people hidden, the names of the filter counted (TC-PUB-02)": a per-person table keeps only its Total, hidden from 2 people; the table of one team member and a table of person rows only left out with their notes; a group row of 1 person blanked; a per-person tile of 2 people hidden; the team member filter written as a count; no synthetic name anywhere in the file).
+
+**TC-PUB-03 Figures shown, or by team member with names** — Req PUB-08, PUB-10 — L1 `publish-report.test.mjs` ("PUB-08, PUB-10: Totals only without hiding small groups; By team member with names — every row, the names warning and the names of the filter (TC-PUB-03)": unticked, small figures keep their values and the header says so; with names every table and row, the names warning and the names of the filter; a page without people's figures has no choice and no warning).
+
+**TC-PUB-04 Filters and choices read strictly; nothing to publish** — Req PUB-09, PUB-13, PUB-14 — L1 `publish-report.test.mjs` ("PUB-09: the page filters and the choices are read strictly (TC-PUB-04)": junk filters and empty values dropped; the team member filter as a count under Totals only; only true turns names on and only false turns hiding off) ; browser check: with the synthetic sample loaded, Team overview's pop-up says "Sample data is shown: load your Azure DevOps data to publish Team overview." and Publish now is disabled; BRITE without data says "Nothing to publish on BRITE: it shows no table or tile."; the On-Demand Schedules list never shows a report page, also after a report page's schedule is saved (TC-PUB-11).
+
+**TC-PUB-05 The page file read back strictly and safe in the viewer** — Req PUB-11, OND-90, OND-94, OND-98 — L1 `publish-report.test.mjs` ("PUB-11: the published page file is read back strictly and its JSON cannot close the viewer script (TC-PUB-05)": the kind page round trip; another kind or a broken page refused; tiles, columns, cells and totals cut to their shape; a table name or cell with markup cannot end the viewer's script or be written as markup).
+
+**TC-PUB-06 Publish Team overview, end to end** — Req PUB-01, PUB-02, PUB-03, PUB-04, PUB-05, PUB-06, PUB-08, PUB-11, PUB-12, PUB-13, PUB-15, OND-73 — **UAT** — E2E `publish-report-page.e2e.mjs` ("TC-PUB-06: Team overview is published as totals without names — the tables of team members left out, a stream of 1 person “fewer than 3 people” — and with names on request; the file works offline; a People Manager may not publish; TC-PUB-08: all its tabs in one file, the tabs ticked in the pop-up": against a fake dev.azure.com with synthetic month Tasks — DP stream booked by 3 people, CP stream by 1 — Team overview's Capacity and workload tab published with the safe choices: the pop-up lists the tables of team members left out, the file holds the five group tables and no synthetic name, CP's row reads "fewer than 3 people"; opened from file:// with every request refused it draws the tiles and tables; By team member, with names, overwrites the same file with the names and the warning banner; a People Manager's button is disabled with the reason; also run at a 4x slower CPU) ; browser check: Team Capacity, the KPI tracker, a stream's Release page, Snapshots and Backlog Health each offer the button and publish their own file.
+
+**TC-PUB-07 A report page's file target id** — Req PUB-11, OND-73 — L1 `publish-report.test.mjs` ("PUB-11, OND-73: a report page’s file target id is one the browser’s file picker and the desktop app accept, one per page and stream, never an On-Demand page’s (TC-PUB-07)": every report page and stream — e.g. "S&S IT", a long or accented name — gets an id the browser's file picker and the desktop app accept, one per page and stream, starting `report--` so never an On-Demand page's; KB-248) ; E2E `publish-report-page.e2e.mjs` (TC-PUB-06: the picker stub refuses an id the browser refuses, as Chromium does).
+
+**TC-PUB-08 All of Team overview in one file** — Req PUB-16, PUB-04, PUB-15, PUB-12 — L1 `publish-report.test.mjs` ("PUB-16: the tables and tiles of each ticked tab follow the page’s own, in tab order, named “Tab — Table” (TC-PUB-08)": the page’s tiles and tables first, then each part’s in the order given, a part’s tile and table names prefixed with its tab, nothing else changed) ; E2E `publish-report-page.e2e.mjs` ("TC-PUB-06: … a People Manager may not publish; TC-PUB-08: all its tabs in one file, the tabs ticked in the pop-up": every tab listed under Tabs and ticked; the file holds the 9 tables of Capacity and workload, Streams, Plan quality and Old Calculation named “Tab — Table” in tab order and the filter "Tabs: Overview, …, Definitions"; the left-out notes name their tab (e.g. "Utilization — Utilization December 2026 is left out: …"); every tab unticked disables Publish now with "Tick at least one tab of Team overview to publish."; only Capacity and workload ticked writes only its tables and "Tabs: Capacity and workload"); browser check: on Team overview open Streams, choose a filter, Publish interactive HTML… — the file shows every ticked tab's tables with the filter, and the tab you had open as you see it.
+
+**TC-PUB-09 The publish pop-up holds the essentials only** — Req PUB-17, PUB-12, PUB-08, PUB-18 — E2E `publish-report-page.e2e.mjs` ("TC-PUB-06: … all its tabs in one file, the tabs ticked in the pop-up": the warning reads "9 tables (13 rows) and 6 tiles."; one "Filters: Period: …" line; one "Not in the file: charts, …" line naming the tables left out with their tab; no explanation of the viewer, of how a schedule is kept or of other names; "Team overview.html — chosen on Publish now."; with names "Each team member’s figures, with names, will be in the file."); E2E `publish-report-schedule.e2e.mjs` ("TC-PUB-13: …": the Schedule group shows only Off / Daily / Weekly, At, Save schedule and the line "Runs when you open Team overview here after that time, with the filters on screen then."); browser check: open Publish interactive HTML… on Team Capacity and Team overview — only the counts, filters, what is not in the file, People's figures, the file, the Schedule group and the buttons are shown.
+
+**TC-PUB-10 A report page's schedule saved and read back strictly** — Req PUB-18, OND-78 — L1 `publish-report.test.mjs` ("PUB-18: a report page's schedule keeps the tabs and People's figures, read back strictly (TC-PUB-10)")
+- Pre: the schedule store (`demand-planning-publish-schedule-v1`) holds a report page's entry (`report--…` id) beside an On-Demand page's.
+- Steps: read back an entry Weekly on Monday at 07:30 with Tabs ["streams", "quality"] (the tab keys of Team overview) and People's figures { names: false, hideSmall: true }; then entries with a malformed tab (e.g. "Plan quality", a label not a key), a tab that is not text, `tabs` not a list, `people` { names: "yes", hideSmall: 0 }, `people` missing; then Off.
+- Expected: the first entry comes back with mode weekly, day 1, time "07:30", its tabs and choices, and the text "Weekly on Monday at 07:30"; the malformed or non-text tab is dropped and the others kept (a well-formed key no longer on the page is passed over when the schedule runs, PUB-19); `tabs` not a list reads as no tabs saved; any `people` other than true / false reads as the safe choices { names: false, hideSmall: true }; the On-Demand page's entry is unchanged; Off removes the report page's entry; no entry holds a filter, a token or a path.
+
+**TC-PUB-11 Only the open page runs its schedule, once** — Req PUB-13, PUB-19, OND-78, OND-79 — L1 `publish-report.test.mjs` ("PUB-13, PUB-19: the On-Demand scheduler never runs a report page's schedule; a missed schedule is due once (TC-PUB-11)")
+- Pre: a fake clock; a report page's schedule Daily at 07:00 saved on 1 Dec 2026 at 06:00, and an On-Demand page's schedule.
+- Steps: ask `isReportSchedule` for a `report--` id and an On-Demand page id; let the On-Demand scheduler pick its due schedules at 2 Dec 08:00; ask whether the report page's schedule is due at 1 Dec 06:59, at 8 Dec 09:00 (a week of missed runs), and again after a run recorded at 8 Dec 09:00.
+- Expected: `isReportSchedule` is true only for the `report--` id; the On-Demand scheduler picks the On-Demand page only and writes no run, failure or last-run entry for the report page; the report page's schedule is not due before 07:00 on 1 Dec, due at 8 Dec 09:00 (one run however many days were missed) and not due again until 07:00 on 9 Dec.
+
+**TC-PUB-12 A scheduled file says scheduled publish** — Req PUB-20, PUB-11 — L1 `publish-report.test.mjs` ("PUB-20: a scheduled report-page file says scheduled publish (TC-PUB-12)")
+- Pre: a collected report page with one table and one tile, the filters on screen "Period: December 2026", People's figures Totals only.
+- Steps: cut the page with `scheduled` true and build the file; cut it again without `scheduled`.
+- Expected: the scheduled file's header reads "Published by {name} on {date}, {time} {zone} (scheduled publish)" and "Data published: Period: December 2026"; its `meta.scheduled` is true; the file published now has no "(scheduled publish)" and no `scheduled` in its meta; the tables, tiles and People's figures are the same in both.
+
+**TC-PUB-13 Schedule Team overview, published the next time it is opened** — Req PUB-18, PUB-19, PUB-20, PUB-12, PUB-17, OND-78 — **UAT** — E2E `publish-report-schedule.e2e.mjs` ("TC-PUB-13: Schedule Team overview, published the next time it is opened"; also run at a 4x slower CPU) ; browser check as below in Chrome or Edge and in the desktop app.
+- Pre: a Product Owner whose role also sees Team insights, against a fake dev.azure.com with synthetic month Tasks (as TC-PUB-06) and a mocked GitHub holding the roles file, the page's clock installed; Team overview not yet published on this computer.
+- Steps: (1) open Team overview → Publish interactive HTML…; (2) look at the Schedule group before a file is chosen; (3) Publish now (the picker stub returns "Team overview.html"), open the pop-up again, untick the Utilization tab, choose Daily at a time 5 minutes ahead, choose By team member, with names and Save schedule, then Totals only and Save schedule again; Cancel and set the Stream filter to DP; (4) leave Team overview for Home and move the clock 10 minutes on; (5) open Team overview; (6) wait for Background jobs, then move the clock one more minute; (7) open the pop-up again; (8) take away the Product Owner's right "Publish report pages as interactive HTML" in the roles file in Git (loaded quietly by the open-app check while on Home), move the clock to the next day after the time and open Team overview; then Remove schedule in the warning and move the clock another day.
+- Expected: (2) Off is chosen and the group is disabled with "Choose the file first: Publish now asks where to save it."; the group holds only Off / Daily / Weekly, Save schedule and the line "Runs when you open Team overview here after that time, with the filters on screen then."; (3) "Saved: Daily at HH:MM, by team member, with names.", then "Saved: Daily at HH:MM."; (4) nothing is written while Team overview is not open and Background jobs has no "Scheduled publish" entry; (5)–(6) the page publishes as soon as it is drawn: Background jobs shows one "Scheduled publish · Team overview" entry with "Published Team overview (…) to Team overview.html", and the file holds "Published by {name} on … (scheduled publish)", "Data published: … Stream: DP stream …" (the filter on screen then), "Tabs: …" without Utilization and no Utilization table, with Totals only and no synthetic name; a further minute writes no second run; (7) "Last run {date, time}: Published Team overview (…) to Team overview.html (… KB)." (one full stop) with Daily chosen; (8) the page shows under its toolbar "The scheduled publish of Team overview at {time} failed: Your role does not allow “Publish report pages as interactive HTML” … Remove schedule", the button is disabled (so the pop-up's last run cannot be opened), Background jobs shows the failed "Scheduled publish · Team overview" entry, and the file is unchanged; Remove schedule takes the warning away, the schedule is gone from this computer and no further run happens.
+
+### 6.37 Guided tour
+
+**TC-TOUR-01 The tour starts by itself on a first open, before Get started** — Req TOUR-01, TOUR-02, TOUR-08, TOUR-09 — **UAT** — L1 `guided-tour.test.mjs` ("TOUR-01, TOUR-08: the tour starts by itself only when the flag is not “seen”, Get started was not dismissed and no required setup step is done (TC-TOUR-01, TC-TOUR-05)") ; E2E `guided-tour.e2e.mjs` ("TC-TOUR-01: a first open starts the tour before Get started; Get started opens when the tour ends; a reload does not start the tour again") ; browser check in a new browser profile and in the desktop app on a new install.
+- Pre: A new browser profile (no local storage for the app), no data, no Git storage connected.
+- Steps:
+  1. Open the app and wait until it has loaded.
+  2. Press Skip tour.
+  3. Close Get started and reload the page.
+  4. Open the app in a second tab.
+- Expected:
+  - Step 1: a pop-up named "Guided tour, step 1 of 15: Home" shows "Step 1 of 15" and the title "Home"; the Get started pop-up is not shown; local storage holds `demand-planning-tour-v1` = `seen`.
+  - Step 2: the tour pop-up is gone, the start page (Home) is shown and the Get started pop-up opens by itself with "Connect the shared Git storage" as the next step.
+  - Step 3: the tour does not start; Get started behaves as TC-NAV-33.
+  - Step 4: the tour does not start in the second tab.
+
+**TC-TOUR-02 Take the tour replays it and returns where you were** — Req TOUR-03, TOUR-06, TOUR-09, TOUR-02 — **UAT** — E2E `guided-tour.e2e.mjs` ("TC-TOUR-02: Take the tour in the profile menu replays the tour from step 1; Finish returns to the page shown before and the focus to the profile button") ; browser check as a Team Member and as a Tool Owner, and in View as.
+- Pre: The tour seen (`demand-planning-tour-v1` = `seen`), Get started closed, TD-01 loaded; Data Insights → Team overview open.
+- Steps:
+  1. Open the profile menu (your initial, top right) and choose Take the tour.
+  2. Press Next until the last step, then Finish.
+  3. Repeat step 1 and press Escape on step 3.
+- Expected:
+  - Step 1: the profile menu closes and the pop-up "Guided tour, step 1 of 15: Home" opens on Home.
+  - Step 2: the last step reads "Step 15 of 15", title "My dashboard", with Finish instead of Next; after Finish the tour is gone, Team overview is shown again (not My dashboard) and the keyboard focus is on the profile button.
+  - Step 3: the tour ends at once with no question; Team overview is shown and the focus is on the profile button.
+  - My page usage counts no visit to Time Writing, My Tasks [Board] or My dashboard from the tour.
+
+**TC-TOUR-03 The steps, the pop-up and the keyboard** — Req TOUR-04, TOUR-05, TOUR-06, TOUR-07 — L1 `guided-tour.test.mjs` ("TOUR-04, TOUR-10: fifteen steps in the Quick start’s order, each pointing at the exact button or field it names, with a title, a text and an element; only the menu step opens ☰ (TC-TOUR-03, TC-TOUR-06)") ; E2E `guided-tour.e2e.mjs` ("TC-TOUR-03: the steps with Back, Next and Finish; Tab and Shift+Tab stay in the pop-up; Escape ends the tour; a step without its element is centred") ; browser check in light and dark and with the system set to reduce motion.
+- Pre: TD-01 loaded, Get started closed; start the tour with Take the tour.
+- Steps:
+  1. On step 1 read the pop-up; press Tab and Shift+Tab several times.
+  2. Click on the page beside the pop-up.
+  3. Press Next through the steps, Back once on step 5, then Next again.
+  4. On step 5 (Background jobs) with no background job run yet, look at the pop-up.
+  5. On the last step press Finish; start again and press Escape.
+- Expected:
+  - Step 1: the pop-up has `role="dialog"`, `aria-modal="true"`, the name "Guided tour, step 1 of 15: Home" and the step's text as its description; Next has the focus; there is no Back; Tab and Shift+Tab only move between Skip tour and Next.
+  - Step 2: nothing happens on the page behind (no page opens, nothing changes).
+  - Step 3: the titles follow TOUR-04 in order; each step with its element shown draws the outline (`.tour-spot`) round it with the pop-up next to it and inside the window; Back from step 5 shows "Step 4 of 15" and "Setup · n/4" again; steps 7–11 open Time Writing, steps 12–14 My Tasks [Board], step 15 My dashboard.
+  - Step 4: the pop-up is centred (`.tour-pop-centred`) with no outline and still reads "Step 5 of 15"; its text names "⟳ n running".
+  - Step 5: Finish and Escape each end the tour at once, without a question.
+
+**TC-TOUR-04 The tour with no data, the sample and at phone width** — Req TOUR-07, TOUR-04, TOUR-05, TOUR-09 — **UAT** — E2E `guided-tour.e2e.mjs` ("TC-TOUR-04: the tour works with no data and with the sample; at phone width the menu step opens ☰ and closes it when left, and no step scrolls sideways") ; browser check at 390 × 844 and 1440 px, with real data, as a Team Member without Home in the classic view.
+- Pre: Get started closed; run the steps once with no data, once with the synthetic sample loaded and once with real data.
+- Steps:
+  1. Take the tour and go through every step with Next.
+  2. At 390 × 844, take the tour and go to step 2 (The menu), then press Next; then press Skip tour.
+  3. As a person who may not open a step's page (e.g. a role without My dashboard), take the tour to that step.
+- Expected:
+  - Step 1: every step shows "Step n of 15" with its title and text; with no data and with the sample, a step whose element is not on the page shows its text centred with no outline; no error message is shown.
+  - Step 2: on step 2 the menu behind ☰ is open and outlined; on step 3 it is closed again; the pop-up fits the screen width with no horizontal scroll bar on any step; after Skip tour the start page is shown with the menu closed.
+  - Step 3: the step's page is not opened; its text is centred on the page shown and the count still reads "Step 15 of 15".
+
+**TC-TOUR-05 The tour writes nothing but its flag** — Req TOUR-08, TOUR-01 — L1 `guided-tour.test.mjs` ("TOUR-01, TOUR-08: the tour starts by itself only when the flag is not “seen”, Get started was not dismissed and no required setup step is done (TC-TOUR-01, TC-TOUR-05)"; "TOUR-08: the flag `demand-planning-tour-v1` is read strictly — only “seen” counts as seen; markTourSeen stores only that key and a storage that refuses it throws no error (TC-TOUR-05)") ; E2E `guided-tour.e2e.mjs` ("TC-TOUR-05: the tour sends no request to Azure DevOps or Git and changes no local value but its flag; it does not start by itself after Get started was dismissed or a setup step was done") ; browser check: DevTools → Application → Local storage before and after the tour.
+- Pre: TD-01 loaded with Git storage connected; DevTools Network and Application open.
+- Steps:
+  1. Note the local storage values; take the tour through to Finish.
+  2. Set `demand-planning-tour-v1` to `Seen`, `true` or `1` in a new browser profile and open the app.
+  3. In a new browser profile set `demand-planning-setup-guide-v1` = `dismissed` and open the app; in another new profile connect Git storage (a required step done), remove `demand-planning-tour-v1` and reload.
+- Expected:
+  - Step 1: no request goes to dev.azure.com, an on-premises server or GitHub during the tour; no sample is loaded; the theme, the start view, the menu's open headings, the last Settings tab and section, the Documentation tab and the stored app state are unchanged; only `demand-planning-tour-v1` = `seen` is new or kept.
+  - Step 2: any value other than `seen` counts as not seen: the tour starts by itself (when nothing else is set up).
+  - Step 3: the tour does not start by itself; Take the tour still starts it.
+
+**TC-TOUR-06 Each step points at the exact button** — Req TOUR-10, TOUR-04, TOUR-07 — **UAT** — L1 `guided-tour.test.mjs` ("TOUR-04, TOUR-10: fifteen steps in the Quick start’s order, each pointing at the exact button or field it names, with a title, a text and an element; only the menu step opens ☰ (TC-TOUR-03, TC-TOUR-06)"; "TOUR-10: findTourTarget returns the first shown element matching the target whose name or text starts with the label; hidden or unmatched elements give null (TC-TOUR-06)") ; E2E `guided-tour.e2e.mjs` ("TC-TOUR-06: with data, each step points at the exact button or field it names — ↻ Refresh, Setup, your initial, the month, ＋ Add a new activity, the hours table, Save, the type filter, Edit, Close <type>, ＋ Add block…") ; browser check: the outline round each button at 1440 × 900.
+- Pre: TD-01 loaded with your name set (the sample person), a role that may edit (e.g. Admin); Get started closed.
+- Steps:
+  1. Take the tour and press Next through every step.
+  2. Note the element outlined on each step and read its text.
+  3. Take the tour again with no data (a new browser profile).
+- Expected:
+  - Step 1: steps 3–6 outline **↻ Refresh**, **Setup · n/4**, the Background jobs indicator (or the text centred, no job yet) and your initial; steps 8–11 outline the **month** in the top bar, **＋ Add a new activity**, the activities table with **Planned (h)** and **Actual (h)**, and the save button; steps 12–14 outline the **All** type button, the first **Edit** and the first **Close Feature / User Story / Task**; step 15 outlines **＋ Add block…** — never the whole page or the whole top bar.
+  - Step 2: each text names the outlined button and says what clicking it does; nothing is clicked, no pop-up of the page opens and nothing is saved (Save still reads **Nothing to save** at the end).
+  - Step 3: a step whose button is not on the page (e.g. Edit and Close with no work items) shows its text centred with no outline; "Step n of 15" still counts every step.
+
+### 6.38 Connection speed
+
+**TC-SPD-01 Every successful fetch is measured, with its longest freeze** — Req SPD-01, SPD-02 — L1 `connection-speed-measure.test.mjs` ("SPD-01: a successful fetch records one measurement — start time, duration, items and HTTP requests (TC-SPD-01)"; "SPD-01: a failed fetch and the synthetic sample record nothing (TC-SPD-01)"; "SPD-02: the longest freeze is the longest long task between the start of the fetch and the end of saving; 0 with none, not measured without the Long Tasks API (TC-SPD-01)") ; browser check with the Time Writing connection, one backlog-view connection and the release source saved (TD-02), DevTools Network and Application open.
+- Changed 6 Dec 2026: the measurement names its source, SPD-29; a failed fetch leaves its time, SPD-32.
+- Pre: A new browser profile with the three connections saved and their PATs entered; `demand-planning-connection-speed-v1` absent from local storage.
+- Steps:
+  1. Press ⟳ Time Writing and wait until the data is shown; note the number of requests to dev.azure.com in the Network tab.
+  2. Press ↻ Refresh (Fetch all), then the Fetch of the backlog-view connection alone.
+  3. Enter a wrong PAT for the backlog-view connection and press its Fetch.
+  4. In a second new profile press Load synthetic sample.
+  5. Repeat step 1 in a browser without the Long Tasks API (Firefox or Safari).
+- Expected:
+  - Step 1: `demand-planning-connection-speed-v1` holds one measurement under the Time Writing connection's ID, with the source **Azure DevOps** (SPD-29), the fetch start time, a duration in milliseconds, the number of items shown as fetched, a request count equal to the number of requests noted and a longest freeze in milliseconds (0 when the page never stopped responding).
+  - Step 2: every connection fetched gains one measurement per fetch, each under its own connection ID; the Network tab shows no request beyond those of the fetches and no write (POST / PATCH of a work item) to Azure DevOps.
+  - Step 3: the fetch shows its error (FET-15) and the backlog-view connection has no new measurement; its record gains only the time of the failed fetch and its row shows "Last fetch failed {date and time}" below the measurement of step 2 (SPD-32, TC-SPD-11).
+  - Step 4: the sample is loaded and `demand-planning-connection-speed-v1` is absent or holds no measurement.
+  - Step 5: the measurement is recorded with the freeze not measured; My settings → Connection speed shows **"Not measured"** under Longest freeze and the class comes from the duration and the items only.
+
+**TC-SPD-02 The measurements stay on this computer, numbers only** — Req SPD-03 — L1 `connection-speed.test.mjs` ("SPD-03: the last 5 measurements of each connection are kept, the oldest dropped (TC-SPD-02)"; "SPD-03: a record stored before the sources is still read, its measurements as Azure DevOps (TC-SPD-02)"; "SPD-03: malformed or unknown stored data is dropped when read (TC-SPD-02)"; "SPD-03: the stored record holds numbers only — no item content, title, query text, server address, email or token (TC-SPD-02)"; "SPD-03: removing a connection from this computer deletes its measurements (TC-SPD-02)") ; browser check with Git storage connected (TD-03) and two connections measured.
+- Changed 6 Dec 2026: kept per source, with the time of the last failed fetch, SPD-31, SPD-32.
+- Pre: TD-02 and TD-03 connected; the Time Writing connection and one backlog-view connection each fetched once.
+- Steps:
+  1. Fetch the Time Writing connection six more times; open `demand-planning-connection-speed-v1` in DevTools → Application.
+  2. Download a JSON backup, press Save to Git and save a snapshot to Git; search each file for `connection-speed`, a duration of step 1 and the connection's class.
+  3. Search the stored value for a work-item title, the query text, `dev.azure.com`, your work email and the PAT.
+  4. Replace the stored value with `not json`, reload and open My settings → Connection speed; then fetch the Time Writing connection.
+  5. Remove the backlog-view connection from this computer.
+- Expected:
+  - Step 1: the Time Writing connection holds exactly 5 measurements of the source Azure DevOps, the five latest fetches; the first two are gone (a Git copy of the same connection keeps its own 5, TC-SPD-10).
+  - Step 2: no measurement, class or override is in the backup, in any file of the Git commit (`setup/*.json`, `planning-data.json`) or in the snapshot; the commit holds only the thresholds, and only when they were changed (TC-SPD-04).
+  - Step 3: none is found: each record holds the connection ID, for each source its measurements (the fetch time and four numbers) and its class, the override, and — after a failed fetch — the time of that fetch, with no error text.
+  - Step 4: no error is shown; the table still lists both connections, each with "Not fetched on this computer yet" and the class "Not measured" (SPD-32); after the fetch the stored value is valid again with one measurement.
+  - L1: a value stored by the version before (measurements and one class directly under the connection, no source) is read without loss: the measurements and the class appear under Azure DevOps and the override is kept.
+  - Step 5: the stored value no longer holds the removed connection's ID and its row is gone from the Connection speed table.
+
+**TC-SPD-03 Normal or Heavy from the last measurements** — Req SPD-04 — L1 `connection-speed.test.mjs` ("SPD-04: a value exactly at its threshold is not over it — duration, items and longest freeze each at and just over the threshold (TC-SPD-03)"; "SPD-04: the median duration of the last three measurements decides, not the latest one (TC-SPD-03)"; "SPD-04: fewer than three measurements use what exists — one value, the mean of two; none gives no class (TC-SPD-03)"; "SPD-04: a Heavy connection goes back to Normal only after three measurements in a row at or under every threshold; a freeze not measured counts as under (TC-SPD-03)") ; browser check with the default thresholds (5 s, 2,000 items, 0.5 s) and DevTools network throttling.
+- Changed 6 Dec 2026: the class is set per source, SPD-31 — this case uses Azure DevOps fetches only; both sources are in TC-SPD-10.
+- Pre: A new browser profile; a Time Writing connection returning fewer than 2,000 items that is fetched in under 5 s without throttling.
+- Steps:
+  1. Fetch the connection once without throttling and open My settings → Connection speed.
+  2. Fetch it once with the network throttled so that the fetch takes more than 5 s.
+  3. Fetch it again with throttling (two of the last three over 5 s).
+  4. Remove the throttling and fetch it once, then twice more.
+  5. Open the same connection in a second browser profile and fetch it once without throttling.
+- Expected:
+  - Step 1: Class reads **Normal** (one measurement, its own duration at or under 5 s).
+  - Step 2: Class still reads Normal when the mean of the two durations is at or under 5 s, Heavy when it is over.
+  - Step 3: Class reads **Heavy** with the reason "Median of the last 3 fetches n s, over 5 s", n being the middle of the three durations shown.
+  - Step 4: after the first and the second fast fetch Class still reads Heavy with "Heavy until 3 fetches in a row stay under the thresholds"; after the third it reads Normal.
+  - Step 5: the second profile shows the connection as Normal while the first keeps its own class: the class is not shared.
+  - L1: a duration of exactly 5,000 ms, exactly 2,000 items and a freeze of exactly 500 ms give Normal; 5,001 ms, 2,001 items or 501 ms give Heavy; the items and the freeze are taken from the latest measurement only.
+
+**TC-SPD-04 Shared default thresholds in Admin** — Req SPD-05 — L1 `connection-speed.test.mjs` ("SPD-05: the thresholds normaliser keeps a number in its range and drops the rest — 1–120 s, 100–100,000 whole items, 0.1–10 s; defaults 5 s, 2,000 items, 0.5 s (TC-SPD-04)") ; E2E `connection-speed.e2e.mjs` ("TC-SPD-06: an admin changes a threshold in Admin → Capacity & time → Thresholds and the class shown follows") ; browser check as an Admin and as a Team Member, with Git storage connected (TD-03).
+- Pre: TD-03 connected; a role with the right "Bucket rules and insight thresholds" (Admin) and a role without it (Team Member).
+- Steps:
+  1. As the Admin open Admin → Capacity & time → Thresholds and find the panel Connection speed.
+  2. Open Edit…; enter 0.5, then 121 for the duration; 99, 100,001 and 150.5 for the items; 0.05 and 11 for the longest freeze; press Save in the pop-up after each.
+  3. Enter 1, 120, 100, 100,000, 0.1 and 10 in turn and press Save in the pop-up for each.
+  4. Set the duration to 8 s, save, press Save to Git and open `setup/capacity.json` in the repository; load from Git in a second browser.
+  5. Press Reset to defaults, then Save to Git.
+  6. In the repository set the duration threshold in `setup/capacity.json` to `"fast"` and the items threshold to 5; load from Git.
+  7. As the Team Member open Admin → Capacity & time → Thresholds.
+- Expected:
+  - Step 1: the panel Connection speed is below the Insight thresholds with the scope chip "Everyone · Shared in Git", the values 5 s, 2,000 items and 0.5 s, and the line "For information only: in this version the class and the override do not change how a connection is fetched."
+  - Step 2: each value is refused with a message naming its range (1 to 120 s; 100 to 100,000, a whole number; 0.1 to 10 s); the value shown after the refusal is the one saved before and nothing is marked to save.
+  - Step 3: each boundary value is accepted and shown after the save.
+  - Step 4: `setup/capacity.json` holds the changed duration threshold with the capacity settings and no measurement, class or override; the second browser shows 8 s after the load.
+  - Step 5: the panel shows 5 s, 2,000 items and 0.5 s again.
+  - Step 6: no error is shown; the panel shows the built-in 5 s and 2,000 items (both values dropped), the longest freeze as in the file.
+  - Step 7: the Team Member cannot change the thresholds (read only, or the section not offered, as for the Insight thresholds).
+
+**TC-SPD-05 The override is per computer and changes no fetch** — Req SPD-06, SPD-07 — L1 `connection-speed.test.mjs` ("SPD-06, SPD-07: the override is kept with the measurements and does not change the class (TC-SPD-05)") ; browser check with a measured connection, DevTools Network open, and in View as.
+- Pre: One connection measured and Normal; Git storage connected (TD-03).
+- Steps:
+  1. In My settings → Connection speed note the number and order of the requests of one fetch of the connection in the Network tab.
+  2. Set its Override to Always cache, reload, and fetch it again; then set Never cache and fetch again.
+  3. Press Save to Git and download a JSON backup; open the app in a second browser profile.
+  4. As an Admin start View as a person and open My settings → Connection speed.
+- Expected:
+  - Step 1: Override reads **Automatic**.
+  - Step 2: the chosen override is still shown after the reload; Class still reads Normal with the same reason; each fetch sends the same requests as in step 1 and returns the same number of items; no other local storage key of the app and nothing in the stored app state changes with the override.
+  - Step 3: "Always cache" / "Never cache" is in neither the Git commit nor the backup; the second profile shows Automatic.
+  - Step 4: the Override control is disabled with the View as reason (CON-92) and cannot be changed.
+  - The section shows "For information only: in this version the class and the override do not change how a connection is fetched."
+  - The same holds for a connection whose data is loaded from its copy in Git: Load from Git sends the same requests to Git and shows the same items with each override and with either class (SPD-07 as amended, TC-SPD-10).
+
+**TC-SPD-06 The Connection speed table in My settings** — Req SPD-08, SPD-05, SPD-06, SPD-07 — **UAT** — E2E `connection-speed.e2e.mjs` ("TC-SPD-06: My settings → Connection speed lists every connection with its reason, then the measurement of each one fetched"; "TC-SPD-06: an admin changes a threshold in Admin → Capacity & time → Thresholds and the class shown follows") ; browser check at 390 × 844 and 1440 px, with real connections (TD-02).
+- Changed 6 Dec 2026: every connection is listed with a reason and the table has a column Source, SPD-32; the tables Git storage and Pages are in TC-SPD-15 and TC-SPD-16.
+- Pre: A new browser profile; an Admin with the Time Writing connection and at least one more connection saved, the PATs not yet entered; nothing fetched on this computer.
+- Steps:
+  1. Open the profile menu → My settings and find the section Connection speed after Servers and PATs.
+  2. Press Load synthetic sample and open the section again.
+  3. Enter the PAT, press ↻ Refresh and wait until the fetch has ended; open the section again.
+  4. Open Admin → Capacity & time → Thresholds, set the Connection speed items threshold to a value below the Items shown for the Time Writing connection (not below 100) and save; fetch the Time Writing connection again and open the section.
+  5. Press Reset to defaults in the Connection speed panel and fetch the Time Writing connection three times.
+- Expected:
+  - Step 1: the section has the scope chip "Only you · This computer", the lines "Measured on this computer and its network. The same connection can be Heavy here and Normal on another computer." and "For information only: in this version the class and the override do not change how a connection is fetched."; the table has one row for every saved connection, each reading **"No PAT on this computer"** in place of the numbers, with the class "Not measured" and the Override Automatic — not the empty state.
+  - Step 2: with the sample loaded the rows are unchanged: no measurement is recorded for the sample.
+  - Step 3: the table still has one row for every saved connection, with the columns Connection, Source, Last fetched, Duration, Items, Requests, Longest freeze, Class and Override; a row fetched shows the connection's name, the Source **Azure DevOps**, Items the number of items fetched, Duration and Longest freeze a value in seconds (or "Not measured"), Class Normal or Heavy, Override Automatic; a connection not fetched keeps its reason (TC-SPD-11).
+  - Step 4: the Time Writing row reads **Heavy** with the reason "n items, over t" (n the items fetched, t the new threshold); the other rows keep their class until their next fetch.
+  - Step 5: the panel shows 5 s, 2,000 items and 0.5 s again; the row reads Normal after the next fetch when its last three measurements are all at or under the default thresholds, at the latest after the third fetch, and while it still reads Heavy the reason is "Heavy until 3 fetches in a row stay under the thresholds".
+  - The data shown on Time Writing and the other pages is the same whatever the class; at 390 px the table scrolls inside its panel and the page has no horizontal scroll bar.
+
+**TC-SPD-07 A saved item is merged, not fetched again** — Req SPD-09, ATM-06, ATM-09 — L1 `merge-after-write.test.mjs` ("SPD-09: each merge-only save merges the items read back by ID and does not fetch the Time Writing connection again (TC-SPD-07)") ; browser check with the Time Writing connection (TD-02), DevTools Network open.
+- Pre: TD-02a fetched; a New User Story and an Active User Story of yours whose Feature is already Active, a User Story in an ended Sprint, an Active Feature left in an older PI, a public holiday in the month, an existing activity with planned hours; the Last fetched time of the Time Writing connection noted in My settings → Connection speed.
+- Steps:
+  1. My Tasks [Board]: press Set User Story to Active on the New story and confirm; press Close User Story on a story with no related item to close and confirm.
+  2. My Tasks [Board]: open Edit on one item, change only its title and save.
+  3. Sprint check: apply one state check to one item; press Move Feature to <PI> on the Feature left behind.
+  4. Sprint check: Move to the current Sprint for the story in the ended Sprint; Move Time Writing items to the current Sprint.
+  5. Time Writing: change the hours of the public holiday and save; change the planned hours of the existing activity and press Save.
+  6. After each step look at the Network tab, the page and My settings → Connection speed; then press ⟳ Time Writing.
+- Expected:
+  - After each save: the Network tab shows the write (PATCH) and the read-back (GET) of the saved items only, and no WIQL query or batch read of the Time Writing connection; the page never shows "Refreshing data…".
+  - The page shows the saved value at once: the story as Active, the closed story gone from the open items, the new title, the Feature in its new PI, the moved items gone from the Sprint check with the result "n moved", the new hours.
+  - Azure DevOps shows the same values, and only the written field changed on each item (State; Iteration Path; the hours).
+  - Audit history has one entry per save, as before.
+  - The Last fetched time and the number of measurements of the Time Writing connection are unchanged until step 6's ⟳ Time Writing, which adds one measurement and shows the same values as the page did.
+
+**TC-SPD-08 The full refresh stays where more than the item changed** — Req SPD-10, ATM-06, ATM-09 — L1 `merge-after-write.test.mjs` ("SPD-10: each save that changes more than its item still fetches the Time Writing connection again (TC-SPD-08)"; "SPD-10: a write that failed or could not be confirmed fetches again (TC-SPD-08)") ; browser check with the Time Writing connection (TD-02), DevTools Network open.
+- Pre: TD-02a fetched; a Feature whose last open User Story can be closed through the pop-up of BKL-39, a New Feature with a New User Story, a Feature with open children.
+- Steps:
+  1. My Tasks [Board]: close a User Story through the pop-up that also closes its Feature or removes the later months' Tasks.
+  2. Set a User Story to Active whose Feature is New (the Feature is set to Active with it, ATM-28).
+  3. Edit form: save a change that also moves User Stories, sets another item to Active or renames Time Writing titles.
+  4. Press ＋ User Story, ＋ New Feature and Complete children, each once.
+  5. Time Writing: Save with an activity added, with a new Task, with a new User Story, with a Feature added for the month and with New Feature.
+  6. Sprint check: move two items to the current Sprint with the network set to Offline in DevTools after the first write (or one item the PAT may not write); close one item whose state the process rejects.
+- Expected:
+  - Steps 1–5: after the writes the page shows "Refreshing data…", the Network tab shows the query of the Time Writing connection again, and the connection gains one measurement (a new Last fetched time in My settings → Connection speed).
+  - Step 6: the result names the moved and the failed counts (or Azure's error); the Time Writing connection is fetched again, also though one move was confirmed.
+  - After each refresh the page shows what Azure DevOps holds: the items created, closed, removed or renamed with the save.
+
+**TC-SPD-09 A load of the copy from Git is measured, with its source** — Req SPD-29, SPD-30, SPD-01 — L1 `connection-speed-measure.test.mjs` ("SPD-29, SPD-30: a load of the connection's copy from Git records one Git copy measurement — duration, the work items in the file and the requests sent to Git (TC-SPD-09)"; "SPD-29: nothing is recorded when Git has no file, the file was fetched with another query, the read failed or the connection is not on this computer (TC-SPD-09)"; "SPD-30: the Git request tally counts the requests sent to Git between the start and the end of a load, and none outside it (TC-SPD-09)"), `connection-speed.test.mjs` ("SPD-29: each measurement names its source — Azure DevOps or Git copy (TC-SPD-09)") ; browser check in the web app with Git storage connected (TD-03) and on-prem view data saved to `azure-data/` by the desktop app, DevTools Network and Application open.
+- Pre: A new browser profile of the web app; Git storage connected; `azure-data/` holds the file of on-prem view A (fetched with the query A has here), of view B (fetched with another query than B has here, CON-77) and none for view C; A, B and C are saved on this computer, A without a PAT; `demand-planning-connection-speed-v1` absent.
+- Steps:
+  1. Reload the app (the on-prem view data is read at start) and open My settings → Connection speed.
+  2. Open view A and press Load from Git; count the requests to the Git host in the Network tab from the click until the data is shown. Press Load from Git once more (the data here is already the latest).
+  3. Press Fetch on view A (no PAT: the fetch falls back to the copy in Git, CON-34).
+  4. Press "Load on-prem data from Git", then Settings → Storage → "Load everything from Git".
+  5. Press Load from Git on view B and on view C; then set the network to Offline and press Load from Git on view A.
+  6. Compare the Network tab of step 2 with a load made before this version (or with measuring not involved: the same view in a profile of the previous build).
+- Expected:
+  - Step 1: A's row shows the Source **Git copy**, Last fetched = the time of the start, a Duration, Items = the work items in A's file, Requests and Longest freeze; the stored value holds one measurement for A under the source Git copy.
+  - Step 2: each press adds one Git copy measurement to A — also the second, which replaced nothing; Requests equals the number of Git requests counted; Items equals the number of rows the view shows.
+  - Step 3: the fallback says why and when the Git data was fetched and adds one Git copy measurement to A; no Azure DevOps measurement is added. Without a PAT no fetch ran, so the row shows no "Last fetch failed" line; when the fallback follows a fetch that did run and failed (a wrong PAT), the row shows the Git copy measurement and the line "Last fetch failed {date and time}" (SPD-32).
+  - Step 4: each of the two loads adds one Git copy measurement to A.
+  - Step 5: B (other query), C (no file) and the offline read of A add no measurement; B and C keep "Not fetched on this computer yet" (or "No PAT on this computer"); a connection in Git that is not saved on this computer gets no record.
+  - Step 6: the load sends no request beyond those of the load itself, and no write (PUT / POST / PATCH) to Git or Azure DevOps.
+  - L1: the duration runs from the start of reading the file until it is read, checked and — for Load from Git and the fallback — put into the app's data; at start the common step that puts all files into the app's data is not in any file's duration; the longest freeze is taken as in SPD-02.
+
+**TC-SPD-10 A class per source** — Req SPD-31, SPD-03, SPD-04, SPD-07 — L1 `connection-speed.test.mjs` ("SPD-31: the last 5 measurements and the class are kept per source, each class set from the measurements of its own source only (TC-SPD-10)"; "SPD-31: the table row takes the measurement and the class of the source measured last and names it; the override is one per connection (TC-SPD-10)") ; browser check in the web app with Git storage connected (TD-03), one connection that has a PAT here and a copy in Git, default thresholds, DevTools network throttling.
+- Pre: A new browser profile; connection A fetched from Azure DevOps in under 5 s with fewer than 2,000 items, and its copy in `azure-data/` fetched with the same query.
+- Steps:
+  1. Throttle the network so that a fetch of A from Azure DevOps takes more than 5 s; fetch it three times; open My settings → Connection speed.
+  2. Remove the throttling and press Load from Git on A; open the section.
+  3. Press Load from Git five more times; open `demand-planning-connection-speed-v1`.
+  4. Set A's Override to Never cache; fetch A once from Azure DevOps (still without throttling) and open the section.
+  5. Compare the requests of the fetch of step 4 and of a Load from Git with those before the override was set.
+- Expected:
+  - Step 1: A's row shows the Source **Azure DevOps** and the Class **Heavy** with "Median of the last 3 fetches n s, over 5 s".
+  - Step 2: A's row shows the Source **Git copy**, the numbers of that load and the Class **Normal** — the slow Azure DevOps fetches do not count for the Git copy.
+  - Step 3: the stored value holds 5 measurements under Git copy (the six loads' latest five) and still the 3 under Azure DevOps, each source with its own class (Azure DevOps Heavy, Git copy Normal).
+  - Step 4: A's row shows the Source Azure DevOps again and reads **Heavy** with "Heavy until 3 fetches in a row stay under the thresholds" (the class of that source, kept from step 1); the Override reads Never cache for the connection, whichever source is shown.
+  - Step 5: the same requests and the same items as before: neither class and no override changes how A is fetched or loaded.
+
+**TC-SPD-11 Every connection is listed, with the reason when it has no measurement** — Req SPD-32, SPD-08, SPD-03 — L1 `connection-speed.test.mjs` ("SPD-32: a failed fetch records its time only (failedAt) and no measurement; the next fetch that succeeds deletes it (TC-SPD-11)") ; E2E `connection-speed.e2e.mjs` ("TC-SPD-16: a connection never fetched on this computer is listed with its reason"; "TC-SPD-16: a failed fetch is shown as Last fetch failed, with its reason, and records no measurement") ; browser check with TD-02, DevTools Application open.
+- Pre: A new browser profile with no connection saved; then connections P (PAT entered, never fetched), Q (no PAT on this computer), R (PAT entered) and S (PAT entered, fetched once with success).
+- Steps:
+  1. Before any connection is saved open My settings → Connection speed.
+  2. Save the four connections, fetch S, and open the section.
+  3. Replace R's PAT by a wrong one and press its Fetch; open the section. Reload the app and open it again.
+  4. Replace S's PAT by a wrong one and press its Fetch; open the section and the stored value `demand-planning-connection-speed-v1`.
+  5. Set the Override of P to Always cache.
+  6. Enter the right PATs again and fetch R and S; open the section and the stored value.
+- Expected:
+  - Step 1: the table shows **"No connection on this computer yet. Add one in Servers and PATs."** and no row.
+  - Step 2: four rows. P reads **"Not fetched on this computer yet"**, Q reads **"No PAT on this computer"**, R reads "Not fetched on this computer yet" — each in place of the numbers, with the Class **"Not measured"**; S shows its measurement.
+  - Step 3: R reads **"Last fetch failed {date and time}"** followed by the reason of the failed fetch (e.g. the PAT was rejected), Class "Not measured"; after the reload it reads "Last fetch failed {date and time}" with the same time and **without** the reason (the reason is not stored). The failed-fetch line comes before "No PAT…" and "Not fetched…" whenever it applies.
+  - Step 4: S still shows the numbers and the class of its measurement, with the line "Last fetch failed {date and time}"; the stored value holds, for R and S, the time of the failed fetch and no error text, and no measurement was added.
+  - Step 5: the override of a connection without a measurement can be set and is still shown after a reload.
+  - Step 6: R and S each show a measurement of this fetch and no "Last fetch failed" line; the stored value no longer holds a failed-fetch time for them.
+
+**TC-SPD-12 Git storage at start is measured** — Req SPD-33 — L1 `connection-speed-measure.test.mjs` ("SPD-33: the read of Git storage at start records one measurement — start time, duration, requests to Git and longest freeze — when the reads that follow the planning data have ended, loaded or failed (TC-SPD-12)"; "SPD-33: nothing is recorded when the planning data could not be loaded, and a read made after the start is not part of it (TC-SPD-12)") ; browser check with Git storage connected (TD-03), DevTools Network and Application open.
+- Pre: Git storage connected with the planning data, the connection setup, on-prem view data and at least one Windchill export in the repository; `demand-planning-page-speed-v1` absent.
+- Steps:
+  1. Reload the app; in the Network tab count the requests to the Git host until the last read of the start has ended (planning data, connection setup, on-prem view data, Windchill exports). Open My settings → Connection speed → Git storage.
+  2. Open an On-Demand page that reads its own file from Git, and let the check for newer files run; look at the Git storage table again.
+  3. Reload six more times; open the stored value.
+  4. Block the request of one Windchill export (DevTools → block request URL) and reload.
+  5. Block the request of the planning data and reload; then disconnect Git storage and reload.
+- Expected:
+  - Step 1: the table Git storage has one row: Last read = the time of the start, a Duration in seconds, Requests = the number counted, Longest freeze in seconds (or "Not measured"); the stored value holds the start time and these three numbers — no number of bytes, no repository name, no file path.
+  - Step 2: the row is unchanged: reads made after the start add nothing.
+  - Step 3: exactly 5 measurements are kept, the five latest starts.
+  - Step 4: a measurement is still recorded (a read that failed has ended); the export reports its own error as before.
+  - Step 5: neither start adds a measurement; Last read still shows the start of step 4.
+  - No start sends a request to Git beyond those of the reads themselves.
+
+**TC-SPD-13 How long a page takes to draw** — Req SPD-34 — L1 `page-speed.test.mjs` ("SPD-34: a page draw is measured from the change of the page key to the first paint after its content; a page left early, the guided tour and a hidden window record nothing (TC-SPD-13)") ; E2E `connection-speed.e2e.mjs` ("TC-SPD-16: a page opened is measured and its row appears in Pages") ; browser check with a view, an On-Demand page, a Table (Query) page and a Windchill export set up, DevTools Application open. *(The L1 test drives the tracker with a fake clock and frame; the page key of each kind of page is checked here by hand.)*
+- Pre: A new browser profile (the guided tour not yet taken), the pages named above reachable; `demand-planning-page-speed-v1` absent.
+- Steps:
+  1. Open the app for the first time and take the guided tour to its end (TOUR-09); open the stored value.
+  2. Open Time Writing from the menu, Dashboard from a Home tile, a page through a link on another page, and reload with a start page set.
+  3. Open two different views of the same page type, an On-Demand page, Settings → two different tabs, and two Windchill exports.
+  4. Open the On-Demand page (it reads its file from Git after it is drawn) and a Table (Query) page whose query takes several seconds.
+  5. Click a slow page in the menu and at once another page, before the first is painted.
+  6. Click a page in the menu and switch to another browser tab before it is painted; come back after it has loaded.
+  7. Open one page seven times.
+- Expected:
+  - Step 1: the stored value is absent or holds no page: nothing is recorded while the tour runs.
+  - Step 2: each of the four pages has one measurement under its key — the time it was opened, a duration in milliseconds and a longest freeze (or not measured, as SPD-02) — whichever way it was opened.
+  - Step 3: each view has its own key (page ID with the view's ID), the On-Demand page its page ID, each Settings tab its own key, each Windchill export its own key: opening one adds nothing to another.
+  - Step 4: the Last draw of both pages is the time until the page is on screen (well under the time the file or the query takes): what is read after the first paint is not counted.
+  - Step 5: the page left before it was painted gains no measurement; the second page gains one.
+  - Step 6: the page opened while the window was hidden gains no measurement.
+  - Step 7: the page keeps 5 measurements (TC-SPD-14).
+  - The Network tab shows no request caused by the measuring.
+
+**TC-SPD-14 Page and Git storage measurements stay on this computer: page keys, times and numbers only** — Req SPD-35 — L1 `page-speed.test.mjs` ("SPD-35: the last 5 measurements of each page and of Git storage are kept, the oldest dropped (TC-SPD-14)"; "SPD-35: at most 200 page keys are kept, the page opened longest ago dropped (TC-SPD-14)"; "SPD-35: malformed or unknown stored data is dropped when read (TC-SPD-14)"; "SPD-35: the stored record holds page keys, times and numbers only — no page title as shown, content, person, email, server address or token (TC-SPD-14)"; "SPD-35: the key of an On-Demand page is ondemand:<page id> and repeats the page's name in lower case with hyphens (TC-SPD-14)") ; browser check with Git storage connected (TD-03) and several pages opened.
+- Changed 7 Dec 2026: SPD-35 as amended — the record is not "numbers only": a page key is the page's ID, and the key of an On-Demand (added) page repeats that page's name in lower case with hyphens.
+- Pre: TD-03 connected; a built-in page, one view, one Settings tab and an On-Demand page added under the name **"Supplier Audit Plan"** each opened at least once, and one start with Git storage measured (TC-SPD-12).
+- Steps:
+  1. Open one page six times; open `demand-planning-page-speed-v1` in DevTools → Application.
+  2. Download a JSON backup, press Save to Git and save a snapshot to Git; search each file and the stored app state for `page-speed` and for a duration of step 1.
+  3. List the page keys of the stored value. Then search it for `Supplier Audit Plan` and for the name of the view as the menu shows them, for a work-item title, your name, your work email, `dev.azure.com`, the Git repository address and the PAT.
+  4. Replace the stored value with `not json`, reload and open My settings → Connection speed; then open a page.
+  5. Put an entry with an unknown field and a text in place of a duration into the stored value and reload.
+- Expected:
+  - Step 1: the page holds exactly 5 measurements, the five latest; each has a time, a duration and a longest freeze.
+  - Step 2: no page or Git storage measurement is in the backup, in any file of the Git commit, in the snapshot or in the app state; the Network tab shows no request carrying it.
+  - Step 3: every page key is the page's ID as the app knows it: the fixed ID of the built-in page, the page ID with the view's own ID for the view, the fixed key of the Settings tab, and for the On-Demand page **`ondemand:supplier-audit-plan`** — its page ID, which repeats the page's name in lower case with hyphens (expected, SPD-35). None of the searched texts is found: not the title "Supplier Audit Plan" as shown, not the view's name, no page content, no person, no email, no server or repository address and no PAT. Besides the keys the record holds times and numbers only.
+  - Step 4: no error is shown; Pages shows "No page measured on this computer yet." and Git storage "Not read on this computer yet." until the reload's own measurements arrive; after a page is opened the stored value is valid again.
+  - Step 5: the malformed entry is ignored — its row is not shown and no error appears; the valid entries are still shown.
+  - L1: with 200 page keys stored, a measurement of a 201st page drops the page opened longest ago and keeps 200.
+
+**TC-SPD-15 The tables Git storage and Pages** — Req SPD-36, SPD-08 — L1 `page-speed.test.mjs` ("SPD-36: the median of the kept measurements is the middle value, the mean of the two middle ones for an even number (TC-SPD-15)") ; E2E `connection-speed.e2e.mjs` ("TC-SPD-16: a page opened is measured and its row appears in Pages") ; browser check at 390 × 844 and 1440 px.
+- Pre: A new browser profile without Git storage connected and with the guided tour closed; then Git storage connected (TD-03).
+- Steps:
+  1. Open My settings → Connection speed directly as the start page and look below the connections table.
+  2. Open Time Writing three times and Dashboard once, then the section again.
+  3. Connect Git storage, reload twice and open the section.
+  4. Rename a view that was measured; delete another measured view; open the section.
+  5. Look for a class and an override in both tables.
+- Expected:
+  - Step 1: below the connections: a table **Git storage** with the columns Last read, Duration (s), Median of the last {n} (s), Requests and Longest freeze, showing **"Not read on this computer yet."**; a table **Pages** with the line **"How long each page takes to draw on this computer, from opening it until it is on screen. Data a page reads after that is not included."** and the columns Page, Last opened, Last draw (s), Median of the last {n} (s) and Longest freeze, showing **"No page measured on this computer yet."** while no page has been measured (opening the section is itself a page: its own row may be the only one).
+  - Step 2: Pages has one row per page opened; Time Writing reads **Measurements** 3 and as **Median** the middle of its three durations, Dashboard **Measurements** 1 and as Median its single draw; Longest freeze is the longest of the kept measurements (or "Not measured"); the row with the slowest median is first.
+  - Step 3: Git storage shows one row with the last start, "Median of the last 2" = the mean of the two durations, the Requests and the Longest freeze of the last read.
+  - Step 4: the renamed view is shown under its **new** name; the deleted view has no row.
+  - Step 5: neither table has a Class or an Override column and no row reads Normal or Heavy.
+  - At 390 px each table scrolls inside its panel and the page has no horizontal scroll bar.
+
+**TC-SPD-16 Everything measured: every connection listed; Git copy, Git storage and Pages** — Req SPD-32, SPD-29, SPD-33, SPD-34, SPD-36, SPD-08 — **UAT** — E2E `connection-speed.e2e.mjs` ("TC-SPD-16: a connection never fetched on this computer is listed with its reason"; "TC-SPD-16: a failed fetch is shown as Last fetch failed, with its reason, and records no measurement"; "TC-SPD-16: a page opened is measured and its row appears in Pages") ; browser check in the web app with real connections (TD-02) and Git storage connected (TD-03).
+- Pre: The web app on the tester's own computer, Git storage connected; the Time Writing connection with its PAT, one more connection never fetched here, one connection without a PAT here, and one on-prem view whose data the desktop app saved to Git.
+- Steps:
+  1. Reload the app, wait until the start has ended and open the profile menu → My settings → Connection speed.
+  2. Press ↻ Refresh, wait until it has ended and open the section again.
+  3. Open the on-prem view, press Load from Git and open the section again.
+  4. Enter a wrong PAT for the Time Writing connection, press ⟳ Time Writing, open the section; enter the right PAT and fetch again.
+  5. Open Time Writing, Dashboard and one view, then the section; compare the Pages table with what you saw.
+- Expected:
+  - Step 1: the table has one row for **every** connection of the tester — none is missing; the connection never fetched reads "Not fetched on this computer yet", the one without a PAT "No PAT on this computer", the on-prem view shows a measurement with the Source **Git copy** (read at start); the table Git storage shows one row with Last read = this start, a Duration, the Requests and the Longest freeze.
+  - Step 2: each connection fetched shows the Source **Azure DevOps** with Last fetched, Duration, Items, Requests, Longest freeze and its Class.
+  - Step 3: the on-prem view's row shows the Source Git copy with a new Last fetched time and Items = the rows the view shows.
+  - Step 4: the Time Writing row keeps its numbers and adds "Last fetch failed {date and time}"; after the successful fetch the line is gone.
+  - Step 5: Pages has a row for each page opened, under the name the menu shows, with Last opened, Last draw (s), the median and the Longest freeze, the slowest first; neither Pages nor Git storage shows a class or an override.
+  - The data on every page is the same as before the measuring; the section still says "For information only: in this version the class and the override do not change how a connection is fetched."
+
+### 6.39 DP milestone Sprints
+
+Test data for this section (TD-DMS): a DP release-source connection (its server may be on-premises; it is only read) with one release "Viewer 4.2" whose DRPC (PRD) and DDT (DT) Status are Done and whose DRfH (SFV) Status is Planned; on the Time Writing connection (dev.azure.com) its matched Feature with the direct child User Stories "PRD : Review of Deliverables (…)", "SFV : …", "DT : …" (New, with one Closed Task), "IQOQ : …" and "IQOQ : … - China", all open and outside the Sprints; two Sprints with dates in Azure DevOps — Sprint 2 holds the PRD done day, the DT done day lies after the end of Sprint 1 and before the start of Sprint 2. The unit tests use the same shape with synthetic data (Sprints S23 2–15 Nov 2026 and S24 30 Nov–13 Dec 2026, today 7 Dec 2026). Not yet run against a live Azure DevOps organisation: a process rule of the organisation may refuse a close or a move to a finished Sprint; TC-DMS-13 describes what is then shown.
+
+**TC-DMS-01 Off shows the plan and writes nothing; switched On, the job moves and closes PRD and DT, moves both IQOQ stories and leaves SFV** — Req DMS-01, DMS-05, DMS-06, DMS-07, DMS-10, DMS-12, DMS-14, DMS-15, DMS-17, DMS-18 — **UAT** — E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: Off shows the plan and writes nothing; the Tool Owner switches DP milestone Sprints On (saved to Git) and the job moves and closes PRD and DT, moves both IQOQ stories and leaves SFV"); UAT with TD-DMS as a Tool Owner, Git storage connected with a writable token, no `dpMilestoneSprints` in `setup/release-sources.json`.
+- Pre: The app opened as a Tool Owner; the Time Writing connection and the DP connection fetched; Azure DevOps open in a second tab on the Feature of Viewer 4.2.
+- Steps:
+  1. Open Release Details → DP, Show: All months, and read the column Milestone User Stories on the row of Viewer 4.2.
+  2. Open Admin → Streams → Bulk creation, the panel DP milestone Sprints; press Show the list, read it and close it.
+  3. Press Edit automatic updates…, choose On, read the text below the fields and press Switch on and save to Git.
+  4. Open Background jobs and read the job DP milestone Sprints.
+  5. In Azure DevOps reload the Feature and open each of its five milestone User Stories (Iteration Path, State, History).
+  6. Go back to Release Details → DP; then reload the app and open Release Details → DP again.
+- Expected:
+  - Step 1: the table has a column **Milestone User Stories**; the row reads "PRD #… to move to Sprint 2 and close · SFV #… Active · {its Sprint} — SFV: Planned · DT #… to move to Sprint 1 (no Sprint on {DT done day}: the last one before it) and close · IQOQ #… to move to Sprint 2 — then verify and close · IQOQ #… to move to Sprint 2 — then verify and close"; in Azure DevOps nothing has changed.
+  - Step 2: the panel shows Automatic updates "Off — preview only, nothing is written", Only milestones done on or after "Every done milestone" and Would be done now "2 User Stories to move and close, 2 IQOQ to move, 1 skipped"; the pop-up "Milestone User Stories of the DP releases" has five rows, one per story, with the texts of step 1.
+  - Step 3: the pop-up DP milestone Sprints opens with Automatic updates Off and an empty "Only milestones done on or after"; with On chosen it says "From now on the app moves and closes these User Stories by itself, for every release, when an allowed person opens it. Now: 2 User Stories to move and close, 2 IQOQ to move, 1 skipped." and its button reads "Switch on and save to Git"; until that button is pressed nothing is written to Azure DevOps; afterwards the panel shows Automatic updates **On** and `setup/release-sources.json` in Git holds `releaseSourceSettings.dpMilestoneSprints` = `{ "on": true }`.
+  - Step 4: without any button pressed a finished job **DP milestone Sprints** is listed with "2 moved and closed, 2 IQOQ moved." and one line per story: "Viewer 4.2 · PRD {day} · #…: moved to Sprint 2 and closed", "Viewer 4.2 · DT {day} · #…: moved to Sprint 1 and closed", "Viewer 4.2 · IQOQ {PRD day} · #…: moved to Sprint 2" (twice).
+  - Step 5: the PRD story is Closed in Sprint 2; the DT story is Closed in Sprint 1 (its History shows New → Active → Closed); both IQOQ stories are in Sprint 2 with their State unchanged; the SFV story, the Feature and the Task are unchanged; on each changed story only Iteration Path and State changed, by the Tool Owner; nothing was written to the DP server.
+  - Step 6: the row reads "PRD #… Closed · Sprint 2 · SFV #… Active · {its Sprint} — SFV: Planned · DT #… Closed · Sprint 1 · IQOQ #… Active · Sprint 2 — verify and close · IQOQ #… Active · Sprint 2 — verify and close" without a new fetch; after the reload the row reads the same, no new job DP milestone Sprints is listed and the stories' History in Azure DevOps has no further entry.
+
+**TC-DMS-02 Which milestones are looked after and when one is done** — Req DMS-01, DMS-02 — L1 `dp-milestone-sprints.test.mjs` ("DMS-01: PRD, SFV and DT come from DRPC, DRfH and DDT of the DP query; IQOQ has no date; a release is planned once, whatever its rows", "DMS-02: a milestone is done when its Status is Done; its Date, read as its UTC day, gives the Sprint — without a usable date the story is closed where it is; not Done, nothing is due and the reason is shown"); browser check with TD-DMS, the switch Off.
+- Pre: Release Details → DP open, Show: All months; the DP query's data can be changed on a test server (or rows with these values exist).
+- Steps:
+  1. Read the column Milestone User Stories of Viewer 4.2 and of a release that appears on two rows of the DP query.
+  2. Look at a release whose DRPE (RPE) Status is Done.
+  3. Look at releases whose PRD has: Status "Planned"; Status Done without a Date; Status Done with a Date after today; Status " d o n e " with a date and time (for example 2026-12-04T23:30:00Z).
+  4. Look at a release whose two rows give different DRPC Dates, both Done.
+- Expected:
+  - Step 1: each release has entries for PRD, SFV, DT and IQOQ only, in that order; the two rows of one release (same PsName and Release) show the same text.
+  - Step 2: no entry for RPE is shown and no story is due because of it.
+  - Step 3: with "Planned" the PRD entry ends "— PRD: Planned" and nothing is due for it; with Status Done and no date, or a day in the future, it reads "PRD #… to close (not moved — PRD: Done without a date)" or "… PRD: Done on {day}, a day in the future)" and is due (closed where it is); the last one is done on its UTC day (4 Dec 2026) and reads "PRD #… to move to {Sprint} and close". A milestone done today counts as done.
+  - Step 4: the PRD entry reads "PRD: its rows give different done days ({earlier day} and {later day})" and nothing is due for it.
+
+**TC-DMS-03 The Feature of the release and the User Story of each milestone** — Req DMS-03, DMS-04 — L1 `dp-milestone-sprints.test.mjs` ("DMS-03: the stories are looked for under the release’s matched Feature; no Feature, or two that match equally, is skipped", "DMS-04: the story of a milestone is the direct child User Story whose title starts with its name as a whole word; none or two are skipped; every IQOQ story counts"); browser check with TD-DMS, the switch Off.
+- Pre: Release Details → DP open; the releases below exist on the Time Writing connection.
+- Steps:
+  1. Look at a release with no Feature in the QMS-0025 match column.
+  2. Look at a release for which two Features have the same title "{Program} | {PsName} | {Release}".
+  3. Under the Feature of a release have: no PRD story (only a Removed one, a Task named "PRD : Review" and a story "Review of PRD"); two SFV stories; a story "DTX : Review"; two IQOQ stories ("IQOQ : …" and "IQOQ : … - China").
+- Expected:
+  - Step 1: the column reads "Milestone User Stories: no Feature matched".
+  - Step 2: the column reads "2 Features match: #… and #…" with both numbers; no story is listed.
+  - Step 3: "no PRD User Story under Feature #…"; "2 SFV User Stories: #… and #…"; "no DT User Story under Feature #…" (DTX is not DT); one entry for each of the two IQOQ stories, both to move to the same Sprint. Titles starting with IQOQ, IOQO, IQ/OQ, IQ-OQ or IQ OQ (case ignored) count as IQOQ.
+
+**TC-DMS-04 The Sprint of a done day, and a day between two Sprints** — Req DMS-05 — L1 `dp-milestone-sprints.test.mjs` ("DMS-05: the Sprint of a done day holds it (both ends); a finished Sprint counts; a day between Sprints stays in the last Sprint before it; several Sprints or none are not guessed"); E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …" — the DT day between the Sprints goes to Sprint 1 with the note); browser check with TD-DMS, the switch Off. No L1 test covers "the iterations cannot be read": browser check, step 4.
+- Pre: Release Details → DP open; the Sprint dates known from Azure DevOps → Project settings → Iterations. No Sprint dates are entered anywhere in the app.
+- Steps:
+  1. Compare the Sprint named for a milestone done on the first day, on the last day and inside a Sprint that has already finished.
+  2. Look at a milestone done on a day after one Sprint ended and before the next starts, and one done after the last Sprint ended.
+  3. Look at a milestone done before the first Sprint starts, and one whose day lies in two Sprints of the team that overlap.
+  4. With the switch On, block the requests for the iterations of the Time Writing connection (DevTools → Network request blocking on `teamsettings/iterations` and `classificationnodes`) and reload.
+- Expected:
+  - Step 1: each names the Sprint whose start day ≤ the done day ≤ finish day, also when that Sprint has finished ("… to move to {Sprint} and close").
+  - Step 2: both name the last Sprint that finished before the day and say so: "DT #… to move to {Sprint} (no Sprint on {day}: the last one before it) and close".
+  - Step 3: "{milestone} #… to close (not moved — {milestone} {day}: no Sprint on or before it)" and "… 2 Sprints fit it ({Sprint}, {Sprint}))"; both stories are due to close where they are, neither is moved.
+  - Step 4: the column shows "Sprints not read" with the tooltip "The Sprints of the Time Writing connection could not be read: …"; no story changes in Azure DevOps.
+
+**TC-DMS-05 PRD, SFV and DT are moved, then closed; every IQOQ story is only moved, forward only** — Req DMS-06, DMS-07 — L1 `dp-milestone-sprints.test.mjs` ("DMS-06: the open story of a done PRD, SFV or DT is moved to the Sprint of the done day and closed; already there, it is only closed", "DMS-07: every open IQOQ story follows the latest Sprint of the done PRD, SFV and DT, forward only, and is never closed"), `dp-milestone-sprints-job.test.mjs` ("DMS-06, DMS-07: the job moves, then closes by the staged states, the stories of done PRD and DT; an IQOQ story is only moved; only Iteration Path and State are written"); E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …"); browser check with TD-DMS, the switch On.
+- Pre: As TC-DMS-01 after step 4, on a second release whose PRD story is already in the Sprint of its done day and whose IQOQ story is in a Sprint that starts later than the latest Sprint of its done milestones.
+- Steps:
+  1. Before the job runs (switch Off), read the entries of that release.
+  2. Switch On, wait for the job DP milestone Sprints and open the stories in Azure DevOps.
+  3. Set SFV of Viewer 4.2 to Done with a day in a later Sprint in the DP data, fetch the DP view (↻) and wait for the job.
+- Expected:
+  - Step 1: "PRD #… to close ({Sprint})"; "IQOQ #… Active · {Sprint} — verify and close".
+  - Step 2: the PRD story is Closed and its Iteration Path was not written (History shows only the State change); the IQOQ story keeps its later Sprint and its State; a New story went New → Active → Closed.
+  - Step 3: the SFV story is moved to that Sprint and Closed; both IQOQ stories of Viewer 4.2 are moved on to that Sprint, still open. On every changed story only Iteration Path and State changed.
+
+**TC-DMS-06 Only open User Stories are changed; open Tasks keep a story open** — Req DMS-08, DMS-09 — L1 `dp-milestone-sprints.test.mjs` ("DMS-08: a milestone story that is not New or Active is never changed, and an open one moved by hand is still moved to the Sprint of the done day", "DMS-09: an unfinished child Task keeps the story open — moved, not closed; finished and Removed Tasks do not"); browser check with TD-DMS, the switch On.
+- Pre: Under the Feature of a release with PRD and DT Done: the PRD story Closed (or Resolved, or a state of the team's own) in a Sprint other than that of its done day; the DT story Active with two Tasks in Active / New; a third release whose open PRD story was put in another Sprint by hand.
+- Steps:
+  1. Reload the app, wait for the job DP milestone Sprints and read the row in Release Details → DP.
+  2. Open the stories and Tasks in Azure DevOps.
+  3. Close both Tasks in Azure DevOps and reload the app.
+- Expected:
+  - Step 1: "PRD #… Closed · {its Sprint}" with nothing due; "DT #… to move to {Sprint}, not closed: 2 open Tasks" before the job and the job's line "…: moved to {Sprint}, not closed" after it.
+  - Step 2: the Closed (Resolved, own-state) PRD story is unchanged — not moved, not reopened; the DT story is in the Sprint of its done day and still Active; its Tasks, the Feature, the Time Writing story and the titles and assignees are unchanged; the open PRD story moved by hand is in the Sprint of its done day and Closed.
+  - Step 3: the DT story is Closed by the next job; a Task in Closed, Resolved, Completed, Done or Removed does not keep it open.
+
+**TC-DMS-07 The job starts by itself, only when something is due, and reads the current state first** — Req DMS-10, DMS-11 — L1 `dp-milestone-sprints-job.test.mjs` ("DMS-10: no job is started when nothing is due, and a step already tried in this page load is not planned again" — also the close alone after the move landed, "DMS-11: the Sprints and the planned stories are read again first; only what was due and still is due is written; run again, nothing is written" — also the children of a story to close read afresh: a reopened or added Task gives the move alone); E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …" — the job starts without a button and a reload writes nothing more); browser check with TD-DMS, the switch On, DevTools Network open. No L1 test covers the start after each fetch (⟳ Time Writing, ↻ Refresh, the DP view's ↻): browser check, step 3.
+- Pre: As TC-DMS-01 before step 3, the app loaded with every story still open.
+- Steps:
+  1. In Azure DevOps close the PRD story by hand and move one IQOQ story to Sprint 2; do not refresh the app. Switch On and wait for the job.
+  2. Reload the app and open Background jobs.
+  3. Set SFV to Done in the DP data; press the DP view's ↻ and wait; then press ⟳ Time Writing.
+  4. Make Azure DevOps refuse the close of a story (TC-DMS-13), wait for the failed job, then press ↻ Refresh twice without reloading.
+- Expected:
+  - Step 1: the job's first progress text is "Reading the Sprints and the current States…"; the Network tab shows the read of the stories before any PATCH; only the stories still due are written (the PRD story and the IQOQ story changed by hand get no PATCH) and the result counts only those.
+  - Step 2: no job DP milestone Sprints is started and no PATCH is sent (nothing is due).
+  - Step 3: one job runs after the DP fetch and writes the SFV story and the IQOQ stories; ⟳ Time Writing afterwards starts no further job. Never more than one job DP milestone Sprints runs at a time.
+  - Step 4: the refused story is tried once; the later fetches of the same page load send no further PATCH for it; after a reload of the app it is tried again.
+
+**TC-DMS-08 On-premises is only read, dev.azure.com is written, and only for an allowed person** — Req DMS-12, DMS-13 — L1 `dp-milestone-sprints-job.test.mjs` ("DMS-12: the job holds only the Time Writing connection’s config and PAT — every read and write uses them, and the DP rows are plain data", "DMS-13: the job runs only for a signed-in person with all three rights, a PAT and the Time Writing connection on dev.azure.com, once everything is loaded and the switch is On"); E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …" — the DP server receives no write; only Iteration Path and State of the four stories are written to dev.azure.com); browser check with TD-DMS, the switch On, something due, DevTools Network open. No L1 test covers the default roles of the new right (Tool Owner and Admin): browser check, step 1.
+- Pre: Two people on two browsers: a Tool Owner and a Team Member, each with their own PAT; stories due.
+- Steps:
+  1. As the Tool Owner open Admin → People & access → the roles and find the right "DP milestone Sprints: move and close the milestone User Stories of DP releases automatically" under Work items in Azure DevOps.
+  2. As the Team Member (without that right) open the app and Release Details → DP.
+  3. As the Tool Owner: open the app in View as a Team Member; then with the synthetic sample loaded; then with the PAT of the Time Writing connection removed.
+  4. As the Tool Owner open the app normally and watch the Network tab while the job runs.
+  5. On a test setup whose Time Writing connection is on an on-premises server, open the app as the Tool Owner.
+- Expected:
+  - Step 1: the right exists and is ticked for Tool Owner and Admin only by default.
+  - Step 2: the column Milestone User Stories shows what is due; no job DP milestone Sprints starts and no PATCH is sent.
+  - Step 3: in none of the three no job starts and nothing is written.
+  - Step 4: every PATCH goes to `dev.azure.com` on work items of the Time Writing project, with the fields System.IterationPath and System.State only; the DP server receives GET / query requests only; in Azure DevOps the changed stories — also those assigned to other people — show the Tool Owner as the one who changed them.
+  - Step 5: no job starts and no write request is sent to the on-premises server; the column still shows the plan.
+
+**TC-DMS-09 The Admin switch and "Only milestones done on or after" are read strictly and kept in Git** — Req DMS-14, DMS-16 — L1 `dp-milestone-sprints-job.test.mjs` ("DMS-14, DMS-16: the shared setting is read strictly — On only when exactly true, the from-day only when a real YYYY-MM-DD day; anything else is Off, and the default stores nothing"), `dp-milestone-sprints.test.mjs` ("DMS-16: with “Only milestones done on or after”, a milestone done before that day is left alone with the reason"); E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …" — Off by default, saved to `setup/release-sources.json` at once); browser check with TD-DMS. No L1 test covers the panel itself (who may edit, the audit entry, disabled without a writable Git connection): browser check, steps 1, 2 and 5.
+- Pre: Git storage connected; a Tool Owner and a Team Member.
+- Steps:
+  1. As the Team Member open Admin → Streams → Bulk creation (when the role sees it) and look at Edit automatic updates….
+  2. As the Tool Owner with a read-only Git token look at the same button; then with a writable token press it.
+  3. Set "Only milestones done on or after" to a day after the DT done day and before the PRD done day, keep On, Save to Git.
+  4. Switch Off and Save to Git; on a second computer reload the app as a Tool Owner with stories due.
+  5. Open Admin → Data & history → the audit trail; open `setup/release-sources.json` in Git.
+  6. In Git set `dpMilestoneSprints` to `{ "on": "yes" }`, then to `{ "on": true, "from": "07.12.2026" }`, loading the app after each.
+- Expected:
+  - Step 1: the button is disabled with "Set by the roles allowed “Stream options” (shared); read only for you."
+  - Step 2: disabled with "Your Git token can only read the data repository: the shared Epic cannot be saved." (without Git storage: "Connect Git storage first: the shared Epic is saved straight to Git."); with a writable token the pop-up opens.
+  - Step 3: the panel shows the day; the DT entry reads "DT: done before {day} — not handled" and is not due; PRD (done on or after the day) is still due; the file in Git holds `"from": "YYYY-MM-DD"`.
+  - Step 4: the panel shows "Off — preview only, nothing is written"; on the second computer no job starts and nothing is written, the plan is still shown.
+  - Step 5: an audit entry "DP milestone Sprints (shared): automatic updates On, only milestones done on or after {day}" and one for Off; a commit for each save.
+  - Step 6: the first is read as Off (nothing written); the second as On with no from-day ("Every done milestone").
+
+**TC-DMS-10 Off is a preview with totals and a list; switching On is confirmed once** — Req DMS-15 — no L1 test exists for the panel; E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …" — the totals, Show the list with one row per story, the confirmation text and "Switch on and save to Git"); L1 for the totals text only: `dp-milestone-sprints.test.mjs` ("DMS-06: the open story of a done PRD, SFV or DT is moved to the Sprint of the done day and closed; already there, it is only closed", "DMS-09: an unfinished child Task keeps the story open — moved, not closed; finished and Removed Tasks do not"); browser check with TD-DMS, the switch Off.
+- Pre: Admin → Streams → Bulk creation open as a Tool Owner; a second browser profile in which the DP data is not loaded.
+- Steps:
+  1. Read the panel's "Would be done now" line; give the DT story an open Task in Azure DevOps, press ⟳ Time Writing and read it again.
+  2. Press Show the list; tick Wrap text when a text is cut.
+  3. Press Edit automatic updates…, choose On, then Cancel.
+  4. Press Edit automatic updates… again, choose On and press Switch on and save to Git; open the pop-up once more.
+  5. In the second profile open the panel.
+- Expected:
+  - Step 1: "2 User Stories to move and close, 2 IQOQ to move, 1 skipped", then "1 User Story to move and close, 1 to move, not close, 2 IQOQ to move, 1 skipped"; nothing is written to Azure DevOps while Off.
+  - Step 2: the pop-up "Milestone User Stories of the DP releases" lists one row per milestone story with what is due or why not; with Wrap text the whole text is readable.
+  - Step 3: the confirmation "From now on the app moves and closes these User Stories by itself, for every release, when an allowed person opens it. Now: {totals}." is shown; after Cancel the panel still shows Off and nothing was written to Git or Azure DevOps.
+  - Step 4: only after the button the panel shows On and the line is named "Due now"; reopened with On already saved, the button reads "Save to Git" and no confirmation text is shown.
+  - Step 5: the line reads "Shown once the DP data and the Time Writing data are loaded on this computer." and Show the list is disabled.
+
+**TC-DMS-11 Every change is recorded in Background jobs and the audit trail** — Req DMS-17 — L1 `dp-milestone-sprints-job.test.mjs` ("DMS-17: the result gives the totals and names every item, and each changed story gets an audit detail with the release, milestone, done day, Sprints, States and when the DP data was fetched" — also: each audit handed over as its story is done; "DMS-19: …" — a write not read back is "not confirmed" and audited); E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …" — the job's totals and one line per story). No automated test reads the audit trail on the page (the L1 test checks the detail text handed to it): browser check with TD-DMS after TC-DMS-01 step 4.
+- Pre: The job of TC-DMS-01 has run.
+- Steps:
+  1. Open Background jobs and read the job DP milestone Sprints.
+  2. Open Admin → Data & history → the audit trail and filter on the action "DP milestone Sprints".
+- Expected:
+  - Step 1: the result starts with the totals ("2 moved and closed, 2 IQOQ moved.") and names per item the release, the milestone, the done day, the User Story number and the Sprint ("Viewer 4.2 · PRD 4 Dec 2026 · #…: moved to Sprint 2 and closed").
+  - Step 2: one entry per changed User Story (four), entity "#{number}", with the detail "{release}, {milestone} done {day}: Sprint {from} → {to}, State {before} → {after}; DP data fetched {time}." — for an IQOQ story the State is the same before and after; the SFV story and skipped items have no entry.
+
+**TC-DMS-12 The column Milestone User Stories of the DP table** — Req DMS-18 — L1 `dp-milestone-sprints.test.mjs` ("DMS-18: the text of the DP table’s column is the plan — each milestone’s story, State and Sprint, what is due or why not" — the text only); E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …" — the column and its text before and after the job). No automated test covers the column's place after Milestones, the tooltip, the search or the CSV export: browser check with TD-DMS.
+- Pre: Release Details → DP open, Show: All months, as a Team Member (no right to run the job).
+- Steps:
+  1. Read the column headers of the Releases table.
+  2. Hover over a cell of the column with the switch Off, then with it On.
+  3. Type "verify and close" in the table's search.
+  4. Export the table as CSV and open the file.
+  5. Look at a story's number in the column.
+- Expected:
+  - Step 1: **Milestone User Stories** comes directly after **Milestones**.
+  - Step 2: the tooltip reads "Automatic updates are Off (Admin → Streams → Bulk creation → DP milestone Sprints). PRD, SFV and DT stories are moved to the Sprint of the done date and closed; IQOQ is only moved — a person verifies and closes it." and "… are On …" when switched On.
+  - Step 3: only the releases with an IQOQ entry "— verify and close" remain.
+  - Step 4: the CSV has a column Milestone User Stories with the same text as the page, the entries separated by " · ".
+  - Step 5: the number is text ("#301"), not a link; the Team Member sees the same entries as the Tool Owner.
+
+**TC-DMS-13 One story failing does not stop the others** — Req DMS-19 — L1 `dp-milestone-sprints-job.test.mjs` ("DMS-19: one story failing does not stop the others — a failed move leaves it unclosed, a close that fails after the move is “moved, not closed”, and the job counts as failed"). No automated test covers the merge into the loaded data without a fetch against the one fetch after a failure, beyond what TC-DMS-01 shows for the confirmed case: browser check with TD-DMS, the switch On, DevTools Network open.
+- Pre: Stories due for PRD, DT and IQOQ; Azure DevOps refuses the move of the PRD story (for example its Sprint removed from the team's area) and the close of the DT story (for example a required field on Closed) — or the two requests are answered with an error by DevTools → Network → Override.
+- Steps:
+  1. Reload the app and wait for the job DP milestone Sprints.
+  2. Open the stories in Azure DevOps.
+  3. Count the fetches of the Time Writing connection after the job; press ↻ Refresh.
+  4. Remove the cause and reload the app.
+- Expected:
+  - Step 1: the job is shown as **failed** with "1 IQOQ moved, 2 failed." (the counts of the items), "#…: not changed — {Azure DevOps' reason}" for the PRD story, "#…: moved to {Sprint}, not closed — {reason}" for the DT story and "#…: moved to {Sprint}" for the IQOQ story.
+  - Step 2: the PRD story is unchanged (no close was tried after the failed move); the DT story is in its Sprint and not Closed; the IQOQ story is moved.
+  - Step 3: the Time Writing connection is fetched again once after the job; the Refresh sends no further PATCH for the two stories in this page load. (In TC-DMS-01, where every write was confirmed, the DP table shows the result with no new fetch of the Time Writing connection.)
+  - Step 4: the two stories are due again and are moved and closed by the next job; the audit trail has an entry for every story that was changed, also the DT story whose close had failed.
+
+
+**TC-DMS-14 The plan is worked out only where it is used; the app stays responsive with a large board** — Req DMS-20 — L1 `dp-milestone-sprints-job.test.mjs` ("DMS-20: the plan is worked out only while the switch is On or a page that shows it is open; the job uses the plan it is given and plans again only the releases it planned"); `release-source.test.mjs` ("PERF: similarity with counted bigrams gives the same scores"); browser check with real-size data (KB-253).
+- Pre: the Time Writing connection on dev.azure.com with a large board (thousands of items) and the DP view loaded; DP milestone Sprints **Off**.
+- Steps:
+  1. Reload the app, wait for the Time Writing fetch, then click through Home, Time Writing and My Tasks.
+  2. Open Release Details → DP, then Admin → Streams → Bulk creation.
+- Expected:
+  1. Every button answers at once after the fetch; Settings → Connection speed shows no long freeze for these pages.
+  2. The column Milestone User Stories and the panel show the plan (worked out now, which may take a moment on a large board).
+
+**TC-DMS-15 The Feature of each release is matched once a day; the job runs once a day** — Req DMS-21, DMS-10 — L1 `dp-milestone-matches.test.mjs` ("DMS-21: a release’s Feature is matched once a day and kept; later plans that day use it, with the same result"; "DMS-21: the matches are made again on a new day, with another threshold or Epics, for a new release, or when the kept Feature is gone"; "DMS-21: \"no Feature matched\" is kept while the board has as many Features; a Feature added makes it match again"; "DMS-21: a malformed kept record is ignored; only release keys, IDs and numbers are kept"; "DMS-21: the job runs once a day per person — the day is kept after its check, whether something was due or not"); browser check with real-size data.
+- Pre: the Time Writing connection on dev.azure.com with a large board, the DP view loaded, DP milestone Sprints On, DevTools open.
+- Steps:
+  1. Reload the app; wait for the job DP milestone Sprints (or for nothing due). Note Settings → Connection speed.
+  2. Press ⟳ Time Writing and the DP view's ↻; open Release Details → DP.
+  3. In DevTools → Application → Local Storage, set `demand-planning-dp-milestone-job-day-v1` to yesterday's day and reload.
+- Expected:
+  1. One check: the job's result (or nothing) in Background jobs; local storage holds `demand-planning-dp-milestone-matches-v1` (release keys and IDs only).
+  2. No job DP milestone Sprints is started again today; the column appears without a long freeze (the kept matches are used).
+  3. The job runs again (a new day for this computer).
+
 ## 7. Requirements coverage matrix
 
 | Requirement | Test cases |
@@ -3258,6 +4252,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | NAV-53 | TC-NAV-53 |
 | NAV-54 | TC-NAV-54 |
 | NAV-55 | TC-NAV-55 |
+| NAV-56 | TC-NAV-56 |
+| NAV-57 | TC-NAV-57 |
 | CON-01…03 | TC-CON-01 |
 | CON-04…08, CON-19 | TC-CON-02 |
 | CON-09 | TC-CON-03 |
@@ -3307,7 +4303,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CON-91 | TC-ACC-04 |
 | CON-92 | TC-ACC-04, TC-ACC-05 |
 | CON-93 | TC-CON-57 |
-| CON-94 | TC-CON-58, TC-OND-06, TC-CON-70, TC-CON-71 |
+| CON-94 | TC-CON-58, TC-OND-06, TC-CON-70, TC-CON-71, TC-PUB-01 |
 | CON-95 | TC-CON-59, TC-CON-60 |
 | CON-96 | TC-CON-60 |
 | CON-97 | TC-CON-60 |
@@ -3345,7 +4341,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | FET-20 | TC-FET-08, TC-FET-09 |
 | FET-21 | TC-FET-09 |
 | FET-22 | TC-FET-10 |
-| FET-23, FET-24 | TC-FET-11 |
+| FET-23, FET-24 | TC-FET-11, TC-FET-13 (FET-24), TC-FET-14 (FET-24) |
+| FET-25 | TC-FET-12 |
 | TWN-01…06 | TC-TWN-01 |
 | TWN-07, TWN-08 | TC-TWN-02 |
 | TWN-09 | TC-TWN-03, TC-ATM-05 |
@@ -3363,8 +4360,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | MON-24 | TC-MON-10 |
 | ATM-01…03 | TC-ATM-01 |
 | ATM-04, ATM-05 | TC-ATM-02, TC-ATM-24, TC-ATM-27 |
-| ATM-06 | TC-ATM-03, TC-ATM-08 |
-| ATM-07…09 | TC-ATM-04, TC-ATM-20, TC-ATM-26 |
+| ATM-06 | TC-ATM-03, TC-ATM-08, TC-SPD-07, TC-SPD-08 |
+| ATM-07…09 | TC-ATM-04, TC-ATM-20, TC-ATM-26, TC-SPD-07 (ATM-09), TC-SPD-08 (ATM-09) |
 | ATM-10…12 | TC-ATM-05 |
 | ATM-13, ATM-14 | TC-ATM-06 |
 | ATM-15, ATM-16 | TC-ATM-07 |
@@ -3375,10 +4372,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ATM-21 | TC-ATM-13 |
 | ATM-22 | TC-ATM-14 |
 | ATM-23 | TC-ATM-15 |
-| ATM-24 | TC-ATM-16, TC-CAP-06 |
+| ATM-24 | TC-ATM-16, TC-CAP-06, TC-ACT-26 |
 | ATM-25 | TC-ATM-17 |
 | ATM-26 | TC-ATM-18 |
-| ATM-27 | TC-ATM-19 |
+| ATM-27 | TC-ATM-19, TC-ACT-26 |
 | ATM-28 | TC-ATM-21 |
 | ATM-29 | TC-ATM-22 |
 | ATM-30 | TC-ATM-23, TC-PIR-32 |
@@ -3432,12 +4429,13 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | BKL-53 | TC-BKL-42 |
 | BKL-54 | TC-BKL-43 |
 | BKL-55 | TC-BKL-44, TC-BKL-46 |
-| BKL-56 | TC-BKL-45, TC-BKL-49 |
-| BKL-57 | TC-BKL-46 |
+| BKL-56 | TC-BKL-45, TC-BKL-49, TC-BKL-51 |
+| BKL-57 | TC-BKL-46, TC-BKL-51 |
 | BKL-58 | TC-BKL-47 |
 | BKL-59 | TC-BKL-48 |
 | BKL-60 | TC-BKL-49 |
 | BKL-61 | TC-BKL-50 |
+| BKL-62 | TC-BKL-51 |
 | QV-01, QV-02 | TC-QV-01 |
 | QV-03, QV-05 | TC-QV-02 |
 | QV-04 | TC-FET-07 |
@@ -3490,9 +4488,10 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | QV-67 | TC-QV-48 |
 | QV-68 | TC-QV-49 |
 | QV-69 | TC-QV-49 |
-| QV-70 | TC-QV-50, TC-QV-43 |
+| QV-70 | TC-QV-50, TC-QV-43, TC-QV-55 |
 | QV-71 | TC-QV-51, TC-QV-43 |
 | QV-72 | TC-QV-52 |
+| QV-73 | TC-QV-55 |
 | QV-38 | TC-CON-42 |
 | OVR-01…08 | retired (TC-OVR-01…03 retired) |
 | OV-11 | TC-OV-11 |
@@ -3543,7 +4542,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CAP-63 | TC-CAP-35, TC-CAP-36 |
 | CAP-64 | TC-CAP-35, TC-ACT-23 |
 | CAP-65 | TC-CAP-36, TC-CAP-37 |
-| CAP-66 | TC-CAP-37 |
+| CAP-66 | TC-CAP-37, TC-CAP-50 |
 | CAP-67 | TC-CAP-36, TC-CAP-37 |
 | CAP-68 | TC-CAP-37, TC-CAP-38, TC-CAP-40, TC-CAP-41 |
 | CAP-69 | TC-CAP-37, TC-CAP-39 |
@@ -3553,9 +4552,16 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CAP-73 | TC-CAP-43, TC-CAP-46 |
 | CAP-74 | TC-CAP-44 |
 | CAP-75 | TC-CAP-45, TC-CAP-16, TC-CAP-25 |
-| CAP-76 | TC-CAP-46 |
+| CAP-76 | TC-CAP-46, TC-ACT-30 |
 | CAP-77 | TC-CAP-47, TC-CAP-16, TC-CAP-37 |
 | CAP-78 | TC-CAP-48 |
+| CAP-79 | TC-CAP-49 |
+| CAP-80 | TC-CAP-51, TC-UI-33, TC-CAP-55 |
+| CAP-81 | TC-CAP-52, TC-CAP-53, TC-CAP-54, TC-CAP-55 |
+| CAP-82 | TC-CAP-53, TC-CAP-55 |
+| CAP-83 | TC-CAP-53, TC-UI-32 |
+| CAP-84 | TC-CAP-54, TC-CAP-55, TC-CAP-56 |
+| CAP-85 | TC-CAP-56 |
 | BAS-01…04 | TC-BAS-01 |
 | BAS-05…07 | TC-BAS-02 |
 | BAS-08…10 | TC-BAS-03 |
@@ -3619,6 +4625,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | DOC-09…11 | TC-DOC-03 |
 | DOC-12…14 | TC-DOC-04 |
 | DOC-15 | TC-DOC-05 |
+| DOC-16 | TC-DOC-06 |
 | UI-01, UI-02 | TC-UI-01 |
 | UI-03, UI-04 | TC-INS-03 |
 | UI-05 | TC-UI-02 |
@@ -3649,6 +4656,12 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | UI-30 | TC-UI-26, TC-DPF-16 |
 | UI-31 | TC-UI-27, TC-PIR-38 |
 | UI-32 | TC-UI-28 |
+| UI-33 | TC-UI-29, TC-QV-55 |
+| UI-35 | TC-UI-31, TC-CAP-51 |
+| UI-36 | TC-UI-32, TC-CAP-53 |
+| UI-37 | TC-UI-33, TC-CAP-50, TC-CAP-51 |
+| UI-38 | TC-UI-34 |
+| UI-39 | TC-UI-35 |
 | CI-01…04 | TC-INS-04, TC-CI-01 |
 | CI-05 | TC-UPD-01 |
 | CI-06 | TC-CI-02 |
@@ -3720,11 +4733,11 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | HIS-02 | TC-HIS-02, TC-PIR-158 |
 | HIS-03 | TC-HIS-02 |
 | HIS-04 | TC-HIS-03, TC-PIR-158 |
-| HIS-05 | TC-HIS-04, TC-PIR-150 |
+| HIS-05 | TC-HIS-04, TC-PIR-150, TC-CAP-49 |
 | HIS-06 | TC-HIS-05 |
 | HIS-07 | TC-HIS-04 |
 | HIS-08 | TC-HIS-03 |
-| HIS-09 | TC-HIS-04 |
+| HIS-09 | TC-HIS-04, TC-CAP-49 |
 | HIS-10 | TC-HIS-06, TC-PIR-158 |
 | HIS-11 | TC-HIS-06 |
 | HIS-12 | TC-HIS-07 |
@@ -3732,14 +4745,14 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | HIS-14 | TC-HIS-09, TC-PIR-158 |
 | HIS-15 | TC-HIS-10 |
 | HIS-16 | TC-HIS-11 |
-| ACT-01 | TC-ACT-01 |
+| ACT-01 | retired: see NAV-56 (TC-NAV-56; TC-ACT-01 no longer tests a Testing heading) |
 | ACT-02 | TC-ACT-01, TC-ACT-09, TC-ACT-24 |
-| ACT-03 | TC-ACT-02 |
-| ACT-04 | TC-ACT-03, TC-ACT-09 |
+| ACT-03 | TC-ACT-02, TC-ACT-33 |
+| ACT-04 | TC-ACT-03, TC-ACT-09, TC-ACT-27, TC-ACT-34 |
 | ACT-05 | TC-ACT-02, TC-ACT-06, TC-ACT-09 |
-| ACT-06 | TC-ACT-02, TC-ACT-03 |
+| ACT-06 | TC-ACT-02, TC-ACT-03, TC-ACT-32, TC-ACT-34, TC-ACT-36, TC-ACT-37 |
 | ACT-07 | TC-ACT-01 |
-| ACT-08 | TC-ACT-04, TC-BKL-17 |
+| ACT-08 | TC-ACT-04, TC-BKL-17, TC-ACT-27 |
 | ACT-09 | TC-ACT-05 |
 | ACT-10 | TC-ACT-05, TC-ACT-07, TC-ATM-21 |
 | ACT-11 | TC-ACT-06, TC-ACT-09 |
@@ -3748,12 +4761,12 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-14 | TC-ACT-10 |
 | ACT-15 | TC-ACT-11 |
 | ACT-16 | TC-ACT-12 |
-| ACT-17 | TC-ACT-13 |
-| ACT-18 | TC-ACT-14 |
+| ACT-17 | TC-ACT-13, TC-ACT-27 |
+| ACT-18 | TC-ACT-14, TC-ACT-34 |
 | ACT-19 | TC-ACT-15 |
 | ACT-20 | TC-ACT-15 |
 | ACT-21 | TC-ACT-16 |
-| ACT-22 | TC-ACT-17, TC-ACT-18 |
+| ACT-22 | TC-ACT-17, TC-ACT-18, TC-ACT-29 |
 | ACT-23 | TC-ACT-18 |
 | ACT-24 | TC-ACT-19 |
 | ACT-25 | TC-ACT-19, TC-ACT-20 |
@@ -3761,7 +4774,29 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | ACT-27 | TC-ACT-21 |
 | ACT-28 | TC-ACT-23 |
 | ACT-29 | TC-ACT-24 |
-| ACT-30 | TC-ACT-25 |
+| ACT-30 | TC-ACT-25, TC-ACT-26 |
+| ACT-31 | TC-ACT-26, TC-ACT-28, TC-ACT-30 |
+| ACT-32 | TC-ACT-27 |
+| ACT-33 | TC-ACT-28, TC-ACT-33 |
+| ACT-35 | TC-ACT-28 |
+| ACT-36 | TC-ACT-28, TC-ACT-33 |
+| ACT-37 | TC-ACT-30 |
+| ACT-38 | TC-ACT-31, TC-ACT-26, TC-CAP-43, TC-SET-34 |
+| ACT-34 | TC-ACT-29 |
+| ACT-39 | TC-ACT-32, TC-ACT-33 |
+| ACT-40 | TC-ACT-32, TC-ACT-33, TC-ACT-36 |
+| ACT-41 | TC-ACT-32, TC-ACT-34, TC-ACT-44 |
+| ACT-42 | TC-ACT-32, TC-ACT-35, TC-ACT-44 |
+| ACT-43 | TC-ACT-32, TC-ACT-36, TC-ACT-44 |
+| ACT-44 | TC-ACT-32, TC-ACT-37 |
+| ACT-45 | TC-ACT-38, TC-ACT-39 |
+| ACT-46 | TC-ACT-38, TC-ACT-40 |
+| ACT-47 | TC-ACT-38, TC-ACT-41 |
+| ACT-48 | TC-ACT-38, TC-ACT-42 |
+| ACT-49 | TC-ACT-43, TC-ACT-46 |
+| ACT-50 | TC-ACT-44 |
+| ACT-51 | TC-ACT-45 |
+| ACT-52 | TC-ACT-46 |
 | OVW-01 | TC-OVW-01, TC-OVW-02, TC-OVW-03 |
 | OVW-02 | TC-OVW-02 |
 | OVW-03 | TC-OVW-01 |
@@ -3887,23 +4922,23 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | OND-70 | TC-OND-56, TC-OND-58, TC-OND-59 |
 | OND-71 | TC-OND-55, TC-OND-58 |
 | OND-72 | TC-OND-56, TC-OND-57, TC-OND-58 |
-| OND-73 | TC-OND-63, TC-OND-64, TC-OND-94, TC-OND-95 |
+| OND-73 | TC-OND-63, TC-OND-64, TC-OND-94, TC-OND-95, TC-PUB-06, TC-PUB-07 |
 | OND-74 | TC-OND-60, TC-OND-63 |
 | OND-75 | TC-OND-64 |
 | OND-76 | TC-OND-62, TC-OND-63, TC-OND-94 |
 | OND-77 | TC-OND-60, TC-OND-63 |
-| OND-78 | TC-OND-61, TC-OND-65, TC-OND-96 |
-| OND-79 | TC-OND-61, TC-OND-65 |
+| OND-78 | TC-OND-61, TC-OND-65, TC-OND-96, TC-PUB-10, TC-PUB-11, TC-PUB-13 |
+| OND-79 | TC-OND-61, TC-OND-65, TC-PUB-11 |
 | OND-80 | TC-OND-63 |
-| OND-90 | TC-OND-94 |
+| OND-90 | TC-OND-94, TC-PUB-05 |
 | OND-91 | TC-OND-90, TC-OND-94 |
-| OND-92 | TC-OND-91, TC-OND-95 |
+| OND-92 | TC-OND-91, TC-OND-95, TC-OND-144 |
 | OND-93 | TC-OND-90, TC-OND-92, TC-OND-94, TC-OND-95 |
-| OND-94 | TC-OND-92, TC-OND-94 |
+| OND-94 | TC-OND-92, TC-OND-94, TC-PUB-05 |
 | OND-95 | TC-OND-93, TC-OND-94, TC-OND-95 |
 | OND-96 | TC-OND-96 |
 | OND-97 | TC-OND-94, TC-OND-95 |
-| OND-98 | TC-OND-97 |
+| OND-98 | TC-OND-97, TC-PUB-05 |
 | OND-99 | TC-OND-94 |
 | OND-100 | TC-OND-98 |
 | OND-101 | TC-OND-98 |
@@ -3936,7 +4971,9 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | OND-140 | TC-OND-141 |
 | OND-141 | TC-OND-141 |
 | OND-142 | TC-OND-140, TC-OND-141 |
-| CON-103 | TC-OND-06, TC-OND-07, TC-OND-13 |
+| OND-143 | TC-OND-144, TC-OND-145 |
+| OND-144 | TC-OND-145 |
+| CON-103 | TC-OND-06, TC-OND-07, TC-OND-13, TC-PUB-01 |
 | CON-104 | TC-CON-65 |
 | CON-105 | TC-CON-66 |
 | STR-01 | TC-STR-03, TC-STR-06 |
@@ -3986,6 +5023,14 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | PGB-29 | TC-PGB-21, TC-PGB-22 |
 | PGB-30 | TC-PGB-21 |
 | PGB-31 | TC-PGB-23 |
+| PGB-32 | TC-PGB-24 |
+| PGB-33 | TC-PGB-25, TC-PGB-26, TC-PGB-27 |
+| PGB-34 | TC-PGB-26, TC-PGB-27 |
+| PGB-35 | TC-PGB-26 |
+| PGB-36 | TC-PGB-27 |
+| PGB-37 | TC-PGB-28 |
+| PGB-38 | TC-PGB-29 |
+| PGB-39 | TC-PGB-30 |
 | DSH-01 | TC-DSH-01, TC-DSH-02, TC-DSH-10 |
 | DSH-02 | TC-DSH-01, TC-DSH-09 |
 | DSH-03 | TC-DSH-01, TC-DSH-08, TC-DSH-11, TC-DSH-16, TC-TVL-12, TC-DSH-17 |
@@ -4001,7 +5046,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | DSH-13 | TC-DSH-12, TC-CHT-15, TC-CHT-21, TC-DSH-15 |
 | DSH-14 | TC-DSH-14 |
 | DSH-15 | TC-DSH-15, TC-DSH-18 |
-| DSH-16 | TC-DSH-16 |
+| DSH-16 | TC-DSH-16, TC-OND-144 |
 | DSH-17 | TC-DSH-17, TC-DSH-23 |
 | DSH-18 | TC-DSH-18, TC-DSH-19 |
 | DSH-19 | TC-DSH-19, TC-DSH-21, TC-DSH-22, TC-DSH-23 |
@@ -4054,7 +5099,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | CHT-44 | TC-CHT-34 |
 | CHT-45 | TC-CHT-34 |
 | CHT-46 | TC-CHT-34, TC-CHT-35, TC-CHT-37 |
-| CHT-47 | TC-CHT-35, TC-CHT-36, TC-CHT-37 |
+| CHT-47 | TC-CHT-35, TC-CHT-36, TC-CHT-37, TC-PGB-30 |
 | CHT-48 | TC-CHT-36, TC-CHT-37 |
 | CHT-49 | TC-CHT-35, TC-CHT-37 |
 | CHT-50 | TC-CHT-36 |
@@ -4321,6 +5366,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | GIT-36 | TC-GIT-28, TC-GIT-31 |
 | GIT-37 | TC-GIT-29, TC-GIT-31 |
 | GIT-38 | TC-GIT-29, TC-GIT-31 |
+| GIT-46 | TC-GIT-45, TC-PGB-24 |
+| GIT-47 | TC-GIT-46 |
 | SET-20 | TC-SET-10, TC-CON-79 |
 | SET-21 | TC-SET-11 |
 | SET-22 | TC-SET-11 |
@@ -4349,11 +5396,12 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | SET-47 | TC-SET-31, TC-SET-32, TC-SET-33 |
 | SET-48 | TC-SET-33, TC-SET-34 |
 | SET-49 | TC-SET-35 |
-| SET-50 | TC-SET-36 |
+| SET-50 | TC-SET-36, TC-CAP-53 |
 | SET-51 | TC-SET-37 |
 | SET-52 | TC-SET-31, TC-SET-38 |
 | SET-53 | TC-SET-31, TC-SET-39 |
 | SET-54 | TC-SET-40 |
+| SET-55 | TC-SET-41 |
 | LST-01 | TC-LST-01, TC-LST-03 |
 | LST-02 | TC-LST-01, TC-LST-08 |
 | LST-03 | TC-LST-01, TC-LST-09 |
@@ -4378,52 +5426,125 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 | NFR-07 | TC-INS-01 |
 | IF-01, IF-03, IF-04 | TC-INS-04 |
 | IF-02 | TC-DSK-02, TC-PIR-16, TC-PIR-35 |
+| PUB-01 | TC-PUB-06 |
+| PUB-02 | TC-PUB-01, TC-PUB-06 |
+| PUB-03 | TC-PUB-01, TC-PUB-06 |
+| PUB-04 | TC-PUB-06, TC-PUB-08 |
+| PUB-05 | TC-PUB-06 |
+| PUB-06 | TC-PUB-06 |
+| PUB-07 | TC-PUB-02 |
+| PUB-08 | TC-PUB-02, TC-PUB-03, TC-PUB-06, TC-PUB-09 |
+| PUB-09 | TC-PUB-02, TC-PUB-04 |
+| PUB-10 | TC-PUB-02, TC-PUB-03 |
+| PUB-11 | TC-PUB-05, TC-PUB-06, TC-PUB-07, TC-PUB-12 |
+| PUB-12 | TC-PUB-06, TC-PUB-08, TC-PUB-09, TC-PUB-13 |
+| PUB-13 | TC-PUB-04, TC-PUB-06, TC-PUB-11 |
+| PUB-14 | TC-PUB-04 |
+| PUB-15 | TC-PUB-02, TC-PUB-06, TC-PUB-08 |
+| PUB-16 | TC-PUB-08 |
+| PUB-17 | TC-PUB-09, TC-PUB-13 |
+| PUB-18 | TC-PUB-09, TC-PUB-10, TC-PUB-13 |
+| PUB-19 | TC-PUB-11, TC-PUB-13 |
+| PUB-20 | TC-PUB-12, TC-PUB-13 |
+| TOUR-01 | TC-TOUR-01, TC-TOUR-05, TC-ACT-45 |
+| TOUR-02 | TC-TOUR-01, TC-TOUR-02 |
+| TOUR-03 | TC-TOUR-02 |
+| TOUR-04 | TC-TOUR-03, TC-TOUR-04, TC-TOUR-06 |
+| TOUR-05 | TC-TOUR-03, TC-TOUR-04 |
+| TOUR-06 | TC-TOUR-02, TC-TOUR-03 |
+| TOUR-07 | TC-TOUR-03, TC-TOUR-04, TC-TOUR-06 |
+| TOUR-08 | TC-TOUR-01, TC-TOUR-05 |
+| TOUR-09 | TC-TOUR-01, TC-TOUR-02, TC-TOUR-04 |
+| TOUR-10 | TC-TOUR-06, TC-TOUR-03 |
+| SPD-01 | TC-SPD-01, TC-SPD-09 |
+| SPD-02 | TC-SPD-01 |
+| SPD-03 | TC-SPD-02, TC-SPD-10, TC-SPD-11 |
+| SPD-04 | TC-SPD-03, TC-SPD-10 |
+| SPD-05 | TC-SPD-04, TC-SPD-06 |
+| SPD-06 | TC-SPD-05, TC-SPD-06 |
+| SPD-07 | TC-SPD-05, TC-SPD-06, TC-SPD-10 |
+| SPD-08 | TC-SPD-06, TC-SPD-11, TC-SPD-15, TC-SPD-16 |
+| SPD-09 | TC-SPD-07, TC-ACT-35 |
+| SPD-10 | TC-SPD-08, TC-ACT-35 |
+| SPD-29 | TC-SPD-09, TC-SPD-16 |
+| SPD-30 | TC-SPD-09 |
+| SPD-31 | TC-SPD-10 |
+| SPD-32 | TC-SPD-11, TC-SPD-16 |
+| SPD-33 | TC-SPD-12, TC-SPD-16 |
+| SPD-34 | TC-SPD-13, TC-SPD-16 |
+| SPD-35 | TC-SPD-14 |
+| SPD-36 | TC-SPD-15, TC-SPD-16 |
+| DMS-01 | TC-DMS-02, TC-DMS-01 |
+| DMS-02 | TC-DMS-02 |
+| DMS-03 | TC-DMS-03 |
+| DMS-04 | TC-DMS-03 |
+| DMS-05 | TC-DMS-04, TC-DMS-01 |
+| DMS-06 | TC-DMS-05, TC-DMS-01 |
+| DMS-07 | TC-DMS-05, TC-DMS-01 |
+| DMS-08 | TC-DMS-06 |
+| DMS-09 | TC-DMS-06 |
+| DMS-10 | TC-DMS-07, TC-DMS-01 |
+| DMS-11 | TC-DMS-07 |
+| DMS-12 | TC-DMS-08, TC-DMS-01 |
+| DMS-13 | TC-DMS-08 |
+| DMS-14 | TC-DMS-09, TC-DMS-01 |
+| DMS-15 | TC-DMS-10, TC-DMS-01 |
+| DMS-16 | TC-DMS-09 |
+| DMS-17 | TC-DMS-11, TC-DMS-01 |
+| DMS-18 | TC-DMS-12, TC-DMS-01 |
+| DMS-19 | TC-DMS-13 |
+| DMS-20 | TC-DMS-14 |
+| DMS-21 | TC-DMS-15 |
 
 ### Use-case coverage
 
 | Use case | Test cases |
 |---|---|
-| UC-01 | TC-NAV-01…06, TC-NAV-33, TC-NAV-37, TC-UI-01, TC-UI-02, TC-UI-03, TC-CON-36, TC-CON-38, TC-NAV-38, TC-NAV-39, TC-NAV-40, TC-NAV-41, TC-NAV-42, TC-NAV-45, TC-NAV-46, TC-NAV-47, TC-NAV-48, TC-UI-09, TC-UI-10, TC-UI-11, TC-UI-12, TC-NAV-50, TC-SET-08, TC-NAV-51, TC-NAV-52, TC-NAV-53, TC-NAV-54 |
-| UC-02 | TC-CON-01…07, TC-CON-17…19, TC-CON-44, TC-CON-28, TC-NAV-02, TC-NAV-34, TC-QV-14, TC-QV-16, TC-QV-23, TC-QV-24, TC-CON-46, TC-QV-25, TC-CON-47, TC-QV-38, TC-QV-39, TC-QV-40, TC-FET-11, TC-STR-02, TC-STR-03, TC-CON-75, TC-CON-76, TC-CON-77, TC-CON-78, TC-CON-79, TC-CON-80, TC-CON-100, TC-CON-101, TC-CON-103 |
-| UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09 |
-| UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-30, TC-BKL-31, TC-BKL-33, TC-NAV-51 |
-| UC-05 | TC-MON-07, TC-FET-11 |
-| UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32 |
-| UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-SET-37 |
-| UC-08 | TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19 |, TC-UI-20…25, TC-CON-72, TC-CON-74 |
-| UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48 |
+| UC-01 | TC-NAV-01…06, TC-NAV-33, TC-NAV-37, TC-UI-01, TC-UI-02, TC-UI-03, TC-CON-36, TC-CON-38, TC-NAV-38, TC-NAV-39, TC-NAV-40, TC-NAV-41, TC-NAV-42, TC-NAV-45, TC-NAV-46, TC-NAV-47, TC-NAV-48, TC-UI-09, TC-UI-10, TC-UI-11, TC-UI-12, TC-NAV-50, TC-SET-08, TC-NAV-51, TC-NAV-52, TC-NAV-53, TC-NAV-54, TC-NAV-56, TC-NAV-57 |
+| UC-02 | TC-CON-01…07, TC-CON-17…19, TC-CON-44, TC-CON-28, TC-NAV-02, TC-NAV-34, TC-QV-14, TC-QV-16, TC-QV-23, TC-QV-24, TC-CON-46, TC-QV-25, TC-CON-47, TC-QV-38, TC-QV-39, TC-QV-40, TC-FET-11, TC-FET-13, TC-FET-14, TC-STR-02, TC-STR-03, TC-CON-75, TC-CON-76, TC-CON-77, TC-CON-78, TC-CON-79, TC-CON-80, TC-CON-100, TC-CON-101, TC-CON-103 |
+| UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09, TC-FET-12 |
+| UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-30, TC-BKL-31, TC-BKL-33, TC-NAV-51, TC-SPD-07, TC-SPD-08 |
+| UC-05 | TC-MON-07, TC-FET-11, TC-FET-13, TC-FET-14 |
+| UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32, TC-SPD-07, TC-SPD-08 |
+| UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-BKL-51, TC-UI-35, TC-SET-37 |
+| UC-08 | TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19 |, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55 |
+| UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32, TC-UI-33, TC-CAP-54, TC-CAP-55, TC-UI-34, TC-CAP-56 |
 | UC-10 | TC-OV-11 (Months, Streams), TC-OV-13 |
 | UC-11 | TC-BAS-01…04 |
-| UC-12 | TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-GIT-08, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44 |
+| UC-12 | TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-GIT-08, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44, TC-GIT-45 |
 | UC-13 | TC-SNP-01…03 |
-| UC-14 | TC-SET-01…07, TC-CAP-02, TC-CAP-03, TC-NAV-34, TC-CAP-07, TC-CAP-09, TC-CAP-30, TC-CAP-31, TC-CAP-32, TC-CAP-33, TC-CAP-34, TC-UI-15…17 |, TC-UI-20, TC-SET-09, TC-SET-10, TC-SET-11, TC-SET-12, TC-SET-13, TC-SET-14, TC-SET-15, TC-SET-16, TC-SET-17…20 (retired), TC-SET-21…24, TC-SET-27, TC-SET-28, TC-SET-26, TC-SET-31…40 |
+| UC-14 | TC-SET-01…07, TC-SET-41, TC-CAP-02, TC-CAP-03, TC-NAV-34, TC-CAP-07, TC-CAP-09, TC-CAP-30, TC-CAP-31, TC-CAP-32, TC-CAP-33, TC-CAP-34, TC-UI-15…17 |, TC-UI-20, TC-SET-09, TC-SET-10, TC-SET-11, TC-SET-12, TC-SET-13, TC-SET-14, TC-SET-15, TC-SET-16, TC-SET-17…20 (retired), TC-SET-21…24, TC-SET-27, TC-SET-28, TC-SET-26, TC-SET-31…40, TC-SPD-04 |
 | UC-15 | TC-STO-01…04, TC-SNP-04 |
 | UC-16 | TC-UPD-01, TC-UPD-02, TC-UPD-03 |
 | UC-17 | TC-DSK-01…03, TC-INS-02 |
 | UC-18 | TC-SMP-01, TC-ATM-06, TC-GIT-04, TC-SMP-02 |
 | UC-19 | TC-INS-04, TC-CI-01, TC-CI-02, TC-CI-03, TC-CI-07, TC-CI-08, TC-DOC-03 |
-| UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04, TC-DOC-05 |
+| UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04, TC-DOC-05, TC-DOC-06 |
 | UC-21 | TC-SCR-01, TC-NAV-53, TC-NAV-54, TC-NAV-55, TC-CON-105, TC-CON-112 |
 | UC-22 | TC-ACC-01, TC-ACC-02, TC-CON-57, TC-CON-58, TC-CON-63, TC-CON-64, TC-CON-65, TC-CON-66, TC-PGB-06, TC-GIT-15, TC-MYD-07, TC-CON-70, TC-CON-71, TC-LST-07, TC-CON-73, TC-CON-90, TC-CON-91, TC-CON-92, TC-CON-93, TC-CON-94, TC-CON-95, TC-CON-110 |
 | UC-23 | *(Retired — QE Mapping removed, see TC-NAV-54)* TC-QEM-01…10 |
 | UC-24 | TC-PCK-01…10 |
 | UC-25 | TC-WSP-01…07 |
 | UC-26 | TC-MYD-01…05, TC-QV-31, TC-QV-47, TC-QV-48, TC-QV-32, TC-QV-33, TC-QV-34, TC-QV-35, TC-QV-36, TC-QV-37, TC-MYD-06, TC-UI-17, TC-MYD-07, TC-MYD-08, TC-MYD-09, TC-QV-49, TC-MYD-10, TC-MYD-11, TC-MYD-15, TC-MYD-16, TC-CON-102 |
-| UC-27 | TC-HIS-01…11, TC-PIR-158 |
-| UC-28 | TC-ACT-01…12, TC-ACT-24, TC-ACT-25, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-ATM-21, TC-BKL-49 |
-| UC-29 | TC-OVW-01…03 |
-| UC-30 | TC-CVA-01…03 |
+| UC-27 | TC-HIS-01…11, TC-PIR-158, TC-CAP-49 |
+| UC-28 | TC-ACT-01…12, TC-ACT-24, TC-ACT-25, TC-ACT-30, TC-ACT-31, TC-ACT-32…45, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-ATM-21, TC-BKL-49 |
+| UC-29 | *(Retired — Planning Overview removed, see TC-NAV-56)* TC-OVW-01…03 |
+| UC-30 | *(Retired — Capacity vs Actual removed, see TC-NAV-56)* TC-CVA-01…03 |
 | UC-31 | TC-KPT-01…03 |
 | UC-32 | TC-DPF-01…04, TC-DPF-05, TC-DPF-06, TC-DPF-07, TC-DPF-08, TC-DPF-09, TC-DPF-10, TC-DPF-11, TC-DPF-12…16, TC-DPF-17, TC-DPF-18, TC-UI-26 |
 | UC-33 | TC-CNB-01, TC-CNB-02 |
 | UC-34 | TC-EPS-01, TC-EPS-02, TC-EPS-03, TC-EPS-04, TC-EPS-05, TC-EPS-06, TC-EPS-07, TC-EPS-08, TC-EPS-09, TC-EPS-10 |
 | UC-35 | TC-ADM-01, TC-ADM-02, TC-ADM-03 |
 | UC-36 | TC-STT-01, TC-STT-02, TC-STT-03, TC-STT-04, TC-STT-05, TC-STT-06 |
-| UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…143, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
-| UC-38 | TC-PGB-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
+| UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…145, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
+| UC-38 | TC-PGB-01…30, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…269 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…269 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
+| UC-42 | TC-PUB-01…13 |
+| UC-43 | TC-TOUR-01…06 |
+| UC-44 | TC-SPD-01…16 |
+| UC-45 | TC-DMS-01…13 |
 
 ## 8. Result record
 

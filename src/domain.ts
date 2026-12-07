@@ -142,14 +142,14 @@ export interface AppState {
   azureBacklogScope?: { organization: string; project: string; team: string; itemKeys: string[]; areaPaths: string[]; fetchedAt: string; sample?: boolean }
   // NAV-40: the token pages linked from Get started (shared in Git with the planning data).
   setupLinks?: { github?: string; azure?: string; tfs?: string }
-  capacitySettings?: { teamCapacityDeductions?: { travel: number; breaks: number; meetings: number }; absenceEpicId?: number; hoursPerDay?: number; overloadedAt?: number; availableBelow?: number; sharedTime?: { id: number; kind: 'holiday' | 'activity'; scope: string; label?: string }[]; standardHours?: { label: string; hours: number }[]; oldCalcExcludedScopes?: string[] }
+  capacitySettings?: { teamCapacityDeductions?: { travel: number; breaks: number; meetings: number }; actualsNotUpdatedBelow?: number; planningNotCompletedBelow?: number; absenceEpicId?: number; hoursPerDay?: number; overloadedAt?: number; availableBelow?: number; sharedTime?: { id: number; kind: 'holiday' | 'activity'; scope: string; label?: string }[]; standardHours?: { label: string; hours: number }[]; oldCalcExcludedScopes?: string[] }
   baselineRules?: BaselineRule[]
   releaseScopes?: ReleaseScope[]
   resourceProfiles?: Record<string, { region?: string; role?: string; reportsTo?: string; peopleManager?: boolean }>
   releaseSource?: { organization: string; project: string; query: string; fetchedAt: string; items: AzureWorkItem[]; columns?: { ref: string; name: string }[]; orderBy?: { ref: string; desc: boolean }[]; unresolved?: string[] }
   // The design default of every table (UI-12), normalized on read (tableDefaults.ts).
   tableDefaults?: unknown
-  releaseSourceSettings?: { streamSegment?: number; releasePattern?: string; approvalDateField?: string; matchThreshold?: number; namingPatterns?: unknown; featureEpics?: Record<string, number[]>; countOverrides?: unknown; bulkEpics?: unknown; dpBulkDates?: unknown; toolValidations?: unknown }
+  releaseSourceSettings?: { streamSegment?: number; releasePattern?: string; approvalDateField?: string; matchThreshold?: number; namingPatterns?: unknown; featureEpics?: Record<string, number[]>; countOverrides?: unknown; bulkEpics?: unknown; dpBulkDates?: unknown; dpMilestoneSprints?: unknown; toolValidations?: unknown }
   releasePlans?: ReleasePlan[]
   // Read-only snapshots from additional Azure connections (backlog views, document sources such as Vault, reference data).
   // Windchill views' last results (Settings → Windchill views), fetched from the desktop app or loaded from Git.

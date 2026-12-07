@@ -22,6 +22,7 @@ import { FeatureEpicsPanel } from './FeatureEpicsPanel'
 import { ReleaseCountsAdmin } from './ReleaseCounts'
 import { BulkEpicsPanel } from './BulkEpicsPanel'
 import { DpBulkDatesPanel } from './DpBulkDatesPanel'
+import { DpMilestoneSprintsPanel } from './DpMilestoneSprintsPanel'
 import { markViewsSynced, shareStreamMapping } from '../viewDefinitions'
 import { recordJob } from '../backgroundJobs'
 import { RemovedConnections } from './RemovedConnections'
@@ -75,8 +76,7 @@ export function AzureConnections({ azure, store, git, onOpenBoard, canManage = f
   const presets = pendingPresets(connectionProfiles, dismissed)
   // Only the data of connections that exist here (data of a removed or duplicate connection is not listed).
   const sources = (store.state.azureSources ?? []).filter((source) => connectionProfiles.some((profile) => profile.id === source.connectionId))
-  // SET-29, AR-141: the work items fetched for a read-only view by type, in its Other views row (formerly the section
-  // Read-only sources).
+  // SET-29, AR-141: the work items fetched for a read-only view by type, in its Other views row.
   const byTypeOf = (id: string) => { const source = sources.find((entry) => entry.connectionId === id); if (!source) return ''; const types = Object.entries(source.items.reduce<Record<string, number>>((counts, item) => { counts[item.workItemType] = (counts[item.workItemType] ?? 0) + 1; return counts }, {})).sort((a, b) => b[1] - a[1]); return `${source.items.length} work item${source.items.length === 1 ? '' : 's'}${types.length ? ` · ${types.slice(0, 4).map(([type, count]) => `${type} ${count}`).join(' · ')}` : ''}` }
 
   const [patDrafts, setPatDrafts] = useState<Record<string, string>>({})
@@ -325,7 +325,7 @@ export function AzureConnections({ azure, store, git, onOpenBoard, canManage = f
         </tr> })}
       </tbody></table></div>
     </Panel>}
-    {/* SET-29, AR-051: the Epics to match Features in of one stream, from its row (formerly Stream options). */}
+    {/* SET-29, AR-051: the Epics to match Features in of one stream, from its row. */}
     {epicsFor && <Modal title={`Epics to match ${epicsFor} Features in`} eyebrow="STREAMS · STREAM MAPPING" form={false} onClose={() => setEpicsFor(null)}>
       <FeatureEpicsPanel store={store} items={azure.items} canManage={canManage} fixed={epicsFor} />
       <div className="modal-actions"><button type="button" className="primary" onClick={() => setEpicsFor(null)}>Done</button></div>
@@ -337,6 +337,7 @@ export function AzureConnections({ azure, store, git, onOpenBoard, canManage = f
     {show('bulk') && <BulkEpicsPanel store={store} items={azure.items} canManage={canManage} git={git} mode="shared" />}
     {show('mybulk') && <BulkEpicsPanel store={store} items={azure.items} canManage={canManage} git={git} mode="mine" />}
     {show('bulk') && <DpBulkDatesPanel store={store} profiles={connectionProfiles} canManage={canManage} git={git} />}
+    {show('bulk') && <DpMilestoneSprintsPanel store={store} canManage={canManage} git={git} />}
     {show('counts') && <ReleaseCountsAdmin key={`${stream ?? ''}:${countsMonth ?? ''}`} store={store} canManage={canEnterCounts} month={countsMonth ?? utcMonthKey()!} initialStream={stream} fixed={Boolean(stream && countsMonth)} />}
     {show('views') && <Panel className="connection-panel" eyebrow="STEP 3" title="Other views" info="Any other Azure DevOps view: custom queries, backlog views and background sources such as the DHP release register (Pedestal). Each is saved as soon as it is fetched (an empty Time Writing result never replaces saved data without asking). Nothing is written to Azure DevOps when fetching. Connections on a server with a PAT need no PAT of their own."
       action={<div className="button-row"><button type="button" className="ghost" onClick={() => { setFormError(''); setForm(empty(connectionProfiles.some((profile) => profile.role === 'time-tracking') ? 'reference' : 'time-tracking')) }}>＋ Add connection</button><button type="button" className="primary" disabled={!connectionProfiles.length || fetchingAll || busy} onClick={() => { setFetchingAll(true); void azure.fetchAll().finally(() => setFetchingAll(false)) }}>{fetchingAll ? 'Fetching all…' : 'Fetch all'}</button></div>}>
@@ -371,7 +372,7 @@ export function AzureConnections({ azure, store, git, onOpenBoard, canManage = f
       {removing && git && <RemoveViewForEveryone view={removing.view} mode={removing.mode} git={git} azure={azure} onClose={() => setRemoving(null)} onDone={(result) => { setRemoving(null); setCleanup(result) }} />}
     </Panel>}
     {show('views') && <UnassignedOtherViews git={git} azure={azure} admin={canAssignOtherViews} viewingAs={viewingAs} people={people} />}
-    {/* SET-29, AR-055: Demo data — the synthetic sample and, for the holders of “Shared setup in Git”, Reset synthetic MVP data (formerly on History). */}
+    {/* SET-29, AR-055: Demo data — the synthetic sample and, for the holders of “Shared setup in Git”, Reset synthetic MVP data. */}
     {show('sample') && <Panel className="connection-panel" eyebrow="DEMO" title="Demo data" info="Load synthetic sample dataset replaces the cached Time Writing data and release source with a generated dataset, without reading from or writing to Azure DevOps. Reset synthetic MVP data replaces the planning data in this browser with the synthetic MVP data.">
       <div className="button-row"><button type="button" className="ghost" disabled={busy} onClick={() => { if (azure.saved.length && !azure.isSample && !window.confirm('Replace the saved Azure cache with a synthetic sample dataset? Export a JSON backup first if you need the current data.')) return; azure.loadSampleData() }}>Load synthetic sample dataset</button>
         {/* OI-09: confirmed first and recorded in History. */}

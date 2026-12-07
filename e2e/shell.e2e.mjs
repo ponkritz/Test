@@ -1,10 +1,10 @@
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
-import { cachedRoles, loadSample, navigate, openPage, openPerson, openSection, peopleSource, profileItem, rolesFile, startApp, text, toggleFilter } from './helpers.mjs'
+import { actionRow, cachedRoles, loadSample, navigate, openGitStorage, openPage, openPerson, openSection, peopleSource, profileItem, rolesFile, startApp, text, toggleFilter } from './helpers.mjs'
 import { fakeGitHub } from './fakeGitHub.mjs'
 
 // Shell, navigation and first-run scenarios of the UAT (TC-NAV-01, TC-NAV-03, TC-NAV-37, TC-NAV-52, TC-NAV-53, TC-HIS-01, TC-ACC-04, TC-NAV-31, TC-NAV-33, TC-UI-01, TC-SMP-01,
-// TC-UPD-02, TC-GIT-06, TC-GIT-16, TC-GIT-17, TC-GIT-20, TC-SET-05), automated against the built web app.
+// TC-UPD-02, TC-GIT-06, TC-GIT-16, TC-GIT-17, TC-GIT-20, TC-SET-05, TC-UI-29), automated against the built web app.
 let app
 before(async () => { app = await startApp() })
 after(async () => { await app.stop() })
@@ -30,7 +30,7 @@ test('TC-NAV-48: the profile at the top right holds My settings, the view switch
   // NAV-48: the profile menu.
   await page.locator('header.topbar').getByRole('button', { name: /^Profile/ }).click()
   const menu = page.getByRole('menu', { name: 'Profile' })
-  assert.deepEqual((await menu.getByRole('menuitem').allInnerTexts()).map((entry) => entry.replace(/^\S+\s*/, '').trim()), ['My settings', 'Look & feel', 'Classic view', 'Search settings', 'Customize menu', 'User guide'])
+  assert.deepEqual((await menu.getByRole('menuitem').allInnerTexts()).map((entry) => entry.replace(/^\S+\s*/, '').trim()), ['My settings', 'Look & feel', 'Classic view', 'Search settings', 'Customize menu', 'Take the tour', 'User guide'])
   await page.keyboard.press('Escape')
   assert.equal(await menu.count(), 0, 'Escape closes it')
   // NAV-49: the footer — version and build — at the end of the page; the page content ends where the footer starts.
@@ -45,7 +45,7 @@ test('TC-NAV-48: the profile at the top right holds My settings, the view switch
   await profileItem(page, 'My settings')
   await page.locator('.settings-sections').waitFor()
   const widths = []
-  for (const name of ['Your work email', 'Servers and PATs', 'My views', 'My bulk creation Epics', 'My naming patterns', 'My page usage']) {
+  for (const name of ['Your work email', 'Servers and PATs', 'Connection speed', 'My views', 'My bulk creation Epics', 'My naming patterns', 'My page usage']) {
     await page.getByRole('tab', { name }).click()
     widths.push(await page.evaluate(() => { const tabs = document.querySelector('.settings-sections').getBoundingClientRect(), block = document.querySelector('.settings-sections').parentElement.lastElementChild.getBoundingClientRect(), content = document.querySelector('main > .content').getBoundingClientRect(); return [Math.round(tabs.width), Math.round(block.width), Math.round(content.top)] }))
   }
@@ -317,7 +317,7 @@ test('TC-GIT-06: Connect Git storage starts with the team repository prefilled; 
   await guide.waitFor()
   assert.match(await guide.getByLabel('GitHub token').getAttribute('placeholder') ?? '', /philips-internal\/InD_DemandPlanningStorage/, 'the Git step names the prefilled repository')
   await guide.getByRole('button', { name: /Don.t show again automatically/ }).click()
-  await navigate(page, 'Data & history')
+  await openGitStorage(page)
   await page.getByRole('button', { name: 'Connect Git storage…' }).click()
   const form = page.getByRole('dialog').filter({ hasText: 'Connect Git storage' })
   await form.waitFor()
@@ -347,7 +347,7 @@ test('TC-GIT-16, TC-GIT-17: a connection still saved to the old data repository 
   assert.match(await text(notice), /The team data has moved to philips-internal\/InD_DemandPlanningStorage\. This app is still connected to ponkritz\/DemandPlanningStorage, which is no longer updated\./)
   assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('demand-planning-git-storage-v1') ?? 'null')), old, 'nothing changes by itself')
   // KB-90: the Git storage panel is shown with the old connection before the switch.
-  await navigate(page, 'Data & history')
+  await openGitStorage(page)
   await page.getByRole('button', { name: 'Change connection…' }).waitFor()
   asked.length = 0
   const read = page.waitForRequest((request) => new URL(request.url()).pathname.startsWith('/repos/philips-internal/InD_DemandPlanningStorage/'))
@@ -415,7 +415,7 @@ test('TC-GIT-20: a data repository the token cannot read (404 for everything) �
   // The custom stream is still in the menu, the custom streams, the connection and its PAT are still in this browser.
   await page.locator('.sidebar nav .nav-section', { hasText: 'RELEASE DETAILS' }).getByRole('button', { name: /Lab Systems/ }).first().waitFor()
   // Admin → Data & history: the Git storage panel says why, also for the connection setup; People & roles offers no Set up roles.
-  await navigate(page, 'Data & history')
+  await openGitStorage(page)
   await page.locator('.notice', { hasText: 'Repository example-org/new-storage or branch main was not found, or the token cannot access it.' }).first().waitFor()
   await page.locator('.notice.git-views-alert', { hasText: 'The connections were not synced from Git: Repository example-org/new-storage or branch main was not found, or the token cannot access it. The connections and PATs here are kept.' }).waitFor()
   // The start-up sync of the connection setup has read from Git (and failed): what this browser had is all still there.
@@ -878,7 +878,7 @@ test('TC-SET-06: Admin lists the shared setup pages, My settings opens from your
   await navigate(page, 'Data & history')
   assert.equal(await text(page.locator('header.topbar h1')), 'Data & history')
   const sections = page.getByRole('tablist', { name: 'Sections' })
-  assert.deepEqual((await sections.getByRole('tab').allInnerTexts()).map((label) => label.trim()), ['Git storage', 'Other views', 'Connections in Git', 'Historical hours', 'Changes', 'Demo data'])
+  assert.deepEqual((await sections.getByRole('tab').allInnerTexts()).map((label) => label.trim()), ['Other views', 'Connections in Git', 'Historical hours', 'Changes', 'Demo data'])
   await sections.getByRole('tab', { name: 'Other views' }).click()
   assert.match(await text(page.locator('.scope-line')), /Yours or everyone’s/)
   // Another page and back: the section shown last is remembered.
@@ -888,7 +888,7 @@ test('TC-SET-06: Admin lists the shared setup pages, My settings opens from your
   // My settings: from the profile at the top right (NAV-48), everything that is only yours.
   await profileItem(page, 'My settings')
   assert.equal(await text(page.locator('header.topbar h1')), 'My settings')
-  assert.deepEqual((await sections.getByRole('tab').allInnerTexts()).map((label) => label.trim()), ['Your work email', 'Servers and PATs', 'My views', 'My bulk creation Epics', 'My naming patterns', 'My page usage'])
+  assert.deepEqual((await sections.getByRole('tab').allInnerTexts()).map((label) => label.trim()), ['Your work email', 'Servers and PATs', 'Connection speed', 'My views', 'My bulk creation Epics', 'My naming patterns', 'My page usage'])
   assert.match(await text(page.locator('.scope-line')), /Only you · This computer/)
   // EPS-08: Epic setup and Feature setup are one page, starting from the list of all Epic setups; SET-26: with the Lists;
   // SET-42: the PI Review form is a tab of PI Review setup.
@@ -910,6 +910,23 @@ test('TC-CON-56: Storage → Shared setup in Git offers Back up and clean up; re
   const remove = panel.getByRole('button', { name: /^Back up and remove all \d+ connections?…$/ })
   assert.equal(await remove.isDisabled(), true, 'without Git storage nothing can be removed for everyone')
   assert.equal(await panel.getByRole('button', { name: 'Download backup' }).count(), 1)
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
+test('TC-UI-29: Pulse Check, Team overview and My Tasks [Board] show their period, filter or who bar and the page ⚙ on one row, with no near-empty row above', async () => {
+  const { page, context, errors } = await openPage(app, { width: 1536, roles: true })
+  await loadSample(page)
+  for (const [name, bar] of [['Pulse Check', 'Pulse Check period and streams'], ['Team overview', 'Dashboard filters'], ['My Tasks [Board]', '']]) {
+    await navigate(page, name)
+    const row = await actionRow(page, `Settings for ${name}`)
+    assert.equal(row.toolbars, 1, `${name}: one row of page actions`)
+    assert.ok(row.sameRow, `${name}: ⚙ on the bar's line (${JSON.stringify(row)})`)
+    assert.ok(row.gearLast, `${name}: ⚙ last, at the right end`)
+    assert.ok(row.gap >= 0 && row.gap <= 20, `${name}: no empty band under the row (${row.gap} px)`)
+    if (bar) assert.equal(await page.locator('.content > .page-toolbar .page-bar').getByRole('group', { name: bar }).count(), 1, `${name}: the bar in the row of the page actions`)
+    else assert.equal(await page.locator('.content > .page-toolbar .page-bar .me-bar').count(), 1, `${name}: Work assigned to in the row of the page actions`)
+  }
   assert.deepEqual(errors, [])
   await context.close()
 })
@@ -1082,14 +1099,16 @@ test('TC-OV-15: Team overview — Year, Quarter and Month are the first drop-dow
 // An access policy cached in this browser with the given default role (no Git storage in the test).
 const policyFor = (defaultRole) => JSON.stringify({ schema: 1, defaultRole, roles: { 'Admin': { areas: ['overview', 'insights', 'mywork', 'monthly', 'bulk', 'board', 'health', 'release', 'baselines', 'qemapping', 'snapshots', 'docs'], actions: ['azure.write', 'settings.manage', 'access.manage'] }, 'Product Owner': { areas: [], actions: [] }, 'People Manager': { areas: [], actions: [] }, 'Scrum Master': { areas: [], actions: [] }, 'Team Member': { areas: ['overview', 'mywork', 'monthly', 'docs'], actions: [] } }, members: {} })
 
-test('TC-ACT-01: Time Writing is under My Work for everyone; the Testing heading is for the Admin role only', async () => {
+test('TC-ACT-01: Time Writing is under My Work for everyone; no role has a Testing heading', async () => {
   const admin = await openPage(app, { init: (text) => localStorage.setItem('demand-planning-access-v1', text), initArg: policyFor('Admin') })
-  assert.match(await text(admin.page.locator('.sidebar nav')), /MY WORK.*Time Writing.*My Tasks \[Board\].*Sprint check.*TESTING.*Planning Overview/s)
+  const adminMenu = await text(admin.page.locator('.sidebar nav'))
+  assert.match(adminMenu, /MY WORK.*Time Writing.*My Tasks \[Board\].*Sprint check/s)
+  assert.ok(!/TESTING|Planning Overview|Capacity vs Actual/.test(adminMenu), 'an Admin has no Testing heading either (NAV-56)')
   assert.deepEqual(admin.errors, [])
   await admin.context.close()
   const member = await openPage(app, { init: (text) => localStorage.setItem('demand-planning-access-v1', text), initArg: policyFor('Team Member') })
   const menu = await text(member.page.locator('.sidebar nav'))
-  assert.ok(!/TESTING|Planning Overview/.test(menu), 'a Team Member has no Testing heading')
+  assert.ok(!/TESTING|Planning Overview|Capacity vs Actual/.test(menu), 'a Team Member has no Testing heading')
   assert.match(menu, /Time Writing/, 'Time Writing is in My Work for them too')
   assert.ok(!/Monthly Time Writing|Bulk actions/.test(menu), 'Monthly Time Writing and Bulk actions are gone')
   await member.context.close()
@@ -1138,8 +1157,8 @@ test('TC-ACT-02: Time Writing shows the person\'s KPI cards, month tasks, hours 
   const heights = await content.locator('.act-top .metric-grid > article').evaluateAll((tiles) => tiles.map((tile) => Math.round(tile.getBoundingClientRect().height)))
   assert.equal(new Set(heights).size, 1, `tiles of one height: ${heights}`)
   assert.equal(await content.locator('.act-ring').count(), 1, 'the ring is back')
-  // Save sits in the heading row of Your activities.
-  assert.equal(await content.locator('.act-card-head').getByRole('button', { name: /^Save \d+ activit|^Nothing to save/ }).count(), 1, 'Save is next to the heading')
+  // Save sits in the row of Your activities — the page's top row (ACT-34).
+  assert.equal(await content.locator('.act-bar').getByRole('button', { name: /^Save \d+ activit|^Nothing to save/ }).count(), 1, 'Save is next to the title')
   // Suggested missing items sit below Your activities, in the first column.
   assert.equal(await content.locator('.act-main #act-copy').count(), 1)
   // ACT-18: Close Features — a check box next to Save; ticked, the Feature rows get tick boxes and Save becomes Close.
@@ -1163,14 +1182,15 @@ test('TC-ACT-02: Time Writing shows the person\'s KPI cards, month tasks, hours 
   assert.equal(await taskBoxes.count(), 0)
   await content.getByRole('textbox', { name: /^Actual hours for / }).first().fill('1')
   assert.match(await text(content.locator('.act-top .metric-grid')), /Unsaved changes/)
-  // ACT-20: ＋ Add a new activity is a button of the list (in its heading row, not a page heading) and opens a pop-up.
-  assert.equal(await content.locator('.act-card-head').getByRole('button', { name: '＋ Add a new activity' }).count(), 1)
+  // ACT-20: ＋ Add a new activity is a button of the list (in its row, not a page heading) and opens a pop-up.
+  assert.equal(await content.locator('.act-bar').getByRole('button', { name: '＋ Add a new activity' }).count(), 1)
   assert.equal(await content.getByRole('heading', { name: 'Add activities' }).count(), 0, 'no “Add activities” heading')
   // ACT-22: the cards stay at the top under the top bar when the page scrolls.
   await page.setViewportSize({ width: 1280, height: 520 })
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-  const stuck = await page.evaluate(() => Math.abs(document.querySelector('.act-top').getBoundingClientRect().top - document.querySelector('header.topbar').getBoundingClientRect().bottom))
-  assert.ok(stuck <= 1, `the cards sit under the top bar (${stuck}px)`)
+  // ACT-34: the row of Your activities sits right under the top bar, the cards right under that row.
+  const stuck = await page.evaluate(() => Math.abs(document.querySelector('.act-top').getBoundingClientRect().top - document.querySelector('.activities-page > .page-toolbar').getBoundingClientRect().bottom) + Math.abs(document.querySelector('.activities-page > .page-toolbar').getBoundingClientRect().top - document.querySelector('header.topbar').getBoundingClientRect().bottom))
+  assert.ok(stuck <= 1, `the row and the cards sit under the top bar (${stuck}px)`)
   await page.setViewportSize({ width: 1280, height: 720 })
   await page.evaluate(() => window.scrollTo(0, 0))
   assert.equal(await content.locator('.act-grid.act-add-folded').count(), 1)
@@ -1210,40 +1230,6 @@ test('TC-ACT-02: Time Writing shows the person\'s KPI cards, month tasks, hours 
   await dialog.getByRole('button', { name: 'Close' }).click()
   assert.equal(await page.getByRole('dialog', { name: 'Add a new activity' }).count(), 0, 'the pop-up closes')
   await content.getByRole('button', { name: /^Save \d+ activit|^Nothing to save/ }).first().waitFor()
-  assert.deepEqual(errors, [])
-  await context.close()
-})
-
-test('TC-OVW-03: an Admin opens the Planning Overview with its tiles, chart, queue and health', async () => {
-  const { page, context, errors } = await openPage(app, { init: (text) => localStorage.setItem('demand-planning-access-v1', text), initArg: policyFor('Admin') })
-  await loadSample(page)
-  await navigate(page, 'Planning Overview')
-  const content = page.locator('.content')
-  await content.getByRole('heading', { name: 'Planning overview' }).waitFor()
-  for (const tile of ['Planned utilization', 'Delivery', 'Baseline exceptions', 'Capacity risk']) assert.match(await text(content.locator('.ovw-tiles')), new RegExp(tile))
-  assert.equal(await content.locator('.ovw-chart g > text.ovw-axis').count() >= 12, true, '12 months on the chart')
-  assert.match(await text(content.locator('.ovw-chips')), /All \d+/)
-  await content.getByRole('combobox', { name: 'Epic' }).selectOption({ index: 1 })
-  await content.getByRole('button', { name: 'Clear filters' }).click()
-  await content.getByRole('button', { name: 'Generate Monthly Pack' }).click()
-  assert.equal(await text(page.locator('header.topbar h1')), 'Pages & reports', 'Admin → Pages & reports, Monthly pack section (SET-26)')
-  assert.equal(await page.getByRole('tab', { name: 'Monthly pack' }).getAttribute('aria-selected'), 'true')
-  await page.getByRole('heading', { name: /Monthly pack setup/ }).waitFor()
-  assert.deepEqual(errors, [])
-  await context.close()
-})
-
-test('TC-CVA-03: an Admin opens Capacity vs Actual with its tiles, chart and people', async () => {
-  const { page, context, errors } = await openPage(app, { init: (text) => localStorage.setItem('demand-planning-access-v1', text), initArg: policyFor('Admin') })
-  await loadSample(page)
-  await navigate(page, 'Capacity vs Actual')
-  const content = page.locator('.content')
-  await content.getByRole('heading', { name: 'Capacity vs actual', exact: true }).waitFor()
-  for (const tile of ['Capacity', 'Actual', 'Actual utilization']) assert.match(await text(content.locator('.ovw-tiles')), new RegExp(tile))
-  assert.ok(await content.locator('#cva-people').count() === 1)
-  assert.ok(await content.locator('.ovw-queue tbody tr').count() > 0, 'people listed')
-  await content.getByRole('combobox', { name: 'Owner' }).selectOption({ index: 1 })
-  assert.equal(await content.locator('.ovw-queue tbody tr').count(), 1, 'one person')
   assert.deepEqual(errors, [])
   await context.close()
 })
@@ -1362,10 +1348,11 @@ test('TC-CAP-43: Time Writing lists the holidays already added for the person, w
   const { page, context, errors } = await openPage(app, { init: (name) => { localStorage.setItem('demand-planning-my-name-v1', name) }, initArg: 'Ana Costa' })
   await loadSample(page)
   await navigate(page, 'Time Writing')
-  const block = page.locator('.content .act-holidays')
+  // ACT-38: in the Leave and holidays block (no separate card), with the person's region (sample: Netherlands).
+  const block = page.locator('.content .act-absence-head .act-leave-note')
   await block.waitFor()
-  assert.match(await text(block.getByRole('heading')), /^Holidays already added for you in .+ · Netherlands$/, 'the person’s region (sample: Netherlands)')
-  assert.match(await text(block), /Do not add these as leave: they are added for everyone in Netherlands and already taken off your capacity\./)
+  assert.match(await text(block), /^(Public holidays · Netherlands: [\d.]+ h, added for everyone in Netherlands and already taken off your capacity — do not add them as leave\.|No public holidays for Netherlands in .+\.)$/)
+  assert.equal(await page.locator('.act-holidays').count(), 0)
   assert.deepEqual(errors, [])
   await context.close()
 })
@@ -1416,7 +1403,7 @@ test('TC-GIT-08: while the app is open, newer planning data in Git loads by itse
   await page.clock.install()
   await page.reload()
   await page.locator('.sidebar nav').waitFor()
-  await page.locator('.sidebar nav button', { hasText: /^.Data & history$/ }).first().click()
+  await openGitStorage(page)
   await page.getByText('Loaded from example/storage · planning-data.json').waitFor()
   assert.equal(listings.length, 0, 'no check right at start')
   // Someone else saves new planning data, creates the Monthly pack setup and the access roles (read at start: not there).
@@ -1842,7 +1829,7 @@ test('TC-CON-63: without a roles file the app is read-only — a notice says why
   assert.match(await text(page.locator('.content')), /Until they are loaded, the app is read-only: everyone sees every page, nobody can make changes\./)
   assert.equal(await page.getByRole('button', { name: /Set up roles/ }).count(), 0, 'nobody sets up roles without Git storage')
   await notice.getByRole('button', { name: 'Connect Git storage →' }).click()
-  assert.equal(await text(page.locator('header.topbar h1')), 'Data & history')
+  assert.equal(await text(page.locator('header.topbar h1')), 'My settings')
   assert.deepEqual(errors, [])
   await context.close()
 
@@ -2023,7 +2010,7 @@ test('TC-NAV-45: My page usage is off by default; turned on, it counts the pages
 
 test('TC-UI-11: a pop-up takes the focus, keeps Tab inside, closes on Escape and gives the focus back to its button', async () => {
   const { page, context, errors } = await openPage(app)
-  await navigate(page, 'Data & history')
+  await openGitStorage(page)
   const opener = page.getByRole('button', { name: 'Connect Git storage…' })
   await opener.click()
   const dialog = page.getByRole('dialog').filter({ hasText: 'Connect Git storage' })
@@ -2045,7 +2032,7 @@ test('TC-UI-12: a click beside a pop-up with input keeps it open with what was t
   await guide.waitFor()
   await page.mouse.click(4, 4)
   await guide.waitFor({ state: 'detached' })
-  await navigate(page, 'Data & history')
+  await openGitStorage(page)
   await page.getByRole('button', { name: 'Connect Git storage…' }).click()
   const form = page.getByRole('dialog').filter({ hasText: 'Connect Git storage' })
   await form.waitFor()

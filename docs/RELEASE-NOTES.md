@@ -2,6 +2,430 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.41.0 — 2026-12-07
+
+**Changed**
+- **The on-prem views' data from Git loads after start, file by file.** In the web app the copies of the on-prem views saved to Git are no longer read before the app is usable: they wait until the shared connection setup is in place and the Time Writing fetch at start has ended (at most 60 seconds), then load one file after another when the browser is idle, each shown as soon as it is read. The app answers clicks while they come in; the Git storage read at start no longer includes them (GIT-47, FET-21, SPD-33; LIM-438).
+
+DF-881; TC-GIT-46.
+
+PR #102.
+
+## v15.40.0 — 2026-12-07
+
+**Changed**
+- **DP milestone Sprints once a day per person.** Each DP release's Feature is matched once a day on each computer and kept in that browser (release keys and IDs only); later plans that day — each fetch, the DP column, the Admin panel — use it, so they take milliseconds instead of seconds on a large board. The job runs at most once a day per person; a milestone set to Done during the day is handled the next day (DMS-21, DMS-10; LIM-437).
+
+DF-880, SM-492; TC-DMS-15, TC-DMS-14.
+
+PR #101.
+
+## v15.39.0 — 2026-12-07
+
+**Changed**
+- **DP milestone Sprints: Status Done is enough to close.** A PRD, SFV or DT User Story is now closed when its milestone's Status (DRPCStatus, DRfHStatus, DDTStatus) is Done, even without a date. With a date and a Sprint that holds it, the story is still moved to that Sprint first. Without a date, with a date in the future, or with no Sprint (or several) for the date, it is closed where it is, not moved, and the column and the job name the reason. IQOQ is unchanged (DMS-02, DMS-05, DMS-06).
+
+DF-858, DF-860; TC-DMS-02, TC-DMS-04.
+
+PR #100.
+
+## v15.38.1 — 2026-12-07
+
+**Fixed**
+- **The web app froze after each Time Writing fetch** since v15.38.0: DP milestone Sprints worked out its plan for everyone, on every page, also with the switch Off. It is now worked out only while the switch is On or Release Details → DP or the Admin panel is open, the job reuses it, and the matching is 3–4× faster with the same results (DMS-20, KB-253).
+
+DF-879; TC-DMS-14.
+
+PR #99.
+
+## v15.38.0 — 2026-12-07
+
+**Added**
+- **DP milestone Sprints** (preview, **Off by default**) — for each DP release the app can keep the milestone User Stories under the release's Feature on the Time Writing connection by itself: when **PRD** (DRPC), **SFV** (DRfH) or **DT** (DDT) is Done, its User Story (e.g. "PRD : Review of Deliverables (…)") is moved to the Sprint whose dates hold the done day and closed; every **IQOQ** story is only moved, to the latest of those Sprints, for a person to verify and close. Only New or Active stories are changed, a story with open Tasks is moved but not closed, and a release or story that is not clear (no or two Features, no or two stories, different done days, several Sprints) is skipped with the reason — nothing is written on a guess (UC-45, UR-42, SR-49, DMS-01…DMS-09).
+- **The switch and the preview** — **Admin → Streams → Bulk creation → DP milestone Sprints**: Automatic updates On / Off and an optional day "Only milestones done on or after", shared and saved straight to Git by the roles with *Stream options*. Off writes nothing and shows the totals with **Show the list**; switching On is confirmed with those totals (DMS-14…DMS-16).
+- **Who it runs for** — as the background job **DP milestone Sprints**, without a button, for a person whose roles allow *Change the state*, *Move to another Sprint or PI* and the new right **DP milestone Sprints** (by default Tool Owner and Admin; the roles file is now written as permissions 13), after each fetch, each story once per page load; never with the sample, in View as, for a read-only role or without Git storage. The milestone dates are only read (the DP server may be on-premises); every write goes to dev.azure.com through the existing State / Iteration Path change. Background jobs names every story moved, closed or failed, and each changed story gets an audit entry (DMS-10…DMS-13, DMS-17, DMS-19).
+- **Release Details → DP: the column Milestone User Stories**, after Milestones — per milestone the story's number, State and Sprint and what is due or why it is skipped; searched and exported with the table (DMS-18).
+
+**Changed**
+- **A date between two Sprints uses the last Sprint before it** — for the milestone User Stories (DMS-05) and for **Sprint from** when a DP release's Feature is created (EPS-10): a date in a gap, such as the days in December without a Sprint, gives the last Sprint that finished before it, with a note; a date inside a finished Sprint still keeps the default Sprint on creation. Only User Stories, never the Feature.
+
+**Known limits**
+- Not yet run against a live Azure DevOps organisation: a process rule may refuse a close or a finished Sprint, which is then reported per story (LIM-431). The column is text without links (LIM-432); Show the list cuts long lines unless Wrap text is ticked (LIM-433); creation's rule for a date inside a finished Sprint is unchanged (LIM-435); the plan is shown only where the Time Writing PAT is, and the job needs Git storage (LIM-436).
+
+DF-856…DF-878, DF-391; R-45, R-02, R-03; SM-486…SM-491, SM-280; LIM-431…LIM-436; TC-DMS-01…TC-DMS-13, TC-EPS-08
+
+PR #98.
+
+## v15.37.0 — 2026-12-07
+
+**Added**
+- **Every load of a connection is measured, whatever its source** — besides every Azure DevOps fetch, a load of a connection's copy from Git is measured too (Load from Git, the fallback of a fetch that cannot run, the on-prem view data read at start in the web app, Load on-prem data from Git, Load everything from Git): duration, items, requests to Git and longest freeze. Each measurement names its **source**, Azure DevOps or Git copy; each source keeps its own last 5 measurements and its own Normal / Heavy class (SPD-29, SPD-30, SPD-31; SPD-01, SPD-03, SPD-04 amended).
+- **Every connection is listed** — My settings → Connection speed has one row for every connection saved on this computer, with a column **Source**. A connection without a measurement shows why: "Last fetch failed {date and time}" (with the reason while the app stays open), "No PAT on this computer" or "Not fetched on this computer yet". A failed fetch still records no measurement; only its time is kept until the next fetch that succeeds (SPD-32; SPD-08 amended).
+- **Git storage at start is measured** — the read of the shared files at start, from loading the planning data until the connection setup, the on-prem view data (web app) and the Windchill exports have been read: duration, requests and longest freeze, the last 5 kept (SPD-33).
+- **How long each page takes to draw** — every page opened is measured from the start of drawing it until it is on screen, with the longest freeze; not while the guided tour runs, when the page is left before it is on screen or while the window is hidden. Data a page reads after it is on screen is not included (SPD-34).
+- **Tables Git storage and Pages** in My settings → Connection speed, below the connections: the latest read or draw, the median of the measurements kept and the longest freeze; pages with the slowest median first. No class and no override (SPD-36).
+- Everything measured stays on this computer — `demand-planning-connection-speed-v1` and the new `demand-planning-page-speed-v1` in local storage: IDs, times and numbers only (the key of an On-Demand page repeats its name, as its ID does), never in the app state, a backup, a snapshot, Git or SharePoint (SPD-35, SPD-03). The class and the override still change no fetch and no load (SPD-07 amended).
+
+**Fixed**
+- The history of a finished item without a close date is no longer read again at every fetch when it holds no move into a finished state: the read is remembered per item version in this browser, and the two local records of the history reads hold at most 5,000 entries each (FET-24, KB-252).
+
+Limitations LIM-424…LIM-430. DF-843…DF-855; R-44, SM-479…SM-485; TC-SPD-09…TC-SPD-16, TC-FET-13, TC-FET-14.
+
+PR #97.
+
+## v15.36.0 — 2026-12-07
+
+### Added
+
+- **The desktop app asks before its window is left** (ACT-52, ACT-49): closing, reloading or updating the desktop app while Time Writing has unsaved hours, a save is still pending or a background job is running now shows a box **Leave Demand Planning Hub?** with **Stay** (the default) and **Leave**. Before, unsaved Time Writing hours were dropped without a question (LIM-420, closed). TC-ACT-43, TC-ACT-46; DF-841.
+
+PR #96.
+
+## v15.35.0 — 2026-12-07
+
+**Changed**
+- **Time Writing: an unsaved row has its own colour** — every row the Save button counts (hours that differ from the saved value, a row ticked to add) is amber over the whole row, in the light and the dark theme, and says **Unsaved**; the mark goes when the row is saved, typed back or unticked. On the screen only: not printed, not exported (ACT-39, ACT-40).
+- **Time Writing: only the rows being saved are locked** — while a save runs, the rows it writes are read-only and say **Saving…**; every other row stays editable, and the page is no longer read-only as a whole. What is changed meanwhile is kept and saved with the next Save (ACT-41, ACT-42; changes ACT-06).
+- **One save at a time** — while a save runs, Save reads "Saving…" and ＋ Add a new activity, Close Features, Close Tasks and Edit hours… are disabled, with the reason next to Save; nothing is queued (ACT-44).
+
+- **Time Writing asks before unsaved changes are lost** — with unsaved changes, opening another page, changing the month or the person, starting View as and Take the tour ask **Discard the unsaved Time Writing changes?** (Keep editing / Discard changes). In a browser, closing or reloading the tab brings the browser's leave warning; the desktop app does not ask yet when its window is closed, reloaded or updated (LIM-420). A save that runs goes on in the background; a row of it that fails after Discard changes does not keep its hours and is named in Background jobs (ACT-45, ACT-46, ACT-47, ACT-49, ACT-50, ACT-51; closes LIM-417).
+
+**Fixed**
+- **A row whose save failed keeps what was typed** — its hours and its tick stay, the row stays marked Unsaved, is named in the result and is written by the next Save; before, every typed value was cleared after a save. A Task that was added but whose hours failed is counted as added and named "Task #… added, its hours not saved" (ACT-43, KB-250).
+- **Typed hours and ticks no longer carry over to another month or person** — a change of the month or the person starts Time Writing anew and empty (also the result message, the Leave to add fold, the suggestions filter and Close Features / Close Tasks); before, a row ticked in one month showed ticked in another and Save would have added it there (ACT-48, KB-251).
+
+LIM-416, LIM-418, LIM-419, LIM-420…LIM-423 (LIM-417 closed); TC-ACT-32…TC-ACT-45 (TC-ACT-32 and TC-ACT-38 are UAT).
+
+PR #95.
+
+## v15.34.1 — 2026-12-07
+
+**Dependencies**
+- Updated within the current ranges: oxlint 1.95.0 → 1.96.0, vite 8.3.8 → 8.4.1; transitive: rolldown 1.2.19 → 1.3.4, @oxc-project/types 0.156.0 → 0.160.0 (the wasm runtime packages @napi-rs/wasm-runtime, @emnapi/* and @tybys/wasm-util are no longer needed).
+- Open, not fixable here: GHSA-c6wh-w8c3-cv3g (glob ≤ 14.0.5, moderate) through electron-builder → @electron/asar 3.4.1, which pins glob 7 (asar 4 is ESM-only). Build-time only, for the desktop packager.
+- Test set-up: the end-to-end suite starts its preview servers with vite's `--bypass-lock`; from vite 8.4 a second preview process for the same project is refused, and the suite serves the build once per test file.
+
+PR #94.
+
+## v15.34.0 — 2026-12-06
+
+**Added**
+- **Connection speed** — every fetch of an Azure DevOps connection is measured on your computer: how long it took, how many items and requests, and the longest time the page stopped responding. **My settings → Connection speed** lists each connection with its last fetch and a class, **Normal** or **Heavy** with the reason (median of the last three fetches over 5 s, more than 2,000 items, or the page not responding for more than 0.5 s; back to Normal after three fetches in a row under all three), and an override per connection (Automatic, Always cache, Never cache). Measurements, class and override stay in this browser or desktop app — numbers only, never in Git or a backup — because speed differs from computer to computer and network to network. The three thresholds are shared: **Admin → Capacity & time → Thresholds → Connection speed**. For information only: in this version the class and the override do not change how a connection is fetched (SPD-01…SPD-08).
+
+**Changed**
+- **A save of one item no longer fetches the whole Time Writing backlog** — after setting an item to Active or closing it, the Edit form, a state check, Move Feature to a PI, Move to the current Sprint, Move Time Writing items, a public holiday's hours and Save on Time Writing with hours only, the saved items are read back from Azure DevOps as before and put into the loaded data. Saves that create items, close several, change a parent or have a failed write are still followed by the full refresh (SPD-09, SPD-10; ATM-06, ATM-09).
+
+LIM-409…LIM-415.
+
+PR #93.
+
+## v15.33.1 — 2026-12-06
+
+**Changed**
+- **Code clean-up, no change in behaviour** — code, exports and style rules that nothing uses are removed (review findings DEF-72, UX-52, UX-99, SE-59), comments say what the code does now instead of its history, and helpers that existed in several byte-identical copies are kept once. No requirement, screen, file format or write path changes.
+
+SOFTWARE-COMPONENTS.md lists the files as they are now; no new test case, DF, R or SM row.
+
+PR #92.
+
+## v15.33.0 — 2026-12-06
+
+**Changed**
+- **Guided tour points at the exact buttons** — the tour now has fifteen steps, each outlining the one button or field it names: ↻ Refresh, Setup · n/4, your initial, then the month in the top bar, ＋ Add a new activity, the Planned (h) / Actual (h) columns and Save n activities on Time Writing, the type filter, Edit and Close <type> on My Tasks [Board], and ＋ Add block… on My dashboard — no longer a whole page or the whole top bar. Each text says what clicking the button does; the tour still only points and changes nothing (TOUR-04, TOUR-10, SR-47; UI-STANDARDS §4c).
+- **Quick start names each button and where it is** — the top bar from left to right, then the buttons of Time Writing, My Tasks [Board] and My dashboard, with four close-ups that outline them; its clip outlines each button in turn (DOC-16).
+
+DF-819; TC-TOUR-03, TC-TOUR-06, TC-DOC-06.
+
+PR #91.
+
+## v15.32.0 — 2026-12-06
+
+**Added**
+- **Guided tour** — a short tour of the app for first-time users: on the very first open of the app in a browser or the desktop app, before setup, it starts by itself once, before Get started (which opens right after it while a setup step is open); **Take the tour** in the profile menu runs it again at any time. Nine steps, as in the Quick start — Home, the menu, the top bar, Background jobs, your profile and My settings, the reason line of a greyed-out button, Time Writing, My Tasks [Board] and My dashboard — each opening its page and highlighting the real element with a pop-up (Step n of 9, Back, Next / Finish, Skip tour; Escape skips). A step not available to your role or data is shown in the middle of the screen. Works with no data, the synthetic sample and real data, at phone width, with keyboard and screen reader. When it ends you are back on the page you started from. The tour writes nothing; it only remembers in local storage that it has been shown (UR-40, SR-47, TOUR-01…TOUR-09; LIM-408; UI-STANDARDS §4c).
+
+PR #90.
+
+## v15.31.1 — 2026-12-06
+
+**Changed**
+- **User guide up to date with v15.29.0** — a new "What's new — v10.25.1 to v15.29.0" chapter, and the chapters brought in line with the app as it is now: Git storage in My settings → Servers and PATs, the Admin pages, Time Writing's Leave and holidays block, the Close pop-up, Team Capacity's status columns and filters, Capacity & time's settings, publishing report pages, Hours per User Story, Table (Query) pages and the PI Review Meeting slides. Every screenshot and clip is made again from this build with synthetic data; the screenshot script follows the renamed Admin pages (DOC-12, DOC-13, DOC-14).
+
+TC-DOC-04.
+
+PR #89.
+
+## v15.31.0 — 2026-12-06
+
+**Added**
+- **Quick start** — a short guide for first-time users on the Documentation page (second tab, after the User guide): connect and set up, find your way around, and the daily work, each with screenshots and a link to its user-guide chapter, and a silent clip of the first steps made from the synthetic sample; the user guide's Getting started shows the same clip (DOC-16, DOC-01).
+
+TC-DOC-06.
+
+PR #88.
+
+## v15.30.0 — 2026-12-06
+
+**Added**
+- **Schedule publish on report pages** — the publish pop-up of Team Capacity, Team overview, the KPI tracker, each stream's Release page, Snapshots and Backlog Health has a **Schedule** part (Off / Daily / Weekly at a time, Save schedule), kept on this computer with the ticked tabs and the People's figures choice. A due schedule publishes the next time the page is open here, once however many runs were missed, with the filters on screen then; the file says "(scheduled publish)". A failed run shows a warning on the page with **Remove schedule** (PUB-18, PUB-19, PUB-20; PUB-12, PUB-13, PUB-17 amended; LIM-401 retired, LIM-407).
+
+DF-806…DF-811, R-42, SM-477; TC-PUB-10…TC-PUB-13.
+
+PR #87.
+
+## v15.29.0 — 2026-12-06
+
+**Changed**
+- **Git storage is in My settings → Servers and PATs** — the data repository, your Git token and Load everything from Git are now with the Azure DevOps servers and PATs (all set on this computer only), no longer in Admin → Data & history; old links, the Get started step and Search settings open the new place (SET-55, SET-28).
+
+TC-SET-41, TC-SET-13.
+
+PR #86.
+
+## v15.28.0 — 2026-12-06
+
+**Added**
+- **Hours per User Story for a whole Epic** — Admin → Feature setup → Hours per User Story has **Hours per User Story · Epics**: switch an Epic on and all its open Features track hours per User Story, also new ones ("On (Epic)"); a Feature switched off on its own stays off. Closed, done and removed Features and Epics are not listed and never track (BKL-62, BKL-57; LIM-406).
+
+**Fixed**
+- **Assigned to no longer runs into State** on the Edit form of a User Story, Feature or Task: the person picker fits its column in every pop-up (UI-39; KB-249; TC-UI-35).
+
+DF-805, SM-476; TC-BKL-51, TC-UI-35.
+
+PR #84.
+
+## v15.27.1 — 2026-12-06
+
+**Dependencies**
+- Updated within the current ranges: electron 44.11.6 → 44.12.1, fake-indexeddb 6.2.8 → 6.2.9; transitive: axios 1.21.1 → 1.22.0, undici 7.30.2 → 7.30.5, postcss 8.5.33 → 8.5.34, source-map-js 1.2.4 → 1.3.0 (proxy-from-env no longer needed).
+- Open, not fixable here: GHSA-c6wh-w8c3-cv3g (glob ≤ 14.0.5, moderate) through electron-builder → @electron/asar 3.4.1, which pins glob 7 (electron-builder 26.18.x pins asar 3.4.1; asar 4 is ESM-only). Build-time only, for the desktop packager.
+- Test fix: TC-ACT-28 checks the contrast of the editable hour field; from the 6th of a month the plan of the month is locked (default plan lock day 5) and its disabled Planned field failed the check on every branch.
+
+PR #85.
+
+## v15.27.0 — 2026-12-05
+
+**Changed**
+- **Team overview is published whole** — Publish interactive HTML… on Team overview now writes all its tabs into one file: the pop-up lists the tabs under **Tabs**, all ticked (untick one to leave it out); each table is named "Tab — Table", the file's filters say which tabs it holds, and the tab you have open is published as you see it (PUB-16, PUB-04, PUB-15; LIM-405).
+- **A shorter publish pop-up** — the publish pop-up of a report page shows only the essentials: the counts, the filters, what is not in the file, People's figures and the file; the full notes stay in the file's header (PUB-17, PUB-08, PUB-12, PUB-13).
+
+DF-804, SM-474, SM-475; TC-PUB-08, TC-PUB-09, TC-PUB-06.
+
+PR #83.
+
+## v15.26.1 — 2026-12-05
+
+**Fixed**
+- **Publish now on a report page** (Team Capacity, Team overview, the KPI tracker, the Release pages, Snapshots, Backlog Health) no longer fails with "The file could not be chosen: … contains invalid characters." — the page's file target now has an id the browser's file picker and the desktop app accept (PUB-11, OND-73; KB-248, TC-PUB-07).
+
+PR #82.
+
+## v15.26.0 — 2026-12-05
+
+**Added**
+- **Publish a report page as interactive HTML** — Team Capacity, Team overview, the KPI tracker, each stream's Release page, Snapshots and Backlog Health each have **Publish interactive HTML…** in their page actions: one offline file, in the same viewer as the On-Demand files, with the page's KPI tiles and its tables as shown (the rows after the page's and the table's filters, with their Total rows; Team overview's tables as their text is shown); charts are not redrawn (UR-39, SR-46, PUB-01, PUB-04…PUB-06, PUB-11, PUB-12, PUB-15; LIM-402).
+- **Who publishes** — a new permission *Publish report pages as interactive HTML* (permissions 12), by default Tool Owner, Admin, Product Owner and Scrum Master, on the pages they can see; an older `access.json` gives it to those of the four roles it lists (PUB-02, PUB-03).
+- **People's figures** — on pages with figures per team member the publisher chooses **Totals only** (default: only a table's Total row; Team overview's person rows left out) or **By team member, with names**, and **Hide figures from fewer than 3 people** (ticked by default) (PUB-07…PUB-10; LIM-403, LIM-404).
+- Report pages are published now only — no schedule (PUB-13, LIM-401).
+
+**Fixed**
+- An `access.json` of permissions 2 or later no longer gives a right added in a later version to a role the file does not list (CON-103: a role missing from the file still has no rights).
+
+Validation: TC-PUB-01…06 (TC-PUB-06 UAT, E2E `publish-report-page.e2e.mjs`); DFMEA DF-800…DF-803; security SM-473; known issues LIM-401…LIM-404.
+
+PR #81.
+
+## v15.25.0 — 2026-12-04
+
+**Team Capacity**
+- **One "not completed" bucket for plan and actuals.** A member whose own planned work is below 50 % of their available hours — no planned work included — has the Plan status **Planning not completed** (highlighted row); *Planning not updated* is no longer a separate status. The Actual status below 50 % of the planned work in its window is now **Actuals not completed**. The tile is **Not completed (people)**, counting both: Planning and Actuals. The shares stay in Utilization bands; saved settings are kept (CAP-85, changes CAP-72, CAP-82, CAP-83, CAP-84).
+
+PR #80.
+
+## v15.24.1 — 2026-12-04
+
+**Time Writing**
+- Each public holiday is shown **once**: as its row of the **Leave and holidays** block. The separate card "Holidays already added for you" is gone; the block's heading row now gives your region, the total holiday hours and "do not add them as leave", with the ⚙ to Holidays and common activities (ACT-38, changes CAP-73 and SET-48).
+
+PR #79.
+
+## v15.24.0 — 2026-12-04
+
+**Time Writing**
+- Every holiday of your month and region is now a row of the **Leave and holidays** block, also when its Task is assigned to someone else or to nobody, with **Edit hours…** on the row (the same pop-up and rights as under Holidays). These rows are shown only: never saved, closed or counted as your work (ACT-37, extends ACT-31 and CAP-76).
+
+PR #77.
+
+## v15.23.2 — 2026-12-04
+
+**Tables and filters**
+- An open filter list (such as **Status** on Team Capacity), person list or view actions menu is no longer cut off at the bottom of its panel when the table is short or empty; it shows whole, over what follows (UI-38).
+
+PR #78.
+
+## v15.23.1 — 2026-12-04
+
+**Time Writing**
+- The **Leave and holidays** block of Your activities has one outline on all four sides — the right side was missing — with rounded corners, instead of a thick left edge and lines above and below (ACT-35, changes ACT-33).
+- The Leave and holidays block is **teal instead of purple**, so it contrasts with the work rows and with every band and status colour; in the **dark theme** it is lighter than the page. All its text stays at 4.5:1 or more in both themes; Tool Validations' purple is unchanged (ACT-36).
+
+PR #76.
+
+## v15.23.0 — 2026-12-04
+
+**Team Capacity**
+- Two status columns instead of one Status (CAP-84): **Plan status** — No capacity, Planning not updated, **Planning not completed** (planned work above 0 h but below a share of the available hours, 50 % by default), or Overloaded / Balanced / Capacity by the plan utilization — and **Actual status** — No capacity, Actuals not updated (in its window, CAP-82), or Overloaded / Balanced / Capacity by the actual utilization (actual work ÷ available hours).
+- New setting **Planning not completed below (% of available)** in the Utilization bands (Admin → Capacity & time, or the ⚙ on the Actual work tile); a whole number 1–100, 50 by default and for settings saved before.
+- One **Status** filter with Plan and Actual options; Group by offers Plan status and Actual status (a saved grouping by Status groups by the Plan status); Export and the page's Insights carry both (CAP-80, CAP-81, CAP-82, PGB-39).
+
+PR #75.
+
+## v15.22.1 — 2026-12-04
+
+**Dependencies**
+- Build-time packages updated within their ranges: @vitejs/plugin-react 6.3.0 → 6.3.1, concurrently 10.0.7 → 10.1.0. `pnpm audit`: no known vulnerabilities before or after.
+- The SWBOM is regenerated. vite stays at 8.3.8 (8.4.x breaks `vite preview` when several start at once), oxlint stays at 1.95.0 (1.96.0 adds React rules with new warnings), playwright stays at 1.56.1 (matches the installed browser).
+
+PR #74.
+
+## v15.22.0 — 2026-12-03
+
+**Changed**
+- **Team Capacity: Group by on the filters' line** — on **Team workload** the filters are the table's own toolbar and **Group by** (then by, Expand all / Collapse all) follows **Reset filters** on the same line, wrapping on narrow screens, instead of a row of its own; choices, subtotals, saved views and Export are unchanged. Built once into the shared table for any table with Group by only and its own filter bar; the On-Demand tables and the member's Time Writing table (no filter bar) keep their Group by row (UI-37, CAP-66, CAP-80).
+- **Team Capacity groups by Role, then Region by default** — Team workload opens grouped by Role and within it by Region, each group with its subtotals and open; a grouping you or a view for everyone chose, also **No grouping**, is kept and wins; Reset layout goes back to Role / Region (CAP-80, UI-37).
+- **Team Capacity: no Product owner filter** — the filter is removed (it narrowed the planned and actual work to the streams of the chosen Product Owners' Epics, never the capacity); use the Stream filter. The Product Owner filter of PI Review, Release Details and Team overview is unchanged (CAP-66, CAP-72, PIR-69).
+
+DF-783; TC-UI-33, TC-CAP-37, TC-CAP-50, TC-CAP-51; UI-STANDARDS §5, §7, §12 (product owner, 3 Dec 2026).
+
+PR #73.
+
+## v15.21.2 — 2026-12-03
+
+**Changed**
+- **Time Writing: Your activities on the top row** — the title **Your activities for <month>**, **＋ Add a new activity**, **Close Features**, **Close Tasks** and the save button now share the page's top row with the page ⚙ (last at the right) instead of leaving that row empty; the row is part of the sticky header, with the cards right below it, however far you scroll. The intro sentence and the table stay in the card; every button, check box and Save work as before. On narrow screens the row wraps and scrolls with the page (ACT-34, ACT-22, ACT-20).
+- **Time Writing: leave and holidays in their own colour, not the dark theme** — the divider, now **Leave and holidays**, and the rows below it are drawn as one group in a purple tint with a purple edge down the left, in both the light and the dark theme, instead of the opposite theme; your work rows look as before (ACT-33, product owner, 3 Dec 2026).
+- **Time Writing: training stays with your work rows** — only leave and public holidays sit below the divider; your training Tasks of the month and the Training rows to add (unticked, with their Training pill) are listed and sorted with the work rows above it. The fold is now **▸ Leave to add (n)**. Export lists the work and training rows first, then leave and holidays. Hours, Save and capacity are unchanged (ACT-33, product owner, 3 Dec 2026).
+
+ACT-33, ATM-24, ACT-31; DF-795, DF-787; TC-ACT-29, TC-ACT-28, TC-ACT-26.
+
+PR #72.
+
+## v15.21.1 — 2026-12-03
+
+**Changed**
+- **Fetch results in Background jobs** — the result of **⟳ Time Writing** ("Time Writing fetched from Azure DevOps and saved."), of **↻ Refresh** / **Fetch all** ("n of m connections fetched and saved."), of the single-backlog Refresh and of **Save preview** / **Discard** is an entry of the top-bar Background jobs, named after what was fetched, no longer a notice above every page; a failed fetch is an entry that needs a look. Warnings about the data shown stay above the page. Nothing that is fetched or saved changed (FET-25, FET-22; KB-245, LIM-399).
+- **UI standard §1** — a page's own controls row (source, period or filter bar) shares the row of the page actions (`Page` `bar`), ⚙ last; approved by the product owner on 3 Dec 2026 (UI-33).
+
+TC-FET-12, TC-FET-10, TC-FET-02.
+
+PR #71.
+
+## v15.21.0 — 2026-12-03
+
+**Added**
+- **Tabs on an existing page** — a page's ⋯ → ＋ Add tab… adds a tab with its own name and page type (a table, a Table (Query) or an On-Demand Dashboard, kept as a hidden page with the page's co-owners); ⋯ → Tabs… renames, reorders and removes tabs. The tabs are saved in the page's file in Git; files without them load as before, and tabs an older app version dropped are named with Put the tabs back (PGB-33…PGB-35, PGB-37, PGB-38; LIM-398).
+- **＋ Add insights** — on a page's ⋯, choose the page the insights go to, then build the block in the dashboard block editor: a dashboard gets the block, a table page gets it in its Insights tab (PGB-36).
+- **Charts on Team Capacity** — the Tool Owner and the roles allowed to build dashboards add KPI tiles and charts over the Team workload rows (with its filters) and arrange them on the page — moved and sized for everyone, saved in `dashboards/builtin-teamcapacity.json` (PGB-39).
+
+**Fixed**
+- **The Add page pop-up stuck on "Saving to Git…"** — a start file the app cannot read is named before anything is saved, every way out of the save clears the busy state, and Close leaves a save that goes on in Background jobs (KB-244; PGB-32). Every GitHub request without an answer is given up after 2 minutes and said in plain words (GIT-46).
+
+DF-788…DF-793, SM-470…SM-472; TC-PGB-24…TC-PGB-30, TC-GIT-45.
+
+PR #70.
+
+## v15.20.0 — 2026-12-03
+
+**Added**
+- **Group by on Team Capacity** (3 Dec 2026: "Add Group by Option in Team Capacity") — Team workload groups by Role, Region or Status (no grouping by default; part of the table's view, also for everyone): each group row shows its member count and, under the columns, the subtotals of its members — the hours summed, the Plan and Actual utilization worked out from the sums in the band colours — so the groups add up to the Total / team row. A member's Time Writing table groups by Type, Epic ID or Feature ID with the hours of each group. The page's filter bar stays the one filter (no Filter by column on these tables); Export is unchanged (CAP-80). **Every table**: a grouped table can show group subtotals under their columns, and offer Group by without Filter by column (UI-35).
+- **Actuals not updated on Team Capacity** (3 Dec 2026: "If the actuals is below 50% of plan then it qualifies for Actuals not updated. And make this 50% Configurable..") — from the last 7 days of the month until the actuals closure of Month locks, a member whose actual work is below the share of their planned work for the month gets the Status **Actuals not updated** (amber pill; after No capacity and Planning not updated, before Overloaded / Balanced / Capacity; never without planned work or outside that window). The share is the new **Actuals not updated below (% of plan)** of the Utilization bands — a whole number 1–100, 50 by default and for settings saved before — changed in Admin → Capacity & time, the page ⚙ or the new ⚙ on the Actual work tile (CAP-82; LIM-396).
+- **Actual hours highlighted** — each member's Actual work, Actual utilization and Actual free cells are amber when Actuals not updated, red or green by their actual band otherwise; the **Actual work (h)** tile is tinted the same way for the team (blue with capacity); the last tile **Not updated (people)** shows **Planning** and **Actuals** side by side in the space of one tile (CAP-83). **Every page**: a KPI tile can carry a band tint, two counts can share one tile, and a table column can highlight its cells (UI-36; UI-STANDARDS §5, §9).
+
+**Changed**
+- **Team Capacity Status on the Utilization bands** (product owner, 3 Dec 2026) — Overloaded, Balanced and Capacity follow *Overloaded above* and *Has capacity below* of Admin → Capacity & time, as the colour of the utilization does, so they never disagree; with the default bands nothing changes (CAP-81).
+- **UI standard** (product owner, 3 Dec 2026): a table's filters are its table toolbar; KPI tiles per row (seven or eight in two even rows of four); every utilization in the shared colours of the Utilization bands (UI-STANDARDS §7, §9, §11; pages still to convert in LIM-395).
+
+DF-783, DF-794; TC-CAP-51, TC-CAP-52, TC-CAP-53, TC-UI-31, TC-UI-32.
+
+PR #69.
+
+## v15.19.0 — 2026-12-03
+
+**Fixed**
+- **A regional holiday is not leave** — a holiday (or common-activity) Feature under the Team Holidays and Training Epic is never a person's leave Feature, even when its story or Task is assigned to them: Time Writing no longer offers PTO, Training, Sick Leave and Unplanned Leave under it, and a Feature mapped as holidays is never suggested as a missing month Task. The holiday's Task in Your activities reads **Public holiday**, its hours are changed only under Holidays (Edit hours…), and it is taken off the capacity once, as the region's holiday. The Leave and training rows are now rows of the Your activities table, so their hours sit under Planned (h) and Actual (h) (ACT-31, ACT-30, ATM-24, ATM-27; KB-242).
+
+**Changed**
+- **A User Story or Task under your own Feature of Team Holidays and Training** — Add a new activity → User Story and Task offer the Team Holidays and Training Epic and your own Feature under it (never a holiday Feature or someone else's); the form says to name the type in the title. Time Writing task and Feature keep leaving the Epic out (ACT-32, ACT-04).
+- **Leave, training and holidays as a section of their own** — in Your activities a divider "Leave, training and holidays" follows the work rows; every leave, training and public holiday row of the month (and the rows to add) sits below it whatever the sort, drawn in the opposite theme — dark rows on a light page, light rows on a dark page — with the app's own colour tokens. Export follows the same split: the work rows first, then the absence rows (ACT-33).
+
+DF-784, DF-785, DF-787; TC-ACT-26, TC-ACT-27, TC-ACT-28.
+
+PR #66.
+
+## v15.18.1 — 2026-12-03
+
+**Fixed**
+- **Release pages without the empty space at the top** — on DP, CP, IOCC, Content, Tool Validations, S&S IT, ECP and custom streams, Show: Selected month / All months, the Product Owner filter (its label now beside the field), ↻, ⋯ and ⚙ Settings for {page} sit on one row, with the warnings about the data under it and the tiles straight after; no row holding only ⚙ any more. In the Releases panel the State / Type / People strip lines up with the title and the table toolbar (QV-73, QV-70, KB-243).
+- **Pulse Check, Team overview and My Tasks [Board]** — their period and streams bar, filter row or "Work assigned to" shares the row of the page ⚙ instead of a second row under it (UI-33, KB-243).
+
+TC-QV-55, TC-UI-29.
+
+PR #68.
+
+## v15.18.0 — 2026-12-03
+
+**Changed**
+- **Publish interactive HTML: you decide how the Time Writing hours are published** — on a dashboard over the hours, the publish pop-up and a schedule's setup offer **Time Writing hours: Totals only, without names** (default) or **By team member, with names** (never pre-selected, with a warning in the pop-up and a "Named team members' hours" banner in the file), **Hide figures from fewer than 3 people** (ticked by default) and, while the synthetic sample is loaded, **Publish the sample hours, marked as sample data** (a "Sample data" banner). The rules of OND-143 are the defaults. The choices are remembered per dashboard on this computer; a scheduled publish uses those saved with its schedule, else the safe defaults; the file's header states the choices used (OND-144, OND-143).
+
+SM-141, SM-464, R-41, DF-786, LIM-60; TC-OND-145.
+
+PR #67.
+
+## v15.17.1 — 2026-12-03
+
+**Fixed**
+- **Team Capacity back on the UI standard** (product owner, 3 Dec 2026) — the page no longer runs past the window: the Team workload filters line up with the panel title and wrap onto a second line when they do not fit, Reset filters stands beside them at their height, and Columns, Wrap text, the density pick list and Export stay fully visible; the eight tiles stand in two even rows of four; the utilizations (the Planned work and Actual work tiles and the Plan / Actual utilization columns) are coloured by the Utilization bands as on Team overview (↑ red, green, ↓ blue) and every Status is a coloured pill (CAP-66, KB-241).
+- **Every table**: the density pick list (Comfortable / Compact) is as tall as the Columns and Export buttons beside it; a filter bar or a notice placed straight in a table panel lines up with its title (Version history too). **Team overview**: the Planned utilization tile shows a balanced value in green and a spare one in blue, as its Utilization card already did (KB-241).
+
+TC-CAP-50.
+
+PR #64.
+
+## v15.17.0 — 2026-12-03
+
+**Changed**
+- **Person leaves out the people not part of the team** — the top bar's **Person** (Time Writing, My Tasks [Board], Sprint check, Team / Individual) and **My PI Review's Person** no longer list a person marked **Not part of the team** in People & access; people who left or are not in Azure DevOps stay, and **Me** is always offered. A person already chosen stays shown until another is picked (NAV-57).
+
+DF-782; TC-NAV-57.
+
+PR #65.
+
+## v15.16.0 — 2026-12-03
+
+**Changed**
+- **Time Writing hours in a published dashboard, as totals without names** — Publish interactive HTML… of an On-Demand Dashboard now publishes its blocks over the Time Writing hours **only as totals by stream, Feature and month**: the file holds the summed hours those blocks show, never a person's rows, and no team member, region or role. A block by team member, region or role (or filtered by them, or an Average), one whose settings name a team member, and every hours block when the publisher ticked a team member, region or role in the filter row are left out; the pop-up and the file's header say which and why, and that the hours are published as totals without names. Blocks over a Tool Validations list are now named as such in the notes (product owner, 3 Dec 2026, option 2; OND-143, OND-92, DSH-16).
+- **Small groups hidden** — a figure of the Time Writing hours that comes from **fewer than 3 people** (a name and its work e-mail count once) is published as **"fewer than 3 people"** and its hours are not in the file; every total that includes one — a row, column or grand total, a sub-total, a KPI tile, a share — reads the same, so it cannot be worked out by subtraction, and charts leave it out instead of drawing 0 (product owner, 3 Dec 2026: "Hide under 3 people"; OND-143).
+- **Sample hours refused** — while the synthetic sample is loaded, blocks over the Time Writing hours are not published; the pop-up and the file say so (product owner, 3 Dec 2026: "Refuse sample hours"; OND-143).
+
+DF-781, SM-141, SM-464, R-41, LIM-60; TC-OND-144.
+
+PR #63.
+
+## v15.15.0 — 2026-12-03
+
+**Changed**
+- **Historical hours on Team Capacity** (product owner, 3 Dec 2026: "Add Historical Data into Team Capacity") — Team Capacity counts the imported Historical hours by the rule of the report pages: a month before the cut-off shows the imported planned and actual hours, leave and holidays (Azure DevOps Time Writing Tasks of that month left out), a month from the cut-off on Azure DevOps only — never both. The people of the history are listed for those months (also someone who has left, with the profile from People); imported Expected hours count as planned work, so the person is not flagged Planning not updated; a member's imported rows read "(Historical hours)" without a link; the intro and ⓘ name the source (CAP-79, HIS-05).
+
+DF-780; TC-CAP-49.
+
+PR #62.
+
+## v15.14.0 — 2026-12-03
+
+**Removed**
+- **The Testing menu, Planning Overview and Capacity vs Actual** — at the product owner's request (3 Dec 2026: "Delete the menu Testing and both the pages under it.") the **Testing** heading, shown to the Admin role only, and its two trial pages are gone: not in the menu, on Home, in the search, in Customize menu or among the pages with a ⚙. A pin, a hidden-page entry or a page count kept for them from an earlier version is left out without an error. Nothing is deleted from the Git data repository and no shared setting changes: Utilization bands, Standard deductions, Funded hours per day and Holidays and common activities stay as they are for the pages that still use them (NAV-56; ACT-01, OVW-01…OVW-08, CVA-01…CVA-06, UC-29, UC-30, UR-26, UR-27, SR-30 and SR-31 retired; SET-50, SET-52, FET-23, CAP-68, CAP-74, UC-28, UR-25 and SR-29 changed). The built-in menu group Testing is removed as well: an older shared menu layout that still names it is read without an error, its group entry is dropped and a page placed in it is listed under On-Demand (PGB-02, PGB-04 changed). Test case TC-NAV-56; TC-OVW-01…03 and TC-CVA-01…03 retired; DFMEA DF-779 (DF-55, DF-56 retired; DF-54, DF-62, DF-138 changed); security SM-463 (SM-34, SM-35 retired; SM-33 changed).
+
+PR #61.
+
 ## v15.13.0 — 2026-12-03
 
 **Changed**

@@ -2,17 +2,20 @@ import { fetchProblemKind, type FetchProblem } from './setupGuide'
 import { useEffect, useRef, useState } from 'react'
 import { initialWorkEmail, saveWorkEmail } from './workEmail'
 import { activateAfterHours } from './closeChain'
-import { dependencyFields, fetchAzureWorkItems, guardSampleWrites, isCloudBase, mapAzureWorkItem, mergeAzureWorkItems, parseAzureProjectUrl, readFieldNames, savedBacklogItems, sameAzureScope, updateAzureTimeWritingEffort, type AzureFetchResult, type AzureConfig } from './azureDevOps'
+import { countedTransport, dependencyFields, fetchAzureWorkItems, guardSampleWrites, isCloudBase, mapAzureWorkItem, mergeAzureWorkItems, parseAzureProjectUrl, readFieldNames, savedBacklogItems, sameAzureScope, updateAzureTimeWritingEffort, type AzureFetchResult, type AzureConfig, type AzureTransport } from './azureDevOps'
 import type { PageProps } from './pages/types'
 import type { AppState, AzureWorkItem } from './domain'
 import { loadAzurePat, saveAzurePat, forgetAzurePat, listAzureConnectionProfiles, loadAzureConnectionProfile, saveAzureConnectionProfile, forgetAzureConnectionProfile, composeAzureUrl, collectionUrlFrom, type AzureConnectionProfile, type AzureConnectionProfileSummary, type AzureConnectionRole, loadServerPat, serverKey, tokenOnServer } from './azureCredentials'
 import { approvalDateFrom, checkWorkItemQuery, defaultReleaseQuery, fetchReleaseSource, normalizeReleaseSourceSettings, projectQuery, runWorkItemQuery, withAncestors } from './releaseSource'
 import { sampleDataset, sampleProfiles, sampleReleaseScopes } from './sampleData'
 import { utcMonthKey } from './businessTime'
-import { fetchAllOrder } from './fetchOrder'
+import { fetchAllOrder, fetchAllResult } from './fetchOrder'
 import { syncTitlesAfterSave } from './monthTaskAction'
 import { columnName, pickFields, queryLayout } from './queryView'
 import { duplicateOf, markResetApplied, promoteToTimeWriting, removeAllConnections } from './viewDefinitions'
+import { recordJob } from './backgroundJobs'
+import { forgetSpeedOf, keepSpeedOf, saveFailure, saveMeasurement, speedThresholdsOf, startGitMeasurement, startMeasurement } from './connectionSpeed'
+import { gitRequestCount } from './gitStorage'
 
 const defaultUrl = 'https://dev.azure.com/ALMP-ORG-MSTP01/Patient%20Safety%20and%20Quality/_backlogs/backlog/InD%20Quality/Epics'
 const defaultConfig = parseAzureProjectUrl(defaultUrl)
@@ -24,8 +27,8 @@ export function connectionConfig(profile: Pick<AzureConnectionProfile, 'url' | '
 // Query views keep the query's selected columns (named as Azure DevOps names them) and its sort order.
 // Columns of a query view: the query's SELECT list resolved against the project's field list (display names for
 // headings), its ORDER BY, and any SELECT entries that are not fields of this project.
-async function viewLayout(config: AzureConfig, pat: string, query: string) {
-  const names = await readFieldNames(config, pat)
+async function viewLayout(config: AzureConfig, pat: string, query: string, transport?: AzureTransport) {
+  const names = await readFieldNames(config, pat, transport)
   const { columns, orderBy, unresolved } = queryLayout(query, names)
   return { columns: columns.map((ref) => ({ ref, name: columnName(ref, names) })), orderBy, ...(unresolved.length ? { unresolved } : {}) }
 }
@@ -45,8 +48,9 @@ export interface ConnectionInput { id?: string; cloneOf?: string; name: string; 
 // onFetched: told about every saved read-only fetch (the app saves on-prem ones to Git from the desktop app).
 export type FetchListener = (profile: AzureConnectionProfileSummary, source: NonNullable<PageProps['store']['state']['azureSources']>[number]) => void
 // gitData: a view's data saved to Git (on-prem views, Git storage connected): Load from Git, and the fallback when a
-// fetch fails or this browser has no PAT. load returns what it did, or null when Git has nothing for the view.
-export interface GitDataSource { available: (id: string) => boolean; load: (id: string) => Promise<string | null> }
+// fetch fails or this browser has no PAT. load returns what it did and the work items in the view's file (SPD-30), or
+// null when Git has nothing for the view.
+export interface GitDataSource { available: (id: string) => boolean; load: (id: string) => Promise<{ text: string; items: number } | null> }
 export function useAzureWorkspace(store: PageProps['store'], onFetched?: { current: FetchListener | undefined }, gitData?: { current: GitDataSource | undefined }) {
   const [projectUrl, setProjectUrl] = useState(defaultUrl)
   const [team, setTeam] = useState('InD Quality')
@@ -71,6 +75,14 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
   const setFetchProblem = (message: string | null) => setFetchProblemState(message ? { kind: fetchProblemKind(message), message, at: new Date().toISOString() } : null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  // SPD-32: why the last fetch of a connection failed in this visit — in memory only, for the Connection speed table
+  // (only the time of the failure is kept on this computer); gone at its next fetch that succeeds.
+  const [fetchFailures, setFetchFailures] = useState<Record<string, string>>({})
+  const fetchFailed = (id: string, reason: string | null) => setFetchFailures((current) => { if (reason == null) { if (!Object.hasOwn(current, id)) return current; const next = { ...current }; delete next[id]; return next } return { ...current, [id]: reason } })
+  // FET-25 (UI-STANDARDS §8): the result of a fetch or of saving the fetched data is a Background jobs entry, not a
+  // notice above every page; the warnings about the data shown (preview not saved, unscoped cache, sample, a failed
+  // fetch with the data kept) stay notices (DataNotices).
+  const fetchResult = (key: string, label: string, text: string, failed = false) => { recordJob(`azure:${key}`, label, { text, failed }) }
   const [preview, setPreview] = useState<AzureFetchResult | null>(null)
   let config: AzureConfig | null
   try { const parsed = connectionConfig({ url: projectUrl, ...server }); config = { ...parsed, team: parsed.team || team.trim() } } catch { config = null }
@@ -125,7 +137,7 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
       const result = await fetchAzureWorkItems({ ...parsed, team: parsed.team || team.trim() }, pat)
       const kept = autoSave(result)
       setLastRefreshed(new Date().toISOString()); setFetchProblem(null)
-      setMessage(`${kept || `${result.items.length} work items fetched from ${result.scope.team}'s Epic backlog and saved.`}${tokenWarning}`)
+      fetchResult('refresh', `Refresh from Azure · ${result.scope.team || result.scope.project}`, `${kept || `${result.items.length} work items fetched from ${result.scope.team}'s Epic backlog and saved.`}${tokenWarning}`, Boolean(kept || tokenWarning))
     } catch (failure) { const text = failure instanceof Error ? failure.message : 'Unable to fetch Azure DevOps data.'; setError(text); setFetchProblem(text) }
     finally { fetching.current = false; setBusy(false) }
   }
@@ -215,7 +227,8 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
       return draft
     })
     setMessage(`Azure DevOps Task #${updated.id} saved and verified.${titles.note}${[...hours.notes, ...hours.failed].map((note) => ` ${note}`).join('')}`); setError('')
-    return { updated: saved, notes: [...hours.notes, ...hours.failed] }
+    // SPD-09, SPD-10: others — the other items this save changed (set to Active, renamed); failed — writes not confirmed.
+    return { updated: saved, notes: [...hours.notes, ...hours.failed], others: changed.length - 1, failed: hours.failed.length + (titles.failed ? 1 : 0) }
   }
 
   // Connection sets: base URL + project (+ team), PAT, optional query and what the data is used for.
@@ -260,6 +273,8 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
     const removed = removeAllConnections()
     if (resetAt) markResetApplied(resetAt)
     const ids = removed.map((profile) => profile.id)
+    forgetSpeedOf(ids)
+    setFetchFailures({})
     setConnectionProfiles(listAzureConnectionProfiles()); setActiveConnectionProfileId(''); setPat(''); setPreview(null)
     store.update((draft) => { draft.azureSources = (draft.azureSources ?? []).filter((source) => !ids.includes(source.connectionId)); return draft })
     setConnectionStatus({})
@@ -268,6 +283,8 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
   function removeConnection(id: string) {
     const name = connectionProfiles.find((profile) => profile.id === id)?.reason ?? 'Connection'
     forgetAzureConnectionProfile(id)
+    // SPD-03: its measurements, class and override on this computer go with it.
+    forgetSpeedOf([id]); fetchFailed(id, null)
     const profiles = listAzureConnectionProfiles()
     setConnectionProfiles(profiles)
     if (id === activeConnectionProfileId) { const next = profiles.find((profile) => profile.role === 'time-tracking'); if (next) selectConnectionProfile(next.id); else { setActiveConnectionProfileId(''); setPat('') } }
@@ -298,6 +315,11 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
       statusFor(id, { state: 'error', message: 'No PAT in this browser: this view shows the data the desktop app saved to Git. Add the PAT in Settings to fetch here.' }); return false
     }
     statusFor(id, { state: 'busy', message: 'Fetching…' })
+    // SPD-01, SPD-02: this fetch is measured — its own request counter (in its transport) and the long tasks from here
+    // until its result is saved; measured() is called right after the save. A fetch that fails, or whose connection was
+    // removed from this computer meanwhile (SPD-03), records nothing.
+    const speed = startMeasurement(), transport = countedTransport(speed.counter)
+    const measured = (count: number) => { void speed.saved(count).then((measurement) => { if (loadAzureConnectionProfile(id)) saveMeasurement(id, measurement, speedThresholdsOf(store.state.capacitySettings)) }) }
     try {
       const parsed = connectionConfig(profile)
       const query = profile.query?.trim() ?? ''
@@ -309,16 +331,17 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
           selectConnectionProfile(id)
           let result: AzureFetchResult
           if (query) {
-            const items = (await withAncestors(parsed, profile.token, await runWorkItemQuery(parsed, profile.token, query))).filter((item) => item.state.trim().toLowerCase() !== 'removed')
+            const items = (await withAncestors(parsed, profile.token, await runWorkItemQuery(parsed, profile.token, query, transport), transport)).filter((item) => item.state.trim().toLowerCase() !== 'removed')
             const asOf = new Date().toISOString(), areaPaths = [...new Set(items.map((item) => item.areaPath))].sort()
             result = { items, areaPaths, asOf, scope: { organization: parsed.organization, project: parsed.project, team: parsed.team, itemKeys: items.map((item) => item.key), areaPaths, fetchedAt: asOf } }
-          } else result = await fetchAzureWorkItems(parsed, profile.token)
-          const kept = autoSave(result); setLastRefreshed(new Date().toISOString()); setFetchProblem(null)
+          } else result = await fetchAzureWorkItems(parsed, profile.token, transport)
+          // SPD-01: an empty result held as a preview (FET-05) counts 0 items.
+          const kept = autoSave(result); measured(kept ? 0 : result.items.length); setLastRefreshed(new Date().toISOString()); setFetchProblem(null)
           done = kept || `${result.items.length} work items fetched and saved`
         } finally { fetching.current = false; setBusy(false) }
       } else if (role === 'release-source') {
-        const layout = await viewLayout(parsed, profile.token, query || defaultReleaseQuery)
-        const fetched = await fetchReleaseSource(parsed, profile.token, query || defaultReleaseQuery, undefined, normalizeReleaseSourceSettings(store.state.releaseSourceSettings), refsOf(layout))
+        const layout = await viewLayout(parsed, profile.token, query || defaultReleaseQuery, transport)
+        const fetched = await fetchReleaseSource(parsed, profile.token, query || defaultReleaseQuery, transport, normalizeReleaseSourceSettings(store.state.releaseSourceSettings), refsOf(layout))
         const snapshot = { ...fetched, ...layout }
         // Each release source keeps its own snapshot; the old shared one is dropped so it is never shown for another view.
         const entry = { connectionId: id, name: profile.reason, role: 'release-source' as const, ...snapshot }
@@ -328,12 +351,13 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
           draft.audits.unshift({ id: crypto.randomUUID(), timestamp: snapshot.fetchedAt, actor: 'u-owner', action: 'Sync', entity: 'ReleaseSource', entityId: `${parsed.organization}/${parsed.project}`, detail: `${snapshot.items.length} release documents fetched read-only from “${profile.reason}”` })
           return draft
         })
+        measured(snapshot.items.length)
         done = `${snapshot.items.length} release documents saved`
         notify(entry)
       } else if (role === 'backlog-view') {
         // Read-only backlog view: the query's results with its selected columns, or the team's Epic backlog.
-        const layout = await viewLayout(parsed, profile.token, query)
-        const items = query ? await runWorkItemQuery(parsed, profile.token, query, undefined, withQueryFields(parsed, refsOf(layout))) : (await fetchAzureWorkItems(parsed, profile.token)).items
+        const layout = await viewLayout(parsed, profile.token, query, transport)
+        const items = query ? await runWorkItemQuery(parsed, profile.token, query, transport, withQueryFields(parsed, refsOf(layout))) : (await fetchAzureWorkItems(parsed, profile.token, transport)).items
         const fetchedAt = new Date().toISOString()
         const entry = { connectionId: id, name: profile.reason, role, organization: parsed.organization, project: parsed.project, query: query || `Team backlog: ${parsed.team}`, fetchedAt, items, ...layout }
         store.update((draft) => {
@@ -341,11 +365,12 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
           draft.audits.unshift({ id: crypto.randomUUID(), timestamp: fetchedAt, actor: 'u-owner', action: 'Sync', entity: 'AzureSource', entityId: `${parsed.organization}/${parsed.project}`, detail: `${items.length} work items fetched read-only for backlog view “${profile.reason}”` })
           return draft
         })
+        measured(items.length)
         done = `${items.length} work items saved`
         notify(entry)
       } else {
-        const layout = await viewLayout(parsed, profile.token, query || projectQuery)
-        const items = await runWorkItemQuery(parsed, profile.token, query || projectQuery, undefined, withQueryFields(parsed, refsOf(layout)))
+        const layout = await viewLayout(parsed, profile.token, query || projectQuery, transport)
+        const items = await runWorkItemQuery(parsed, profile.token, query || projectQuery, transport, withQueryFields(parsed, refsOf(layout)))
         const fetchedAt = new Date().toISOString()
         const entry = { connectionId: id, name: profile.reason, role: role === 'documents' ? 'documents' as const : 'reference' as const, organization: parsed.organization, project: parsed.project, query: query || projectQuery, fetchedAt, items, ...layout }
         store.update((draft) => {
@@ -353,13 +378,19 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
           draft.audits.unshift({ id: crypto.randomUUID(), timestamp: fetchedAt, actor: 'u-owner', action: 'Sync', entity: 'AzureSource', entityId: `${parsed.organization}/${parsed.project}`, detail: `${items.length} work items fetched read-only from “${profile.reason}”` })
           return draft
         })
+        measured(items.length)
         done = `${items.length} work items saved`
         notify(entry)
       }
       statusFor(id, { state: 'ok', message: done, at: new Date().toISOString() })
+      fetchFailed(id, null)
       return true
     } catch (failure) {
+      speed.cancel()
       const text = failure instanceof Error ? failure.message : 'Unable to fetch this connection.'
+      // SPD-32: a failed fetch records no measurement; only its time is kept on this computer (never the error text),
+      // until the next fetch that succeeds. Not for a connection removed from this computer meanwhile (SPD-03).
+      if (loadAzureConnectionProfile(id)) { saveFailure(id); fetchFailed(id, text) }
       if (role === 'time-tracking') setFetchProblem(text)
       if (await fallBackToGit(id, `Fetch failed (${text})`)) return false
       statusFor(id, { state: 'error', message: text })
@@ -371,14 +402,21 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
   // Load from Git: the view's data saved to Git by the desktop app. Also the fallback when a fetch cannot run.
   async function loadFromGit(id: string, reason = '') {
     const source = gitData?.current
-    if (!source?.available(id)) { statusFor(id, { state: 'error', message: 'Load from Git needs Git storage connected (Admin → Data & history) and an on-prem view.' }); return false }
+    if (!source?.available(id)) { statusFor(id, { state: 'error', message: 'Load from Git needs Git storage connected (My settings → Servers and PATs) and an on-prem view.' }); return false }
     statusFor(id, { state: 'busy', message: 'Loading from Git…' })
+    // SPD-29, SPD-30: the load of the connection's copy from Git is measured like a fetch, with the source Git copy —
+    // from here until its file is read, checked and put into the app's data; the requests are those sent to Git in
+    // that time. Nothing is recorded when Git has no file, the file was fetched with another query (load throws), the
+    // read failed or the connection is not on this computer.
+    const speed = startGitMeasurement(gitRequestCount)
     try {
       const done = await source.load(id)
-      if (!done) { statusFor(id, { state: 'error', message: `${reason ? `${reason}; ` : ''}Git has no saved data for this view yet (the desktop app saves it at each fetch).` }); return false }
-      statusFor(id, { state: 'ok', message: `${reason ? `${reason}; ` : ''}${done}`, at: new Date().toISOString() })
+      if (!done) { speed.cancel(); statusFor(id, { state: 'error', message: `${reason ? `${reason}; ` : ''}Git has no saved data for this view yet (the desktop app saves it at each fetch).` }); return false }
+      void speed.read(done.items).then((measurement) => { if (loadAzureConnectionProfile(id)) saveMeasurement(id, measurement, speedThresholdsOf(store.state.capacitySettings)) })
+      statusFor(id, { state: 'ok', message: `${reason ? `${reason}; ` : ''}${done.text}`, at: new Date().toISOString() })
       return true
     } catch (failure) {
+      speed.cancel()
       statusFor(id, { state: 'error', message: `${reason ? `${reason}; ` : ''}Load from Git failed: ${failure instanceof Error ? failure.message : String(failure)}` })
       return false
     }
@@ -412,7 +450,8 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
     const targets = fetchAllOrder(connectionProfiles, timeWriting)
     let ok = 0
     for (const profile of targets) if (await fetchConnection(profile.id)) ok += 1
-    setMessage(`${ok} of ${targets.length} connection${targets.length === 1 ? '' : 's'} fetched and saved.`)
+    const result = fetchAllResult(ok, targets.length)
+    fetchResult('fetch-all', 'Fetch all connections', result.text, result.failed)
   }
 
   // FET-22: Fetch Time Writing — only the Time Writing connection, now, from the top bar (the same fetch as its Fetch in
@@ -423,7 +462,9 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
     if (!id) { setError('No Time Writing connection is set up here (My settings → Servers and PATs).'); return false }
     if (timeWritingRun.current) await timeWritingRun.current.catch(() => false)
     const ok = await fetchConnection(id)
-    if (ok) setMessage(`Time Writing fetched from Azure DevOps and saved (${connectionProfiles.find((entry) => entry.id === id)?.reason ?? 'Time Writing'}).`)
+    // The entry names the connection; a failure keeps its reason (also shown as the error notice above the page).
+    const name = connectionProfiles.find((entry) => entry.id === id)?.reason ?? 'Time Writing'
+    fetchResult('fetch-time-writing', `Fetch Time Writing · ${name}`, ok ? 'Time Writing fetched from Azure DevOps and saved.' : `Not fetched: ${lastStatus.current[id]?.message ?? 'the fetch failed.'} Previously loaded data has been retained.`, !ok)
     return ok
   }
 
@@ -468,7 +509,11 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
     if (!preview) return
     if (!sameAzureScope(preview.scope, config)) { setError('The source changed after fetching. Refresh the selected backlog before saving.'); return }
     storeFetched(preview, 'Saved preview')
-    setMessage(`${preview.items.length} team-backlog records saved. Old out-of-scope cached records were replaced; Azure DevOps and demand-planning data were not modified.`)
+    fetchResult('save-preview', `Save preview · ${preview.scope.team || preview.scope.project}`, `${preview.items.length} team-backlog records saved. Old out-of-scope cached records were replaced; Azure DevOps and demand-planning data were not modified.`)
+  }
+  function discardPreview() {
+    setPreview(null)
+    fetchResult('discard-preview', 'Discard preview', 'Preview discarded. Previously saved work items are unchanged.')
   }
 
   // After the connections changed outside this hook (Git sync): the active Time Writing connection is kept if it still
@@ -477,6 +522,8 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
   function reloadConnectionProfiles() {
     const profiles = listAzureConnectionProfiles()
     setConnectionProfiles(profiles)
+    // SPD-03: measurements of connections that are not on this computer any more are deleted.
+    keepSpeedOf(profiles.map((profile) => profile.id))
     if (profiles.some((profile) => profile.id === activeConnectionProfileId && profile.role === 'time-tracking')) selectConnectionProfile(activeConnectionProfileId)
     else { const next = profiles.find((profile) => profile.role === 'time-tracking'); if (next) selectConnectionProfile(next.id) }
   }
@@ -485,12 +532,13 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
   // replaced ones are removed here. Its separate view data is dropped: it is fetched as Time Writing from now on.
   function makeTimeWriting(id: string) {
     const replaced = promoteToTimeWriting(id)
+    forgetSpeedOf(replaced.map((entry) => entry.id))
     store.update((draft) => { draft.azureSources = (draft.azureSources ?? []).filter((source) => source.connectionId !== id && !replaced.some((entry) => entry.id === source.connectionId)); return draft })
     setConnectionProfiles(listAzureConnectionProfiles()); selectConnectionProfile(id)
     return replaced
   }
 
-  return { fetchProblem, clearFetchProblem: () => setFetchProblem(null), removeAllConnectionsHere, reloadConnectionProfiles, makeTimeWriting, projectUrl, changeProjectUrl, team, setTeam, pat, setPat, creatorEmail, setCreatorEmail, role, setRole, connectionStatus, saveConnection, removeConnection, fetchConnection, loadFromGit: (id: string) => loadFromGit(id), canLoadFromGit, connectionResult: (id: string): ConnectionStatus | undefined => lastStatus.current[id], fetchAll, fetchTimeWriting, fetchCloud, testConnection, applyWorkItems, isSample, loadSampleData, connectionProfiles, activeConnectionProfileId, selectConnectionProfile, saveConnectionProfile, forgetConnectionProfile, busy, error, setError, message, setMessage, preview, setPreview, saved, items, config, needsScopedRefresh, fetchPreview, refresh, lastRefreshed, rememberPat, forgetPat, featureCreated, savePreview, saveTimeWritingEffort }
+  return { fetchProblem, clearFetchProblem: () => setFetchProblem(null), removeAllConnectionsHere, reloadConnectionProfiles, makeTimeWriting, projectUrl, changeProjectUrl, team, setTeam, pat, setPat, creatorEmail, setCreatorEmail, role, setRole, connectionStatus, saveConnection, removeConnection, fetchConnection, loadFromGit: (id: string) => loadFromGit(id), canLoadFromGit, fetchFailures, connectionResult: (id: string): ConnectionStatus | undefined => lastStatus.current[id], fetchAll, fetchTimeWriting, fetchCloud, testConnection, applyWorkItems, isSample, loadSampleData, connectionProfiles, activeConnectionProfileId, selectConnectionProfile, saveConnectionProfile, forgetConnectionProfile, busy, error, setError, message, setMessage, preview, setPreview, discardPreview, saved, items, config, needsScopedRefresh, fetchPreview, refresh, lastRefreshed, rememberPat, forgetPat, featureCreated, savePreview, saveTimeWritingEffort }
 }
 
 export type AzureWorkspace = ReturnType<typeof useAzureWorkspace>

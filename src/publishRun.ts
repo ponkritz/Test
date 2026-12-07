@@ -1,14 +1,16 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { recordJob, runInBackground } from './backgroundJobs'
 import { periodOf } from './dashboard'
-import { viewerKey, type Dashboard } from './dashboardPages'
+import { viewerKey, type Dashboard, type Dataset } from './dashboardPages'
 import { emptyChoice, insightsLocalKey, insightsViewerKey, readChoice, type ViewerChoice } from './insightFilters'
 import { hasTable, type OnDemandPage } from './onDemand'
 import { exportStamp } from './printExport'
-import { cutDashboard, cutSummary, cutTablePage, readCut, sampleRefusal, type PublishCut, type PublishedFile } from './publishData'
+import { cutDashboard, cutSummary, cutTablePage, hoursChoicesOf, readCut, sampleRefusal, type PublishCut, type PublishedFile } from './publishData'
+export { rememberHoursChoices, rememberedHoursChoices } from './publishData'
 import { isDue, parseSchedules, scheduleKey, type PublishSchedule } from './publishSchedule'
 import { downloadHtml, targetKind, writeTarget } from './publishTarget'
 import { buildStandaloneHtml } from './standaloneHtml'
+import { reportSummary } from './publishReport'
 import type { OnDemandStore } from './useOnDemand'
 import type { PersonalViewsStore } from './usePersonalViews'
 
@@ -41,9 +43,13 @@ export type Prepare = (now: Date, scheduled: boolean) => PublishedFile
 export function prepareTable(page: OnDemandPage, kind: string, cut: PublishCut, publishedBy: string): Prepare {
   return (now, scheduled) => cutTablePage(page, { kind, choice: cut.kind === 'table' ? cut.choice : emptyChoice(), publishedBy, now, at: exportStamp(now), scheduled })
 }
-export function prepareDashboard(page: Pick<OnDemandPage, 'name' | 'description'>, dashboard: Dashboard, pageOf: (id: string) => OnDemandPage | null, cut: PublishCut, publishedBy: string): Prepare {
+// hours (OND-143): the Time Writing hours over the cut's months as the publisher may see them (DSH-16).
+export type HoursOf = (months: string[]) => Dataset
+export function prepareDashboard(page: Pick<OnDemandPage, 'name' | 'description'>, dashboard: Dashboard, pageOf: (id: string) => OnDemandPage | null, cut: PublishCut, publishedBy: string, hours?: HoursOf): Prepare {
   const { period, choices } = cut.kind === 'dashboard' ? cut : { period: { years: [], quarters: [], months: [] }, choices: {} }
-  return (now, scheduled) => cutDashboard({ name: page.name, description: page.description, dashboard, pageOf, period, choices, publishedBy, now, at: exportStamp(now), scheduled })
+  // OND-144: the hours choices of the cut (Publish now: the pop-up's; a schedule: those saved with it, else the safe ones).
+  const hoursChoices = hoursChoicesOf(cut)
+  return (now, scheduled) => cutDashboard({ name: page.name, description: page.description, dashboard, pageOf, period, choices, publishedBy, now, at: exportStamp(now), scheduled, hours, hoursChoices })
 }
 
 // The file's text: the data and the viewer (loaded with the first publish; it is not part of the app shell).
@@ -79,7 +85,8 @@ export function runPublish({ pageId, name, prepare, interactive, scheduled = fal
       progress('Cutting the data and building the file…')
       const data = prepare(new Date(), scheduled)
       const html = await buildPageHtml(data)
-      const rows = `${data.meta.rows} row${data.meta.rows === 1 ? '' : 's'}`, cut = cutSummary(data)
+      // PUB-12: a report page's result names its tables, rows and tiles.
+      const rows = data.kind === 'page' ? reportSummary(data) : `${data.meta.rows} row${data.meta.rows === 1 ? '' : 's'}`, cut = cutSummary(data)
       if (targetKind() === 'download') {
         if (scheduled) throw new Error('This browser cannot write to a chosen file, so a scheduled publish cannot run here. Use the desktop app, or Chrome or Edge.')
         const file = downloadHtml(html, name)
@@ -88,7 +95,8 @@ export function runPublish({ pageId, name, prepare, interactive, scheduled = fal
       }
       progress('Writing the file…')
       const done = await writeTarget(pageId, html, { interactive })
-      const text = `Published ${rows} of ${name} (${cut}) to ${done.where} (${Math.max(1, Math.round(done.bytes / 1024))} KB).`
+      const size = `${Math.max(1, Math.round(done.bytes / 1024))} KB`
+      const text = data.kind === 'page' ? `Published ${name} (${rows}) to ${done.where} (${size}).` : `Published ${rows} of ${name} (${cut}) to ${done.where} (${size}).`
       finish(true, text); return { text }
     } catch (failure) {
       const text = failure instanceof Error ? failure.message : String(failure)
@@ -98,20 +106,23 @@ export function runPublish({ pageId, name, prepare, interactive, scheduled = fal
   })
 }
 
+// PUB-13, PUB-19: a report page's schedule (id from reportTargetId) is run by the page itself while it is drawn
+// (useReportSchedule), never by this scheduler.
+export const isReportSchedule = (id: string) => id.startsWith('report--')
 // OND-78, OND-79, OND-96: the scheduler — at the start and every minute while the app is open, each due page of this
 // computer is published with the filters saved with its schedule (a run missed while the app was closed runs now,
 // once). allowed(id): the person may still publish it; dashboardOf(id): the dashboard as in Git (else as last read here).
-export function usePublishScheduler({ store, views, publishedBy, kindOf, allowed, dashboardOf }: { store: OnDemandStore; views?: PersonalViewsStore; publishedBy: string; kindOf: (id: string) => string; allowed: (id: string) => string; dashboardOf: (id: string) => Promise<Dashboard | null> }) {
-  const latest = useRef({ store, views, publishedBy, kindOf, allowed, dashboardOf })
-  useEffect(() => { latest.current = { store, views, publishedBy, kindOf, allowed, dashboardOf } })
+export function usePublishScheduler({ store, views, publishedBy, kindOf, allowed, dashboardOf, hours }: { store: OnDemandStore; views?: PersonalViewsStore; publishedBy: string; kindOf: (id: string) => string; allowed: (id: string) => string; dashboardOf: (id: string) => Promise<Dashboard | null>; hours?: HoursOf }) {
+  const latest = useRef({ store, views, publishedBy, kindOf, allowed, dashboardOf, hours })
+  useEffect(() => { latest.current = { store, views, publishedBy, kindOf, allowed, dashboardOf, hours } })
   const loaded = store.loaded
   useEffect(() => {
     if (!loaded) return
     const tick = () => {
-      const { store: current, views: personal, publishedBy: name, kindOf: kind, allowed: reason, dashboardOf: readDashboard } = latest.current
+      const { store: current, views: personal, publishedBy: name, kindOf: kind, allowed: reason, dashboardOf: readDashboard, hours: hoursOf } = latest.current
       const now = new Date()
       for (const [id, schedule] of Object.entries(readSchedules())) {
-        if (!isDue(schedule, now)) continue
+        if (isReportSchedule(id) || !isDue(schedule, now)) continue
         const page = current.full(id), type = kind(id)
         writeSchedule(id, (entry) => entry && { ...entry, lastRun: now.toISOString() })
         const why = !page ? 'The page is no longer there.' : !hasTable(type) && type !== 'dashboard' ? 'The page is no longer a table page or a dashboard.' : page.sample && type !== 'dashboard' ? sampleRefusal(page.name) : reason(id)
@@ -121,7 +132,7 @@ export function usePublishScheduler({ store, views, publishedBy, kindOf, allowed
         if (type !== 'dashboard') { runPublish({ pageId: id, name: page.name, prepare: prepareTable(page, type, cut, name), interactive: false, scheduled: true }); continue }
         void readDashboard(id).then((dashboard) => {
           if (!dashboard) { fail('The dashboard could not be read from Git.'); return }
-          runPublish({ pageId: id, name: page.name, prepare: prepareDashboard(page, dashboard, (source) => current.stored(source), cut, name), interactive: false, scheduled: true })
+          runPublish({ pageId: id, name: page.name, prepare: prepareDashboard(page, dashboard, (source) => current.stored(source), cut, name, hoursOf), interactive: false, scheduled: true })
         }, (failure: unknown) => fail(failure instanceof Error ? failure.message : String(failure)))
       }
     }
