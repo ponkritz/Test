@@ -133,7 +133,7 @@ function RiskDialog({ store, name, email, conduct, items, onClose, onRecorded }:
   const unusable = Boolean(store.blocked) && !store.reading
   const record = <form className="risk-form" onSubmit={(event) => { event.preventDefault(); save() }}>
     {unusable && <Notice tone="warning">{store.blocked}</Notice>}
-    <div className="risk-blocks">
+    <div className="risk-blocks modal-scroll">
       {drafts.map((draft, index) => <fieldset key={index} className="risk-block" disabled={saving || unusable}>
         <legend>Risk {index + 1}</legend>
         <RiskFields draft={draft} onChange={(next) => setDraft(index, next)} suggestions={suggestions} choices={choices} label={`Risk ${index + 1}`} />
@@ -149,11 +149,11 @@ function RiskDialog({ store, name, email, conduct, items, onClose, onRecorded }:
     </div>
   </form>
   return <>
-    <Modal eyebrow="RISKS · RECORD" title="Record risk" wide onClose={close}>
-      <SectionTabs page="my" remember={false} label="Risks" chosen={tab} onChoose={setTab} sections={[
+    <Modal eyebrow="RISKS · RECORD" title="Record risk" full onClose={close}>
+      <div className="risk-popup"><SectionTabs page="my" remember={false} label="Risks" chosen={tab} onChoose={setTab} sections={[
         { key: 'record', label: 'Record', node: record },
         { key: 'all', label: store.listNote ? 'All risks' : `All risks (${openCount})`, node: <AllRisks store={store} name={name} conduct={conduct} choices={choices} suggestions={suggestions} /> },
-      ]} />
+      ]} /></div>
     </Modal>
     {asking && <Modal eyebrow="RISKS · RECORD" title={typed.length === 1 ? 'Discard the risk you typed?' : `Discard the ${typed.length} risks you typed?`} form={false} onClose={() => setAsking(false)}>
       <p>{typed.length === 1 ? 'This risk is' : 'These risks are'} not saved yet and would be lost: {typed.map((draft) => `“${draft.title.trim().slice(0, 60) || 'a risk without a title'}”`).join(', ')}.</p>
@@ -203,7 +203,7 @@ function AllRisks({ store, name, conduct, choices, suggestions }: { store: Risks
     } },
   ]
   if (store.listNote) return store.reading ? <p className="muted" role="status">{store.listNote}</p> : <Notice tone="warning">{store.listNote}</Notice>
-  return <div className="risk-list">
+  return <div className="risk-list modal-scroll">
     <TablePanel title="All risks" info="Every risk recorded by anyone, with who recorded it. Closed risks stay in the list; removed ones leave it." count={`${rows.length} of ${all.length} risks`}>
       <WriteBlocked reason={all.length ? blocked : ''} />
       <DataTable id="risks-all" columns={columns} rows={rows} rowKey={(risk) => risk.id} exportName="Risks" empty={all.length ? 'No risk matches the search.' : 'No risks are recorded yet.'}

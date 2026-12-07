@@ -1416,7 +1416,10 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 @media(prefers-reduced-motion:no-preference){.tour-spot{transition:top .2s,left .2s,width .2s,height .2s}}
 
 /* RSK-02, RSK-08: the Record risk pop-up — one block per risk, the suggestions' last line, the list of all risks */
-.risk-form{display:grid;gap:12px;min-width:0}.risk-blocks{display:grid;gap:12px;min-width:0}
+.risk-form{display:grid;gap:12px;min-width:0}.risk-blocks{display:grid;gap:12px;min-width:0;align-content:start}
+.modal-full>.risk-popup>.risk-form{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}.modal-full>.risk-popup>.risk-form>*{flex:none}.modal-full>.risk-popup>.risk-form>.modal-scroll{flex:1 1 auto;min-height:0;overflow:auto}
+.risk-popup .overview-tabs{margin-bottom:4px}.risk-popup .backlog-tab.active{color:var(--text);border-bottom-color:var(--accent);font-weight:600}
+.risk-blocks>*{width:100%;max-width:820px}
 .risk-block{display:grid;gap:8px;min-width:0;margin:0;border:1px solid var(--line);border-radius:10px;padding:12px 14px}.risk-block.plain-fieldset{border:0;padding:0}
 .risk-block legend{font-size:12px;font-weight:600;color:var(--text);padding:0 6px}.risk-block>label{display:grid;gap:4px}.risk-block textarea{width:100%;resize:vertical}
 .risk-actions{align-items:center;flex-wrap:wrap}.risk-actions .write-blocked{margin-right:auto}
