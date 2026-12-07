@@ -130,7 +130,7 @@ export interface DrawApi extends FreezeApi {
 interface Draw { key: string; at: number; started: number; freezes: FreezeWatch | null; skipped: boolean; armed: boolean; done: boolean; stop: () => void }
 // One tracker per window: at most one draw is being measured — the page open now.
 export function pageDrawTracker(api: DrawApi = globalThis as unknown as DrawApi, save: (key: string, draw: PageDraw) => unknown = savePageDraw) {
-  let current: Draw | null = null, listening = false
+  let current: Draw | null = null, listening = false, tourBefore = false
   const clock = () => api.performance?.now() ?? (api.now ?? Date.now)()
   const hidden = () => Boolean(api.document?.hidden)
   // Hidden at any time while a page is drawn: the browser paints nothing then, so that draw is not recorded.
@@ -140,12 +140,15 @@ export function pageDrawTracker(api: DrawApi = globalThis as unknown as DrawApi,
   return {
     // Called in every render with the key of the page shown: the render in which the key changes starts a draw (a
     // page left before it was painted is given up, nothing recorded); the same key again changes nothing. skip — the
-    // guided tour runs (TOUR-09): that page is not measured.
+    // guided tour runs (TOUR-09): that page is not measured, and neither is the page the app shows again in the render
+    // in which the tour ends — it is the tour's return to where it started, not a page the person opened.
     begin(key: string, skip = false) {
+      const returning = tourBefore && !skip
+      tourBefore = skip
       if (current?.key === key) return
       if (current && !current.done) void end(current)
       if (!listening && api.document?.addEventListener) { listening = true; api.document.addEventListener('visibilitychange', onVisibility) }
-      const off = skip || hidden() || !validPageKey(key)
+      const off = skip || returning || hidden() || !validPageKey(key)
       current = { key, at: (api.now ?? Date.now)(), started: clock(), freezes: off ? null : watchFreezes(api), skipped: off, armed: false, done: off, stop: () => undefined }
     },
     // Called by the mark inside the page's Suspense once the page's content, with its code loaded, is on screen (its

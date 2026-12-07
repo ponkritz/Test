@@ -150,6 +150,12 @@ test('SPD-34: a page draw is measured from the change of the page key to the fir
   assert.deepEqual(saved.map(([key]) => key), ['home', 'capacity'])
   // The guided tour, a key that is no page key, and a window hidden at the start or while drawing.
   tracker.begin('team', true); assert.equal(tracker.pending(), false); tracker.painted('team'); await paint()
+  // The tour ends and the app shows again the page it started from (TOUR-09): not a page opened, so not measured;
+  // the next page opened is.
+  tracker.begin('home', true); tracker.begin('capacity', false); assert.equal(tracker.pending(), false); tracker.painted('capacity'); await paint()
+  assert.deepEqual(saved.map(([key]) => key), ['home', 'capacity'])
+  tracker.begin('capacity', false); tracker.begin('settings', false); tracker.painted('settings'); await paint()
+  assert.deepEqual(saved.map(([key]) => key), ['home', 'capacity', 'settings']); saved.pop()
   tracker.begin('Not a key'); tracker.painted('Not a key'); await paint()
   state.hidden = true; tracker.begin('home'); tracker.painted('home'); await paint(); state.hidden = false
   tracker.begin('team'); state.hidden = true; for (const listener of state.listeners) listener(); state.hidden = false; tracker.painted('team'); await paint()
