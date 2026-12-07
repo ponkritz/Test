@@ -354,7 +354,7 @@ test('TC-ACT-36: a row whose write failed keeps its typed hours and its Unsaved 
   await context.close()
 })
 
-test('TC-ACT-33: every cell of an unsaved row has the amber tint in the light and the dark theme, also a leave row and a phone card; the rows reading Unsaved equal the number on Save; no tint in print', async () => {
+test('TC-ACT-33: every cell of an unsaved row has the amber tint in the light and the dark theme, also a leave row and at phone width; the rows reading Unsaved equal the number on Save; no tint in print', async () => {
   const { page, context, errors, azure, table, rowWith, taskRow, save, saveNamed, tile, marked, states } = await openTimeWriting()
   const a = taskRow(202), b = taskRow(302), d = taskRow(602), holiday = taskRow(703), divider = table.locator('tbody tr.act-absence-head')
   await saveNamed('Nothing to save').waitFor()
