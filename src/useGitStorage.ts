@@ -8,7 +8,7 @@ import { isRetiredFile } from './retiredData'
 import { recordJob } from './backgroundJobs'
 import { clearRemovalInGit, removeViewInGit, viewDataFiles as viewDataFilesInGit } from './viewRemoval'
 import { deleteWindchillExportInGit, windchillExportFiles as windchillExportFilesInGit } from './windchillRemoval'
-import { packTemplateFile } from './pptxTemplate'
+import { packTemplateFile } from './fileNames'
 import { meetingTemplateFile } from './piMeetingFile'
 import { arrangementTarget, writeMeetingFile, writeTemplateBytes, type MeetingWriter } from './meetingWrites'
 import { applySnapshots, parseSnapshot, serializeSnapshot, snapshotDigest, snapshotFile, snapshotFileName, snapshotFolder, type SnapshotFile, type ViewSnapshot } from './gitSnapshots'
@@ -28,10 +28,9 @@ import { customStreamDefs, readCustomStreamsInto } from './customStreams'
 import { setCustomStreams } from './streams'
 import { kpiTrackerFile } from './kpiTracker'
 import { customStreamsFile } from './customStreams'
-import { mergeToolValidationsText, toolValidationsFile } from './toolValidations'
-import { mergePiFormText, piFormFile } from './piReviewSetup'
+import { toolValidationsFile } from './toolValidationsBasics'
+import { piFormFile } from './fileNames'
 import { arrangementPath, isArrangementPath, isMeetingPath } from './piMeetingFile'
-import { mergeArrangementText } from './piMeetingArrange'
 import { mergeSharedListsText, sharedListsFile } from './sharedLists'
 import { mergeOnDemandText, onDemandPath, pageIdPattern, type OnDemandPage } from './onDemand'
 import { copySets, dashboardFilePath, dashboardsFolder, gitBlobSha, markerVersion, olderThan, pageStem, parseStem, stemFilePath, stemFolderPath, updateMarker, updateMarkerPath, type CopySet, type PageLocation } from './pageFiles'
@@ -56,6 +55,8 @@ export type GitStatus = 'off' | 'loading' | 'synced' | 'empty' | 'saving' | 'err
 
 // Keeps baseline rules, release scopes and the resource mapping in a GitHub data file. Loads it on start when a
 // repository and token are configured in this browser; saving is an explicit commit with a message.
+type LazyMerge = { load: () => Promise<Merge> }
+
 export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: boolean) {
   const [config, setConfig] = useState<GitConfig | null>(() => loadGitConfig())
   const [token, setToken] = useState(() => loadGitToken())
@@ -108,7 +109,8 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
   const [queueStates, setQueueStates] = useState<Record<string, QueueState>>({})
   const queued = useRef(new Set<string>())
   useEffect(() => queue.current.subscribe(() => setQueueStates(Object.fromEntries([...queued.current].map((path) => [path, queue.current.state(path)])))), [])
-  function queueText(target: GitConfig, key: string, text: string, commitMessage: string, merge: Merge, at = saveStamp(), from?: string | null) {
+  // NFR-08: a merge can be loaded when the save runs ({ load }), so its module is not part of the main script.
+  function queueText(target: GitConfig, key: string, text: string, commitMessage: string, mergeOf: Merge | LazyMerge, at = saveStamp(), from?: string | null) {
     queued.current.add(target.path)
     // KB-80: the base is the version the change was made from — the one read or written here when it is queued — so
     // a save queued behind another save of this browser, or retried after later saves, is merged, never written over them.
@@ -116,6 +118,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     // opened with) — a later read of the file here does not make an older copy look current.
     const base = from !== undefined ? from : seenText.current[target.path] ?? null
     return saving(target.path, () => queue.current.enqueue(target.path, at, () => saving(target.path, async () => {
+      const merge = typeof mergeOf === 'function' ? mergeOf : await mergeOf.load()
       const result = await writeQueuedText(target, key, { text, base, at, message: commitMessage, merge })
       rememberSaved(target.path, result.sha, result.replaced); seenText.current[target.path] = result.text
       return { sha: result.sha ?? '', commitUrl: result.commitUrl || historyUrl(target), merged: result.merged, unchanged: result.unchanged, keptNewer: false, text: result.text }
@@ -588,7 +591,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
   async function writeToolValidations(text: string, commitMessage: string) {
     if (!config || !token) throw new Error('Connect Git storage first.')
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
-    return queueText(siblingConfig(config, toolValidationsFile), token, text, commitMessage, mergeToolValidationsText)
+    return queueText(siblingConfig(config, toolValidationsFile), token, text, commitMessage, { load: async () => (await import('./toolValidations')).mergeToolValidationsText })
   }
   // PIR-19: the PI Review form setup (pi-review-form.json next to the planning data), read by everyone with Git storage;
   // saved with a token that can write, queued and merged with what others saved meanwhile (GIT-17). Never with the sample.
@@ -599,7 +602,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
   async function writePiForm(text: string, commitMessage: string) {
     if (!config || !token) throw new Error('Connect Git storage first.')
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
-    return queueText(siblingConfig(config, piFormFile), token, text, commitMessage, mergePiFormText)
+    return queueText(siblingConfig(config, piFormFile), token, text, commitMessage, { load: async () => (await import('./piReviewSetup')).mergePiFormText })
   }
   // LST-02: the built-in lists (shared-lists.json next to the planning data), read by everyone with Git storage; saved
   // with a token that can write, queued and merged with what others saved meanwhile (GIT-17). Never with the sample.
@@ -1035,7 +1038,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
   // base (PIR-187, KB-180): the arrangement the deck was opened with (null: none was saved then).
   async function writeMeetingArrangement(pi: string, text: string, commitMessage: string, base?: string | null) {
     const { target, token: key } = arrangementTarget(meetingWriter(), pi)
-    return queueText(target, key, text, commitMessage, mergeArrangementText, undefined, base)
+    return queueText(target, key, text, commitMessage, { load: async () => (await import('./piMeetingArrange')).mergeArrangementText }, undefined, base)
   }
   // The PowerPoint templates — the Monthly pack's (monthly-pack-template.pptx, PCK-08) and the PI Review Meeting's
   // (pi-meeting-template.pptx, PIR-110): kept only in this private data repository, never in the app's source; read when

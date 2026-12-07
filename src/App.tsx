@@ -28,15 +28,13 @@ import { loadStartView, saveStartView, startPageOf, visibleTiles, type HomeLink,
 import { lookLabel, mySettingsLabel, readSettingsTab, sectionAllowed, settingsPages, resolveSettings, saveSettingsSection, saveSettingsTab, settingsLabel, settingsPagesFor, shownSettingsTab, type SettingsTab } from './settingsTabs'
 import { normalizeReleaseSourceSettings, streamEpics, streamPatterns } from './releaseSource'
 import { viewSource } from './viewSources'
-import { cleanDays, ownersReason as toolOwnersReason } from './toolValidations'
-import { setToolMasterList } from './toolQueries'
+import { cleanDays, ownersReason as toolOwnersReason, setToolMasterList } from './toolValidationsBasics'
 import { ToolValidationsContext, useToolValidations, type SourceData, type ToolValidationsEnv } from './useToolValidations'
 import { allStreams, dataSets, defaultMatchThreshold, defaultStreams, profileForDataSet, profileForStream, releaseMenuEntries, setToolDocumentsQuery, streamNamedBy, windchillStreamExports } from './streams'
 import { CustomStreamsContext, useCustomStreams, useStreamsVersion } from './useCustomStreams'
 import { connectionPresets } from './connectionPresets'
 import { gitSyncedIds, markViewsSynced, removeDuplicateConnections } from './viewDefinitions'
 import { listAzureConnectionProfiles, listKnownServers, collectionUrlFrom, splitAzureUrl } from './azureCredentials'
-import { connectionDatasets } from './azureQuerySources'
 import type { DashboardAzure } from './pages/CustomDashboardPage'
 import { useAzureWorkspace, type FetchListener, type GitDataSource } from './useAzureWorkspace'
 import { sharedThroughGit } from './gitSnapshots'
@@ -55,7 +53,7 @@ import { CanContext, ReadOnlyContext } from './useCan'
 import { ReviewEnvContext, type ReviewEnv } from './reviewEnv'
 import { featureOwner } from './epicOwners'
 import { usePiFormSetup } from './usePiFormSetup'
-import { formSetupBlock } from './piReviewSetup'
+import { formSetupBlock } from './piFormBlock'
 import { EpicSetupContext, useEpicSetup } from './useEpicSetup'
 import { OnPremContext } from './onPremValues'
 import { myPatternsVersion, subscribeMyPatterns } from './myNamingPatterns'
@@ -73,7 +71,7 @@ import { OwnerPeopleContext, PageNamesContext } from './usePageNames'
 import { knownPeople, teamPeopleOnce, type KnownPerson } from './ownerPeople'
 import { duplicatePageNames, menuLabel, type MenuPageName } from './pageNames'
 import { useMonthlyPack } from './useMonthlyPack'
-import { previousMonth } from './pulseCheck'
+import { previousMonth } from './monthMath'
 import { accessChangedText, canManagePages, rightsChanges, rightsFor, writeBlockedReason, type Action, type Area } from './access'
 import { PublishPageButton, ReportScheduleNotice } from './components/PublishPageButton'
 import { PublishButtonContext, PublishNoticeContext } from './usePublishButton'
@@ -90,7 +88,7 @@ import { backlogViews, loadBacklogTab, otherMenuViews, saveBacklogTab, timeWriti
 import { detectWorkEmail, fetchTeamMembers, mergeAzureWorkItems } from './azureDevOps'
 import { formatDateTime, monthName } from './format'
 import { utcMonthKey, utcToday } from './businessTime'
-import { toolDatasets } from './dashboardSources'
+import { useModule } from './useModule'
 import { HeaderSlot } from './headerSlot'
 import { GitSyncBar } from './components/GitStorage'
 import { PageSettingsButton, SettingGear } from './components/PageSettings'
@@ -154,6 +152,8 @@ const menuMiniKey = 'demand-planning-menu-mini-v1'
 const whenIdle = () => new Promise<void>((resolve) => { if ('requestIdleCallback' in window) window.requestIdleCallback(() => resolve(), { timeout: 5000 }); else setTimeout(resolve, 0) })
 
 
+const dashboardSourcesModule = () => import('./dashboardSources')
+const querySourcesModule = () => import('./azureQuerySources')
 export default function App() {
   const store = useAppStore()
   // The Task creation paths check the planning lock of Settings' periods (ad-hoc tag after the lock).
@@ -417,7 +417,10 @@ export default function App() {
   // TVL-18: the master list and the expiry list as data sources of the On-Demand Dashboards (the owners' dashboard tabs
   // and every other dashboard), for the roles that see Release Details.
   const toolsReadable = access.sees('release')
-  const toolDatasetList = useMemo(() => toolDatasets({ file: toolValidations.shown, connected: toolValidations.connected, loaded: toolValidations.loaded }, toolsReadable, utcToday()), [toolValidations.shown, toolValidations.connected, toolValidations.loaded, toolsReadable])
+  // NFR-08: the data-set builder loads after the first screen.
+  const sources = useModule(dashboardSourcesModule)
+  const querySources = useModule(querySourcesModule)
+  const toolDatasetList = useMemo(() => !sources ? [] : sources.toolDatasets({ file: toolValidations.shown, connected: toolValidations.connected, loaded: toolValidations.loaded }, toolsReadable, utcToday()), [sources, toolValidations.shown, toolValidations.connected, toolValidations.loaded, toolsReadable])
   // DSH-17…DSH-19: the Azure DevOps queries as data sources of the dashboards — the app's own queries with the viewer's
   // rights (the View as role; no My views while viewing as someone else), and the servers and projects of the connections
   // from which a builder adds a saved query (each read with the viewer's own PAT).
@@ -436,12 +439,12 @@ export default function App() {
     }
     for (const known of listKnownServers()) { try { const server = collectionUrlFrom(known.serverUrl, known.organization); servers.set(server.toLowerCase(), server) } catch { /* not a server */ } }
     return {
-      connections: (wanted) => connectionDatasets({ profiles, state: store.state, sees: (area) => area === 'release' ? releaseSees : access.sees(area), viewingAs: viewingAsSomeone }, wanted).map((found) => found.dataset),
+      connections: (wanted) => !querySources ? [] : querySources.connectionDatasets({ profiles, state: store.state, sees: (area) => area === 'release' ? releaseSees : access.sees(area), viewingAs: viewingAsSomeone }, wanted).map((found) => found.dataset),
       profiles, viewingAs: viewingAsSomeone, servers: [...servers.values()],
       queryConnections: [...connections.values()].sort((a, b) => `${a.server} ${a.project}`.localeCompare(`${b.server} ${b.project}`)),
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [azure.connectionProfiles, store.state.azureSources, store.state.releaseSource, releaseSees, viewingAsSomeone])
+  }, [querySources, azure.connectionProfiles, store.state.azureSources, store.state.releaseSource, releaseSees, viewingAsSomeone])
   const toolEnv: ToolValidationsEnv = { store: toolValidations, ownersReason: toolValidations.reason || toolOwnersReason(viewer), who: my.self.me.name?.trim() || azure.creatorEmail.trim(), personalDays: personalViews.filter(toolDaysKey, cleanDays), setPersonalDays: (days) => days === undefined ? personalViews.clearFilter(toolDaysKey) : personalViews.setFilter(toolDaysKey, days), sources: toolSources, datasets: toolDatasetList, pages: { git, onDemand, menu, viewer, me: azure.isSample ? '' : azure.creatorEmail.trim().toLowerCase() || my.self.me.name?.trim() || '', views: personalViews, dataMode, publisherName: my.self.me.name?.trim() || azure.creatorEmail.trim(), hours: { items: reportAzure.items, settings: dashboardHoursSettings, allowed: access.sees('insights') }, azure: dashboardAzure } }
   // OND-73, OND-78, OND-90: who an interactive HTML file is published by; the publish schedules of this computer run while the app
   // is open, each only while the person may still publish the page (the Tool Owner or its co-owners).
