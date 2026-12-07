@@ -7,6 +7,9 @@ import { builtInFormSetup, mergePiFormText, parsePiFormSetup, serializePiFormSet
 import { executiveLines, topicItems } from '../src/piMeetingExec.ts'
 import { personMonths, totals } from '../src/dashboard.ts'
 import { adhocTag } from '../src/workItemEdit.ts'
+// PIR-203: Sections per person are hidden by default; these tests are about the dividers and the Feature slides, so they
+// use a setup that shows them (as a saved setup does).
+const shownSettings = () => ({ ...defaultMeetingSettings(), hiddenSlides: [] })
 
 // PIR-64: the slide markup without its clamp wrappers ("c lN" boxes that hold each text to its counted lines), so the
 // content can be read as before.
@@ -60,7 +63,7 @@ const items = [tools, audits, ...pi,
   feature(300, tools, { createdDate: '2025-12-01T00:00:00Z', iterationPath: 'p' }), feature(301, audits, { createdDate: '2026-07-15T00:00:00Z', iterationPath: 'p' }),
   feature(302, tools, { createdDate: '2025-01-01T00:00:00Z', state: 'Closed', iterationPath: 'p' }), feature(303, tools, { createdDate: '2026-07-15T00:00:00Z', iterationPath: 'p' }),
 ]
-const settings = { ...defaultMeetingSettings(), streams: ['DP', 'IOCC'], longRunningMonths: { 110: 3 } }
+const settings = { ...shownSettings(), streams: ['DP', 'IOCC'], longRunningMonths: { 110: 3 } }
 const execOf = (extra = {}) => meetingExec({
   pi: 'PI 26.4', features, iterations, items, capacity, today, start, setup, settings, pis: ['p\\PI 26.4', 'p\\PI 26.3'],
   previousFeatures: [{ id: 150, title: 'Old', epic: 'Tools', epicId: 100, state: 'Closed', closedDate: '2026-07-01', status: 'reviewed', review: { moveValue: 'Yes', movePi: 'PI 26.4' } }, { id: 151, title: 'Older', epic: 'Tools', epicId: 100, state: 'Active', adhoc: true, status: 'unread' }],
@@ -253,7 +256,8 @@ test('PIR-85: settings — default 6 months, months written under their own keys
   // An older file (PIR-57: PIs) loads: the PI values are not converted — the defaults apply and the note is set.
   const older = JSON.stringify({ schema: 2, kind: builtInFormSetup().kind, fields: builtInFormSetup().fields, meeting: { streams: ['DP'], longRunningDefault: 3, longRunning: { 110: 1 }, accent: '#1b5e20' } })
   const loaded = parsePiFormSetup(older).meeting
-  assert.deepEqual(loaded, { ...defaults, streams: ['DP'], accent: '#1b5e20', oldPiLimits: true })
+  // PIR-203: a saved file that names no hidden kinds hides none (not the new default).
+  assert.deepEqual(loaded, { ...defaults, hiddenSlides: [], streams: ['DP'], accent: '#1b5e20', oldPiLimits: true })
   assert.match(oldPiLimitsNote, /now in months \(default 6\).*set them again/)
   // Even an old value the new rules would refuse still loads (it is not read).
   assert.equal(parseMeetingSettings({ longRunningDefault: 400 }).oldPiLimits, true)
@@ -334,7 +338,7 @@ test('PIR-58, PIR-60, PIR-62: the file — the executive slides in order, the te
   assert.doesNotMatch(html, /#0b5394/, 'the accent colour replaces the built-in blue')
   // The executive slides come after the Summary and before Discuss during Meeting.
   const kinds = [...new Set(slides.map((slide) => slide.kind))]
-  assert.deepEqual(kinds, ['title', 'summary', 'summary-epics', 'executive', 'completion', 'pi-trend', 'repeat', 'topics', 'releases', 'hours', 'utilization', 'trends', 'long-running', 'team', 'discuss', 'reviewed', 'epic-releases', 'not-reviewed', 'learnings', 'struggles', 'person-themes'])
+  assert.deepEqual(kinds, ['title', 'summary', 'summary-epics', 'executive', 'completion', 'pi-trend', 'repeat', 'topics', 'releases', 'hours', 'utilization', 'trends', 'long-running', 'team', 'discuss', 'reviewed', 'person-themes', 'epic-releases', 'not-reviewed', 'learnings', 'struggles', 'risks'])
   // Sortable headers: buttons with aria-sort on the header; the script sorts by data-value, else the text.
   assert.match(plain(html), /<th scope="col" aria-sort="none"><button type="button" class="sort" data-col="0">Epic<span class="arrow" aria-hidden="true"><\/span><\/button><\/th>/)
   const script = /<script>([\s\S]*)<\/script>/.exec(html)[1]
@@ -485,7 +489,9 @@ test('PIR-200: saved Meeting presentation settings are written in full, so a def
   assert.equal(parseMeetingSettings({ ...file.meeting, footer: 'Stored footer' }).footer, 'Stored footer')
   // A file of an older version (only what differed) still loads, and is written in full at its next save.
   const older = parseMeetingSettings({ accent: '#1b5e20' })
-  assert.deepEqual(serializeMeetingSettings(older), file.meeting)
+  // PIR-203: such a file names no hidden kinds, so it hides none — not the new default (Sections per person).
+  assert.deepEqual(serializeMeetingSettings(older), { ...file.meeting, hiddenSlides: [] })
+  assert.deepEqual(file.meeting.hiddenSlides, ['team'])
   // A setup whose Meeting presentation was never saved has no meeting settings and stays schema 1.
   assert.equal(JSON.parse(serializePiFormSetup(builtInFormSetup())).meeting, undefined)
   // Merge: the base has no meeting settings; one side changes the footer, the other the accent — both survive.
