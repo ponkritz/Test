@@ -1424,4 +1424,4 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 .risk-block legend{font-size:12px;font-weight:600;color:var(--text);padding:0 6px}.risk-block>label{display:grid;gap:4px}.risk-block textarea{width:100%;resize:vertical}
 .risk-actions{align-items:center;flex-wrap:wrap}.risk-actions .write-blocked{margin-right:auto}
 .search-select-own{border-top:1px solid var(--line);color:var(--text-3);font-style:italic}
-.risk-description{white-space:pre-wrap}.risk-list{min-width:0}
+.risk-description{display:block;white-space:pre-wrap;min-width:240px}.risk-cell{display:block;white-space:normal;min-width:150px;max-width:220px}.risk-list .button-row{flex-wrap:nowrap}.risk-list{min-width:0}
