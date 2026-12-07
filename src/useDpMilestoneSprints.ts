@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { AzureWorkItem } from './domain'
 import type { AzureConfig } from './azureDevOps'
 import { readAzureIterations, type AzureIteration } from './azureRead'
@@ -12,10 +12,17 @@ import type { DpMilestoneSprintSettings } from './dpMilestoneSprintSettings'
 // data and the Time Writing data loaded (the DP table's column and the Admin preview show it); the Sprints are read —
 // read only — from the Time Writing connection once it is fetched and after every later fetch. The job itself starts
 // only when dpMilestoneSprintsBlocked gives no reason, each User Story and target once per page load.
-export interface DpMilestoneView { plans: ReleasePlan[]; byRow: Map<number, ReleasePlan>; on: boolean; blocked: string; ready: boolean; sprintsError: string }
-const none: DpMilestoneView = { plans: [], byRow: new Map(), on: false, blocked: 'not-ready', ready: false, sprintsError: '' }
+// want: a page that shows the plan asks for it while it is open (returns the release).
+export interface DpMilestoneView { plans: ReleasePlan[]; byRow: Map<number, ReleasePlan>; on: boolean; blocked: string; ready: boolean; sprintsError: string; want: () => () => void }
+const none: DpMilestoneView = { plans: [], byRow: new Map(), on: false, blocked: 'not-ready', ready: false, sprintsError: '', want: () => () => undefined }
 export const DpMilestoneContext = createContext<DpMilestoneView>(none)
-export const useDpMilestoneView = () => useContext(DpMilestoneContext)
+// PERF: matching every DP release to the board is slow on a large board (seconds), so the plan is worked out only
+// while the switch is On or a page that shows it is open (shown: the DP table, the Admin panel) — never for the others.
+export function useDpMilestoneView(shown = true): DpMilestoneView {
+  const view = useContext(DpMilestoneContext), { want } = view
+  useEffect(() => shown ? want() : undefined, [shown, want])
+  return view
+}
 
 export interface DpMilestoneEnv extends Omit<MilestoneGuard, 'on' | 'hasConfig' | 'dpLoaded'> {
   config: AzureConfig | null
@@ -28,7 +35,7 @@ export interface DpMilestoneEnv extends Omit<MilestoneGuard, 'on' | 'hasConfig' 
   onDone: (result: MilestoneJobResult) => void
   onStep: (audit: MilestoneAudit) => void
 }
-const noRows: AzureWorkItem[] = []
+const noRows: AzureWorkItem[] = [], noPlans: ReleasePlan[] = []
 export function useDpMilestoneSprints(env: DpMilestoneEnv): DpMilestoneView {
   const { config, pat, rows = noRows, board, epicIds, threshold, settings, timeWritingFetched, isSample, cloud } = env
   const [sprints, setSprints] = useState<{ at: string; iterations: AzureIteration[]; error: string } | null>(null)
@@ -44,15 +51,18 @@ export function useDpMilestoneSprints(env: DpMilestoneEnv): DpMilestoneView {
   }, [canRead, timeWritingFetched])
   const loaded = canRead && sprints?.at === timeWritingFetched && !sprints.error ? sprints.iterations : null
   const [today] = useState(utcToday)
-  const plans = useMemo(() => loaded ? dpMilestonePlan({ rows, board, candidates: dpBoardCandidates(board, epicIds), iterations: loaded, settings, today, threshold }) : [], [loaded, rows, board, epicIds, settings, today, threshold])
+  const [wanted, setWanted] = useState(0)
+  const want = useCallback(() => { setWanted((count) => count + 1); return () => setWanted((count) => count - 1) }, [])
+  const needed = settings.on || wanted > 0
+  const plans = useMemo(() => loaded && needed ? dpMilestonePlan({ rows, board, candidates: dpBoardCandidates(board, epicIds), iterations: loaded, settings, today, threshold }) : noPlans, [loaded, needed, rows, board, epicIds, settings, today, threshold])
   const guard: MilestoneGuard = { ...env, on: settings.on, hasConfig: Boolean(config), dpLoaded: rows.length > 0 }
   const blocked = dpMilestoneSprintsBlocked(guard)
   const tried = useRef(new Set<string>())
   useEffect(() => {
-    if (blocked || !loaded) return
+    if (blocked || !loaded || !settings.on) return
     const now = latest.current
     if (!now.config) return
-    startDpMilestoneSprintsJob({ config: now.config, pat: now.pat, rows, board, iterations: loaded, epicIds, threshold, from: settings.from, dpFetchedAt: now.dpFetchedAt, today, onDone: (result) => latest.current.onDone(result), onStep: (audit) => latest.current.onStep(audit), filter: (step) => !tried.current.has(stepKey(step)), onPlanned: (steps) => { for (const step of steps) for (const key of triedKeys(step)) tried.current.add(key) } })
-  }, [blocked, loaded, rows, board, epicIds, threshold, settings.from, today])
-  return useMemo(() => ({ plans, byRow: new Map(plans.flatMap((plan) => plan.rowIds.map((id) => [id, plan] as const))), on: settings.on, blocked, ready: Boolean(loaded), sprintsError: canRead && sprints?.at === timeWritingFetched ? sprints.error : '' }), [plans, settings.on, blocked, loaded, canRead, sprints, timeWritingFetched])
+    startDpMilestoneSprintsJob({ config: now.config, pat: now.pat, rows, board, iterations: loaded, epicIds, threshold, from: settings.from, dpFetchedAt: now.dpFetchedAt, today, plans, onDone: (result) => latest.current.onDone(result), onStep: (audit) => latest.current.onStep(audit), filter: (step) => !tried.current.has(stepKey(step)), onPlanned: (steps) => { for (const step of steps) for (const key of triedKeys(step)) tried.current.add(key) } })
+  }, [blocked, loaded, rows, board, epicIds, threshold, settings.from, settings.on, today, plans])
+  return useMemo(() => ({ plans, byRow: new Map(plans.flatMap((plan) => plan.rowIds.map((id) => [id, plan] as const))), on: settings.on, blocked, ready: Boolean(loaded) && needed, sprintsError: canRead && sprints?.at === timeWritingFetched ? sprints.error : '', want }), [plans, settings.on, blocked, loaded, needed, canRead, sprints, timeWritingFetched, want])
 }

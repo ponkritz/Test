@@ -1,7 +1,7 @@
 import type { AzureWorkItem } from './domain'
 import { isTimeWritingStory } from './azureInsights.ts'
 import { fieldOf } from './dpReleases.ts'
-import { matchScore, prepareName, prepareTitle, releaseEntryTitle, releaseFeatureTitle, type PreparedName, type PreparedTitle } from './releaseSource.ts'
+import { matchScore, nameScore, prepareName, versionedScore, prepareTitle, releaseEntryTitle, releaseFeatureTitle, type PreparedName, type PreparedTitle } from './releaseSource.ts'
 
 // DP row (and Windchill release, below) → QMS-0025 board: the Feature and the User Story whose title matches the row's SourceProgram and Title.
 // Not everyone writes the SourceProgram into the board title, so the score is the better of Title alone and
@@ -53,7 +53,8 @@ export function boardMatch(query: BoardQuery, candidates: DpBoardCandidates, thr
   const wanted = query.names.map((name) => name.trim()).filter((name) => name && !seen.has(squashed(name)) && seen.add(squashed(name))).flatMap((name) => names(name, program))
   const versionsTried = [...new Set(query.versions.map((version) => version.trim().replace(/^v/i, '')).filter(Boolean))]
   const created = new Set([query.created, ...(query.alsoCreated ?? [])].map(squashed).filter(Boolean))
-  const score = (ready: PreparedTitle) => created.has(ready.flat) ? 100 : Math.max(0, ...wanted.flatMap((name) => (versionsTried.length ? versionsTried : ['']).map((version) => matchScore(ready, name, version))))
+  // The name is scored once and then weighed with each version tried (as matchScore).
+  const score = (ready: PreparedTitle) => created.has(ready.flat) ? 100 : Math.max(0, ...wanted.flatMap((name) => { const named = nameScore(ready, name); return (versionsTried.length ? versionsTried : ['']).map((version) => versionedScore(ready, named, version)) }))
   // Only items sharing a telling word (or the squashed name) with the query are scored.
   const keys = [...new Set(wanted.flatMap((name) => name.words.length ? name.words : name.wanted.length >= 2 ? [name.wanted] : []))]
   if (!keys.length) return {}

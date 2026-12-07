@@ -5469,6 +5469,7 @@ Test data for this section (TD-DMS): a DP release-source connection (its server 
 | DMS-17 | TC-DMS-11, TC-DMS-01 |
 | DMS-18 | TC-DMS-12, TC-DMS-01 |
 | DMS-19 | TC-DMS-13 |
+| DMS-20 | TC-DMS-14 |
 
 ### Use-case coverage
 
@@ -5527,3 +5528,13 @@ Copy this table for each test run. Status is one of Pass, Fail, Blocked or Not r
 | Test case | Build | Env | Tester | Date | Status | Defect / note |
 |---|---|---|---|---|---|---|
 | TC-… | | | | | | |
+
+
+**TC-DMS-14 The plan is worked out only where it is used; the app stays responsive with a large board** — Req DMS-20 — L1 `dp-milestone-sprints-job.test.mjs` ("DMS-20: the plan is worked out only while the switch is On or a page that shows it is open; the job uses the plan it is given and plans again only the releases it planned"); `release-source.test.mjs` ("PERF: similarity with counted bigrams gives the same scores"); browser check with real-size data (KB-253).
+- Pre: the Time Writing connection on dev.azure.com with a large board (thousands of items) and the DP view loaded; DP milestone Sprints **Off**.
+- Steps:
+  1. Reload the app, wait for the Time Writing fetch, then click through Home, Time Writing and My Tasks.
+  2. Open Release Details → DP, then Admin → Streams → Bulk creation.
+- Expected:
+  1. Every button answers at once after the fetch; Settings → Connection speed shows no long freeze for these pages.
+  2. The column Milestone User Stories and the panel show the plan (worked out now, which may take a moment on a large board).
