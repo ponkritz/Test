@@ -28,10 +28,17 @@ const under = (child: string, parent: string) => child.toLowerCase().startsWith(
 // DMS-05: a Sprint is a dated iteration with no dated iteration below it; finished Sprints count.
 export const sprintsOf = (iterations: AzureIteration[]) => iterations.filter((item) => isDated(item) && !iterations.some((child) => under(child.path, item.path) && isDated(child)))
 // The Sprint whose start day ≤ day ≤ finish day; the team's own first; more than one is reported, never guessed.
-export function sprintHoldingDay(iterations: AzureIteration[], day: string): { sprint?: AzureIteration; many?: AzureIteration[] } {
-  const holding = sprintsOf(iterations).filter((item) => dayOf(item.attributes!.startDate)! <= day && day <= dayOf(item.attributes!.finishDate)!)
-  const team = holding.filter((item) => item.teamConfigured), pick = team.length ? team : holding
-  return pick.length === 1 ? { sprint: pick[0] } : pick.length > 1 ? { many: pick } : {}
+// A day between two Sprints (the product owner, 7 Dec 2026: "there is a brief period in dec where there is no
+// Sprint.. Retain the user story / Feature in the last valid sprint"): the last Sprint that finished before the day —
+// `gap` says so. No Sprint at or before the day: nothing.
+export function sprintHoldingDay(iterations: AzureIteration[], day: string): { sprint?: AzureIteration; many?: AzureIteration[]; gap?: boolean } {
+  const all = sprintsOf(iterations), ownFirst = (list: AzureIteration[]) => { const team = list.filter((item) => item.teamConfigured); return team.length ? team : list }
+  const holding = ownFirst(all.filter((item) => dayOf(item.attributes!.startDate)! <= day && day <= dayOf(item.attributes!.finishDate)!))
+  if (holding.length) return holding.length === 1 ? { sprint: holding[0] } : { many: holding }
+  const before = ownFirst(all.filter((item) => dayOf(item.attributes!.finishDate)! < day))
+  const lastFinish = before.map((item) => dayOf(item.attributes!.finishDate)!).sort().at(-1)
+  const last = before.filter((item) => dayOf(item.attributes!.finishDate) === lastFinish)
+  return last.length === 1 ? { sprint: last[0], gap: true } : last.length > 1 ? { many: last } : {}
 }
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -118,15 +125,17 @@ export function dpMilestonePlan({ rows, board, candidates, iterations, settings,
       if (!isOpen(story)) return { ...entry, text: `${kind} #${story.id} ${state(story)}` }
       if (!day) return { ...entry, text: `${kind} #${story.id} ${state(story)} — ${why ?? `${kind}: not done`}`, skipped: why }
       // DMS-05: no Sprint, or more than one, holds the day: neither moved nor closed.
-      if (!held.sprint) { const reason = held.many ? `${kind} ${dayText(day)}: ${held.many.length} Sprints hold it (${held.many.map((item) => item.name).join(', ')})` : `${kind} ${dayText(day)}: no Sprint holds it`; return { ...entry, text: `${kind} #${story.id} ${state(story)} — ${reason}`, skipped: reason } }
+      if (!held.sprint) { const reason = held.many ? `${kind} ${dayText(day)}: ${held.many.length} Sprints fit it (${held.many.map((item) => item.name).join(', ')})` : `${kind} ${dayText(day)}: no Sprint on or before it`; return { ...entry, text: `${kind} #${story.id} ${state(story)} — ${reason}`, skipped: reason } }
       const moveTo = samePath(story.iterationPath, held.sprint.path) ? undefined : held.sprint.path
+      // In a gap between Sprints the last Sprint before the day is used, and the text says so.
+      const where = held.gap ? `${held.sprint.name} (no Sprint on ${dayText(day)}: the last one before it)` : held.sprint.name
       // DMS-09: an unfinished child Task keeps the story open; the Tasks themselves are never touched.
       const openTasks = (children.get(story.id) ?? []).filter((item) => item.workItemType === 'Task' && !isFinishedState(item.state) && item.state.trim().toLowerCase() !== 'removed').length
       if (openTasks) {
         const reason = `not closed: ${openTasks} open Task${openTasks === 1 ? '' : 's'}`
-        return { ...entry, ...(moveTo ? { moveTo } : {}), text: moveTo ? `${kind} #${story.id} to move to ${held.sprint.name}, ${reason}` : `${kind} #${story.id} ${state(story)} — ${reason}`, skipped: reason }
+        return { ...entry, ...(moveTo ? { moveTo } : {}), text: moveTo ? `${kind} #${story.id} to move to ${where}, ${reason}` : `${kind} #${story.id} ${state(story)} — ${reason}`, skipped: reason }
       }
-      return { ...entry, ...(moveTo ? { moveTo } : {}), close: true, text: moveTo ? `${kind} #${story.id} to move to ${held.sprint.name} and close` : `${kind} #${story.id} to close (${held.sprint.name})` }
+      return { ...entry, ...(moveTo ? { moveTo } : {}), close: true, text: moveTo ? `${kind} #${story.id} to move to ${where} and close` : `${kind} #${story.id} to close (${where})` }
     })
     // DMS-07: IQOQ follows the latest Sprint (by start day) of the done PRD, SFV, DT; forward only; never closed.
     // Every IQOQ story of the Feature is moved (a release can have more than one, e.g. one per region); none is closed.
