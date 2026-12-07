@@ -278,9 +278,9 @@ test('PIR-58, PIR-59: the settings — defaults, tolerant reading (PM-59), old f
   assert.equal(defaults.epicOrder, 'id')
   // PIR-200 (D7): every value with a default is written, so a default changed later does not change a saved deck.
   const written = serializeMeetingSettings(defaults)
-  for (const key of ['longRunningMonthsDefault', 'epicOrder', 'title', 'subtitle', 'footer', 'team', 'accent', 'titleTheme', 'orgName', 'piTitle', 'qms', 'author', 'dept', 'titleDate', 'agenda', 'learningsColour', 'strugglesColour', 'slideOrder']) assert.deepEqual(written[key], defaults[key], `${key} is written`)
+  for (const key of ['longRunningMonthsDefault', 'epicOrder', 'title', 'subtitle', 'footer', 'team', 'accent', 'titleTheme', 'orgName', 'piTitle', 'qms', 'author', 'dept', 'titleDate', 'agenda', 'learningsColour', 'strugglesColour', 'slideOrder', 'hiddenSlides']) assert.deepEqual(written[key], defaults[key], `${key} is written`)
   assert.deepEqual(written.general, { name: defaults.general.name })
-  for (const key of ['streams', 'longRunningMonths', 'teams', 'hiddenSlides']) assert.equal(written[key], undefined, `${key} is written only when it holds something`)
+  for (const key of ['streams', 'longRunningMonths', 'teams']) assert.equal(written[key], undefined, `${key} is written only when it holds something`)
   assert.deepEqual(parseMeetingSettings(written), defaults, 'what is written reads back as the same settings')
   assert.deepEqual(parseMeetingSettings({ ...written, footer: 'Kept footer' }).footer, 'Kept footer')
   // An older file (schema 1, no meeting settings) still loads, with the defaults; it is written back as schema 1.

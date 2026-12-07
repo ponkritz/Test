@@ -387,7 +387,7 @@ export function tickStream(saved: readonly string[], name: string, ticked: boole
 // PIR-200 (decision D7, LIM-340): every value that has a default is written, so a default changed in a later version
 // does not change the deck of a team that saved its Meeting presentation. A value the settings object does not carry
 // (written by an older version) is written as today's default. Lists that are empty by default (streams, the months
-// per Epic, the groups, the hidden slides, the Epics of General / Misc) are written only when they hold something.
+// per Epic, the groups, the Epics of General / Misc) are written only when they hold something.
 export function serializeMeetingSettings(settings: MeetingSettings): Record<string, unknown> {
   const base = defaultMeetingSettings(), out: Record<string, unknown> = {}
   if (settings.streams.length) out.streams = [...settings.streams]
@@ -404,9 +404,9 @@ export function serializeMeetingSettings(settings: MeetingSettings): Record<stri
   out.agenda = settings.agenda
   // PIR-100: the discussion colours.
   for (const key of ['learningsColour', 'strugglesColour'] as const) out[key] = settings[key] || base[key]
-  // PIR-106: the slide order, and the hidden slides when there are any.
+  // PIR-106: the slide order and the hidden slides (also when none is hidden: what is shown is the team's choice).
   out.slideOrder = [...(settings.slideOrder ?? base.slideOrder ?? [])]
-  if (settings.hiddenSlides?.length) out.hiddenSlides = [...settings.hiddenSlides]
+  out.hiddenSlides = [...(settings.hiddenSlides ?? base.hiddenSlides ?? [])]
   return out
 }
 export const sameMeetingSettings = (a: MeetingSettings | undefined, b: MeetingSettings | undefined) => Boolean(a?.oldPiLimits) === Boolean(b?.oldPiLimits) && Boolean(a?.teamNotes?.length) === Boolean(b?.teamNotes?.length) && Boolean(a?.colourNotes?.length) === Boolean(b?.colourNotes?.length) && Boolean(a?.slideNotes?.length) === Boolean(b?.slideNotes?.length) && Boolean(a?.fieldNotes?.length) === Boolean(b?.fieldNotes?.length) && JSON.stringify(serializeMeetingSettings(a ?? defaultMeetingSettings()) ?? null) === JSON.stringify(serializeMeetingSettings(b ?? defaultMeetingSettings()) ?? null)

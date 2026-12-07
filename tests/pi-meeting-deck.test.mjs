@@ -180,7 +180,7 @@ test('PIR-106, PIR-107: the slides rearranged and hidden — Title fixed, group 
   assert.deepEqual(bad.hiddenSlides, [])
   assert.deepEqual(bad.slideNotes, ['The slide order is not a list — the default order is used.', 'The hidden slides are not a list — every slide is shown.'])
   assert.match(slideNotesNote(bad.slideNotes), /^Not all of the slide setup saved in Git can be used: The slide order is not a list/)
-  assert.deepEqual([serializeMeetingSettings(defaults).slideOrder, serializeMeetingSettings(defaults).hiddenSlides], [defaults.slideOrder, undefined], 'PIR-200: the default order is written, nothing hidden is not')
+  assert.deepEqual([serializeMeetingSettings(defaults).slideOrder, serializeMeetingSettings(defaults).hiddenSlides], [defaults.slideOrder, []], 'PIR-200: the default order and nothing hidden are written')
   const out = serializeMeetingSettings(settings)
   assert.deepEqual(out.hiddenSlides, ['completion', 'learnings'])
   assert.deepEqual(out.slideOrder, settings.slideOrder, 'the whole order written')
