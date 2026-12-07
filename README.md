@@ -130,7 +130,7 @@ The sidebar shows version, build ID and build date/time in **IST**; the Force Up
 
 Updates always require acknowledgment of unfinished forms. Pending saves and active Azure fetches block reload. A failed save or unsaved fetched preview requires exporting JSON first; the update backup includes the current preview and its scope. Export does not capture text in unsubmitted forms, so save or cancel those first. Desktop **Force Update** uses a trusted, narrow Electron cache-ignoring reload and reloads the installed package only—it does not download/install a new executable. The web button is also available on the startup/recovery screen, where it never exports an unread dataset as if it had been loaded.
 
-Every push or pull request to `main` runs static analysis, the unit tests and compiles the production web bundle; where `BUILD_INSTALLERS` is `true` (CI-14) it also packages the Windows NSIS installer, calculates its SHA-256 checksum and publishes the result as a 30-day workflow artifact.
+Every push or pull request to `main` runs static analysis, the unit tests, compiles the production web bundle and checks the desktop app without an installer (packaged as a folder, then started — CI-15); where `BUILD_INSTALLERS` is `true` (CI-14) it also packages the Windows NSIS installer, calculates its SHA-256 checksum and publishes the result as a 30-day workflow artifact.
 
 Pushing a version tag such as `v0.1.0` runs the same verified pipeline and deploys the installer, blockmap and checksum to a GitHub Release. The workflow uses the repository-scoped `GITHUB_TOKEN`; no personal access token or application secret is required.
 

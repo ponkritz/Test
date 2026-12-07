@@ -82,14 +82,14 @@ jobs:
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   # CI-14: the desktop installers are built only where the repository variable BUILD_INSTALLERS is 'true' (Settings →
-  # Secrets and variables → Actions → Variables). Without it this job validates on Linux (lint, version, change note,
-  # unit tests, web build) and packages nothing, the macOS job and both installer publishers are skipped, and the
-  # versioned release is published without installer files.
+  # Secrets and variables → Actions → Variables). Without it this job still validates on Windows (lint, version, change
+  # note, unit tests, web build) and checks the desktop app (CI-15: packaged without an installer, then started), the
+  # macOS job and both installer publishers are skipped, and the versioned release is published without installer files.
   validate-and-package:
     name: Validate and package Windows application
     needs: release-commit
     if: ${{ !cancelled() && needs.release-commit.result != 'failure' }}
-    runs-on: ${{ vars.BUILD_INSTALLERS == 'true' && 'windows-latest' || 'ubuntu-latest' }}
+    runs-on: windows-latest
     timeout-minutes: 30
 
     steps:
@@ -141,9 +141,18 @@ jobs:
       - name: Build web application
         run: pnpm build:web
 
+      # CI-15: without the installer the desktop app is still packaged (unpacked folder only) ...
+      - name: Package desktop application without an installer
+        if: vars.BUILD_INSTALLERS != 'true'
+        run: pnpm exec electron-builder --win dir --publish never
+
       - name: Package Windows installer
         if: vars.BUILD_INSTALLERS == 'true'
         run: pnpm exec electron-builder --win nsis --publish never
+
+      # ... and started: the window opens, the app renders, the desktop bridges are there, the page cannot reach Node.js.
+      - name: Start the packaged desktop application
+        run: node scripts/desktop-check.mjs "release/win-unpacked/Demand Planning Hub.exe"
 
       - name: Record installer checksum
         if: vars.BUILD_INSTALLERS == 'true'
