@@ -2,6 +2,13 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.42.0 — 2026-12-07
+
+**Changed**
+- **Desktop installers are built only where asked for** — CI builds and publishes the Windows installer and the macOS disk image only in a repository whose Actions variable `BUILD_INSTALLERS` is `true`. This repository does not set it: every pull request and merge is still validated and now also **checks the desktop app without an installer** (packaged as a folder, then started: the window opens, the app renders, the page cannot reach Node.js — CI-15, TC-CI-11), tested end to end, tagged, released (without installer files) and deployed as the web app, while the `desktop-latest` release keeps the last installers published here, so a desktop app installed from this repository finds no newer build. A copy of the repository that sets the variable builds its own installers and must point its desktop app at its own `desktop-latest` release (CI-14, CI-01…03, CI-10; TC-CI-10; LIM-439; DF-883).
+
+PR #106.
+
 ## v15.41.3 — 2026-12-07
 
 **Changed**
