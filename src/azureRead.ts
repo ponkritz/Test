@@ -274,3 +274,10 @@ export async function readTeamIdentities(config: AzureConfig, pat: string, trans
   const response = await transport({ ...config, pat: pat.trim(), operation: 'team-members' }) as { value?: { identity?: { id?: unknown; displayName?: unknown; uniqueName?: unknown; isContainer?: unknown } }[] }
   return (response.value ?? []).flatMap(({ identity }) => identity && identity.isContainer !== true && typeof identity.displayName === 'string' && identity.displayName.trim() ? [{ name: identity.displayName.trim().slice(0, 120), ...(typeof identity.id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identity.id.trim()) ? { id: identity.id.trim().toLowerCase() } : {}), ...(typeof identity.uniqueName === 'string' && /^[^\s@]+@[^\s@]+$/.test(identity.uniqueName) ? { email: identity.uniqueName.trim().toLowerCase().slice(0, 200) } : {}) }] : [])
 }
+
+// The cache with the fetched items put in (by key; a fetched item replaces the kept one).
+export function mergeAzureWorkItems(current: AzureWorkItem[], incoming: AzureWorkItem[]) {
+  const merged = new Map(current.map((item) => [item.key, item]))
+  for (const item of incoming) merged.set(item.key, item)
+  return [...merged.values()]
+}
