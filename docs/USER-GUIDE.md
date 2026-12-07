@@ -611,9 +611,11 @@ While a save runs:
 
 If a row could not be saved, the result names it with the reason. The row keeps the hours you typed and its **Unsaved** mark, so you can press Save again.
 
-With unsaved changes the app asks before you lose them. Opening another page, changing the month or changing the person asks **Discard the unsaved Time Writing changes?** — **Keep editing** stays where you are, **Discard changes** drops what you typed and goes on. Closing or reloading the app asks too (the browser's own question; in the desktop app **Stay** / **Leave**).
+With unsaved changes the app asks before you lose them. Opening another page, changing the month or changing the person asks **Discard the unsaved Time Writing changes?** — **Keep editing** stays where you are, **Discard changes** drops what you typed and goes on. Starting **View as** and **Take the tour** ask the same.
 
-Nothing you type goes with you to another month or person: after a change of month or person the page starts without typed hours and ticks.
+In a browser, closing or reloading the tab asks too, with the browser's own question. The desktop app does not ask when you close, reload or update it: save your hours first.
+
+Nothing you type goes with you to another month or person: after a change of month or person the page starts anew, without typed hours and ticks. Choosing your own name instead of **Me** counts as a change of person.
 
 If you leave while a save runs, the save goes on in the background. A row of it that fails after you chose **Discard changes** does not keep its hours; Background jobs names it.
 

@@ -148,8 +148,10 @@ test('ACT-46, ACT-47, ACT-51: App opens a page, changes the month and the person
   assert.match(app, /label: 'Take the tour',[^\n]*onClick: startTour \}/)
   // The other ways of opening a page: a view, an added page, a Windchill export, a settings page (also from Search
   // settings and a settings pop-up), the user guide, the start view, starting View as.
-  for (const name of ['openView', 'openOnDemand', 'openWindchill', 'openSettings', 'switchView']) assert.match(app, new RegExp(`const ${name} = \\([^)]*\\) => guarded\\(\\(\\) => \\{[^\\n]*setPageNow\\([^\\n]*\\}, 'page'\\)`), `${name} asks first`)
-  assert.match(lineWith(app, 'const openUserGuide = '), /guarded\(\(\) => \{ setDocsVisit\(\(visit\) => visit \+ 1\); setPageNow\('docs'\) \}, 'page'\)/)
+  for (const name of ['openView', 'openOnDemand', 'openWindchill', 'openSettings', 'switchView', 'openUserGuide']) assert.match(app, new RegExp(`const ${name} = \\([^)]*\\) => guarded\\(\\(\\) => \\{[^\\n]*setPageNow\\([^\\n]*\\}, 'page'\\)`), `${name} asks first`)
+  // The user guide: the stored Documentation tab is written inside the guarded action too, so Keep editing changes nothing (DF-836).
+  const guide = lineWith(app, 'const openUserGuide = ')
+  assert.match(guide, /^\s*const openUserGuide = \(\) => guarded\(\(\) => \{ try \{ localStorage\.setItem\('demand-planning-docs-tab-v1', 'USER-GUIDE\.md'\) \} catch \{[^}]*\} setDocsVisit\(\(visit\) => visit \+ 1\); setPageNow\('docs'\) \}, 'page'\)$/)
   assert.match(app, /<ViewAsDialog [^\n]*onStart=\{\(next\) => guarded\(\(\) => \{ setViewAs\(next\); setViewAsOpen\(false\); setPageNow\(startPageOf\(startView\)\) \}, 'page'\)\}/)
   // Exit View as for a person changes the person shown: asked as a change of the person; for a role nothing is typed for anyone else.
   assert.match(app, /onClick=\{\(\) => viewAs\?\.kind === 'person' \? guarded\(\(\) => setViewAs\(null\), 'person'\) : setViewAs\(null\)\}>Exit View as</)
@@ -164,6 +166,60 @@ test('ACT-46, ACT-47, ACT-51: App opens a page, changes the month and the person
   assert.match(app, /const pageProps = \{ store, month, setMonth \}/)
   assert.doesNotMatch(app, /=\{setPageNow\}|=\{setMonthNow\}|navigate=\{setPageNow\}/)
   assert.match(app, /<MyActivitiesPage [^\n]*onOpen=\{setPage\}/)
+})
+
+test('ACT-46, ACT-51: no page, month, person or View-as change in App goes around the leave guard except the tour\'s own steps and navigation by the app itself (TC-ACT-40)', () => {
+  // Every call of a raw setter in src/App.tsx (comments left out), as [setter, how it is reached]. A call is "guarded"
+  // when it stands inside the action given to guarded(…) on its line; every other call must be one of the places
+  // named below, each exactly once. A new caller outside the guard changes this list and fails here: decide then
+  // whether it is asked for by the person (→ guarded) or is the app's own (→ name it here, with the requirement).
+  const code = app.split('\n').map((line) => line.replace(/^\s*\/\/.*$/, '').replace(/\{\/\*.*?\*\/\}/g, ''))
+  const setters = ['setPageNow', 'setMonthNow', 'my.setName', 'setViewAs']
+  // The text of every guarded(…) action of a line: from "guarded(() =>" to its closing "}, '<cause>')" or ", '<cause>')".
+  const guardedParts = (line) => [...line.matchAll(/guarded\(\(\) => (\{.*?\}|[^{][^,]*?), '(page|month|person|tour)'\)/g)].map((match) => ({ body: match[1], cause: match[2] }))
+  const calls = []
+  for (const line of code) {
+    const inside = guardedParts(line)
+    for (const setter of setters) {
+      const piece = `${setter}(`
+      const total = count(line, piece), guardedCalls = inside.reduce((sum, part) => sum + count(part.body, piece), 0)
+      for (const part of inside) for (let n = 0; n < count(part.body, piece); n++) calls.push(`${setter} guarded:${part.cause}`)
+      for (let n = 0; n < total - guardedCalls; n++) calls.push(`${setter} RAW ${line.trim().slice(0, 70)}`)
+    }
+  }
+  const raw = calls.filter((call) => call.includes(' RAW '))
+  // The allowed unguarded calls, exactly: the page already shown (no change), the tour's return and its own steps
+  // (ACT-51), and Exit View as from a role view (the person shown does not change).
+  assert.deepEqual(raw, [
+    'setPageNow RAW const setPage = (next: Page) => { if (next === requested) setPageNow(n',
+    'setPageNow RAW const endTour = () => { if (tour) setPageNow(tour.from); setTour(null)',
+    'setPageNow RAW const openTourPage = useCallback((next: Page) => setPageNow(next), [])',
+    'setViewAs RAW {access.viewingAs && <div className="view-as-banner" role="status"><sp',
+  ])
+  // … the first of them only for the same page, the last only for a role.
+  assert.match(app, /if \(next === requested\) setPageNow\(next\); else guarded\(/)
+  assert.match(app, /viewAs\?\.kind === 'person' \? guarded\(\(\) => setViewAs\(null\), 'person'\) : setViewAs\(null\)\}>Exit View as</)
+  // The guarded calls, by setter and cause: eight page changes (setPage, switchView, openView, openUserGuide,
+  // openOnDemand, openWindchill, openSettings, starting View as), one month, one person, View as started and ended.
+  const tally = {}
+  for (const call of calls.filter((entry) => !entry.includes(' RAW '))) tally[call] = (tally[call] ?? 0) + 1
+  assert.deepEqual(tally, { 'setPageNow guarded:page': 8, 'setMonthNow guarded:month': 1, 'my.setName guarded:person': 1, 'setViewAs guarded:page': 1, 'setViewAs guarded:person': 1 })
+  // Nothing was missed by the reading above: the totals of each name in the code (calls plus the two declarations).
+  const all = code.join('\n')
+  assert.deepEqual(setters.map((setter) => count(all, `${setter}(`)), [11, 1, 1, 3])
+  assert.deepEqual(['setPageNow', 'setMonthNow', 'setViewAs'].map((setter) => (all.match(new RegExp(`\\b${setter}\\b`, 'g')) ?? []).length), [12, 2, 4], 'each name: its calls and its useState declaration — never passed on as a value')
+  assert.match(all, /const \[requested, setPageNow\] = useState<Page>\(/)
+  assert.match(all, /const \[month, setMonthNow\] = useState\(/)
+  assert.match(all, /const \[viewAs, setViewAs\] = useState<ViewAs \| null>\(null\)/)
+  // The person: App is the only caller of setName (the pages get `my` to read), so the picker is the one way.
+  const sources = readdirSync(new URL('../src/', import.meta.url), { recursive: true }).map(String).filter((name) => /\.tsx?$/.test(name))
+  const callers = sources.filter((name) => /\.setName\(/.test(readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8')))
+  assert.deepEqual(callers, ['App.tsx'])
+  // Navigation by the app itself (ACT-51) calls no setter at all: the page shown is derived from the roles.
+  assert.match(all, /const page = allowed\(requested\) \? requested : pages\.find\(\(entry\) => allowed\(entry\.id\)\)\?\.id \?\? 'admin'/)
+  // After a view is deleted on its own page (onGone) the app opens the start page through setPage — guarded, and
+  // never reached from Time Writing (it is shown on the deleted view's page).
+  assert.match(all, /setGoneNote\(\{ page: target, text \}\); setPage\(target\)/)
 })
 
 test('ACT-48: MyActivitiesPage is keyed by the month and the person, so each change starts it empty (TC-ACT-42)', () => {

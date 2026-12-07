@@ -155,3 +155,288 @@ const actual = (row) => row.getByRole('textbox', { name: /^Actual hours for / })
 const word = (row, state) => row.locator('.act-row-state', { hasText: new RegExp(`^${state}$`) })
 // What a row shows of its mark: the class, the word in its small line, and the backgrounds of the cells shown.
 const look = (row) => row.evaluate((tr) => ({ marked: tr.classList.contains('act-changed'), word: tr.querySelector('.act-row-state')?.textContent ?? '', backgrounds: [...new Set([...tr.cells].filter((cell) => getComputedStyle(cell).display !== 'none').map((cell) => getComputedStyle(cell).backgroundColor))] }))
+
+// The question (ACT-46), its two buttons, the menu entry of another page and the header's controls.
+const title = 'Discard the unsaved Time Writing changes?'
+const savingNote = 'A save is still running and goes on in the background. If one of its rows fails after you leave, the hours typed for it are not kept; Background jobs names the row.'
+const question = (count, month, cause) => `${count} unsaved change${count === 1 ? '' : 's'} on Time Writing for ${month} ${count === 1 ? 'is' : 'are'} not saved to Azure DevOps. ${cause} discards ${count === 1 ? 'it' : 'them'}.`
+function shell(page) {
+  const ask = page.getByRole('dialog', { name: title, exact: true })
+  const gone = () => ask.waitFor({ state: 'detached' })
+  return {
+    ask, gone,
+    // The question as shown, waited for: its text with the count, the month and the cause.
+    asked: async (count, month, cause) => { await ask.waitFor(); await ask.getByText(question(count, month, cause), { exact: true }).waitFor() },
+    keep: async () => { await ask.getByRole('button', { name: 'Keep editing', exact: true }).click(); await gone() },
+    discard: async () => { await ask.getByRole('button', { name: 'Discard changes', exact: true }).click(); await gone() },
+    heading: page.locator('header.topbar h1'),
+    onPage: (name) => page.waitForFunction((label) => document.querySelector('header.topbar h1')?.textContent.trim() === label, name),
+    other: page.locator('.sidebar nav button', { hasText: 'My dashboard' }).first(),
+    month: page.getByRole('textbox', { name: 'Month', exact: true }),
+    person: page.getByRole('combobox', { name: 'Person', exact: true }),
+    barTitle: (month) => page.locator('.act-bar-title', { hasText: `Your activities for ${month}` }),
+    left: () => page.locator('.activities-page').waitFor({ state: 'detached' }),
+  }
+}
+const ticks = (table) => table.locator('tbody input[type=checkbox]:checked')
+
+test('TC-ACT-38: Time Writing — a menu click with unsaved hours asks first: Keep editing keeps them, Discard changes leaves and nothing is typed on return; without unsaved changes nothing is asked', async () => {
+  const { page, context, errors, azure, taskRow, save, saveNamed, tile, marked } = await openTimeWriting()
+  const { ask, gone, asked, keep, discard, heading, onPage, other, left } = shell(page)
+  const a = taskRow(202), b = taskRow(302)
+  await saveNamed('Nothing to save').waitFor()
+  await a.waitFor()
+
+  // Without unsaved changes (the tile is not shown) the menu click opens the page at once.
+  assert.equal(await tile.count(), 0)
+  await other.click()
+  await left()
+  await onPage('My dashboard')
+  assert.equal(await ask.count(), 0, 'no question')
+  await navigate(page, 'Time Writing')
+  await saveNamed('Nothing to save').waitFor()
+
+  // One typed hour: the tile reads 1, and the menu click asks first — the page stays.
+  await actual(a).fill('5')
+  await word(a, 'Unsaved').waitFor()
+  await tile.waitFor()
+  assert.match(await text(tile), /^Unsaved changes 1\b/)
+  await other.click()
+  await asked(1, label, 'Opening another page')
+  assert.equal(await text(heading), 'Time Writing')
+  assert.match(await text(ask), new RegExp(`^TIME WRITING · ${label.toUpperCase()}\\b`), 'the eyebrow names the month')
+  assert.equal(await ask.getByText('A save is still running', { exact: false }).count(), 0, 'no save runs: no sentence about one')
+  // Keep editing first, a ghost button, with the focus; Discard changes last, the danger button.
+  assert.deepEqual(await ask.locator('.modal-actions button').evaluateAll((list) => list.map((button) => [button.textContent, button.className])), [['Keep editing', 'ghost'], ['Discard changes', 'danger-button']])
+  await page.waitForFunction(() => document.activeElement?.textContent === 'Keep editing')
+  // Keep editing, Escape and × close the question and change nothing.
+  const kept = async (how) => {
+    await gone()
+    assert.deepEqual([await text(heading), await actual(a).inputValue(), (await look(a)).word, (await text(tile)).match(/^Unsaved changes (\d+)/)?.[1], (await save.innerText()).trim()], ['Time Writing', '5', 'Unsaved', '1', 'Save 1 activity'], how)
+  }
+  await keep()
+  await kept('Keep editing')
+  await other.click()
+  await asked(1, label, 'Opening another page')
+  await page.keyboard.press('Escape')
+  await kept('Escape')
+  await other.click()
+  await asked(1, label, 'Opening another page')
+  await ask.getByRole('button', { name: 'Close', exact: true }).click()
+  await kept('×')
+  // The page already shown is no change: its own menu entry does not ask.
+  await page.locator('.sidebar nav button', { hasText: 'Time Writing' }).first().click()
+  await onPage('Time Writing')
+  assert.equal(await ask.count(), 0)
+  assert.equal(await actual(a).inputValue(), '5')
+  // A second change: the text says 2, in the plural.
+  await actual(b).fill('3')
+  await saveNamed('Save 2 activities').waitFor()
+  await other.click()
+  await asked(2, label, 'Opening another page')
+  // Discard changes opens the page asked for …
+  await discard()
+  await left()
+  await onPage('My dashboard')
+  // … and back on Time Writing nothing is typed: the saved values, no mark, no tile.
+  await navigate(page, 'Time Writing')
+  await saveNamed('Nothing to save').waitFor()
+  await a.waitFor()
+  assert.deepEqual([await actual(a).inputValue(), await actual(b).inputValue(), await marked.count(), await tile.count()], ['2', '', 0, 0])
+  // Nothing was written, and with nothing unsaved the menu click opens the page at once again.
+  assert.deepEqual([azure.patches.length, azure.posts.length], [0, 0])
+  await other.click()
+  await left()
+  assert.equal(await ask.count(), 0)
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
+test('TC-ACT-41: a month or person change with unsaved changes asks first: Keep editing shows the month still in use; after Discard changes the new month has nothing ticked and Save reads Nothing to save', async () => {
+  const { page, context, errors, azure, table, rowWith, taskRow, save, saveNamed, tile, marked } = await openTimeWriting()
+  const { ask, asked, keep, discard, month, person, barTitle } = shell(page)
+  const a = taskRow(202), sams = taskRow(802)
+  await saveNamed('Nothing to save').waitFor()
+  await a.waitFor()
+  assert.equal(await month.inputValue(), thisMonth)
+
+  // A row ticked to add with hours typed, and hours typed on a month Task: 2 unsaved changes.
+  const trainingBox = page.getByRole('checkbox', { name: /^Add .*Training/ }), training = rowWith(trainingBox)
+  await trainingBox.check()
+  await actual(training).fill('4')
+  await actual(a).fill('5')
+  await saveNamed('Save 2 activities').waitFor()
+  assert.match(await text(tile), /^Unsaved changes 2\b/)
+  // The Month control: the question first; the control and the page still show the month in use.
+  await month.fill(nextMonth)
+  await asked(2, label, 'Changing the month')
+  assert.equal(await month.inputValue(), thisMonth, 'until Discard changes the control shows the month still in use')
+  assert.equal(await barTitle(label).count(), 1)
+  await keep()
+  assert.deepEqual([await month.inputValue(), await trainingBox.isChecked(), await actual(training).inputValue(), await actual(a).inputValue(), (await save.innerText()).trim()], [thisMonth, true, '4', '5', 'Save 2 activities'], 'Keep editing: the month and everything typed unchanged')
+  // Discard changes: the next month, empty — nothing ticked, nothing typed, nothing marked or counted.
+  await month.fill(nextMonth)
+  await asked(2, label, 'Changing the month')
+  await discard()
+  await barTitle(nextLabel).waitFor()
+  await saveNamed('Nothing to save').waitFor()
+  await trainingBox.waitFor()
+  assert.equal(await month.inputValue(), nextMonth)
+  assert.deepEqual([await ticks(table).count(), await trainingBox.isChecked(), await actual(training).inputValue(), await marked.count(), await tile.count()], [0, false, '', 0, 0], 'the row ticked in the other month is not ticked or filled here')
+  // Back, with nothing unsaved: no question, and the first month is empty as well (the discarded values are gone).
+  await month.fill(thisMonth)
+  await barTitle(label).waitFor()
+  assert.equal(await ask.count(), 0)
+  await saveNamed('Nothing to save').waitFor()
+  await a.waitFor()
+  assert.deepEqual([await trainingBox.isChecked(), await actual(training).inputValue(), await actual(a).inputValue(), await marked.count(), await tile.count()], [false, '', '2', 0, 0])
+
+  // The Person picker asks the same question, ending "Changing the person …".
+  const choose = async (name) => { await person.click(); await page.getByRole('listbox').getByRole('option', { name, exact: true }).click() }
+  await actual(a).fill('7')
+  await saveNamed('Save 1 activity').waitFor()
+  await choose('Sam Tester')
+  await asked(1, label, 'Changing the person')
+  assert.deepEqual([await a.count(), await sams.count()], [1, 0], 'the page still shows the person in use')
+  await keep()
+  assert.deepEqual([await actual(a).inputValue(), (await look(a)).word, await sams.count()], ['7', 'Unsaved', 0], 'Keep editing: the person and the typed hours unchanged')
+  await choose('Sam Tester')
+  await asked(1, label, 'Changing the person')
+  await discard()
+  // Sam Tester's activities, empty: nothing typed, ticked, marked or counted; the picker names the person shown.
+  await sams.waitFor()
+  await page.locator('.act-bar-title').click()
+  assert.equal(await person.inputValue(), 'Sam Tester')
+  assert.deepEqual([await a.count(), await actual(sams).inputValue(), await ticks(table).count(), await marked.count(), await tile.count()], [0, '3', 0, 0, 0])
+  // Hours typed for Sam are asked for the same way and do not come along to Lea.
+  await actual(sams).fill('9')
+  await word(sams, 'Unsaved').waitFor()
+  await person.click()
+  await page.getByRole('listbox').getByRole('option').first().click()
+  await asked(1, label, 'Changing the person')
+  await discard()
+  await a.waitFor()
+  await saveNamed('Nothing to save').waitFor()
+  assert.deepEqual([await sams.count(), await actual(a).inputValue(), await marked.count(), await tile.count()], [0, '2', 0, 0])
+  // Nothing was written in this scenario.
+  assert.deepEqual([azure.patches.length, azure.posts.length], [0, 0])
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
+test('TC-ACT-42: a save held in one month does not lock or mark the same Feature\'s row in another month', async () => {
+  const { page, context, errors, azure, table, rowWith, save, saveNamed, tile, marked, states, line } = await openTimeWriting()
+  const { ask, asked, keep, discard, month, barTitle } = shell(page)
+  await saveNamed('Nothing to save').waitFor()
+  // Audit trail has no month Task: its row to add has the same key in every month. Ticked with 6 h in this month.
+  const suggest = page.locator('.act-suggest', { hasText: 'Audit trail' }).getByRole('button', { name: 'Add', exact: true })
+  const auditBox = page.getByRole('checkbox', { name: 'Add Audit trail', exact: true }), audit = rowWith(auditBox)
+  await suggest.click()
+  await actual(audit).fill('6')
+  await saveNamed('Save 1 activity').waitFor()
+  // Save, and Azure DevOps holds the creation of the Task.
+  const gate = azure.hold((entry) => entry.method === 'POST')
+  await saveNamed('Save 1 activity').click()
+  await word(audit, 'Saving…').waitFor()
+  await gate.arrived()
+  assert.deepEqual([await auditBox.isDisabled(), await actual(audit).isDisabled(), (await look(audit)).marked], [true, true, true], 'in its own month the row is held and marked')
+  // Leaving the month asks, with the sentence about the running save (its row still counts); Discard changes.
+  await month.fill(nextMonth)
+  await asked(1, label, 'Changing the month')
+  await ask.getByText(savingNote, { exact: true }).waitFor()
+  await discard()
+  await barTitle(nextLabel).waitFor()
+  await suggest.waitFor()
+  // The next month while the save of the first runs: nothing reads Saving…, nothing is marked, nothing is ticked.
+  assert.deepEqual([await states.count(), await marked.count(), await ticks(table).count(), await tile.count()], [0, 0, 0, 0])
+  assert.equal(azure.posts.length, 1, 'the save is still held')
+  // The same Feature's row here: it can be ticked and typed in, reads Unsaved (not Saving…), and counts for this month.
+  await suggest.click()
+  await auditBox.waitFor()
+  assert.deepEqual([await auditBox.isChecked(), await auditBox.isDisabled(), await actual(audit).isDisabled(), await actual(audit).inputValue()], [true, false, false, ''], 'not locked, and the 6 of the other month is not here')
+  await actual(audit).fill('7')
+  await word(audit, 'Unsaved').waitFor()
+  assert.equal(await word(audit, 'Saving…').count(), 0)
+  assert.match(await text(tile), /^Unsaved changes 1\b/)
+  // One save at a time (ACT-44) still holds for the app: Save waits, with the line that says why.
+  await line.waitFor()
+  assert.deepEqual([(await save.innerText()).trim(), await save.isDisabled()], ['Saving…', true])
+  // Leaving this month asks for its own change only — no sentence about the save: none of its rows counts here.
+  await month.fill(thisMonth)
+  await asked(1, nextLabel, 'Changing the month')
+  assert.equal(await ask.getByText('A save is still running', { exact: false }).count(), 0)
+  await keep()
+  // The held save ends: what is typed in this month stays — ticked, 7, Unsaved, counted by Save.
+  gate.release()
+  await saveNamed('Save 1 activity').waitFor()
+  assert.deepEqual([await auditBox.isChecked(), await actual(audit).inputValue(), (await look(audit)).word, await marked.count()], [true, '7', 'Unsaved', 1])
+  // The save wrote the first month only: one Task named after it, with the 6 of the moment Save was pressed.
+  assert.deepEqual(azure.posts.map((post) => [post.type, post.title]), [['Task', `${label} | Audit trail`]])
+  const created = azure.world.find((item) => item.fields['System.Title'] === `${label} | Audit trail`)
+  assert.deepEqual(hourPatches(azure), [[created.id, { CompletedWork: 6 }]])
+  // Back in the first month (this month's 7 discarded): the new Task's row with the saved 6, nothing typed or marked.
+  await month.fill(thisMonth)
+  await asked(1, nextLabel, 'Changing the month')
+  await discard()
+  await barTitle(label).waitFor()
+  const added = rowWith(page.getByRole('link', { name: `#${created.id}`, exact: true }))
+  await added.waitFor()
+  await saveNamed('Nothing to save').waitFor()
+  assert.deepEqual([await actual(added).inputValue(), await marked.count(), await states.count(), await tile.count(), await ticks(table).count()], ['6', 0, 0, 0, 0])
+  assert.equal(azure.posts.length, 1, 'nothing was added for the other month')
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
+test('TC-ACT-43: reloading with unsaved hours raises the browser\'s leave dialog; without unsaved changes it does not', async () => {
+  const { page, context, errors, azure, taskRow, saveNamed, tile } = await openTimeWriting()
+  const a = taskRow(202)
+  await saveNamed('Nothing to save').waitFor()
+  await a.waitFor()
+  // Every dialog of the browser is recorded; the first answer is Stay (dismiss), later ones Leave (accept).
+  const seen = []
+  let answer = 'dismiss'
+  page.on('dialog', async (dialog) => { seen.push(dialog.type()); await dialog[answer]() })
+  const reloaded = async () => { await page.reload(); await page.locator('.sidebar nav').waitFor(); await navigate(page, 'Time Writing'); await saveNamed('Nothing to save').waitFor(); await a.waitFor() }
+  // The app has other reasons to warn on leaving that are not Time Writing's: a background job that still runs (NAV-36)
+  // and app data not yet written to this browser's database (just after a start or a fetch). Waited for — nothing in the
+  // page objects to leaving — so that a dialog seen afterwards is the one of the typed hours. With unsaved Time Writing
+  // changes this never becomes true: a listener registered without them would fail the step here.
+  const settled = () => page.waitForFunction(() => { const event = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(event); return !event.defaultPrevented })
+
+  // Without unsaved changes: a reload asks nothing.
+  await settled()
+  await reloaded()
+  assert.deepEqual(seen, [])
+  await settled()
+  // With a typed hour (typed with the keyboard, as a person does): the browser's own leave dialog; Stay keeps it.
+  await actual(a).click()
+  await actual(a).press('ControlOrMeta+a')
+  await page.keyboard.type('5')
+  await tile.waitFor()
+  const asked = page.waitForEvent('dialog')
+  const stayed = page.reload().then(() => 'reloaded', () => 'stayed')
+  assert.equal((await asked).type(), 'beforeunload')
+  await page.waitForFunction(() => document.querySelector('.act-bar-title'))
+  assert.deepEqual([seen, await actual(a).inputValue(), (await look(a)).word, (await text(tile)).match(/^Unsaved changes (\d+)/)?.[1]], [['beforeunload'], '5', 'Unsaved', '1'], 'Stay: the page and the typed hour are kept')
+  assert.equal(await stayed, 'stayed', 'the reload did not happen')
+  // Typed back to the saved value: nothing is unsaved any more, and a reload asks nothing.
+  await actual(a).fill('2')
+  await tile.waitFor({ state: 'detached' })
+  await settled()
+  await reloaded()
+  assert.deepEqual(seen, ['beforeunload'], 'no second dialog')
+  // Typed again and Leave: the app reloads and nothing is typed.
+  await settled()
+  await actual(a).click()
+  await actual(a).press('ControlOrMeta+a')
+  await page.keyboard.type('6')
+  await tile.waitFor()
+  answer = 'accept'
+  await reloaded()
+  assert.deepEqual(seen, ['beforeunload', 'beforeunload'])
+  assert.deepEqual([await actual(a).inputValue(), await tile.count()], ['2', 0])
+  assert.deepEqual([azure.patches.length, azure.posts.length], [0, 0])
+  assert.deepEqual(errors, [])
+  await context.close()
+})
