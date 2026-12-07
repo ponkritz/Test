@@ -42,7 +42,7 @@ test('the versioned release takes its notes from the release-notes entry of its 
 })
 
 test('CI tags every version on main and publishes its release; nobody tags by hand (TC-CI-06)', () => {
-  const workflow = read('.github/workflows/build-and-deploy.yml')
+  const workflow = read('.github/workflows/build-and-deploy.yml').replace(/\r\n/g, '\n') // a Windows checkout has CRLF line ends
   const job = workflow.slice(workflow.indexOf('  publish-tagged-release:'), workflow.indexOf('\n  end-to-end:'))
   assert.match(job, /\(github\.ref == 'refs\/heads\/main' \|\| startsWith\(github\.ref, 'refs\/tags\/v'\)\)/, 'runs on main and on a pushed tag')
   assert.match(job, /needs: \[release-commit, validate-and-package, package-macos, end-to-end\]/, 'only after Windows, macOS and the end-to-end suite pass')
@@ -56,7 +56,7 @@ test('CI tags every version on main and publishes its release; nobody tags by ha
 })
 
 test("CI-14: the desktop installers are built and published only where BUILD_INSTALLERS is 'true'; the release is still tagged and published without them (TC-CI-10)", () => {
-  const workflow = read('.github/workflows/build-and-deploy.yml')
+  const workflow = read('.github/workflows/build-and-deploy.yml').replace(/\r\n/g, '\n') // a Windows checkout has CRLF line ends
   const jobOf = (name) => workflow.split(/\n(?=  [a-z-]+:\n)/).find((part) => part.startsWith(`  ${name}:\n`)) ?? ''
   const on = "vars.BUILD_INSTALLERS == 'true'"
   const validate = jobOf('validate-and-package')
@@ -72,7 +72,7 @@ test("CI-14: the desktop installers are built and published only where BUILD_INS
 })
 
 test('CI-15: the validation job packages the desktop app without an installer and starts it (TC-CI-11)', () => {
-  const workflow = read('.github/workflows/build-and-deploy.yml')
+  const workflow = read('.github/workflows/build-and-deploy.yml').replace(/\r\n/g, '\n') // a Windows checkout has CRLF line ends
   const validate = workflow.split(/\n(?=  [a-z-]+:\n)/).find((part) => part.startsWith('  validate-and-package:\n')) ?? ''
   assert.ok(validate.includes("- name: Package desktop application without an installer\n        if: vars.BUILD_INSTALLERS != 'true'\n        run: pnpm exec electron-builder --win dir --publish never\n"), 'an unpacked folder, no installer')
   const start = validate.indexOf('- name: Start the packaged desktop application\n        run: node scripts/desktop-check.mjs "release/win-unpacked/Demand Planning Hub.exe"\n')
