@@ -32,7 +32,7 @@
 // - PIR-106, PIR-107 the order of the slide kinds and the hidden ones (piMeetingSlides.ts; meeting.slideOrder,
 //   meeting.hiddenSlides), read tolerantly.
 // Pure: nothing here touches the DOM, Git or the network.
-import { defaultSlideOrder, readSlides, type SlideKind } from './piMeetingSlides.ts'
+import { defaultHiddenSlides, defaultSlideOrder, readSlides, type SlideKind } from './piMeetingSlides.ts'
 import { sameStream } from './streams.ts'
 
 export type EpicOrder = 'id' | 'features'
@@ -107,7 +107,8 @@ export const defaultMeetingSettings = (): MeetingSettings => ({
   accent: defaultAccent, titleTheme: 'light', teams: [], general: { name: defaultGeneralName, epics: [] }, agenda: defaultAgenda,
   learningsColour: defaultLearningsColour, strugglesColour: defaultStrugglesColour,
   orgName: '', piTitle: defaultPiTitle, qms: '', author: '', dept: '', titleDate: defaultTitleDate,
-  slideOrder: [...defaultSlideOrder], hiddenSlides: [],
+  // PIR-203: Sections per person hidden by default (a setup never saved); a saved setup keeps its own list.
+  slideOrder: [...defaultSlideOrder], hiddenSlides: [...defaultHiddenSlides],
 })
 // PIR-104: the title-page fields in the order the title slide shows them (Org name above the PI name).
 export const titlePageFields = [
@@ -359,7 +360,7 @@ export function parseMeetingSettings(value: unknown, file = 'pi-review-form.json
   }
   // Whatever still cannot be used together (none known): the defaults, with the reason — the file is never refused.
   const left = problemsOf(settings)
-  if (left.length) return { ...base, fieldNotes: [...fieldNotes, `${left.join(' ').replace(/\.$/, '')} — the defaults are used.`] }
+  if (left.length) return { ...base, slideOrder: read.slideOrder, hiddenSlides: read.hiddenSlides, fieldNotes: [...fieldNotes, `${left.join(' ').replace(/\.$/, '')} — the defaults are used.`] }
   return fieldNotes.length ? { ...settings, fieldNotes } : settings
 }
 // PIR-58 (PM-53): two saves of the meeting settings meanwhile merge key by key (as written in the

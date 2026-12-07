@@ -6,11 +6,11 @@ import { downloadHtml } from './publishTarget'
 import { downloadPptx } from './download'
 import { buildMeetingPptx, meetingPptxName } from './piMeetingPptx'
 import { meetingLook } from './piMeetingHtmlTemplate'
-import { buildMeetingHtml, canConductMeeting, isMeetingHtml, maxMeetingBytes, meetingBytes, meetingFolder, meetingName, meetingPath, meetingPi, meetingSaveBlock, meetingSlides, meetingTitle, savedMeetingsKey, type Meeting } from './piMeeting'
+import { buildMeetingHtml, canConductMeeting, isMeetingHtml, maxMeetingBytes, meetingBytes, meetingFolder, meetingName, meetingPath, meetingPi, meetingSaveBlock, meetingSlides, meetingTitle, risksNotRead, savedMeetingsKey, type Meeting } from './piMeeting'
 import { arrangementSaveBlock, deckFor, gitCopyNotTicked, inScope, readSavedArrangement, saveDeckArrangementTo, type ArrangementSaveState, type MeetingArrangement, type MeetingScope } from './piMeetingArrange'
 import { reviewStartLabel } from './piReviewStart'
 import { exportStamp } from './printExport'
-import { prepareMeeting, type MeetingContext, type MeetingRow } from './piMeetingPrepare'
+import { prepareMeeting, type MeetingContext, type MeetingRow, type RisksRead } from './piMeetingPrepare'
 import type { PiFormSetup } from './piReviewSetup'
 
 // PIR-40…PIR-47 Conduct PI Meeting on PI Review: who may build it and why not, the build as one Background jobs entry
@@ -24,6 +24,8 @@ export interface MeetingGit {
   // PM-23: the repository and branch the meetings are read from (the list is read again when they change).
   config?: { owner: string; repo: string; branch: string } | null
   listMeetings: (folder: string) => Promise<string[]>; readMeeting: (path: string) => Promise<string>; writeMeeting: (path: string, html: string, commitMessage: string) => Promise<{ sha: string; commitUrl: string }>
+  // PIR-204: the project risks file (risks/risks.json) for the Risks slide.
+  readRisks?: () => Promise<{ text: string | null }>
   // PIR-110: the PowerPoint template kept in Storage (null: none).
   readMeetingTemplate?: () => Promise<Uint8Array | null>
   // PIR-183, PIR-187: this PI's slide arrangement (arrangement.json next to its meetings; null: none saved).
@@ -79,7 +81,21 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
 
   // PIR-42…PIR-47, PIR-181: one build — a snapshot of the Features shown and their Discussions at the click; scoped: a
   // Review of the person's own slides (PM-57: the pure step in src/piMeetingPrepare.ts).
-  const prepareAt = (scoped: boolean) => prepareMeeting({ pi, rows, setup, start, config, pat, readBlocked, viewer, context, scope }, scoped)
+  // PIR-204: the open risks for the Risks slide, read at the click; not read with sample data or without Git storage,
+  // and a file that cannot be read or used is named on the slide instead of shown as "no risks".
+  const readRisks: RisksRead = async () => {
+    if (viewer.isSample || git?.isSample) return { risks: 'not-read', note: risksNotRead.sample }
+    if (!git?.readRisks || !git.connected) return { risks: 'not-read', note: risksNotRead.noGit }
+    try {
+      const { parseRisks, liveRisks } = await import('./risks')
+      // The reason on the slide is a fixed text: a Git error can name the repository, which the deck never holds (PIR-43).
+      let text: string | null
+      try { text = (await git.readRisks()).text } catch { return { risks: 'not-read', note: risksNotRead.failed('the read failed') } }
+      const file = parseRisks(text)
+      return { risks: liveRisks(file).filter((risk) => risk.status === 'open').map((risk) => ({ id: risk.id, title: risk.title, description: risk.description, features: risk.features.map((feature) => ({ ...feature })), by: risk.by, at: risk.at })) }
+    } catch { return { risks: 'not-read', note: risksNotRead.failed('the risks file cannot be used') } }
+  }
+  const prepareAt = (scoped: boolean) => prepareMeeting({ pi, rows, setup, start, config, pat, readBlocked, viewer, context, scope, risks: readRisks }, scoped)
   // PIR-183: a PI's saved slide arrangement (none without Git storage, with sample data or when it cannot be read —
   // the setup order is then used, with the reason; PM-46: on the deck also when none is read at all).
   const readsArrangement = Boolean(git?.readMeetingArrangement && git.connected && !git.isSample && !viewer.isSample)
