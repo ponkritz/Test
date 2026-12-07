@@ -12,4 +12,4 @@ bump: minor
 **Fixed**
 - The history of a finished item without a close date is no longer read again at every fetch when it holds no move into a finished state: the read is remembered per item version in this browser, and the two local records of the history reads hold at most 5,000 entries each (FET-24, KB-252).
 
-Limitations LIM-424…LIM-430. R-44, SM-479…SM-485; TC-SPD-09…TC-SPD-16, TC-FET-13.
+Limitations LIM-424…LIM-430. DF-843…DF-855; R-44, SM-479…SM-485; TC-SPD-09…TC-SPD-16, TC-FET-13, TC-FET-14.

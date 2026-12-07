@@ -3940,7 +3940,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   - Step 5: neither start adds a measurement; Last read still shows the start of step 4.
   - No start sends a request to Git beyond those of the reads themselves.
 
-**TC-SPD-13 How long a page takes to draw** — Req SPD-34 — E2E `connection-speed.e2e.mjs` ("TC-SPD-16: a page opened is measured and its row appears in Pages") ; browser check with a view, an On-Demand page, a Table (Query) page and a Windchill export set up, DevTools Application open. *(No L1 test is planned for the page key, the guided tour, a page left early and a hidden window: they are checked here by hand.)*
+**TC-SPD-13 How long a page takes to draw** — Req SPD-34 — L1 `page-speed.test.mjs` ("SPD-34: a page draw is measured from the change of the page key to the first paint after its content; a page left early, the guided tour and a hidden window record nothing (TC-SPD-13)") ; E2E `connection-speed.e2e.mjs` ("TC-SPD-16: a page opened is measured and its row appears in Pages") ; browser check with a view, an On-Demand page, a Table (Query) page and a Windchill export set up, DevTools Application open. *(The L1 test drives the tracker with a fake clock and frame; the page key of each kind of page is checked here by hand.)*
 - Pre: A new browser profile (the guided tour not yet taken), the pages named above reachable; `demand-planning-page-speed-v1` absent.
 - Steps:
   1. Open the app for the first time and take the guided tour to its end (TOUR-09); open the stored value.
