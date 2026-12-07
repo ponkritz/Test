@@ -4190,6 +4190,27 @@ Test data for this section (TD-DMS): a DP release-source connection (its server 
   - Step 3: the Time Writing connection is fetched again once after the job; the Refresh sends no further PATCH for the two stories in this page load. (In TC-DMS-01, where every write was confirmed, the DP table shows the result with no new fetch of the Time Writing connection.)
   - Step 4: the two stories are due again and are moved and closed by the next job; the audit trail has an entry for every story that was changed, also the DT story whose close had failed.
 
+
+**TC-DMS-14 The plan is worked out only where it is used; the app stays responsive with a large board** — Req DMS-20 — L1 `dp-milestone-sprints-job.test.mjs` ("DMS-20: the plan is worked out only while the switch is On or a page that shows it is open; the job uses the plan it is given and plans again only the releases it planned"); `release-source.test.mjs` ("PERF: similarity with counted bigrams gives the same scores"); browser check with real-size data (KB-253).
+- Pre: the Time Writing connection on dev.azure.com with a large board (thousands of items) and the DP view loaded; DP milestone Sprints **Off**.
+- Steps:
+  1. Reload the app, wait for the Time Writing fetch, then click through Home, Time Writing and My Tasks.
+  2. Open Release Details → DP, then Admin → Streams → Bulk creation.
+- Expected:
+  1. Every button answers at once after the fetch; Settings → Connection speed shows no long freeze for these pages.
+  2. The column Milestone User Stories and the panel show the plan (worked out now, which may take a moment on a large board).
+
+**TC-DMS-15 The Feature of each release is matched once a day; the job runs once a day** — Req DMS-21, DMS-10 — L1 `dp-milestone-matches.test.mjs` ("DMS-21: a release’s Feature is matched once a day and kept; later plans that day use it, with the same result"; "DMS-21: the matches are made again on a new day, with another threshold or Epics, for a new release, or when the kept Feature is gone"; "DMS-21: \"no Feature matched\" is kept while the board has as many Features; a Feature added makes it match again"; "DMS-21: a malformed kept record is ignored; only release keys, IDs and numbers are kept"; "DMS-21: the job runs once a day per person — the day is kept after its check, whether something was due or not"); browser check with real-size data.
+- Pre: the Time Writing connection on dev.azure.com with a large board, the DP view loaded, DP milestone Sprints On, DevTools open.
+- Steps:
+  1. Reload the app; wait for the job DP milestone Sprints (or for nothing due). Note Settings → Connection speed.
+  2. Press ⟳ Time Writing and the DP view's ↻; open Release Details → DP.
+  3. In DevTools → Application → Local Storage, set `demand-planning-dp-milestone-job-day-v1` to yesterday's day and reload.
+- Expected:
+  1. One check: the job's result (or nothing) in Background jobs; local storage holds `demand-planning-dp-milestone-matches-v1` (release keys and IDs only).
+  2. No job DP milestone Sprints is started again today; the column appears without a long freeze (the kept matches are used).
+  3. The job runs again (a new day for this computer).
+
 ## 7. Requirements coverage matrix
 
 | Requirement | Test cases |
@@ -5473,6 +5494,7 @@ Test data for this section (TD-DMS): a DP release-source connection (its server 
 | DMS-18 | TC-DMS-12, TC-DMS-01 |
 | DMS-19 | TC-DMS-13 |
 | DMS-20 | TC-DMS-14 |
+| DMS-21 | TC-DMS-15 |
 
 ### Use-case coverage
 
@@ -5531,13 +5553,3 @@ Copy this table for each test run. Status is one of Pass, Fail, Blocked or Not r
 | Test case | Build | Env | Tester | Date | Status | Defect / note |
 |---|---|---|---|---|---|---|
 | TC-… | | | | | | |
-
-
-**TC-DMS-14 The plan is worked out only where it is used; the app stays responsive with a large board** — Req DMS-20 — L1 `dp-milestone-sprints-job.test.mjs` ("DMS-20: the plan is worked out only while the switch is On or a page that shows it is open; the job uses the plan it is given and plans again only the releases it planned"); `release-source.test.mjs` ("PERF: similarity with counted bigrams gives the same scores"); browser check with real-size data (KB-253).
-- Pre: the Time Writing connection on dev.azure.com with a large board (thousands of items) and the DP view loaded; DP milestone Sprints **Off**.
-- Steps:
-  1. Reload the app, wait for the Time Writing fetch, then click through Home, Time Writing and My Tasks.
-  2. Open Release Details → DP, then Admin → Streams → Bulk creation.
-- Expected:
-  1. Every button answers at once after the fetch; Settings → Connection speed shows no long freeze for these pages.
-  2. The column Milestone User Stories and the panel show the plan (worked out now, which may take a moment on a large board).
