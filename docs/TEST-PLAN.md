@@ -1524,6 +1524,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-GIT-45 A GitHub request that never answers is given up and said in plain words** — Req GIT-46, GIT-27 — L1 `page-tabs.test.mjs` ("GIT-46: a GitHub request without an answer is given up after the time limit and reported in plain words (TC-GIT-45)"); browser check: block api.github.com so the request hangs (a proxy that drops answers), press Save to Git — after 2 minutes the save is tried once more, then the message "GitHub did not answer within 2 minutes (network, VPN or proxy): … is not saved. Your change is kept here …" with Retry; nothing is stuck "Saving…".
 
+**TC-GIT-46 The on-prem views' data from Git is loaded after start, file by file** — Req GIT-47, FET-21, SPD-33 — L1 `git-snapshots.test.mjs` ("GIT-47: at start the on-prem views' data is read only after the setup and the start-up fetch (or 60 seconds), once the browser is idle (TC-GIT-46)"; "GIT-47: the files are read one after another and each is applied as soon as it is read, with a turn for the browser between files (TC-GIT-46)"; "GIT-47: applying the files one by one gives the same data as applying them together; an older file never replaces newer data (TC-GIT-46)"); browser check (web app, Git storage with several on-prem view files): reload — the Time Writing fetch runs first; the on-prem views' data arrives view after view after it, and the pages answer clicks meanwhile; Settings → Connection speed shows one Git measurement per file; the Git storage read at start (SPD-33) no longer includes these files.
+
 ### 6.12 Snapshots (requires TD-04)
 
 **TC-SNP-01 SharePoint central storage** — Req SNP-01…03 — *(Retired with SNP-01…03: SharePoint is in the backlog; nothing to run.)*
@@ -5344,6 +5346,7 @@ Test data for this section (TD-DMS): a DP release-source connection (its server 
 | GIT-37 | TC-GIT-29, TC-GIT-31 |
 | GIT-38 | TC-GIT-29, TC-GIT-31 |
 | GIT-46 | TC-GIT-45, TC-PGB-24 |
+| GIT-47 | TC-GIT-46 |
 | SET-20 | TC-SET-10, TC-CON-79 |
 | SET-21 | TC-SET-11 |
 | SET-22 | TC-SET-11 |
