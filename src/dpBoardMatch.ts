@@ -14,7 +14,8 @@ import { matchScore, prepareName, prepareTitle, releaseEntryTitle, releaseFeatur
 // versions are the Title's and the Release field's. A board title equal to the one Create Feature gives the row
 // (dpFeatureTitle, ignoring spaces, case and punctuation) is a 100% match, so a Feature made from the row is always found.
 export interface BoardHit { item: AzureWorkItem; score: number }
-export interface BoardMatch { feature?: BoardHit; story?: BoardHit; closest?: BoardHit }
+// featureTies (DMS-03): other Features scoring exactly as high as `feature` — present only when there are any.
+export interface BoardMatch { feature?: BoardHit; story?: BoardHit; closest?: BoardHit; featureTies?: BoardHit[] }
 
 export const dpProgramOf = (item: AzureWorkItem) => fieldOf(item, 'SourceProgram')?.trim() ?? ''
 const versions = /\bv?\d+(\.\d+)+\b/gi
@@ -62,7 +63,8 @@ export function boardMatch(query: BoardQuery, candidates: DpBoardCandidates, thr
     .sort((a, b) => b.score - a.score || a.item.id - b.item.id)
   const best = (type: string) => hits.find((hit) => hit.item.workItemType === type && hit.score >= threshold)
   const feature = best('Feature'), story = best('User Story')
-  return { ...(feature ? { feature } : {}), ...(story ? { story } : {}), ...(!feature && !story && hits[0] ? { closest: hits[0] } : {}) }
+  const featureTies = feature ? hits.filter((hit) => hit.item.workItemType === 'Feature' && hit.item.id !== feature.item.id && hit.score === feature.score) : []
+  return { ...(feature ? { feature } : {}), ...(story ? { story } : {}), ...(!feature && !story && hits[0] ? { closest: hits[0] } : {}), ...(featureTies.length ? { featureTies } : {}) }
 }
 
 export const dpBoardMatch = (row: AzureWorkItem, candidates: DpBoardCandidates, threshold = 80): BoardMatch =>
