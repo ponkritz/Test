@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { beginRowSave, changedRowKeys, draftsAfterSave, endRowSave, hoursText, isChanged, rowSaveSnapshot, subscribeRowSave, tickedAfterSave } from '../src/timeWritingSave.ts'
+import { beginRowSave, changedRowKeys, draftsAfterSave, endRowSave, hoursText, isChanged, rowSaveFor, rowSaveSnapshot, subscribeRowSave, tickedAfterSave } from '../src/timeWritingSave.ts'
 import { isRunning, listJobs, resetJobs, runInBackground } from '../src/backgroundJobs.ts'
 
 // Time Writing (ACT-39…ACT-44; TC-ACT-33…TC-ACT-37): which rows count as unsaved (the rows Save counts), what stays
@@ -9,6 +9,10 @@ import { isRunning, listJobs, resetJobs, runInBackground } from '../src/backgrou
 // store of the rows a running save holds, and one save at a time (the background job key the page's writes share).
 // The page's own part is checked on its source text: one changed set for the count, the colour and the word; the
 // fields disabled per row key; no wipe of the typed hours.
+// ACT-48, ACT-50 (TC-ACT-42, TC-ACT-44): a running save holds its rows only in the month and for the person it was
+// started for; its end touches only the mount that started it; after Discard changes a failed row keeps nothing typed
+// and is named in the result of the job.
+const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
 const page = readFileSync(new URL('../src/pages/MyActivitiesPage.tsx', import.meta.url), 'utf8')
 const css = readFileSync(new URL('../src/fresh.css', import.meta.url), 'utf8')
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -371,4 +375,122 @@ test('ACT-44: a save started while one runs is refused and not queued (TC-ACT-37
   assert.match(page, /<WriteBlocked reason=\{savingWhy\} \/>/)
   // The buttons of the pop-ups that start a save: Save hours, Add Task, Add User Story, Save activity.
   for (const [handler, name] of [['saveHolidayHours', 'Save hours'], ['saveWorkTask', 'Add Task'], ['saveStory', 'Add User Story'], ['saveNew', 'Save activity']]) assert.match(page, new RegExp(`disabled=\\{[^}]*\\bsaving\\b[^}]*\\}[^>]*onClick=\\{${handler}\\}>${name}<`), `${name} is disabled while a save runs`)
+})
+
+test('ACT-48: the lock and the tint of a running save apply only in the month and for the person it was started for (TC-ACT-42)', () => {
+  endRowSave()
+  const december = '2026-12|Lea Lead|', january = '2027-01|Lea Lead|', other = '2026-12|Sam Tester|', viewed = '2026-12|Lea Lead|sam@example.com'
+  // No save runs: nothing is held anywhere.
+  const idle = rowSaveFor(rowSaveSnapshot(), december)
+  assert.deepEqual([[...idle.keys], [...idle.marked]], [[], []])
+  // A save of December for Lea: a month Task and a row to add whose key is the same in every month ("feature:<id>").
+  beginRowSave(['task:1', 'feature:400'], ['task:1', 'feature:400'], december)
+  const save = rowSaveSnapshot()
+  assert.equal(save.scope, december)
+  // In its own month and for its own person: the rows are held (read-only, Saving…) and marked (the tint).
+  const here = rowSaveFor(save, december)
+  assert.equal(here, save, 'the save itself')
+  assert.deepEqual([here.keys.has('task:1'), here.keys.has('feature:400'), here.marked.has('feature:400')], [true, true, true])
+  // Another month, another person, the same person viewed as someone else: nothing is held and nothing is marked —
+  // also not the row with the same key.
+  for (const [name, scope] of [['another month', january], ['another person', other], ['viewing as a person', viewed], ['no scope', '']]) {
+    const there = rowSaveFor(save, scope)
+    assert.deepEqual([there.keys.size, there.marked.size, there.keys.has('feature:400'), there.marked.has('feature:400'), there.keys.has('task:1')], [0, 0, false, false, false], name)
+    assert.equal(rowSaveFor(save, scope), there, `${name}: the same object for the same input (useSyncExternalStore)`)
+    assert.equal(there, idle, `${name}: as when no save runs`)
+  }
+  // Opened again in December while it runs: held again (the save is a background job, the store is outside the page).
+  assert.equal(rowSaveFor(rowSaveSnapshot(), december), save)
+  // A Close or an added activity started in January holds its row there, not in December.
+  endRowSave()
+  beginRowSave(['task:7'], [], january)
+  assert.deepEqual([rowSaveFor(rowSaveSnapshot(), january).keys.has('task:7'), rowSaveFor(rowSaveSnapshot(), december).keys.size], [true, 0])
+  endRowSave()
+  assert.equal(rowSaveFor(rowSaveSnapshot(), january), idle)
+  // A save started without a scope (the default) is held only by a page without one — never by a month's page.
+  beginRowSave(['task:1'], ['task:1'])
+  assert.deepEqual([rowSaveFor(rowSaveSnapshot(), december).keys.size, rowSaveFor(rowSaveSnapshot(), '').keys.size], [0, 1])
+  endRowSave()
+  // The page: every lock and mark it shows comes from the scoped rows; each of its jobs names its scope.
+  assert.match(page, /const rowSave = rowSaveFor\(useSyncExternalStore\(subscribeRowSave, rowSaveSnapshot\), scope\)/)
+  assert.equal(page.split('rowSaveSnapshot').length - 1, 2, 'imported and read in that one place')
+  assert.equal(page.split(', scope)').length - 1, 4, 'rowSaveFor and the three jobs that hold rows')
+  // The scope is the month, the chosen name and the person viewed as (the app's, the same string as the page's key).
+  assert.match(app, /const timeWritingScope = `\$\{month\}\|\$\{my\.chosenName\}\|\$\{viewAs\?\.kind === 'person' \? viewAs\.email \|\| viewAs\.name : ''\}`/)
+  assert.match(app, /<MyActivitiesPage key=\{timeWritingScope\} scope=\{timeWritingScope\} /)
+})
+
+test('ACT-48: the end of a save of one month and person does not drop the hours typed for another (TC-ACT-42)', () => {
+  // The risk: a row to add has the same key in every month ("feature:400"). A save of December sent 6 for it; in January
+  // the same row is ticked with 6 typed. Applied to January's drafts the end of December's save would drop them:
+  const sent = { 'feature:400': { actual: '6' } }, january = { 'feature:400': { actual: '6' } }, tickedJanuary = { 'feature:400': true }
+  assert.deepEqual(draftsAfterSave(january, sent, { saved: ['feature:400'] }), {}, 'the functions themselves do not know the month')
+  assert.deepEqual(tickedAfterSave(tickedJanuary, ['feature:400']), {})
+  // So the end of a save must reach only the page it was started on. That is how the page is built: the job updates
+  // the state of its own mount (the setters of the closure, functional updates) …
+  assert.match(saveAll, /setHours\(\(current\) => draftsAfterSave\(current, edits, \{ saved: savedKeys, failed: failedKeys, moved \}\)\)/)
+  assert.match(saveAll, /setTicked\(\(current\) => tickedAfterSave\(current, createdKeys\)\)/)
+  // … the typed hours and ticks are state of that mount only …
+  assert.match(page, /const \[hours, setHours\] = useState<Record<string, Hours>>\(\{\}\)/)
+  assert.match(page, /const \[ticked, setTicked\] = useState<Record<string, boolean>>\(\{\}\)/)
+  // … and another month or person is another mount (the key), whose state the ended save's setters do not reach.
+  assert.match(app, /<MyActivitiesPage key=\{timeWritingScope\} scope=\{timeWritingScope\} /)
+  assert.match(app, /const timeWritingScope = `\$\{month\}\|\$\{my\.chosenName\}\|/)
+  // Nothing typed is shared between mounts: the module holds the locked keys only, never drafts.
+  const store = readFileSync(new URL('../src/timeWritingSave.ts', import.meta.url), 'utf8')
+  assert.deepEqual([...store.matchAll(/^let (\w+)/gm)].map((match) => match[1]), ['rowSave'], 'one module-level value: the rows held')
+  assert.match(store, /export type RowSave = \{ readonly keys: ReadonlySet<string>; readonly marked: ReadonlySet<string>; readonly scope: string \}/)
+  // The lock of the ended save does not stay behind in the other month either: ending it clears the store for all.
+  beginRowSave(['feature:400'], ['feature:400'], '2026-12|Lea Lead|')
+  assert.equal(rowSaveFor(rowSaveSnapshot(), '2027-01|Lea Lead|').keys.has('feature:400'), false)
+  endRowSave()
+  assert.equal(rowSaveSnapshot().keys.size, 0)
+  // (The behaviour itself — 7 typed in the other month is still there when the held save ends — is the E2E TC-ACT-42.)
+})
+
+test('ACT-50: after Discard changes a row of the running save that fails keeps no typed hours and the result of the job names it with the reason (TC-ACT-44)', async () => {
+  // Save was pressed with A and E changed and a row to add ticked with hours; then Discard changes emptied the page.
+  const sent = { 'task:1': { actual: '6' }, 'task:2': { actual: '1' }, 'feature:400': { actual: '3' } }
+  const afterDiscard = {}, ticksAfterDiscard = {}
+  // The save ends: A written, E failed, the Task of the row to add could not be added. Nothing typed comes back —
+  // draftsAfterSave only ever removes or moves what is in the drafts now, it never puts back what was sent.
+  assert.equal(draftsAfterSave(afterDiscard, sent, { saved: ['task:1'], failed: ['task:2', 'feature:400'] }), afterDiscard, 'the failed rows keep no typed hours')
+  assert.equal(tickedAfterSave(ticksAfterDiscard, []), ticksAfterDiscard, 'the row that could not be added is not ticked again')
+  // The Task added but its hours not written: nothing to carry to the new Task's row either.
+  assert.equal(draftsAfterSave(afterDiscard, sent, { moved: { 'feature:400': 'task:812' } }), afterDiscard)
+  assert.equal(tickedAfterSave(ticksAfterDiscard, ['feature:400']), ticksAfterDiscard)
+  // So nothing counts as unsaved afterwards: no mark, Save reads Nothing to save.
+  assert.deepEqual(counted(draftsAfterSave(afterDiscard, sent, { failed: Object.keys(sent) }), ticksAfterDiscard), [])
+  // (After Keep editing the same end keeps the failed rows — ACT-43, the case of TC-ACT-36.)
+  assert.deepEqual(draftsAfterSave(sent, sent, { saved: ['task:1'], failed: ['task:2', 'feature:400'] }), { 'task:2': { actual: '1' }, 'feature:400': { actual: '3' } })
+  // Discard changes is the page's discardTyped: it empties the drafts and the ticks the end of the save then reads.
+  assert.match(page, /const discardTyped = useCallback\(\(\) => \{ setHours\(\{\}\); setTicked\(\{\}\); setNewHours\(\{\}\); setClosing\(\{\}\); setCloseMode\(false\) \}, \[\]\)/)
+  // The result: the job returns the text that names each failed row with its reason, and says that it failed …
+  assert.match(saveAll, /const text = `\$\{created\} activit\$\{created === 1 \? 'y' : 'ies'\} added, \$\{saved\} updated for \$\{label\}\.\$\{notes\.map\(\(note\) => ` \$\{note\}`\)\.join\(''\)\}\$\{failed\.length \? ` \$\{failed\.length\} failed — \$\{failed\.join\(' · '\)\}` : ''\}`/)
+  assert.match(saveAll, /return \{ text, failed: failed\.length > 0 \}/)
+  assert.match(saveAll, /failed\.push\(`#\$\{task\.id\}: \$\{failure instanceof Error \? failure\.message : 'failed'\}`\)/)
+  // … which does not depend on the page still being shown: the text is built from the job's own lists, not from state.
+  const job = saveAll.slice(saveAll.indexOf("runInBackground('activities:save'"))
+  assert.ok(job.indexOf('const failed: string[] = []') > 0, 'the list of failures is the job\'s own')
+  // … and Background jobs keeps it as the job's detail, in state "to check" (error) — also when the page is gone.
+  resetJobs(); endRowSave()
+  let fail
+  const failures = []
+  assert.equal(runInBackground('activities:save', 'Save 2 activities for December 2026', async () => {
+    beginRowSave(['task:1', 'task:2'], ['task:1', 'task:2'], '2026-12|Lea Lead|')
+    try {
+      try { await new Promise((_, reject) => { fail = reject }) } catch (failure) { failures.push(`#2: ${failure instanceof Error ? failure.message : 'failed'}`) }
+      const text = `0 activities added, 1 updated for December 2026.${failures.length ? ` ${failures.length} failed — ${failures.join(' · ')}` : ''}`
+      return { text, failed: failures.length > 0 }
+    } finally { endRowSave() }
+  }), true)
+  // The person leaves (Discard changes): the page's guard and state are gone, the job goes on.
+  assert.equal(isRunning('activities:save'), true)
+  fail(new Error('TF401320: mocked refusal of this write.'))
+  await settle(); await settle()
+  const [ended] = listJobs()
+  assert.deepEqual([ended.state, ended.label], ['error', 'Save 2 activities for December 2026'])
+  assert.equal(ended.detail, '0 activities added, 1 updated for December 2026. 1 failed — #2: TF401320: mocked refusal of this write.', 'the row and the reason')
+  assert.equal(rowSaveSnapshot().keys.size, 0, 'and no row stays locked')
+  resetJobs()
 })

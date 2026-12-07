@@ -470,7 +470,7 @@ export default function App() {
   const openView = (id: string) => guarded(() => { setViewId(id); saveBacklogTab(id); setPageNow('board') }, 'page')
   // DOC-12: the profile menu's User guide opens the Documentation page on the user guide (a new mount picks the tab).
   const [docsVisit, setDocsVisit] = useState(0)
-  const openUserGuide = () => { try { localStorage.setItem('demand-planning-docs-tab-v1', 'USER-GUIDE.md') } catch { /* the guide is the first tab anyway */ } guarded(() => { setDocsVisit((visit) => visit + 1); setPageNow('docs') }, 'page') }
+  const openUserGuide = () => guarded(() => { try { localStorage.setItem('demand-planning-docs-tab-v1', 'USER-GUIDE.md') } catch { /* the guide is the first tab anyway */ } setDocsVisit((visit) => visit + 1); setPageNow('docs') }, 'page')
   const openOnDemand = (id: string) => guarded(() => { setOnDemandId(id); try { localStorage.setItem('demand-planning-on-demand-page-v1', id) } catch { /* this visit only */ } setPageNow('ondemand') }, 'page')
   // Access roles: each menu entry belongs to an area; Settings is always there (each person's own connections and tokens).
   // A page the viewer's roles do not include falls back to the first one they do.
