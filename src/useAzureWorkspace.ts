@@ -7,7 +7,6 @@ import type { PageProps } from './pages/types'
 import type { AppState, AzureWorkItem } from './domain'
 import { loadAzurePat, saveAzurePat, forgetAzurePat, listAzureConnectionProfiles, loadAzureConnectionProfile, saveAzureConnectionProfile, forgetAzureConnectionProfile, composeAzureUrl, collectionUrlFrom, type AzureConnectionProfile, type AzureConnectionProfileSummary, type AzureConnectionRole, loadServerPat, serverKey, tokenOnServer } from './azureCredentials'
 import { approvalDateFrom, checkWorkItemQuery, defaultReleaseQuery, fetchReleaseSource, normalizeReleaseSourceSettings, projectQuery, runWorkItemQuery, withAncestors } from './releaseSource'
-import { sampleDataset, sampleProfiles, sampleReleaseScopes } from './sampleData'
 import { utcMonthKey } from './businessTime'
 import { fetchAllOrder, fetchAllResult } from './fetchOrder'
 import { syncTitlesAfterSave } from './monthTaskAction'
@@ -94,8 +93,12 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
   useEffect(() => { guardSampleWrites(() => isSample) })
 
   // Synthetic dataset for demonstrations: replaces the Azure cache and the release source; never touches Azure DevOps.
-  function loadSampleData() {
+  // NFR-08: the sample (sampleData.ts) loads when asked for.
+  async function loadSampleData() {
     if (!config) { setError('Enter a valid Azure DevOps project URL first.'); return }
+    let loaded: typeof import('./sampleData')
+    try { loaded = await import('./sampleData') } catch (failure) { setError(`The sample dataset could not be loaded: ${failure instanceof Error ? failure.message : String(failure)}`); return }
+    const { sampleDataset, sampleProfiles, sampleReleaseScopes } = loaded
     const sampleMonth = utcMonthKey()!
     const sample = sampleDataset(config, sampleMonth)
     setPreview(null); setLastRefreshed('')

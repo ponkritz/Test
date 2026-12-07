@@ -43,8 +43,6 @@ import { changesForPage, pagesOfFile, type FilePages } from './gitWatch'
 import { pageIdOfPath } from './pageFiles'
 import { PageGitNotice } from './components/PageGitNotice'
 import { useUnsavedEdits } from './pageEdits'
-import { cached as cachedDashboard } from './useDashboardPage'
-import { pageOfSource, parseDashboard } from './dashboardPages'
 import { useWindchill } from './useWindchill'
 import { viewAsLabel, viewAsPeople, type ViewAs } from './viewAs'
 import { useHistory } from './useHistory'
@@ -64,8 +62,7 @@ import { useDataMode } from './useDataMode'
 import { createPage, useMenuLayout } from './useMenuLayout'
 import { QePagesContext } from './useQeSource'
 import { addPageReason, builtInGroupOf, findGroup, gitReasonOf, isDashboard, isHidden, kindOf, menuGroups, pageRights, pagesOfGroup, placementOf, type Viewer } from './menuLayout'
-import { usePublishScheduler } from './publishRun'
-import { hoursFor, hoursLinesCached } from './dashboardHours'
+import { usePublishScheduler } from './usePublishScheduler'
 import type { StartFile } from './components/StartFromFileDialog'
 import { OwnerPeopleContext, PageNamesContext } from './usePageNames'
 import { knownPeople, teamPeopleOnce, type KnownPerson } from './ownerPeople'
@@ -73,7 +70,6 @@ import { duplicatePageNames, menuLabel, type MenuPageName } from './pageNames'
 import { useMonthlyPack } from './useMonthlyPack'
 import { previousMonth } from './monthMath'
 import { accessChangedText, canManagePages, rightsChanges, rightsFor, writeBlockedReason, type Action, type Area } from './access'
-import { PublishPageButton, ReportScheduleNotice } from './components/PublishPageButton'
 import { PublishButtonContext, PublishNoticeContext } from './usePublishButton'
 import { useMyWork } from './useMyWork'
 import { setLockSettings } from './planningLock'
@@ -88,7 +84,7 @@ import { backlogViews, loadBacklogTab, otherMenuViews, saveBacklogTab, timeWriti
 import { detectWorkEmail, fetchTeamMembers, mergeAzureWorkItems } from './azureDevOps'
 import { formatDateTime, monthName } from './format'
 import { utcMonthKey, utcToday } from './businessTime'
-import { useModule } from './useModule'
+import { loadModule, useModule } from './useModule'
 import { HeaderSlot } from './headerSlot'
 import { GitSyncBar } from './components/GitStorage'
 import { PageSettingsButton, SettingGear } from './components/PageSettings'
@@ -117,6 +113,8 @@ import type { SharedListsEnv } from './components/SharedListsPanel'
 // Documentation page brings the bundled documents with it.
 // Dialogs open on a click (or once at the first start), so their code loads when first shown.
 const MenuCustomizer = lazy(() => import('./components/PersonalLayout').then((module) => ({ default: module.MenuCustomizer })))
+const PublishPageButton = lazy(() => import('./components/PublishPageButton').then((module) => ({ default: module.PublishPageButton })))
+const ReportScheduleNotice = lazy(() => import('./components/PublishPageButton').then((module) => ({ default: module.ReportScheduleNotice })))
 const ViewAsDialog = lazy(() => import('./components/ViewAsDialog').then((module) => ({ default: module.ViewAsDialog })))
 const SettingsSearch = lazy(() => import('./components/SettingsSearch').then((module) => ({ default: module.SettingsSearch })))
 const SetupGuide = lazy(() => import('./components/SetupGuide').then((module) => ({ default: module.SetupGuide })))
@@ -154,6 +152,7 @@ const whenIdle = () => new Promise<void>((resolve) => { if ('requestIdleCallback
 
 const dashboardSourcesModule = () => import('./dashboardSources')
 const querySourcesModule = () => import('./azureQuerySources')
+const dashboardAppCore = () => import('./dashboardAppCore')
 export default function App() {
   const store = useAppStore()
   // The Task creation paths check the planning lock of Settings' periods (ad-hoc tag after the lock).
@@ -450,8 +449,9 @@ export default function App() {
   // is open, each only while the person may still publish the page (the Tool Owner or its co-owners).
   const publisherName = my.self.me.name?.trim() || azure.creatorEmail.trim()
   // OND-96: a dashboard's scheduled run reads its definition from Git (else the one last read in this browser).
-  const dashboardOf = async (id: string) => { try { const read = await git.readDashboard(id); return read.text == null ? null : parseDashboard(read.text, id).dashboard } catch { return cachedDashboard(id) } }
-  usePublishScheduler({ store: onDemand, views: personalViews, publishedBy: publisherName, kindOf: (id) => kindOf(menu.layout, id), dashboardOf, hours: (months) => ({ ...hoursFor(access.sees('insights'), access.sees('insights') ? hoursLinesCached(reportAzure.items, months, utcToday(), dashboardHoursSettings) : [], dashboardHoursSettings), ...(reportAzure.isSample ? { sample: true } : {}) }), allowed: (id) => viewer.manager || pageRights(viewer, menu.layout, id).owner ? '' : 'You are no longer the Tool Owner or a co-owner of the page: the scheduled publish did not run.' })
+  const dash = useModule(dashboardAppCore)
+  const dashboardOf = async (id: string) => { const core = await loadModule(dashboardAppCore); try { const read = await git.readDashboard(id); return read.text == null ? null : core.parseDashboard(read.text, id).dashboard } catch { return core.cachedDashboard(id) } }
+  usePublishScheduler({ store: onDemand, views: personalViews, publishedBy: publisherName, kindOf: (id) => kindOf(menu.layout, id), dashboardOf, ready: Boolean(dash), hours: (months) => ({ ...dash!.hoursFor(access.sees('insights'), access.sees('insights') ? dash!.hoursLinesCached(reportAzure.items, months, utcToday(), dashboardHoursSettings) : [], dashboardHoursSettings), ...(reportAzure.isSample ? { sample: true } : {}) }), allowed: (id) => viewer.manager || pageRights(viewer, menu.layout, id).owner ? '' : 'You are no longer the Tool Owner or a co-owner of the page: the scheduled publish did not run.' })
   // Who creates new work items (the email on the Time Writing connection) and whether they may assign them to others.
   const assign = { me: azure.creatorEmail.trim().toLowerCase(), canChoose: access.can('azure.createForOthers') }
   // ACT-26, ACT-27: after the Time Writing fetch (and when the items change), the signed-in person's own Month Tasks
@@ -511,7 +511,7 @@ export default function App() {
   useEffect(() => {
     if (!store.ready || !sampleRequested.current) return
     sampleRequested.current = false
-    if (!(store.state.azureWorkItems?.length)) azure.loadSampleData()
+    if (!(store.state.azureWorkItems?.length)) void azure.loadSampleData()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.ready])
   // Azure DevOps views: connections marked "Show in menu", each in the sidebar and as a tab.
@@ -785,9 +785,9 @@ export default function App() {
   // or Baselines.
   const reportArea: Area | null = releaseStream || page === 'brite' ? 'release' : page === 'teamcapacity' || page === 'overview' || page === 'kpitracker' ? 'insights' : page === 'snapshots' || page === 'health' ? page : null
   const publishReason = !reportArea ? '' : access.readOnly ? 'Read only: the access roles are not loaded yet, so this page cannot be published.' : !access.can('pages.publish') ? writeBlockedReason(false, ['pages.publish']) : !access.sees(reportArea) ? `Your role does not see ${pageName}, so it cannot publish it.` : ''
-  const publishButton = reportArea ? <PublishPageButton key={`${page}:${releaseStream ?? ''}`} page={{ key: releaseStream ? `${page}:${releaseStream}` : page, name: releaseStream ?? pageName, group: releaseStream ? 'Release Details' : meta.group, month: meta.usesMonth ? monthName(month) : undefined, publishedBy: publisherName, reason: publishReason, sample: azure.isSample && page !== 'kpitracker' && page !== 'snapshots' && page !== 'windchill', viewingAs: Boolean(access.viewingAs) }} /> : null
+  const publishButton = reportArea ? <Suspense fallback={null}><PublishPageButton key={`${page}:${releaseStream ?? ''}`} page={{ key: releaseStream ? `${page}:${releaseStream}` : page, name: releaseStream ?? pageName, group: releaseStream ? 'Release Details' : meta.group, month: meta.usesMonth ? monthName(month) : undefined, publishedBy: publisherName, reason: publishReason, sample: azure.isSample && page !== 'kpitracker' && page !== 'snapshots' && page !== 'windchill', viewingAs: Boolean(access.viewingAs) }} /></Suspense> : null
   // PUB-19: a failed scheduled publish of this report page, under the page's toolbar.
-  const publishNotice = reportArea ? <ReportScheduleNotice pageKey={releaseStream ? `${page}:${releaseStream}` : page} name={releaseStream ?? pageName} /> : null
+  const publishNotice = reportArea ? <Suspense fallback={null}><ReportScheduleNotice pageKey={releaseStream ? `${page}:${releaseStream}` : page} name={releaseStream ?? pageName} /></Suspense> : null
   // The pop-up of this page, while the person may still change what it shows (a role change closes it).
   const settingsOpen = settingsAt?.key === pageSettingsKey && settingsPage && (settingsAt.list ? pageSettings.length > 0 : Boolean(settingsAt.setting)) ? settingsAt : null
   const settingsStream = settingsOpen?.stream ?? releaseStream
@@ -795,7 +795,7 @@ export default function App() {
   const settingsMonth = settingsOpen?.month ?? month
   const settingsValueContext = { settings: capacityContext(store.state), month: settingsMonth, stream: settingsStream, counts: normalizeReleaseSourceSettings(store.state.releaseSourceSettings).countOverrides }
   // The dashboards whose blocks or filters read an On-Demand page (from the definitions last read in this browser).
-  const dashboardsReading = (pageId: string) => Object.entries(menu.layout.pages).filter(([, entry]) => entry.type === 'dashboard').map(([id]) => id).filter((id) => { const dashboard = cachedDashboard(id); return Boolean(dashboard && [...dashboard.blocks, ...dashboard.filters].some((entry) => pageOfSource(entry.source) === pageId)) })
+  const dashboardsReading = (pageId: string) => !dash ? [] : Object.entries(menu.layout.pages).filter(([, entry]) => entry.type === 'dashboard').map(([id]) => id).filter((id) => { const dashboard = dash.cachedDashboard(id); return Boolean(dashboard && [...dashboard.blocks, ...dashboard.filters].some((entry) => dash.pageOfSource(entry.source) === pageId)) })
   const targetOf = (path: string): FilePages => pagesOfFile(path, git.config?.path ?? '', dashboardsReading)
   // GIT-23: the access roles are loaded quietly too, except on Admin → People & access (someone may be editing them there).
   const rolesPage = pageKey === 'admin:resources'
