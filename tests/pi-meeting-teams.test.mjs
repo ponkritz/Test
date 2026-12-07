@@ -110,12 +110,14 @@ test('PIR-86, PIR-90: the setting — written with the PI form setup (schema 2),
   // Written in order, "short" only when set; the default Agenda sentence not written.
   const saved = serializePiFormSetup({ ...builtInFormSetup(), meeting: { ...defaults, teams: [pls, { name: 'Lab Systems', short: '', epics: [120, 130] }] } })
   assert.match(saved, /"schema": 2/)
-  assert.deepEqual(JSON.parse(saved).meeting, { teams: [{ name: 'Platform Services', short: 'PLS', epics: [110] }, { name: 'Lab Systems', epics: [120, 130] }] })
+  assert.deepEqual(JSON.parse(saved).meeting.teams, [{ name: 'Platform Services', short: 'PLS', epics: [110] }, { name: 'Lab Systems', epics: [120, 130] }])
   assert.deepEqual(parsePiFormSetup(saved).meeting.teams, [pls, { name: 'Lab Systems', short: '', epics: [120, 130] }])
   assert.equal(parsePiFormSetup(saved).meeting.teamNotes, undefined)
-  assert.deepEqual(serializeMeetingSettings({ ...defaults, agenda: 'Teams of PI {PI}' }), { agenda: 'Teams of PI {PI}' })
-  // Without teams nothing is written: a file of the defaults stays schema 1.
-  assert.match(serializePiFormSetup({ ...builtInFormSetup(), meeting: defaults }), /"schema": 1/)
+  assert.equal(serializeMeetingSettings({ ...defaults, agenda: 'Teams of PI {PI}' }).agenda, 'Teams of PI {PI}')
+  // PIR-200: saved Meeting presentation settings are written in full, also when they are the defaults (schema 2);
+  // a setup without them stays schema 1.
+  assert.match(serializePiFormSetup({ ...builtInFormSetup(), meeting: defaults }), /"schema": 2/)
+  assert.match(serializePiFormSetup(builtInFormSetup()), /"schema": 1/)
   // Malformed entries are left out, each with why; the good ones stay in their order.
   const { teams, notes } = readGroups([
     pls, 'Quality Tools', { short: 'X', epics: [1] }, { name: 'Bad short', short: 5, epics: [1] }, { name: 'No Epics list' },
@@ -142,7 +144,7 @@ test('PIR-86, PIR-90: the setting — written with the PI form setup (schema 2),
   assert.match(groupNotesNote(loaded.teamNotes), /^Not all of the groups saved in Git can be used — the meeting leaves out: Group 2: .* Save the groups to write only the ones shown\.$/)
   assert.deepEqual(parseMeetingSettings({ teams: 'x', agenda: 7 }).teamNotes, ['Groups: not a list — left out.', 'The Agenda sentence is not a text — the default is used.'])
   const resaved = serializePiFormSetup({ ...builtInFormSetup(), meeting: { ...loaded, teamNotes: undefined } })
-  assert.deepEqual(JSON.parse(resaved).meeting, { teams: [{ name: 'Platform Services', short: 'PLS', epics: [110] }] })
+  { const meeting = JSON.parse(resaved).meeting; assert.deepEqual([meeting.teams, meeting.agenda, meeting.teamNotes], [[{ name: 'Platform Services', short: 'PLS', epics: [110] }], defaults.agenda, undefined]) }
   // Clearing the notes is a change of its own; two settings differ by it.
   assert.deepEqual(meetingSettingsChanges(loaded, { ...loaded, teamNotes: undefined }), ['groups'])
   assert.equal(sameMeetingSettings(loaded, { ...loaded, teamNotes: undefined }), false)

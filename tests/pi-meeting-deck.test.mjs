@@ -64,7 +64,7 @@ test('PIR-104: the title page — Org name, PI name and number, QMS, Author, Dep
 
   // Saved only when it differs from the defaults; read back the same; the changes name the title slide.
   const saved = serializeMeetingSettings(settings)
-  assert.deepEqual({ orgName: saved.orgName, piTitle: saved.piTitle, qms: saved.qms, author: saved.author, dept: saved.dept, titleDate: saved.titleDate }, { ...page, titleDate: undefined })
+  assert.deepEqual({ orgName: saved.orgName, piTitle: saved.piTitle, qms: saved.qms, author: saved.author, dept: saved.dept, titleDate: saved.titleDate }, { ...page, titleDate: defaultTitleDate }, 'PIR-200: every title-page value is written, a missing one as the default')
   const round = parsePiFormSetup(serializePiFormSetup({ ...builtInFormSetup(), meeting: settings })).meeting
   for (const key of Object.keys(page)) assert.equal(round[key], page[key], key)
   assert.deepEqual(meetingSettingsChanges(defaults, { ...defaults, dept: 'Quality' }), ['title slide'])
@@ -180,7 +180,7 @@ test('PIR-106, PIR-107: the slides rearranged and hidden — Title fixed, group 
   assert.deepEqual(bad.hiddenSlides, [])
   assert.deepEqual(bad.slideNotes, ['The slide order is not a list — the default order is used.', 'The hidden slides are not a list — every slide is shown.'])
   assert.match(slideNotesNote(bad.slideNotes), /^Not all of the slide setup saved in Git can be used: The slide order is not a list/)
-  assert.equal(serializeMeetingSettings(defaults), undefined, 'the default order and nothing hidden are not written')
+  assert.deepEqual([serializeMeetingSettings(defaults).slideOrder, serializeMeetingSettings(defaults).hiddenSlides], [defaults.slideOrder, undefined], 'PIR-200: the default order is written, nothing hidden is not')
   const out = serializeMeetingSettings(settings)
   assert.deepEqual(out.hiddenSlides, ['completion', 'learnings'])
   assert.deepEqual(out.slideOrder, settings.slideOrder, 'the whole order written')

@@ -66,8 +66,8 @@ test('PIR-96, PIR-97: General / Misc — the Epics ticked for it and every Featu
   assert.equal(slideOf(slides, 'General / Misc'), undefined, 'no group divider')
   assert.equal(slideOf(slides, '#206 Feature 206').eyebrow, 'GENERAL / MISC · REVIEWED · BUSINESS MANAGEMENT · 1 OF 1')
   // The setting: written only when it differs, read back; an Epic of a group or a name of a group refused; tolerant read.
-  assert.equal(serializeMeetingSettings(defaultMeetingSettings()), undefined)
-  assert.deepEqual(serializeMeetingSettings(grouped()).general, { epics: [130] })
+  assert.deepEqual(serializeMeetingSettings(defaultMeetingSettings()).general, { name: defaultGeneralName })
+  assert.deepEqual(serializeMeetingSettings(grouped()).general, { name: defaultGeneralName, epics: [130] })
   assert.deepEqual(serializeMeetingSettings(grouped({ general: { name: 'Other work', epics: [] } })).general, { name: 'Other work' })
   const saved = serializePiFormSetup({ ...builtInFormSetup(), meeting: grouped() })
   assert.deepEqual(parsePiFormSetup(saved).meeting.general, { name: 'General / Misc', epics: [130] })
@@ -89,7 +89,7 @@ test('SET-39: the Agenda sentence is a change of its own, apart from the groups;
   assert.deepEqual(meetingSettingsChanges(grouped(), grouped({ teams: [qtl, pls] })), ['groups'], 'the order of the groups')
   assert.deepEqual(meetingSettingsChanges(grouped(), grouped({ teams: [qtl], agenda: '' })), ['groups', 'Agenda sentence'])
   const saved = JSON.parse(serializePiFormSetup({ ...builtInFormSetup(), meeting: grouped({ agenda: 'The groups of PI {PI}' }) })).meeting
-  assert.deepEqual([saved.teams.length, saved.general, saved.agenda], [2, { epics: [130] }, 'The groups of PI {PI}'], 'no migration: the same keys of pi-review-form.json')
+  assert.deepEqual([saved.teams.length, saved.general, saved.agenda], [2, { name: defaultGeneralName, epics: [130] }, 'The groups of PI {PI}'], 'no migration: the same keys of pi-review-form.json')
 })
 
 test('PIR-98: the four counts per group — In the PI (moved too), Created during the PI (both ends), Closed (Closed / Done in the PI), Carried forward once; the slide with the chart beside the table and the divider’s KPI cards (TC-PIR-100)', async () => {
@@ -235,7 +235,7 @@ test('PIR-100: the discussion colours — #rrggbb with 4.5:1 for the slide text,
   assert.match(discussionColourProblem('Learnings colour', 'green'), /is not a colour written #rrggbb/)
   assert.match(meetingSettingsProblems({ ...defaultMeetingSettings(), learningsColour: '#333333' }).join(' '), /Learnings colour #333333/)
   // Written only when not the default; read back lower case; a bad colour of the file left out with a note.
-  assert.deepEqual(serializeMeetingSettings({ ...defaultMeetingSettings(), strugglesColour: '#ffe0e0' }), { strugglesColour: '#ffe0e0' })
+  { const out = serializeMeetingSettings({ ...defaultMeetingSettings(), strugglesColour: '#ffe0e0' }); assert.deepEqual([out.strugglesColour, out.learningsColour], ['#ffe0e0', defaultLearningsColour]) }
   assert.equal(parseMeetingSettings({ learningsColour: '#D7F0DA' }).learningsColour, '#d7f0da')
   const hostile = parseMeetingSettings({ learningsColour: 'red;}body{display:none', strugglesColour: '#101010' })
   assert.equal(hostile.learningsColour, '#e8f5e9')

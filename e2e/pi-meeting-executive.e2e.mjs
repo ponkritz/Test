@@ -493,7 +493,7 @@ test('TC-PIR-108: the Scrum Master sets up the groups with General / Misc and th
   await dialog.getByRole('button', { name: 'Save to Git' }).click()
   await dialog.waitFor({ state: 'hidden' })
   await until(() => /Business Management|"general"/.test(gh.read('pi-review-form.json') ?? '') && /Platform Services/.test(gh.read('pi-review-form.json') ?? ''), 'the groups in Git')
-  assert.deepEqual(JSON.parse(gh.read('pi-review-form.json')).meeting.general, { epics: [130] })
+  assert.deepEqual(JSON.parse(gh.read('pi-review-form.json')).meeting.general, { name: 'General / Misc', epics: [130] })
 
   // Feature & PI setup → PI Review form → Edit meeting presentation…: a dark red Struggles colour is refused with the
   // reason, a light one saved.
@@ -628,7 +628,7 @@ test('TC-PIR-114: the Scrum Master sets the title page, the footer and the slide
   await dialog.waitFor({ state: 'hidden' })
   await until(() => /"orgName": "Example Quality Org"/.test(gh.read('pi-review-form.json') ?? ''), 'the title page in Git')
   const saved = JSON.parse(gh.read('pi-review-form.json')).meeting
-  assert.deepEqual({ orgName: saved.orgName, piTitle: saved.piTitle, qms: saved.qms, author: saved.author, dept: saved.dept, titleDate: saved.titleDate, hiddenSlides: saved.hiddenSlides }, { orgName: 'Example Quality Org', piTitle: 'PI {PI} Review', qms: 'QMS-0042 rev. 3', author: '{builtBy}', dept: 'Quality Engineering', titleDate: undefined, hiddenSlides: ['repeat'] })
+  assert.deepEqual({ orgName: saved.orgName, piTitle: saved.piTitle, qms: saved.qms, author: saved.author, dept: saved.dept, titleDate: saved.titleDate, hiddenSlides: saved.hiddenSlides }, { orgName: 'Example Quality Org', piTitle: 'PI {PI} Review', qms: 'QMS-0042 rev. 3', author: '{builtBy}', dept: 'Quality Engineering', titleDate: '{date}', hiddenSlides: ['repeat'] })
   assert.equal(saved.slideOrder.indexOf('learnings'), saved.slideOrder.indexOf('not-reviewed') - 1)
   await panel.getByText(/; hidden: Repeat carry-overs$/).waitFor()
   await shot(panel, 'pi-layout-7-settings-panel')
