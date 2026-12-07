@@ -453,7 +453,7 @@ Your Azure DevOps personal access token (PAT) is entered once per **server** and
 - Azure DevOps and the Git copy are measured apart. Each keeps its own last five measurements and its own class; the row shows the one measured last.
 - For now the class and the override are shown only. They do not change how a connection is fetched or loaded.
 
-**Git storage** shows the read of the shared files when the app starts with Git storage connected: the planning data, the connection setup, the on-prem view data (web app) and the Windchill exports.
+**Git storage** shows the read of the shared files when the app starts with Git storage connected: the planning data, the connection setup and the Windchill exports. The on-prem view data (web app) is read after the fetch at start, file by file, and each file is measured in the Connection speed table instead.
 
 | Column | What it shows |
 |---|---|
