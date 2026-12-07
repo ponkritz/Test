@@ -1,3 +1,4 @@
+import { setupOf } from '../piReviewSetup'
 import { useContext, useMemo, useState } from 'react'
 import { Modal, Notice, Panel, SettingsSummary, WriteBlocked } from './ui'
 import { ReleaseSettingsContext } from '../useStreamEpics'
@@ -41,7 +42,7 @@ const titleHelp: Partial<Record<TitlePageKey, string>> = {
 }
 
 const useEpicTitle = (items: AzureWorkItem[]) => useMemo(() => { const titles = new Map(items.filter((item) => item.workItemType === 'Epic').map((item) => [item.id, item.title])); return (id: number) => titles.get(id) ? `${titles.get(id)} (#${id})` : `Epic #${id}` }, [items])
-const saver = (store: PiFormStore, by: string) => async (next: MeetingSettings, changes: string[]) => { await store.save({ ...store.setup, meeting: next, changedAt: `${new Date().toISOString().slice(0, 19)}Z`, ...(by ? { changedBy: by } : {}) }, `PI Review Meeting presentation: ${changes.join(', ')}`) }
+const saver = (store: PiFormStore, by: string) => async (next: MeetingSettings, changes: string[]) => { await store.save({ ...setupOf(store), meeting: next, changedAt: `${new Date().toISOString().slice(0, 19)}Z`, ...(by ? { changedBy: by } : {}) }, `PI Review Meeting presentation: ${changes.join(', ')}`) }
 
 // PIR-104: the title slide as the summary and the preview name it — the title-page fields filled (empty ones left out),
 // else the Title and Subtitle.
@@ -57,7 +58,7 @@ function slidesSummary(settings: MeetingSettings) {
 // SET-39, SET-42: onOpenGroups — the link "Groups: Groups tab →" (Admin → PI Review setup → Groups).
 export function PiMeetingSettingsPanel({ store, block, by, items = [], onOpenGroups }: { store: PiFormStore; block: string; by: string; items?: AzureWorkItem[]; onOpenGroups?: () => void }) {
   const [editing, setEditing] = useState(false)
-  const settings = store.setup.meeting ?? defaultMeetingSettings()
+  const settings = setupOf(store).meeting ?? defaultMeetingSettings()
   const releaseSettings = useContext(ReleaseSettingsContext)
   const epicTitle = useEpicTitle(items)
   const own = Object.entries(settings.longRunningMonths).sort((a, b) => Number(a[0]) - Number(b[0]))
@@ -97,7 +98,7 @@ export function PiMeetingSettingsPanel({ store, block, by, items = [], onOpenGro
 // meeting.general).
 export function PiGroupsPanel({ store, block, by, items = [] }: { store: PiFormStore; block: string; by: string; items?: AzureWorkItem[] }) {
   const [editing, setEditing] = useState(false)
-  const settings = store.setup.meeting ?? defaultMeetingSettings()
+  const settings = setupOf(store).meeting ?? defaultMeetingSettings()
   const general = settings.general ?? defaultMeetingSettings().general
   const epicTitle = useEpicTitle(items)
   const knownEpics = useMemo(() => items.filter((item) => item.workItemType === 'Epic').map((item) => item.id), [items])

@@ -7,15 +7,14 @@ import { historyPath } from './history'
 import { isRetiredFile } from './retiredData'
 import { recordJob } from './backgroundJobs'
 import { clearRemovalInGit, removeViewInGit, viewDataFiles as viewDataFilesInGit } from './viewRemoval'
-import { deleteWindchillExportInGit, windchillExportFiles as windchillExportFilesInGit } from './windchillRemoval'
-import { packTemplateFile } from './pptxTemplate'
+import { packTemplateFile } from './fileNames'
 import { meetingTemplateFile } from './piMeetingFile'
 import { arrangementTarget, writeMeetingFile, writeTemplateBytes, type MeetingWriter } from './meetingWrites'
 import { applySnapshots, parseSnapshot, serializeSnapshot, snapshotDigest, snapshotFile, snapshotFileName, snapshotFolder, type SnapshotFile, type ViewSnapshot } from './gitSnapshots'
 import { formatDateTime } from './format'
 import { applyWindchillSnapshots, parseWindchillSnapshot, windchillDigest, windchillFolder, windchillSnapshotFile, type WindchillSnapshotFile, type WindchillSource } from './windchillSnapshots'
 import { loadWindchillViews, saveWindchillViews, type WindchillView } from './windchillViews'
-import { windchillAnalysisFolder } from './windchillReleases'
+import { windchillAnalysisFolder } from './fileNames'
 import { loadAzureConnectionProfile, saveAzureConnectionProfile, type AzureConnectionProfileSummary, listAzureConnectionProfiles, viewsBaselineKey } from './azureCredentials'
 import { applyViewsReset, compareViewsWithGit, markResetApplied, markViewsRepository, repositoryChanged, repositoryChangeNote, resetPending, parseViews, parseViewsReset, serializeViews, serializeViewsReset, sharedEmails, syncViewsFromGit, connectionKey, viewsBackupFolder, viewsFile, viewsResetPath, mergeViews, removedFromGit, type GitVersion, applyViewRemovals, markRemovalsApplied, notRemoved, parseViewRemovals, removalNotice, viewsRemovedPath, type RemovalMode, type ViewRemoval } from './viewDefinitions'
 import { personalSetupPath } from './featureSetup'
@@ -28,14 +27,12 @@ import { customStreamDefs, readCustomStreamsInto } from './customStreams'
 import { setCustomStreams } from './streams'
 import { kpiTrackerFile } from './kpiTracker'
 import { customStreamsFile } from './customStreams'
-import { mergeToolValidationsText, toolValidationsFile } from './toolValidations'
-import { mergePiFormText, piFormFile } from './piReviewSetup'
+import { toolValidationsFile } from './toolValidationsBasics'
+import { piFormFile } from './fileNames'
 import { arrangementPath, isArrangementPath, isMeetingPath } from './piMeetingFile'
-import { mergeArrangementText } from './piMeetingArrange'
 import { mergeSharedListsText, sharedListsFile } from './sharedLists'
 import { mergeOnDemandText, onDemandPath, pageIdPattern, type OnDemandPage } from './onDemand'
 import { copySets, dashboardFilePath, dashboardsFolder, gitBlobSha, markerVersion, olderThan, pageStem, parseStem, stemFilePath, stemFolderPath, updateMarker, updateMarkerPath, type CopySet, type PageLocation } from './pageFiles'
-import { bringStrays, dashboardTarget, ensureUpdateMarker, listDashboards, listPages, locate, removeOlderCopies, removePage, saveRowHead, writePageFile } from './pageFilesGit'
 import { gitFetch, gitRequestCount, listEntries } from './gitStorage'
 import { saveMeasurement, speedThresholdsOf, startGitMeasurement } from './connectionSpeed'
 import { saveGitRead } from './pageSpeed'
@@ -45,17 +42,21 @@ import { diffPages, isMovedMarker, mergeRowText, pageJsonPath, rowFilePath, rowM
 import { lockBranch, lockSettingsFile, mergeLockSettingsText, type RowLock } from './rowLocks'
 import { menuLayoutFile, mergeMenuLayoutText } from './menuLayout'
 import { mergeStoryHoursText, storyHoursFile } from './storyHours'
-import { dashboardPath, mergeDashboardText } from './dashboardPages'
+import { dashboardPath } from './fileNames'
 import { freezeSnapshot, listSnapshots as listLteSnapshots, uploadSnapshot } from './cloudSnapshots'
 import { appBuild } from './buildInfo'
 import type { Snapshot } from './domain'
 import { mergeHistoryText, mergeKpiTrackerText, mergeViewsBackupText, mergeViewsDefaultsText, retryTransient, saveStamp, SaveQueue, stampMessage, type QueuedOutcome, writeQueuedText, type Merge, type QueueState } from './gitSaveQueue'
 import { beginSave, emptyWatch, endSave, fileLabel, newerFiles, rememberOwn, watchedFolders, watchFocusGapMs, watchIntervalMs, type FolderEntry, type RemoteChange, type WatchState } from './gitWatch'
+// NFR-08: the page files in Git (list, locate, write, remove) load at the first use.
+const pageFilesGit = () => import('./pageFilesGit')
 
 export type GitStatus = 'off' | 'loading' | 'synced' | 'empty' | 'saving' | 'error' | 'conflict'
 
 // Keeps baseline rules, release scopes and the resource mapping in a GitHub data file. Loads it on start when a
 // repository and token are configured in this browser; saving is an explicit commit with a message.
+type LazyMerge = { load: () => Promise<Merge> }
+
 export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: boolean) {
   const [config, setConfig] = useState<GitConfig | null>(() => loadGitConfig())
   const [token, setToken] = useState(() => loadGitToken())
@@ -108,7 +109,8 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
   const [queueStates, setQueueStates] = useState<Record<string, QueueState>>({})
   const queued = useRef(new Set<string>())
   useEffect(() => queue.current.subscribe(() => setQueueStates(Object.fromEntries([...queued.current].map((path) => [path, queue.current.state(path)])))), [])
-  function queueText(target: GitConfig, key: string, text: string, commitMessage: string, merge: Merge, at = saveStamp(), from?: string | null) {
+  // NFR-08: a merge can be loaded when the save runs ({ load }), so its module is not part of the main script.
+  function queueText(target: GitConfig, key: string, text: string, commitMessage: string, mergeOf: Merge | LazyMerge, at = saveStamp(), from?: string | null) {
     queued.current.add(target.path)
     // KB-80: the base is the version the change was made from — the one read or written here when it is queued — so
     // a save queued behind another save of this browser, or retried after later saves, is merged, never written over them.
@@ -116,6 +118,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     // opened with) — a later read of the file here does not make an older copy look current.
     const base = from !== undefined ? from : seenText.current[target.path] ?? null
     return saving(target.path, () => queue.current.enqueue(target.path, at, () => saving(target.path, async () => {
+      const merge = typeof mergeOf === 'function' ? mergeOf : await mergeOf.load()
       const result = await writeQueuedText(target, key, { text, base, at, message: commitMessage, merge })
       rememberSaved(target.path, result.sha, result.replaced); seenText.current[target.path] = result.text
       return { sha: result.sha ?? '', commitUrl: result.commitUrl || historyUrl(target), merged: result.merged, unchanged: result.unchanged, keptNewer: false, text: result.text }
@@ -588,7 +591,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
   async function writeToolValidations(text: string, commitMessage: string) {
     if (!config || !token) throw new Error('Connect Git storage first.')
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
-    return queueText(siblingConfig(config, toolValidationsFile), token, text, commitMessage, mergeToolValidationsText)
+    return queueText(siblingConfig(config, toolValidationsFile), token, text, commitMessage, { load: async () => (await import('./toolValidations')).mergeToolValidationsText })
   }
   // PIR-19: the PI Review form setup (pi-review-form.json next to the planning data), read by everyone with Git storage;
   // saved with a token that can write, queued and merged with what others saved meanwhile (GIT-17). Never with the sample.
@@ -599,7 +602,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
   async function writePiForm(text: string, commitMessage: string) {
     if (!config || !token) throw new Error('Connect Git storage first.')
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
-    return queueText(siblingConfig(config, piFormFile), token, text, commitMessage, mergePiFormText)
+    return queueText(siblingConfig(config, piFormFile), token, text, commitMessage, { load: async () => (await import('./piReviewSetup')).mergePiFormText })
   }
   // LST-02: the built-in lists (shared-lists.json next to the planning data), read by everyone with Git storage; saved
   // with a token that can write, queued and merged with what others saved meanwhile (GIT-17). Never with the sample.
@@ -640,7 +643,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
   useEffect(() => { trackReadRef.current = trackRead })
   const listOnDemand = useCallback(async () => {
     if (!config || !token) throw new Error('Connect Git storage first.')
-    const listing = await listPages(config, token)
+    const listing = await (await pageFilesGit()).listPages(config, token)
     const next: Record<string, PageLocation> = {}
     for (const location of listing.locations) { const before = stems.current[location.id]; if (before && before.stem !== location.stem) dropSeenRef.current(before); next[location.id] = location }
     stems.current = next
@@ -651,7 +654,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
       try { const required = markerVersion((await readTextFile(siblingConfig(config, updateMarkerPath), token)).text); if (required && olderThan(appBuild.version, required)) note = `This data repository needs app version ${required} or later for its On-Demand pages (this is ${appBuild.version}): update the app before editing pages.` } catch { /* checked again at the next listing */ }
     }
     setPageFilesNote(note)
-    try { dashStems.current = Object.fromEntries((await listDashboards(config, token)).map((location) => [location.id, location])) } catch { /* read again at the next listing */ }
+    try { dashStems.current = Object.fromEntries((await (await pageFilesGit()).listDashboards(config, token)).map((location) => [location.id, location])) } catch { /* read again at the next listing */ }
     return listing.locations.map(({ id, rows, stem, path, others }) => ({ id, rows, stem, path, others }))
   }, [config, token])
   const readOnDemand = useCallback(async (id: string) => {
@@ -661,7 +664,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     // A marker where the page was (OND-121): the page moved.
     if ((read.text != null && !isMovedMarker(read.text)) || !known) return read
     // Renamed by someone else since the folder was listed here: found again.
-    const found = await locate(config, token, id)
+    const found = await (await pageFilesGit()).locate(config, token, id)
     if (!found || found.rows || found.stem === known.stem) return read
     placeRef.current(found)
     return trackReadRef.current(siblingConfig(config, stemFilePath(found.stem)), token)
@@ -670,7 +673,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
   // (once; older apps then say "update").
   async function markNamed(stem: string) {
     if (!config || !token || updateMarkerSeen.current || !parseStem(stem)?.named) return
-    try { await ensureUpdateMarker(config, token, appBuild.version); updateMarkerSeen.current = true } catch { /* tried again with the next named file */ }
+    try { await (await pageFilesGit()).ensureUpdateMarker(config, token, appBuild.version); updateMarkerSeen.current = true } catch { /* tried again with the next named file */ }
   }
   // GIT-17 with OND-124: the queue of a page is its id's (on-demand/<id>.json, whatever the file is called now); the
   // base is the text last read or written here for the page, taken when the save is queued (KB-80); where the page is
@@ -684,7 +687,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     const base = seenText.current[busy] ?? null
     return saving(busy, () => queue.current.enqueue(key, at, () => saving(busy, async () => {
       // GIT-27: one automatic retry on a network or server failure, then the failure in plain words (kept with Retry).
-      const result = await retryTransient(() => writePageFile(target, token, id, { text, base, at, message: commitMessage, merge: mergeOnDemandText }, stemOf(id)), stemFilePath(stemOf(id) ?? id), new TextEncoder().encode(text).length)
+      const result = await retryTransient(async () => (await pageFilesGit()).writePageFile(target, token, id, { text, base, at, message: commitMessage, merge: mergeOnDemandText }, stemOf(id)), stemFilePath(stemOf(id) ?? id), new TextEncoder().encode(text).length)
       const path = full(stemFilePath(result.stem))
       if (result.fromStem && result.fromStem !== result.stem) dropSeen(stems.current[id] ?? { id, stem: result.fromStem, rows: false, path: '', others: [] })
       place(id, result.stem, false)
@@ -701,7 +704,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
     const target = config, key = full(onDemandPath(id))
     queued.current.add(key)
-    const removed = await saving(full(stemFilePath(stemOf(id) ?? id)), () => queue.current.enqueue(key, saveStamp(), () => removePage(target, token, id, commitMessage)))
+    const removed = await saving(full(stemFilePath(stemOf(id) ?? id)), () => queue.current.enqueue(key, saveStamp(), async () => (await pageFilesGit()).removePage(target, token, id, commitMessage)))
     dropSeen(stems.current[id]); delete stems.current[id]
     return removed
   }
@@ -724,7 +727,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     let read = await loadRowPage(config, token, { id, stem }, rowTexts.current)
     // OND-129: the folder renamed by someone else since it was listed here: found again.
     if (!read && known?.rows) {
-      const found = await locate(config, token, id)
+      const found = await (await pageFilesGit()).locate(config, token, id)
       if (found?.rows && found.stem !== stem) { placeRef.current(found); stem = found.stem; read = await loadRowPage(config, token, { id, stem }, rowTexts.current) }
     }
     if (read) { notePage.current(stem, read); placeRef.current({ id, stem, rows: true, path: `${stemFolderPath(stem)}/`, others: stems.current[id]?.stem === stem ? stems.current[id].others : [] }) }
@@ -751,7 +754,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     const singleBase = single?.key ? seenText.current[full(rowFilePath(queuedStem, single.key))] ?? null : null
     const headBase = seenText.current[full(pageJsonPath(queuedStem))] ?? null
     return saving(full(pageJsonPath(queuedStem)), () => saving(full(rowsFolder(queuedStem)), () => queue.current.enqueue(key, at, async () => {
-      const where = await retryTransient(() => locate(target, token, id), pageJsonPath(queuedStem))
+      const where = await retryTransient(async () => (await pageFilesGit()).locate(target, token, id), pageJsonPath(queuedStem))
       if (!where?.rows) throw new Error(`The page ${base.name} is no longer in Git as row files.`)
       let stem = where.stem
       if (stem !== queuedStem) placeRef.current(where)
@@ -771,7 +774,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
       } else if (single && diff.removed.length === 1) {
         if (single.key) await deleteFile(rowTarget(single), token, stampMessage(message, at))
       } else if (diff.head && !rowsChanged && next.name !== base.name) {
-        const done = await retryTransient(() => saveRowHead(target, token, id, { text: serializeHead(next), base: headBase, at, message, merge: mergeOnDemandText }), pageJsonPath(stem))
+        const done = await retryTransient(async () => (await pageFilesGit()).saveRowHead(target, token, id, { text: serializeHead(next), base: headBase, at, message, merge: mergeOnDemandText }), pageJsonPath(stem))
         if (done.stem !== done.fromStem) { placeRef.current({ id, stem: done.stem, rows: true, path: `${stemFolderPath(done.stem)}/`, others: [] }); await markNamed(done.stem) }
         stem = done.stem
         outcome = { sha: done.commit, commitUrl: done.commitUrl, merged: done.merged, unchanged: false, keptNewer: false }
@@ -786,9 +789,9 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
       let read = await loadRowPage(target, token, { id, stem }, rowTexts.current)
       if (!read) {
         // OND-129: renamed by someone else while this save ran: what it wrote under the old name is brought over.
-        const found = await locate(target, token, id)
+        const found = await (await pageFilesGit()).locate(target, token, id)
         if (!found?.rows) throw new Error(`${pageJsonPath(stem)} is no longer in Git.`)
-        await bringStrays(target, token, stem, found.stem, stampMessage(`${base.name}: bring a row saved during a rename into ${stemFolderPath(found.stem)}/`, at))
+        await (await pageFilesGit()).bringStrays(target, token, stem, found.stem, stampMessage(`${base.name}: bring a row saved during a rename into ${stemFolderPath(found.stem)}/`, at))
         placeRef.current(found); stem = found.stem
         read = await loadRowPage(target, token, { id, stem }, rowTexts.current)
         if (!read) throw new Error(`${pageJsonPath(stem)} is no longer in Git.`)
@@ -818,7 +821,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     if (!config || !token) throw new Error('Connect Git storage first.')
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
     const target = config, stem = stemOf(id) ?? id
-    await saving(full(pageJsonPath(stem)), () => saving(full(rowsFolder(stem)), () => removePage(target, token, id, commitMessage)))
+    await saving(full(pageJsonPath(stem)), () => saving(full(rowsFolder(stem)), async () => (await pageFilesGit()).removePage(target, token, id, commitMessage)))
     dropSeen(stems.current[id]); delete stems.current[id]
   }
   // The path of a page in Git as shown to people: where it is, else where a page of this name is created.
@@ -834,7 +837,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
     const busy = [full(onDemandPath(id)), full(rowPageQueue(id)), full(dashboardPath(id))].some((key) => { const state = queue.current.state(key); return state.waiting > 0 || state.failed > 0 })
     if (busy) throw new Error('A save of this page is still on its way (or waiting for Retry): delete the older copy once it is saved.')
-    const done = await removeOlderCopies(config, token, id, sets, commitMessage)
+    const done = await (await pageFilesGit()).removeOlderCopies(config, token, id, sets, commitMessage)
     for (const path of done.deleted) { const key = full(path); for (const seen of Object.keys(watch.current.seen)) if (seen === key || seen.startsWith(key.endsWith('/') ? key : `${key}/`)) { delete watch.current.seen[seen]; forget(seen) } }
     return done
   }
@@ -915,7 +918,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     const read = await trackReadRef.current(siblingConfig(config, path), token)
     if (read.text != null) return read
     // Not where it was listed (or not listed yet here): the folder listed to find it.
-    const found = (await listDashboards(config, token)).find((location) => location.id === id)
+    const found = (await (await pageFilesGit()).listDashboards(config, token)).find((location) => location.id === id)
     if (!found || found.path === path) return read
     dashStems.current[id] = found
     if (known) { const before = siblingConfig(config, path).path; delete watch.current.seen[before]; forget(before) }
@@ -931,8 +934,9 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     const busy = full(dashboardPathOf(id))
     const base = seenText.current[busy] ?? null
     return saving(busy, () => queue.current.enqueue(key, at, () => saving(busy, async () => {
-      const path = await retryTransient(() => dashboardTarget(target, token, id, stemOf(id)), dashboardPathOf(id))
+      const path = await retryTransient(async () => (await pageFilesGit()).dashboardTarget(target, token, id, stemOf(id)), dashboardPathOf(id))
       const file = siblingConfig(target, path)
+      const { mergeDashboardText } = await import('./dashboardPages')
       const result = await writeQueuedText(file, token, { text, base, at, message: commitMessage, merge: mergeDashboardText })
       dashStems.current[id] = { id, stem: path.slice('dashboards/'.length, -'.json'.length), rows: false, path, others: dashStems.current[id]?.path === path ? dashStems.current[id].others : [] }
       rememberSaved(file.path, result.sha, result.replaced); seenText.current[file.path] = result.text
@@ -945,7 +949,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
     const target = config, key = full(dashboardPath(id)), path = full(dashboardPathOf(id))
     queued.current.add(key)
-    const removed = await saving(path, () => queue.current.enqueue(key, saveStamp(), () => removePage(target, token, id, commitMessage, gitFetch, dashboardsFolder)))
+    const removed = await saving(path, () => queue.current.enqueue(key, saveStamp(), async () => (await pageFilesGit()).removePage(target, token, id, commitMessage, gitFetch, dashboardsFolder)))
     delete watch.current.seen[path]; forget(path); delete seenText.current[path]; delete dashStems.current[id]
     return removed
   }
@@ -1035,7 +1039,7 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
   // base (PIR-187, KB-180): the arrangement the deck was opened with (null: none was saved then).
   async function writeMeetingArrangement(pi: string, text: string, commitMessage: string, base?: string | null) {
     const { target, token: key } = arrangementTarget(meetingWriter(), pi)
-    return queueText(target, key, text, commitMessage, mergeArrangementText, undefined, base)
+    return queueText(target, key, text, commitMessage, { load: async () => (await import('./piMeetingArrange')).mergeArrangementText }, undefined, base)
   }
   // The PowerPoint templates — the Monthly pack's (monthly-pack-template.pptx, PCK-08) and the PI Review Meeting's
   // (pi-meeting-template.pptx, PIR-110): kept only in this private data repository, never in the app's source; read when
@@ -1236,12 +1240,12 @@ export function useGitStorage(store: ReturnType<typeof useAppStore>, isSample: b
   // CON-118: Delete this export… — the export's files in Git (what the pop-up lists), then deleted as one commit.
   async function windchillExportFiles(viewId: string) {
     if (!config || !token) throw new Error('Connect Git storage first.')
-    return windchillExportFilesInGit(config, token, viewId)
+    return (await import('./windchillRemoval')).windchillExportFiles(config, token, viewId)
   }
   async function deleteWindchillExport(viewId: string, name: string) {
     if (!config || !token) throw new Error('Connect Git storage first.')
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
-    const result = await deleteWindchillExportInGit(config, token, viewId, name)
+    const result = await (await import('./windchillRemoval')).deleteWindchillExportInGit(config, token, viewId, name)
     try { const digests = JSON.parse(localStorage.getItem(digestKey) ?? '{}') as Record<string, string>; delete digests[`wc:${viewId}`]; localStorage.setItem(digestKey, JSON.stringify(digests)) } catch { /* only used to skip unchanged saves */ }
     return result
   }

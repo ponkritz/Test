@@ -140,10 +140,18 @@ export async function peopleSource(page) {
   return value
 }
 // A value of a MultiSelect filter ticked or unticked (the list opened, then closed with Escape).
+// A pop-up that opens meanwhile and is closed by a locator handler (the Get started guide after a failed fetch, loaded on
+// demand, NFR-08) also closes the list: the list is opened again and the box set to the state wanted, never toggled twice.
 export async function toggleFilter(page, label, option) {
-  await page.getByRole('button', { name: new RegExp(`^${label}: `) }).click()
+  const button = page.getByRole('button', { name: new RegExp(`^${label}: `) })
   const list = page.getByRole('listbox', { name: label, exact: true })
-  await list.getByRole('checkbox', { name: option, exact: true }).click()
+  const box = list.getByRole('checkbox', { name: option, exact: true })
+  await button.click()
+  const want = !(await box.isChecked())
+  for (let attempt = 1; ; attempt++) {
+    if (!(await list.isVisible())) await button.click()
+    try { await box.setChecked(want, { timeout: 10_000 }); break } catch (failure) { if (attempt >= 3 || await list.isVisible()) throw failure }
+  }
   await page.keyboard.press('Escape')
   await list.waitFor({ state: 'detached' })
 }

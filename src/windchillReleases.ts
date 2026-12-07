@@ -229,7 +229,7 @@ export const windchillSupported = (rows: Record<string, unknown>[], columns: str
 // Location with its document count and the release read from it, plus the unique releases — so that the folder
 // naming can be studied and the parser checked against the real exports. No document contents, no credentials.
 export interface WindchillLocationsFile { schema: 1; kind: 'windchill-locations'; viewId: string; export: string; column: string; generatedAt: string; documents: number; locations: UniqueLocation[]; releases: { name: string; release: string; documents: number; locations: string[] }[] }
-export const windchillAnalysisFolder = 'windchill-analysis'
+export { windchillAnalysisFolder } from './fileNames.ts'
 export function windchillLocationsFile(view: { id: string; name: string }, result: ReturnType<typeof windchillReleases>, documents: number, generatedAt = new Date().toISOString()): WindchillLocationsFile {
   return { schema: 1, kind: 'windchill-locations', viewId: view.id, export: view.name, column: result.locationColumn ?? '', generatedAt, documents, locations: result.locations, releases: result.releases.map((entry) => ({ name: entry.name, release: entry.release, documents: entry.documents.length, locations: entry.locations })) }
 }
