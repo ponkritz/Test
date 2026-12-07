@@ -81,7 +81,7 @@ import { applyPageLayout, loadPageLayout } from './pageLayout'
 import { PersonPicker } from './components/PersonPicker'
 import { ProfileMenu, type ProfileAction } from './components/ProfileMenu'
 import { backlogViews, loadBacklogTab, otherMenuViews, saveBacklogTab, timeWritingView } from './backlogViews'
-import { detectWorkEmail, fetchTeamMembers, mergeAzureWorkItems } from './azureDevOps'
+import { fetchTeamMembers, mergeAzureWorkItems } from './azureRead'
 import { formatDateTime, monthName } from './format'
 import { utcMonthKey, utcToday } from './businessTime'
 import { loadModule, useModule } from './useModule'
@@ -90,11 +90,9 @@ import { GitSyncBar } from './components/GitStorage'
 import { PageSettingsButton, SettingGear } from './components/PageSettings'
 import { SettingsGearContext } from './usePageSettingsGear'
 import { alsoUsedBy, canChangeSetting, changeSettingLabel, itemSettingFor, pageSettingRows, settingOf, settingsFor, settingsPageOf, settingTitle, type SettingId } from './pageSettings'
-import { capacityParts, settingValueText } from './settingSaves'
 import { confirmReplace, defaultGitRepository, isRepositoryUnreadable, movedRepositoryTarget, normalizeSetupLinks, setCommitSaver, type SetupLinks } from './gitStorage'
 import { guideKey, requiredOpen, setupSteps } from './setupGuide'
 import { markTourSeen, readTourFlag, tourStartsByItself, tourSteps } from './guidedTour'
-import { GuidedTour } from './components/GuidedTour'
 import { PageDrawMark } from './components/PageDrawMark'
 import { pageDraws } from './pageSpeed'
 import { capacityContext, setAccessRoles, setAzureEmails } from './capacity'
@@ -115,6 +113,7 @@ import type { SharedListsEnv } from './components/SharedListsPanel'
 const MenuCustomizer = lazy(() => import('./components/PersonalLayout').then((module) => ({ default: module.MenuCustomizer })))
 const PublishPageButton = lazy(() => import('./components/PublishPageButton').then((module) => ({ default: module.PublishPageButton })))
 const ReportScheduleNotice = lazy(() => import('./components/PublishPageButton').then((module) => ({ default: module.ReportScheduleNotice })))
+const GuidedTour = lazy(() => import('./components/GuidedTour').then((module) => ({ default: module.GuidedTour })))
 const ViewAsDialog = lazy(() => import('./components/ViewAsDialog').then((module) => ({ default: module.ViewAsDialog })))
 const SettingsSearch = lazy(() => import('./components/SettingsSearch').then((module) => ({ default: module.SettingsSearch })))
 const SetupGuide = lazy(() => import('./components/SetupGuide').then((module) => ({ default: module.SetupGuide })))
@@ -153,6 +152,7 @@ const whenIdle = () => new Promise<void>((resolve) => { if ('requestIdleCallback
 const dashboardSourcesModule = () => import('./dashboardSources')
 const querySourcesModule = () => import('./azureQuerySources')
 const dashboardAppCore = () => import('./dashboardAppCore')
+const settingSavesModule = () => import('./settingSaves')
 export default function App() {
   const store = useAppStore()
   // The Task creation paths check the planning lock of Settings' periods (ad-hoc tag after the lock).
@@ -450,6 +450,8 @@ export default function App() {
   const publisherName = my.self.me.name?.trim() || azure.creatorEmail.trim()
   // OND-96: a dashboard's scheduled run reads its definition from Git (else the one last read in this browser).
   const dash = useModule(dashboardAppCore)
+  // NFR-08: the values shown in a ⚙ pop-up (settingSaves.ts) load after the first screen.
+  const settingSaves = useModule(settingSavesModule)
   const dashboardOf = async (id: string) => { const core = await loadModule(dashboardAppCore); try { const read = await git.readDashboard(id); return read.text == null ? null : core.parseDashboard(read.text, id).dashboard } catch { return core.cachedDashboard(id) } }
   usePublishScheduler({ store: onDemand, views: personalViews, publishedBy: publisherName, kindOf: (id) => kindOf(menu.layout, id), dashboardOf, ready: Boolean(dash), hours: (months) => ({ ...dash!.hoursFor(access.sees('insights'), access.sees('insights') ? dash!.hoursLinesCached(reportAzure.items, months, utcToday(), dashboardHoursSettings) : [], dashboardHoursSettings), ...(reportAzure.isSample ? { sample: true } : {}) }), allowed: (id) => viewer.manager || pageRights(viewer, menu.layout, id).owner ? '' : 'You are no longer the Tool Owner or a co-owner of the page: the scheduled publish did not run.' })
   // Who creates new work items (the email on the Time Writing connection) and whether they may assign them to others.
@@ -947,8 +949,8 @@ export default function App() {
       {/* CON-101 (fail closed): until the roles file is loaded the app is read-only; say why and what to do. */}
       {movedGit && git.config && <Notice tone="warning" className="git-moved"><strong>The team data has moved</strong> to {movedGit.owner}/{movedGit.repo}. This app is still connected to {git.config.owner}/{git.config.repo}, which is no longer updated.{' '}{git.connected ? <button type="button" className="primary" disabled={git.status === 'loading' || git.status === 'saving'} onClick={() => { if (confirmReplace(git.dirty, git.status === 'conflict')) void git.connect(movedGit, '', false) }}>Switch to {movedGit.owner}/{movedGit.repo}</button> : <button type="button" className="text-button" onClick={() => openSettings('my', 'servers')}>Open Git storage →</button>}</Notice>}
       {access.readOnly && <Notice tone="warning" className="access-read-only"><strong>Read-only:</strong> {access.bootstrap ? <>there are no access roles yet (no {access.path || 'access.json'} in Git storage), so no changes can be made. <button type="button" className="text-button" onClick={() => openSettings('resources', 'rights')}>Set up roles →</button></> : access.error && isRepositoryUnreadable(access.error) ? <>the data repository cannot be read, so the access roles ({access.path || 'access.json'}) cannot be loaded and no changes can be made: {access.error} Nothing in this browser was cleared. <button type="button" className="text-button" onClick={() => openSettings('my', 'servers')}>Open Git storage →</button></>: access.error ? <>the access roles ({access.path || 'access.json'}) could not be read, so no changes can be made: {access.error} <button type="button" className="text-button" onClick={() => openSettings('my', 'servers')}>Open Git storage →</button></> : git.accessScope && !access.loaded ? <>loading the access roles ({access.path || 'access.json'}) from Git storage; no changes can be made until they are loaded.</> : <>the access roles (access.json) are not loaded, so no changes can be made. <button type="button" className="text-button" onClick={() => openSettings('my', 'servers')}>Connect Git storage →</button></>}</Notice>}
-      {tour && <GuidedTour steps={tourSteps} canOpen={allowed} onOpen={openTourPage} onMenu={tourMenu} onEnd={endTour} />}
-      {guideOpen && <Suspense fallback={null}><SetupGuide steps={steps} busy={azure.busy} problem={azure.fetchProblem} links={setupLinks} linkDefaults={linkDefaults} editLinks={access.can('layout.defaults') && git.connected && !git.readOnly && !azure.isSample ? { links: store.state.setupLinks ?? {}, onChange: (links) => store.update((draft) => { draft.setupLinks = links; return draft }), saveBar: <GitSyncBar git={git} /> } : undefined} inputs={{ connectGit: (token) => git.connect({ ...defaultGitRepository, ...git.config }, token, true), saveEmail: (email) => { azure.setCreatorEmail(email) }, savePat: (token) => { azure.rememberPat(token); azure.reloadConnectionProfiles() }, detectEmail: () => azure.config ? detectWorkEmail(azure.config, azure.pat) : Promise.reject(new Error('Set up the Time Writing connection first.')), gitMessage: git.status === 'error' ? git.message : undefined }} onClose={() => setGuideOpen(false)} onDismiss={dismissGuide} onOpenTab={(tab, section) => { openSettings(tab, section); setGuideOpen(false) }} onFetch={() => void azure.refresh()} /></Suspense>}
+      {tour && <Suspense fallback={null}><GuidedTour steps={tourSteps} canOpen={allowed} onOpen={openTourPage} onMenu={tourMenu} onEnd={endTour} /></Suspense>}
+      {guideOpen && <Suspense fallback={null}><SetupGuide steps={steps} busy={azure.busy} problem={azure.fetchProblem} links={setupLinks} linkDefaults={linkDefaults} editLinks={access.can('layout.defaults') && git.connected && !git.readOnly && !azure.isSample ? { links: store.state.setupLinks ?? {}, onChange: (links) => store.update((draft) => { draft.setupLinks = links; return draft }), saveBar: <GitSyncBar git={git} /> } : undefined} inputs={{ connectGit: (token) => git.connect({ ...defaultGitRepository, ...git.config }, token, true), saveEmail: (email) => { azure.setCreatorEmail(email) }, savePat: (token) => { azure.rememberPat(token); azure.reloadConnectionProfiles() }, detectEmail: () => azure.config ? import('./azureDevOps').then(({ detectWorkEmail }) => detectWorkEmail(azure.config!, azure.pat)) : Promise.reject(new Error('Set up the Time Writing connection first.')), gitMessage: git.status === 'error' ? git.message : undefined }} onClose={() => setGuideOpen(false)} onDismiss={dismissGuide} onOpenTab={(tab, section) => { openSettings(tab, section); setGuideOpen(false) }} onFetch={() => void azure.refresh()} /></Suspense>}
       {store.cache.status === 'error' && <Notice tone="error"><p>{store.cache.message}</p><div className="button-row"><button className="ghost" onClick={() => exportStateJson(store.state)}>Export JSON backup now</button><button className="primary" onClick={store.retrySave}>Retry browser save</button></div></Notice>}
       <div className="data-notices"><PageGitNotice key={pageKey} page={pageName} changes={pageChanges} unsaved={unsavedHere} fullReload={fullReload} onLoad={loadNewer} />{git.viewsRemoved && <Notice tone="warning" className="views-removed-note">{git.viewsRemoved}{' '}<button type="button" className="text-button" onClick={git.dismissViewsRemoved}>Dismiss</button></Notice>}{goneNote?.page === pageKey && <Notice tone="success" className="view-gone-note">{goneNote.text}{' '}<button type="button" className="text-button" onClick={() => setGoneNote(null)}>Dismiss</button></Notice>}{accessNote?.page === pageKey && <Notice tone="info" className="access-changed-note">{accessNote.text}{' '}<button type="button" className="text-button" onClick={() => setAccessNote(null)}>Dismiss</button></Notice>}</div>
       <SettingsGearContext.Provider value={settingsGears}><PublishButtonContext.Provider value={publishButton}><PublishNoticeContext.Provider value={publishNotice}>
@@ -985,10 +987,10 @@ export default function App() {
       {/* SET-46, SET-52: a ⚙ pop-up — the list of the page's settings (page ⚙) or one setting (item ⚙); its editor is the
           Admin one (AdminPage only), saved the same way. SET-53: in View as it says that nothing is saved. */}
       {settingsOpen && settingsPage && (settingsOpen.list || settingShown) && <Suspense fallback={null}><SettingsDialog pageName={pageName}
-        list={settingsOpen.list ? pageSettings.map((setting) => ({ setting, title: settingTitle(setting.id), value: settingValueText(setting.id, settingsValueContext), where: pageSettingRows[settingsPage].find((entry) => entry.id === setting.id)?.where ?? '' })) : undefined}
+        list={settingsOpen.list ? pageSettings.map((setting) => ({ setting, title: settingTitle(setting.id), value: settingSaves ? settingSaves.settingValueText(setting.id, settingsValueContext) : '', where: pageSettingRows[settingsPage].find((entry) => entry.id === setting.id)?.where ?? '' })) : undefined}
         shown={settingShown} title={settingShown ? settingTitle(settingShown.id, settingsOpen.stream) : ''} alsoUsed={settingShown ? alsoUsedBy(settingShown.id, settingsPage) : ''}
         readOnly={access.viewingAs ? `Viewing as ${viewAsLabel(access.viewingAs)}: read only — nothing is saved to Git.` : ''}
-        ownActions={Boolean(settingShown && capacityParts.some((part) => part === settingShown.id))}
+        ownActions={Boolean(settingShown && settingSaves?.capacityParts.some((part) => part === settingShown.id))}
         onChoose={(id) => setSettingsAt({ ...settingsOpen, setting: id })} onClose={() => setSettingsAt(null)}
         onOpenAdmin={() => { if (!settingShown) return; setSettingsAt(null); openSettings(settingShown.tab, settingShown.section) }}>
         {settingShown && <AdminPage key={`${settingShown.id}|${settingsStream ?? ''}|${settingsMonth}`} tab="home" onOpenTab={openSettings} {...pageProps} azure={azure} git={git} access={access} featureSetup={featureSetup} epicSetup={epicSetup} sharedLists={listsEnv} monthlyPack={monthlyPack} history={history} loadEverything={() => startJob('everything')} onOpenBoard={() => setPage('board')}
