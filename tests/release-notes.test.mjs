@@ -54,3 +54,19 @@ test('CI tags every version on main and publishes its release; nobody tags by ha
   assert.doesNotMatch(job, /pnpm (install|test|build)/, 'the job that can write releases runs no dependency code (CI-07)')
   assert.doesNotMatch(job.split('run: |')[1] ?? '', /\$\{\{/, 'the script reads environment variables, not expressions (CI-07)')
 })
+
+test("CI-14: the desktop installers are built and published only where BUILD_INSTALLERS is 'true'; the release is still tagged and published without them (TC-CI-10)", () => {
+  const workflow = read('.github/workflows/build-and-deploy.yml')
+  const jobOf = (name) => workflow.split(/\n(?=  [a-z-]+:\n)/).find((part) => part.startsWith(`  ${name}:\n`)) ?? ''
+  const on = "vars.BUILD_INSTALLERS == 'true'"
+  const validate = jobOf('validate-and-package')
+  assert.ok(validate.includes(`runs-on: \${{ ${on} && 'windows-latest' || 'ubuntu-latest' }}`), 'validation runs on Linux unless the installers are built')
+  for (const step of ['Package Windows installer', 'Record installer checksum', 'Upload Windows installer']) assert.ok(validate.includes(`- name: ${step}\n        if: ${on}\n`), `${step} only where asked for`)
+  for (const step of ['Static analysis', 'Run unit tests', 'Build web application']) assert.match(validate, new RegExp(`- name: ${step}\n        (run|env):`), `${step} always runs`)
+  assert.ok(jobOf('package-macos').includes(`github.event_name != 'pull_request' && ${on} }}`), 'the macOS image only where asked for')
+  for (const name of ['publish-windows', 'publish-macos']) assert.ok(jobOf(name).includes(`if: github.ref == 'refs/heads/main' && ${on}\n`), `${name} only where asked for`)
+  const release = jobOf('publish-tagged-release')
+  assert.ok(release.includes("(needs.package-macos.result == 'success' || vars.BUILD_INSTALLERS != 'true')"), 'the release does not wait for a macOS image that is not built')
+  for (const step of ['Download Windows installer', 'Download macOS disk image']) assert.ok(release.includes(`- name: ${step}\n        if: ${on}\n`), `${step} only where asked for`)
+  assert.match(release, /files=\(\)\n\s+if \[ "\$BUILD_INSTALLERS" = 'true' \]; then[\s\S]*?fi\n\s+gh release create "\$tag" "\$\{files\[@\]\}"/, 'the installers are attached only where they are built')
+})

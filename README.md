@@ -105,6 +105,8 @@ macOS disk image (on a Mac): `pnpm build:mac` (universal: Intel + Apple silicon)
 
 ### Desktop downloads
 
+**Installers are built only where asked for (CI-14).** The CI of this repository no longer builds the desktop installers: the links below give the last build published here, and an installed desktop app finds no newer one. A copy of the repository builds its own installers by setting the Actions variable `BUILD_INSTALLERS` to `true` (Settings → Secrets and variables → Actions → Variables); the text below describes that build.
+
 CI packages a Windows installer (`Demand-Planning-Hub-Setup.exe`, on `windows-latest`) and a universal macOS disk image (`Demand-Planning-Hub-mac.dmg`, on `macos-latest`) (the Windows installer for every pull request and push; the macOS image, whose runners often queue, only for pushes to `main`, tags and manual runs). On each push to `main`, **Publish Windows installer** and **Publish macOS installer** run separately, each as soon as its own package is ready, and upload it with its SHA-256 checksum to one rolling GitHub pre-release tagged `desktop-latest`, replacing the previous file. `latest.json` keeps a build number and revision per platform (`scripts/desktop-manifest.cjs`); its top-level build number is the oldest of them, so apps from before this change only see an update once both installers are published. The fixed file names give stable links, which the app's **⬇ Desktop app** button (sidebar) offers, highlighting the one for the visitor's operating system:
 
 - Windows: `https://github.com/ponkritz/Test/releases/download/desktop-latest/Demand-Planning-Hub-Setup.exe`
@@ -128,7 +130,7 @@ The sidebar shows version, build ID and build date/time in **IST**; the Force Up
 
 Updates always require acknowledgment of unfinished forms. Pending saves and active Azure fetches block reload. A failed save or unsaved fetched preview requires exporting JSON first; the update backup includes the current preview and its scope. Export does not capture text in unsubmitted forms, so save or cancel those first. Desktop **Force Update** uses a trusted, narrow Electron cache-ignoring reload and reloads the installed package only—it does not download/install a new executable. The web button is also available on the startup/recovery screen, where it never exports an unread dataset as if it had been loaded.
 
-Every push or pull request to `main` runs static analysis, compiles the production web bundle, packages the Windows NSIS installer, calculates its SHA-256 checksum and publishes the result as a 30-day workflow artifact.
+Every push or pull request to `main` runs static analysis, the unit tests and compiles the production web bundle; where `BUILD_INSTALLERS` is `true` (CI-14) it also packages the Windows NSIS installer, calculates its SHA-256 checksum and publishes the result as a 30-day workflow artifact.
 
 Pushing a version tag such as `v0.1.0` runs the same verified pipeline and deploys the installer, blockmap and checksum to a GitHub Release. The workflow uses the repository-scoped `GITHUB_TOKEN`; no personal access token or application secret is required.
 

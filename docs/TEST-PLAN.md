@@ -2066,6 +2066,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-CI-09 UI design skills match the code** — Req CI-13 — L1 `ui-skills.test.mjs` ("CI-13: there is one UI design skill per kind of component, each with its name and a description (TC-CI-09)", "CI-13: every building block a skill names exists in the code where the skill says (TC-CI-09)", "CI-13: the index skill routes to every UI skill and every section of UI-STANDARDS (TC-CI-09)", "CI-13: the checker finds a missing block and accepts each kind of definition (TC-CI-09)"); inspection: a building block renamed in `src/components/ui.tsx` without its skill fails `pnpm test`.
 
+**TC-CI-10 Desktop installers only where asked for** — Req CI-14, CI-01, CI-02, CI-03 — L1 `release-notes.test.mjs` ("CI-14: the desktop installers are built and published only where BUILD_INSTALLERS is 'true'; the release is still tagged and published without them (TC-CI-10)"); inspection after a merge in this repository (the variable not set): *Validate and package Windows application* runs on Linux and is green with its three packaging steps skipped, *Package macOS application*, *Publish Windows installer* and *Publish macOS installer* are skipped, *Tag and publish versioned release* is green and the release of the version has its notes and no installer file, and the web app is deployed.
+
 ### 6.21 QE Mapping
 
 *Retired with the QE Mapping page (NAV-54): its removal is tested by TC-NAV-54, TC-CON-73, TC-MYD-15 and TC-GIT-23; the QE page that replaces it by TC-DPF-02 and TC-EPS-07.*
@@ -4672,6 +4674,7 @@ Test data for this section (TD-DMS): a DP release-source connection (its server 
 | CI-11 | TC-CI-07 |
 | CI-12 | TC-CI-08 |
 | CI-13 | TC-CI-09 |
+| CI-14 | TC-CI-10 |
 | QEM-01 | TC-QEM-03, TC-QEM-04 |
 | QEM-02 | TC-QEM-01, TC-QEM-04 |
 | QEM-03…QEM-06 | TC-QEM-02, TC-QEM-04 |
