@@ -420,15 +420,59 @@ Your Azure DevOps personal access token (PAT) is entered once per **server** and
 - The Time Writing PAT needs **Work Items (Read & Write)** to save hours and create work, and **Project and Team (Read)** to read the team.
 - The on-premises server is read only: its PAT only needs read access.
 
-### See how fast each connection is
+### See how fast connections, Git storage and pages are
 
-**My settings → Connection speed** lists every Azure DevOps connection fetched at least once on this computer.
+**My settings → Connection speed** shows what the app measured on this computer, in three tables. Nothing has to be switched on.
 
-- Each row shows when the connection was last fetched, how long the fetch took, how many items and requests it needed, and the longest time the page stopped responding ("Not measured" in a browser that cannot report it).
-- **Class** is **Normal** or **Heavy**, with the reason. A connection is Heavy when the median of its last three fetches is over 5 seconds, the latest fetch brought more than 2,000 items, or it stopped the page for more than 0.5 seconds (the thresholds, unless an admin changed them). It returns to Normal after three fetches in a row under all three.
-- The figures belong to this computer and its network. The same connection can be Heavy here and Normal on another computer.
-- **Override** (Automatic, Always cache, Never cache) is your choice for this computer.
-- For now the class and the override are shown only. They do not change how a connection is fetched.
+**Connection speed** has one row for every connection saved on this computer.
+
+| Column | What it shows |
+|---|---|
+| Connection | The name of the connection. |
+| Source | Where the data measured last came from: **Azure DevOps** (a fetch) or **Git copy** (the connection's data loaded from Git storage). |
+| Last fetched | When that fetch or load started. If a later fetch failed, the line "Last fetch failed" with its date and time is shown below. |
+| Duration (s) | How long it took, until the result was saved in the app (for a Git copy read when the app starts: until its file was read). |
+| Items | How many work items it brought. |
+| Requests | How many requests the app sent for it: to Azure DevOps or, for a Git copy, to Git. |
+| Longest freeze (s) | The longest time the page stopped responding meanwhile ("Not measured" in a browser that cannot report it). |
+| Class | **Normal** or **Heavy**, with the reason. |
+| Override | Your choice for this computer: Automatic, Always cache or Never cache. |
+
+- A connection that was never measured is listed too. In place of the numbers it shows why: **Last fetch failed** with the date and time (and the error, until you reload the app), **No PAT on this computer**, or **Not fetched on this computer yet**. Its class is "Not measured".
+- A fetch that fails is not measured. Only its time is kept, until the next fetch that succeeds.
+- A source is Heavy when the median of its last three measurements is over 5 seconds, the latest one brought more than 2,000 items, or it stopped the page for more than 0.5 seconds (the thresholds, unless an admin changed them). It returns to Normal after three in a row under all three.
+- Azure DevOps and the Git copy are measured apart. Each keeps its own last five measurements and its own class; the row shows the one measured last.
+- For now the class and the override are shown only. They do not change how a connection is fetched or loaded.
+
+**Git storage** shows the read of the shared files when the app starts with Git storage connected: the planning data, the connection setup, the on-prem view data (web app) and the Windchill exports.
+
+| Column | What it shows |
+|---|---|
+| Last read | When the latest read at start began. |
+| Duration (s) | How long it took. |
+| Median of the last n (s) | The middle value of the reads kept (up to five). |
+| Requests | How many requests the app sent to Git in that time. |
+| Longest freeze (s) | The longest time the page stopped responding meanwhile. |
+
+It shows "Not read on this computer yet." until the app has started once with Git storage connected and the planning data loaded. A file a page reads later is not part of it.
+
+**Pages** has one row for each page you opened, the slowest first.
+
+| Column | What it shows |
+|---|---|
+| Page | The name the page has now. A page that no longer exists is not listed. |
+| Last opened | When you last opened it. |
+| Last draw (s) | How long it took to draw then, from opening it until it was on screen. |
+| Median (s) | The middle value of the draws kept for that page (up to five). |
+| Measurements | How many draws of that page are kept, 1 to 5. With one, the median is that single draw. |
+| Longest freeze (s) | The longest time the page stopped responding in any of the draws kept. |
+
+- The time ends when the page is first on screen. Data the page reads after that is not included.
+- A view, an On-Demand page, a Settings page and a Windchill export each have their own row.
+- Nothing is measured while the guided tour runs, when you leave the page before it is on screen, or while the window is hidden.
+- Pages and Git storage have no class and no override.
+
+Everything in the three tables stays on this computer, in this browser or desktop app: IDs, times and numbers only (the ID of an On-Demand page is made from its name). It is never saved to Git, a backup, a snapshot or SharePoint, and never sent anywhere. The figures belong to this computer and its network: the same connection or page can be slow here and fast on another computer.
 
 An admin changes the three thresholds in **Admin → Capacity & time → Thresholds → Connection speed**.
 
