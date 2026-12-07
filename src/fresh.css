@@ -787,7 +787,9 @@ kbd{font-size:11px;border:1px solid var(--accent-line);border-radius:4px;padding
 .home{display:flex;flex-direction:column;gap:18px;max-width:1180px;margin:0 auto;width:100%}
 .home-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
 .home-hello{margin:0;font-size:18px;font-weight:600;color:var(--heading,var(--text))}
-.home-head-actions{display:flex;flex:0 1 560px;align-items:center;gap:10px;min-width:0}.home-head-actions .home-search{flex:1 1 auto;min-width:0}.home-record-risk{flex:none;white-space:nowrap}
+.home-head-actions{display:flex;flex:1 1 560px;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;min-width:0}.home-head-actions .home-search{flex:1 1 220px;min-width:0;max-width:420px}
+/* RSK-01, IMP-01, AII-01: the three Record buttons; they run on to a further line when the head is too narrow */
+.home-records{display:flex;flex-wrap:wrap;gap:8px;min-width:0}.home-records button{flex:none;white-space:nowrap}
 .home-search{flex:0 1 420px}.home-search input{width:100%;min-height:42px;border-radius:999px;padding:8px 16px}
 .home-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}
 .home-tile{--t1:#fde2cf;--t2:#fcefc7;--ink:#3b2a1a;position:relative;display:flex;flex-direction:column;min-height:168px;border-radius:20px;overflow:hidden;
@@ -1425,3 +1427,5 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 .risk-actions{align-items:center;flex-wrap:wrap}.risk-actions .write-blocked{margin-right:auto}
 .search-select-own{border-top:1px solid var(--line);color:var(--text-3);font-style:italic}
 .risk-description{display:block;white-space:pre-wrap;min-width:240px}.risk-cell{display:block;white-space:normal;min-width:150px;max-width:220px}.risk-list .button-row{flex-wrap:nowrap}.risk-list{min-width:0}
+/* AII-06: All AI initiatives has two columns more (Tool, Status, Benefit): narrower wrapping cells, so the actions stay in view at 1440 px */
+.risk-list-wide .risk-cell{min-width:110px;max-width:140px}.risk-list-wide .risk-cell-short{min-width:70px;max-width:95px}.risk-list-wide .risk-description{min-width:160px}
