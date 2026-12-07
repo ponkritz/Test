@@ -498,7 +498,7 @@ This document lists every software component of the system: the in-house source 
 
 | Component | Path | Purpose | Requirement areas |
 |---|---|---|---|
-| main | `electron/main.cjs` | Electron main process: window, IPC handlers for Azure DevOps proxy, Windchill test/query/sign-in, the KPI tracker's SharePoint read/sign-in/sign-out, zoom (get, set, keys), app reload, desktop update, the PDF export (printToPDF and the save dialog) and the standalone HTML publish (choose the file, write it). | DSK, CON, UPD, NFR, KPT, UI, OND |
+| main | `electron/main.cjs` | Electron main process: window, IPC handlers for Azure DevOps proxy, Windchill test/query/sign-in, the KPI tracker's SharePoint read/sign-in/sign-out, zoom (get, set, keys), app reload, desktop update, the PDF export (printToPDF and the save dialog) the standalone HTML publish (choose the file, write it) and the Stay / Leave box before the main window is left with something unsaved or running (ACT-52). | DSK, CON, UPD, NFR, KPT, UI, OND, ACT |
 | html-publish | `electron/html-publish.cjs` | Desktop publish of an interactive HTML file: the file per page chosen in the save dialog and remembered in the user data folder, the write (a complete HTML document, at most 50 MB, through a temporary file), a missing folder reported; the page never names a path. | OND, DSK |
 | pdf-export | `electron/pdf-export.cjs` | Desktop Export PDF: the request checked again (file name, paper, footer), the printToPDF options with the escaped footer template, the save dialog and the write. | OND, DSK |
 | sharepoint-file | `electron/sharepoint-file.cjs` | KPI tracker: SharePoint link check, REST content address, read-only GET of the .xlsx with sign-in detection. | KPT, IF |
