@@ -243,7 +243,7 @@ test('PIR-85: settings — default 6 months, months written under their own keys
   // Written under the new keys only; the file stays schema 2.
   const saved = serializePiFormSetup({ ...builtInFormSetup(), meeting: { ...defaults, longRunningMonthsDefault: 9, longRunningMonths: { 110: 12 } } })
   assert.match(saved, /"schema": 2/)
-  assert.deepEqual(JSON.parse(saved).meeting, { longRunningMonthsDefault: 9, longRunningMonths: { 110: 12 } })
+  assert.deepEqual([JSON.parse(saved).meeting.longRunningMonthsDefault, JSON.parse(saved).meeting.longRunningMonths], [9, { 110: 12 }])
   assert.doesNotMatch(saved, /"longRunning"|"longRunningDefault"/)
   assert.deepEqual(parsePiFormSetup(saved).meeting, { ...defaults, longRunningMonthsDefault: 9, longRunningMonths: { 110: 12 } })
   // PM-59: an Epic's months that cannot be used are left out with a note (the default applies), the file is read.
@@ -259,7 +259,7 @@ test('PIR-85: settings — default 6 months, months written under their own keys
   assert.equal(parseMeetingSettings({ longRunningDefault: 400 }).oldPiLimits, true)
   // Saving drops the old keys and writes the new ones only; the note is gone after the save.
   const resaved = serializePiFormSetup({ ...builtInFormSetup(), meeting: { ...loaded, oldPiLimits: undefined, longRunningMonths: { 110: 4 } } })
-  assert.deepEqual(JSON.parse(resaved).meeting, { streams: ['DP'], longRunningMonths: { 110: 4 }, accent: '#1b5e20' })
+  { const meeting = JSON.parse(resaved).meeting; assert.deepEqual([meeting.streams, meeting.longRunningMonths, meeting.accent, meeting.oldPiLimits], [['DP'], { 110: 4 }, '#1b5e20', undefined]) }
   assert.equal(parsePiFormSetup(resaved).meeting.oldPiLimits, undefined)
   // Clearing the old values is a change on its own (Save to Git is offered), and two files differ by it.
   assert.deepEqual(meetingSettingsChanges(loaded, { ...loaded, oldPiLimits: undefined }), ['long-running after (months)'])
@@ -276,7 +276,13 @@ test('PIR-58, PIR-59: the settings — defaults, tolerant reading (PM-59), old f
   assert.equal(defaults.longRunningMonthsDefault, 6)
   assert.deepEqual(defaults.streams, [])
   assert.equal(defaults.epicOrder, 'id')
-  assert.equal(serializeMeetingSettings(defaults), undefined, 'the defaults are not written')
+  // PIR-200 (D7): every value with a default is written, so a default changed later does not change a saved deck.
+  const written = serializeMeetingSettings(defaults)
+  for (const key of ['longRunningMonthsDefault', 'epicOrder', 'title', 'subtitle', 'footer', 'team', 'accent', 'titleTheme', 'orgName', 'piTitle', 'qms', 'author', 'dept', 'titleDate', 'agenda', 'learningsColour', 'strugglesColour', 'slideOrder', 'hiddenSlides']) assert.deepEqual(written[key], defaults[key], `${key} is written`)
+  assert.deepEqual(written.general, { name: defaults.general.name })
+  for (const key of ['streams', 'longRunningMonths', 'teams']) assert.equal(written[key], undefined, `${key} is written only when it holds something`)
+  assert.deepEqual(parseMeetingSettings(written), defaults, 'what is written reads back as the same settings')
+  assert.deepEqual(parseMeetingSettings({ ...written, footer: 'Kept footer' }).footer, 'Kept footer')
   // An older file (schema 1, no meeting settings) still loads, with the defaults; it is written back as schema 1.
   const old = serializePiFormSetup(builtInFormSetup())
   assert.match(old, /"schema": 1/)
@@ -466,4 +472,26 @@ test('PIR-85 (changed 30 Nov 2026, PM-18): ticking a release-based stream keeps 
   assert.deepEqual(tickStream(saved, 'DP', true), ['Retired stream', 'dp'], 'already ticked (letter case ignored): not added twice')
   assert.deepEqual(tickStream(saved, 'DP', false), ['Retired stream'])
   assert.deepEqual(tickStream([], 'IOCC', true), ['IOCC'])
+})
+
+test('PIR-200: saved Meeting presentation settings are written in full, so a default changed later does not change the deck; two saves meanwhile still merge key by key (TC-PIR-275)', () => {
+  const defaults = defaultMeetingSettings()
+  // A team that changed only the accent: every other value is in the file too.
+  const file = JSON.parse(serializePiFormSetup({ ...builtInFormSetup(), meeting: { ...defaults, accent: '#1b5e20' } }))
+  assert.equal(file.schema, 2)
+  assert.deepEqual([file.meeting.accent, file.meeting.footer, file.meeting.title, file.meeting.titleTheme, file.meeting.epicOrder, file.meeting.longRunningMonthsDefault], ['#1b5e20', defaults.footer, defaults.title, defaults.titleTheme, defaults.epicOrder, defaults.longRunningMonthsDefault])
+  // A later version with another default footer reads the stored one, not its own default.
+  assert.equal(parseMeetingSettings({ ...file.meeting }).footer, defaults.footer)
+  assert.equal(parseMeetingSettings({ ...file.meeting, footer: 'Stored footer' }).footer, 'Stored footer')
+  // A file of an older version (only what differed) still loads, and is written in full at its next save.
+  const older = parseMeetingSettings({ accent: '#1b5e20' })
+  assert.deepEqual(serializeMeetingSettings(older), file.meeting)
+  // A setup whose Meeting presentation was never saved has no meeting settings and stays schema 1.
+  assert.equal(JSON.parse(serializePiFormSetup(builtInFormSetup())).meeting, undefined)
+  // Merge: the base has no meeting settings; one side changes the footer, the other the accent — both survive.
+  const setup = (meeting) => serializePiFormSetup({ ...builtInFormSetup(), ...(meeting ? { meeting: { ...defaults, ...meeting } } : {}) })
+  for (const mineLater of [true, false]) {
+    const merged = parsePiFormSetup(mergePiFormText(setup(), setup({ footer: 'Team footer' }), setup({ accent: '#1b5e20' }), mineLater)).meeting
+    assert.deepEqual([merged.footer, merged.accent], ['Team footer', '#1b5e20'], `mine later: ${mineLater}`)
+  }
 })

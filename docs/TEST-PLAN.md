@@ -3602,6 +3602,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-274 Learnings and Struggles per person** — Req PIR-199, PIR-106, PIR-158 — L1 `pi-meeting.test.mjs` ("PIR-199: Learnings and Struggles per person — one slide per person, the same point grouped with its Feature IDs, at most two slides (TC-PIR-274)"), `pi-meeting-deck.test.mjs` (the kind in the default order, after the Struggles in a saved order): one slide per person with points, in the sections' order; "vendor late" of #201 and #203 shown once with both IDs; letter case, spaces and a final full stop ignored; 40 long points give exactly two slides, the second ending with "+ n more — on the Feature slides"; each slide the person's item; no points at all give one slide saying so. Browser check: build the meeting of a PI with two people sharing a point — one slide each, the shared point once with its IDs.
 
+**TC-PIR-275 Saved Meeting presentation settings are stored in full** — Req PIR-200, PIR-58 — L1 `pi-meeting-exec.test.mjs` ("PIR-200: saved Meeting presentation settings are written in full, so a default changed later does not change the deck; two saves meanwhile still merge key by key (TC-PIR-275)"); browser check: in PI Review setup → Meeting presentation change only the accent colour and save; `pi-review-form.json` in the data repository then holds the footer, title, subtitle, slide order and the other values too, and the deck built afterwards is unchanged apart from the colour.
+
 **TC-PIR-268 The new placeholders in the one list and the upload warning** — Req PIR-196, PIR-197, PIR-195, PIR-111 — L1 `pi-meeting-feature-texts.test.mjs` ("PIR-196, PIR-197: the placeholders are in the one list (the setup’s table, the upload check); a {Field:Name} the form does not have is named in the upload warning (TC-PIR-268)"): the six entries ({ReviewedOffline} of PIR-195 too) are in the list once; a template using {Field:Nope} is warned "Unknown placeholders, left as written: {Field:Nope}." with the form's fields, the others known.
 
 **TC-PIR-269 The Scrum Master edits the Review meeting advice values and the meeting follows them** — Req PIR-194, PIR-195, PIR-22, PIR-41, PIR-44 — **UAT** — E2E `pi-review-advice.e2e.mjs` ("TC-PIR-269: the Scrum Master edits the Review meeting advice values with what each shows, and the PI meeting follows — only the Learnings, only the Struggles, no slide for Review Offline"): the summary names each value with its meaning; in Edit form… the four meanings are shown, a renamed value keeps "Learnings only", a new value "Later" starts with nothing chosen and Save to Git is refused until it is chosen; the file in Git holds the meanings; Conduct PI Meeting: the Feature with the renamed value shows only its Learnings, the one with Discuss Struggles only its Struggles, the one reviewed offline has no slide and is listed on Ken Ito's divider; the Summary counts two discussed, one Review Offline.
@@ -5332,6 +5334,7 @@ Test data for this section (TD-DMS): a DP release-source connection (its server 
 | PIR-197 | TC-PIR-119, TC-PIR-267, TC-PIR-268, TC-PIR-270 |
 | PIR-198 | TC-PIR-119, TC-PIR-272, TC-PIR-273 |
 | PIR-199 | TC-PIR-274 |
+| PIR-200 | TC-PIR-275 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |

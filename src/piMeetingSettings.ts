@@ -32,7 +32,7 @@
 // - PIR-106, PIR-107 the order of the slide kinds and the hidden ones (piMeetingSlides.ts; meeting.slideOrder,
 //   meeting.hiddenSlides), read tolerantly.
 // Pure: nothing here touches the DOM, Git or the network.
-import { defaultSlideOrder, readSlides, sameOrder, type SlideKind } from './piMeetingSlides.ts'
+import { defaultSlideOrder, readSlides, type SlideKind } from './piMeetingSlides.ts'
 import { sameStream } from './streams.ts'
 
 export type EpicOrder = 'id' | 'features'
@@ -363,18 +363,19 @@ export function parseMeetingSettings(value: unknown, file = 'pi-review-form.json
   return fieldNotes.length ? { ...settings, fieldNotes } : settings
 }
 // PIR-58 (PM-53): two saves of the meeting settings meanwhile merge key by key (as written in the
-// file, a default not written): each key of the side that changed it, the later save's where both did — so Edit groups…
+// file): each key of the side that changed it, the later save's where both did — so Edit groups…
 // (groups, General / Misc) and Edit meeting presentation… (the other keys) saved at about the same time both survive.
 export function mergeMeetingSettings(base: MeetingSettings | undefined, mine: MeetingSettings | undefined, theirs: MeetingSettings | undefined, mineLater: boolean): MeetingSettings | undefined {
   if (!mine && !theirs) return undefined
-  const written = (settings: MeetingSettings | undefined) => (settings ? serializeMeetingSettings(settings) : undefined) ?? {}
+  // PIR-200: every value is written, so a side (or the common base) without meeting settings counts as the defaults.
+  const written = (settings: MeetingSettings | undefined) => serializeMeetingSettings(settings ?? defaultMeetingSettings())
   const before = written(base), ours = written(mine), others = written(theirs), same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
   const out: Record<string, unknown> = {}
   for (const key of new Set([...Object.keys(before), ...Object.keys(ours), ...Object.keys(others)])) {
     const value = same(ours[key], others[key]) ? ours[key] : same(ours[key], before[key]) ? others[key] : same(others[key], before[key]) ? ours[key] : mineLater ? ours[key] : others[key]
     if (value !== undefined) out[key] = value
   }
-  return Object.keys(out).length ? parseMeetingSettings(out) : defaultMeetingSettings()
+  return parseMeetingSettings(out)
 }
 // PIR-85 (PM-18): tick or untick one release-based stream — the saved streams are kept as written
 // (also one no longer in the stream list, or written in another case); a ticked stream is added once (letter case and
@@ -383,27 +384,30 @@ export function tickStream(saved: readonly string[], name: string, ticked: boole
   const kept = saved.filter((entry) => !sameStream(entry, name))
   return ticked ? (kept.length < saved.length ? [...saved] : [...saved, name]) : kept
 }
-// Only what differs from the defaults is written (a file stays short; a default changed later applies).
-export function serializeMeetingSettings(settings: MeetingSettings): Record<string, unknown> | undefined {
+// PIR-200 (decision D7, LIM-340): every value that has a default is written, so a default changed in a later version
+// does not change the deck of a team that saved its Meeting presentation. A value the settings object does not carry
+// (written by an older version) is written as today's default. Lists that are empty by default (streams, the months
+// per Epic, the groups, the Epics of General / Misc) are written only when they hold something.
+export function serializeMeetingSettings(settings: MeetingSettings): Record<string, unknown> {
   const base = defaultMeetingSettings(), out: Record<string, unknown> = {}
   if (settings.streams.length) out.streams = [...settings.streams]
-  if (settings.longRunningMonthsDefault !== base.longRunningMonthsDefault) out.longRunningMonthsDefault = settings.longRunningMonthsDefault
+  out.longRunningMonthsDefault = settings.longRunningMonthsDefault
   if (Object.keys(settings.longRunningMonths).length) out.longRunningMonths = Object.fromEntries(Object.entries(settings.longRunningMonths).sort((a, b) => Number(a[0]) - Number(b[0])))
-  for (const key of ['epicOrder', 'title', 'subtitle', 'footer', 'team', 'accent', 'titleTheme'] as const) if (settings[key] !== base[key]) out[key] = settings[key]
-  // PIR-104: the title-page fields that differ from their defaults (an older settings object without them writes none).
-  for (const field of titlePageFields) { const value = settings[field.key]; if (value !== undefined && value !== base[field.key]) out[field.key] = value }
-  // PIR-86, PIR-87: the groups in their order ("short" only when set); the Agenda sentence when it is not the default.
+  for (const key of ['epicOrder', 'title', 'subtitle', 'footer', 'team', 'accent', 'titleTheme'] as const) out[key] = settings[key]
+  // PIR-104: the title-page fields.
+  for (const field of titlePageFields) out[field.key] = settings[field.key] ?? base[field.key]
+  // PIR-86, PIR-87: the groups in their order ("short" only when set); the Agenda sentence.
   if (settings.teams.length) out.teams = settings.teams.map((team) => ({ name: team.name, ...(team.short ? { short: team.short } : {}), epics: [...team.epics] }))
-  // PIR-97: General / Misc — only what differs (its name, its Epics).
+  // PIR-97: General / Misc — its name, and its Epics when it has any.
   const general = settings.general ?? base.general
-  if (general.name !== base.general.name || general.epics.length) out.general = { ...(general.name !== base.general.name ? { name: general.name } : {}), ...(general.epics.length ? { epics: [...general.epics] } : {}) }
-  if (settings.agenda !== base.agenda) out.agenda = settings.agenda
-  // PIR-100: the discussion colours when they are not the defaults.
-  for (const key of ['learningsColour', 'strugglesColour'] as const) if (settings[key] && settings[key] !== base[key]) out[key] = settings[key]
-  // PIR-106: the slide order when it is not the default, the hidden slides when there are any.
-  if (settings.slideOrder && !sameOrder(settings.slideOrder, base.slideOrder)) out.slideOrder = [...settings.slideOrder]
-  if (settings.hiddenSlides?.length) out.hiddenSlides = [...settings.hiddenSlides]
-  return Object.keys(out).length ? out : undefined
+  out.general = { name: general.name, ...(general.epics.length ? { epics: [...general.epics] } : {}) }
+  out.agenda = settings.agenda
+  // PIR-100: the discussion colours.
+  for (const key of ['learningsColour', 'strugglesColour'] as const) out[key] = settings[key] || base[key]
+  // PIR-106: the slide order and the hidden slides (also when none is hidden: what is shown is the team's choice).
+  out.slideOrder = [...(settings.slideOrder ?? base.slideOrder ?? [])]
+  out.hiddenSlides = [...(settings.hiddenSlides ?? base.hiddenSlides ?? [])]
+  return out
 }
 export const sameMeetingSettings = (a: MeetingSettings | undefined, b: MeetingSettings | undefined) => Boolean(a?.oldPiLimits) === Boolean(b?.oldPiLimits) && Boolean(a?.teamNotes?.length) === Boolean(b?.teamNotes?.length) && Boolean(a?.colourNotes?.length) === Boolean(b?.colourNotes?.length) && Boolean(a?.slideNotes?.length) === Boolean(b?.slideNotes?.length) && Boolean(a?.fieldNotes?.length) === Boolean(b?.fieldNotes?.length) && JSON.stringify(serializeMeetingSettings(a ?? defaultMeetingSettings()) ?? null) === JSON.stringify(serializeMeetingSettings(b ?? defaultMeetingSettings()) ?? null)
 // N months of an Epic: its own value, else the default.
