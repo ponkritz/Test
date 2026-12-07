@@ -107,6 +107,49 @@ test('RSK-06: text that looks like a secret (STT-06) is refused with what was fo
   assert.throws(() => changeRisk(file, id(1), draft('Supplier late', { description: pat }), tia, at(2)), /an Azure DevOps PAT/)
 })
 
+// RSK-05 (security review): an e-mail address typed into the text of a risk — not only one in a name — never reaches the file.
+test('RSK-05: a risk whose title or description holds an e-mail address is refused when it is recorded and when it is changed — the message never holds the text — and a file that holds one cannot be used', () => {
+  const mail = 'tom.owner@example.com'
+  const refused = (error) => /^Not saved: .* holds an e-mail address\. Name people by their name only\.$/.test(error.message) && !error.message.includes(mail) && !error.message.includes('@') && !error.message.includes('Supplier')
+  const drafts = [draft(`Supplier late — ask ${mail}`), draft('Supplier late', { description: `Supplier contact:\n${mail} knows the dates.` })]
+  for (const made of drafts) assert.throws(() => addRisks(emptyRisks(), [made], tia, at(1)), refused)
+  // One of several blocks: the message names the block, nothing is added.
+  assert.throws(() => addRisks(emptyRisks(), [draft('Rig late'), drafts[0]], tia, at(1)), (error) => refused(error) && error.message.startsWith('Not saved: Risk 2 holds'))
+  // Changed: refused as well, and the risk stays as it was.
+  const file = addRisks(emptyRisks(), [draft('Supplier late', { description: 'Two weeks.' })], tia, at(1), [id(1)])
+  for (const made of drafts) assert.throws(() => changeRisk(file, id(1), made, tia, at(2)), (error) => refused(error) && error.message.startsWith('Not saved: The risk holds'))
+  assert.deepEqual(file.risks, [risk(1, 'Supplier late', { description: 'Two weeks.' })])
+  // Not an address: an "@" on its own or a mention without a domain is text.
+  assert.equal(addRisks(emptyRisks(), [draft('Rig booked @ the lab', { description: 'Ask @Tom about 2 @ 3 pm.' })], tia, at(1), [id(2)]).risks.length, 1)
+  // The file: a risk that holds one in its title or description makes the whole file unusable (nothing of it is used).
+  assert.throws(() => parseRisks(text(risk(1, `Ask ${mail}`))), (error) => error.message === `risk ${id(1)} holds an e-mail address` && !error.message.includes(mail))
+  assert.throws(() => parseRisks(text(risk(2, 'Rig late'), risk(1, 'Supplier late', { description: `see ${mail}` }))), (error) => error.message === `risk ${id(1)} holds an e-mail address`)
+  assert.throws(() => serializeRisks(fileOf(risk(1, 'Supplier late', { description: mail }))), /holds an e-mail address/)
+  // …and the merge never saves over it nor writes it.
+  assert.throws(() => mergeRisksText(null, text(risk(2, 'Rig late')), text(risk(1, `Ask ${mail}`)), true), (error) => error.message === `Not saved: the risks file in Git storage cannot be used (risk ${id(1)} holds an e-mail address). Nothing was saved over it.`)
+})
+
+test('RSK-06: a Feature title that looks like a secret (STT-06) is refused when the risk is recorded and when it is changed, and the title is never in the message', () => {
+  for (const [secret, found] of [[pat, 'an Azure DevOps PAT'], [`ghp_${'a1'.repeat(20)}`, 'a GitHub token'], [`Bearer ${'abc123'.repeat(5)}`, 'a Bearer token'], ['-----BEGIN RSA PRIVATE KEY-----', 'a private key']]) {
+    const made = draft('Supplier late', { description: 'Two weeks.', features: [{ id: 7, title: 'Lab rig' }, { id: 9, title: `Rotate ${secret}` }] })
+    const refused = (error) => error.message === `Not saved: The risk holds what looks like ${found}. Never put a PAT or a token in a risk.` && !error.message.includes(secret) && !error.message.includes('Rotate')
+    assert.throws(() => addRisks(emptyRisks(), [made], tia, at(1)), refused, found)
+    const file = addRisks(emptyRisks(), [draft('Supplier late', { features: [{ id: 7, title: 'Lab rig' }] })], tia, at(1), [id(1)])
+    assert.throws(() => changeRisk(file, id(1), made, tia, at(2)), refused, found)
+    assert.deepEqual(file.risks[0].features, [{ id: 7, title: 'Lab rig' }], 'the risk stays as it was')
+  }
+  // A Feature title without one is stored as it is.
+  assert.deepEqual(addRisks(emptyRisks(), [draft('Supplier late', { features: [{ id: 9, title: 'Rotate the PAT of the build agent' }] })], tia, at(1), [id(1)]).risks[0].features, [{ id: 9, title: 'Rotate the PAT of the build agent' }])
+})
+
+test('RSK-06: the commit message names the person without the characters [ ] < >, so a display name cannot pose as the "[by …]" suffix of a save', () => {
+  assert.equal(riskCommitMessage('recorded', 1, 'Ann Lee [by Bob Other]'), 'Risks: 1 recorded by Ann Lee by Bob Other')
+  assert.equal(riskCommitMessage('changed', 1, 'Ann Lee [by Bob Other <bob.other@example.com>]'), 'Risks: 1 changed by Ann Lee by Bob Other bob.other@example.com')
+  assert.equal(riskCommitMessage('removed', 3, '  <Ann>   [Lee]  '), 'Risks: 3 removed by Ann Lee')
+  for (const kind of ['recorded', 'changed', 'closed', 'reopened', 'removed']) assert.doesNotMatch(riskCommitMessage(kind, 2, 'A[n]n <L>ee [by X]'), /[[\]<>]/)
+  assert.equal(riskCommitMessage('reopened', 1, "Tia O'Member-Lee (QE)"), "Risks: 1 reopened by Tia O'Member-Lee (QE)", 'other characters of a name are kept')
+})
+
 test('RSK-06: two saves made meanwhile are merged by id — a risk added by someone else is kept, and where both changed the same risk the later save wins', () => {
   const base = serializeRisks(fileOf(risk(1, 'Supplier late')))
   const mine = serializeRisks(addRisks(parseRisks(base), [draft('Budget')], tia, at(2), [id(2)]))

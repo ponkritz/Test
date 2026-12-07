@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { runInBackground } from '../backgroundJobs'
 import type { AzureWorkItem } from '../domain'
-import { formatDate } from '../format'
+import { formatDate, formatShortDate } from '../format'
 import { addRisks, answeredMonth, changeRisk, closeRisk, draftHasText, draftsProblem, emptyDraft, featureChoices, featureLabel, featureTitles, listedRisks, maxRiskDescription, maxRiskFeatures, maxRiskTitle, openRiskCount, parseRiskAsked, removeRisk, reopenRisk, riskAskedKey, riskMonth, riskMonthName, riskQuestionDue, riskRights, riskStamp, suggestionHint, titleSuggestions, withAnswered, type Risk, type RiskDraft, type RiskFeature, type RiskSuggestion } from '../risks'
 import type { GitStorage } from '../useGitStorage'
 import { useRisks, type RisksStore } from '../useRisks'
@@ -184,12 +184,12 @@ function AllRisks({ store, name, conduct, choices, suggestions }: { store: Risks
     } catch (failure) { return { text: reasonOf(failure), failed: true } }
   })
   const columns: DataColumn<Risk>[] = [
-    { id: 'title', label: 'Risk', value: (risk) => risk.title },
+    { id: 'title', label: 'Risk', value: (risk) => risk.title, render: (risk) => <span className="risk-cell">{risk.title}</span> },
     { id: 'description', label: 'Description', value: (risk) => risk.description, render: (risk) => risk.description ? <span className="risk-description">{risk.description}</span> : '—' },
-    { id: 'features', label: 'Features', value: (risk) => featureTitles(risk), render: (risk) => featureTitles(risk) || '—' },
+    { id: 'features', label: 'Features', value: (risk) => featureTitles(risk), render: (risk) => featureTitles(risk) ? <span className="risk-cell">{featureTitles(risk)}</span> : '—' },
     { id: 'by', label: 'Recorded by', value: (risk) => risk.by },
-    { id: 'at', label: 'Recorded', value: (risk) => risk.at, render: (risk) => formatDate(risk.at), firstSortDesc: true },
-    { id: 'status', label: 'Status', value: (risk) => risk.status === 'closed' ? `Closed ${formatDate(risk.closedAt)} by ${risk.closedBy ?? ''}` : 'Open' },
+    { id: 'at', label: 'Recorded', value: (risk) => risk.at, render: (risk) => formatShortDate(risk.at), firstSortDesc: true },
+    { id: 'status', label: 'Status', value: (risk) => risk.status === 'closed' ? `Closed ${formatShortDate(risk.closedAt)} by ${risk.closedBy ?? ''}` : 'Open' },
     { id: 'actions', label: 'Actions', sortable: false, export: false, render: (risk) => {
       const rights = riskRights(risk, { name, conduct })
       if (!rights.change && !rights.close && !rights.remove) return null
@@ -204,7 +204,7 @@ function AllRisks({ store, name, conduct, choices, suggestions }: { store: Risks
   ]
   if (store.listNote) return store.reading ? <p className="muted" role="status">{store.listNote}</p> : <Notice tone="warning">{store.listNote}</Notice>
   return <div className="risk-list modal-scroll">
-    <TablePanel title="All risks" info="Every risk recorded by anyone, with who recorded it. Closed risks stay in the list; removed ones leave it." count={`${rows.length} of ${all.length} risks`}>
+    <TablePanel title="All risks" info="Every risk recorded by anyone, with who recorded it. Closed risks stay in the list; removed ones leave it." count={`${rows.length} of ${all.length} risks · ${all.filter((risk) => risk.status === 'open').length} open`}>
       <WriteBlocked reason={all.length ? blocked : ''} />
       <DataTable id="risks-all" columns={columns} rows={rows} rowKey={(risk) => risk.id} exportName="Risks" empty={all.length ? 'No risk matches the search.' : 'No risks are recorded yet.'}
         toolbar={<div className="button-row" role="group" aria-label="Risk filters">

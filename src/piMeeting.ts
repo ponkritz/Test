@@ -18,7 +18,7 @@ import { commentsFrom, discussed, isNoneText, latestReviewFor, moveLabel, offlin
 import { customFields, type PiFormSetup } from './piReviewSetup.ts'
 import { piText } from './piReviewPost.ts'
 import { piName } from './myWork.ts'
-import { formatDate, formatDateTime } from './format.ts'
+import { formatDate, formatDateTime, formatShortDate } from './format.ts'
 import { shownDateOf } from './azureDevOps.ts'
 import type { AzureWorkItem } from './domain'
 import { assigneeOf, comparePeople, displayName, lines, plural, text, unassigned } from './piMeetingText.ts'
@@ -516,7 +516,7 @@ export function meetingRisks(meeting: Meeting): { title: string; description: st
     .sort((a, b) => comparePeople(a.by, b.by) || dayOf(a.risk).localeCompare(dayOf(b.risk)) || (a.risk.id ?? '').localeCompare(b.risk.id ?? ''))
     .map(({ risk, by }) => {
       const named = [...new Map(risk.features.map((feature) => [feature.id, feature])).values()].sort((a, b) => a.id - b.id)
-      return { title: risk.title.trim(), description: risk.description.trim(), features: named.map((feature) => (titleOf.get(feature.id) ?? feature.title).trim() || `#${feature.id}`).join(', ') || '—', by, day: formatDate(dayOf(risk)) }
+      return { title: risk.title.trim(), description: risk.description.trim(), features: named.map((feature) => (titleOf.get(feature.id) ?? feature.title).trim() || `#${feature.id}`).join(', ') || '—', by, day: formatShortDate(dayOf(risk)) }
     })
 }
 const riskSlides = (meeting: Meeting): Slide[] => {
