@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import type { AzureWorkItem } from '../domain'
 import { answeredMonth, parseRiskAsked, riskAskedKey, riskMonth, riskMonthName, riskQuestionDue, riskRecords, withAnswered } from '../risks'
 import type { GitStorage } from '../useGitStorage'
+import type { RecordFields } from '../records'
 import { useRisks } from '../useRisks'
 import { RecordDialog } from './RecordDialog'
 import { Modal } from './ui'
 
-// RSK-01…RSK-11 Project risks in the app: the monthly question and the Record risk pop-up (Record | All risks) — the
+// RSK-01…RSK-11 Project risks in the app: the monthly question and the Record risk pop-up (REC-03: the form only) — the
 // shared records' pop-up (RecordDialog) for the risks — with its saves. One component, loaded on demand (NFR-08) and kept mounted by the app, which only says when the pop-up is open
 // and what the question waits for.
 export interface RiskCenterProps {
@@ -16,8 +17,12 @@ export interface RiskCenterProps {
   // only keys the monthly mark in this browser; it is never saved with a risk.
   name: string; email: string
   viewingAs: boolean; isSample: boolean
-  // PI Review Meeting: conduct — Close / Reopen and Remove on every risk (RSK-09).
-  conduct: boolean
+  // REC-06: Risks are turned on — off, the monthly question is not asked and the month is not marked answered.
+  on: boolean
+  // REC-07: the fields of the form as set up; REC-03: opens the Risks page (absent: no "See all risks" link).
+  fields?: RecordFields
+  onSeeAll?: () => void
+  onRecorded?: () => void
   items: readonly AzureWorkItem[]
   // RSK-10: the guided tour, Get started or the Streams update prompt is open (or about to open): the question waits.
   waiting: boolean
@@ -39,7 +44,7 @@ function markAnswered(email: string, month: string) {
   try { localStorage.setItem(riskAskedKey, JSON.stringify(withAnswered(parseRiskAsked(localStorage.getItem(riskAskedKey)), email, month))) } catch { /* kept for this page load */ }
 }
 
-export function RiskCenter({ git, open, onOpen, onClose, name, email, viewingAs, isSample, conduct, items, waiting }: RiskCenterProps) {
+export function RiskCenter({ git, open, onOpen, onClose, name, email, viewingAs, isSample, on, fields, onSeeAll, onRecorded, items, waiting }: RiskCenterProps) {
   const store = useRisks(git, { name, viewingAs, isSample })
   const [month] = useState(() => riskMonth())
   const person = email.trim().toLowerCase()
@@ -48,11 +53,11 @@ export function RiskCenter({ git, open, onOpen, onClose, name, email, viewingAs,
   // Read again when it changes: an answer given in this page load.
   const [, setAnswers] = useState(0)
   const answered = answeredOf(person)
-  const due = riskQuestionDue({ blocked: store.blocked, email: person, month, answered, askedThisLoad: asked, waiting: waiting || open })
+  const due = riskQuestionDue({ on, blocked: store.blocked, email: person, month, answered, askedThisLoad: asked, waiting: waiting || open })
   useEffect(() => { if (due) { askedThisLoad = true; setAsked(true); setQuestion(true) } }, [due])
   const answer = () => { markAnswered(person, month); setAnswers((count) => count + 1) }
   return <>
-    {question && !open && <Modal eyebrow={`RISKS · ${riskMonthName(month).toUpperCase()}`} title="Do you see any risks in the projects you work on?" form={false} onClose={() => setQuestion(false)}>
+    {question && on && !open && <Modal eyebrow={`RISKS · ${riskMonthName(month).toUpperCase()}`} title="Do you see any risks in the projects you work on?" form={false} onClose={() => setQuestion(false)}>
       <p>The risks you record are saved to Git storage, and everyone who uses the app sees them with your name.</p>
       <div className="modal-actions">
         <button type="button" className="ghost" onClick={() => setQuestion(false)}>Not now</button>
@@ -60,6 +65,6 @@ export function RiskCenter({ git, open, onOpen, onClose, name, email, viewingAs,
         <button type="button" className="primary" autoFocus onClick={() => { setQuestion(false); onOpen() }}>Record a risk</button>
       </div>
     </Modal>}
-    {open && <RecordDialog kind={riskRecords.any} store={store} name={name} email={person} conduct={conduct} items={items} onClose={onClose} onRecorded={answer} />}
+    {open && on && <RecordDialog kind={riskRecords.any} store={store} name={name} email={person} fields={fields} onSeeAll={onSeeAll} items={items} onClose={onClose} onSaved={() => { answer(); onRecorded?.() }} />}
   </>
 }

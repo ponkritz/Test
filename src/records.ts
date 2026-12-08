@@ -47,6 +47,12 @@ export interface RemovedRecord { id: string; removedAt: string; removedBy: strin
 export interface RecordDraft { title: string; description: string; features: RecordFeature[]; tool?: string; status?: string; benefit?: string }
 export type RecordSave = 'recorded' | 'changed' | 'closed' | 'reopened' | 'removed'
 export interface RecordSuggestion { title: string; count: number }
+// REC-07: the optional fields of a kind's form and how each is set up — shown and optional (as released), shown and
+// required, or hidden. The title (and an AI initiative's Tool and Status) is not set up: it is always shown.
+export type RecordField = 'description' | 'features' | 'benefit'
+export type FieldMode = 'optional' | 'required' | 'hidden'
+export type RecordFields = Partial<Record<RecordField, FieldMode>>
+export const modeOf = (fields: RecordFields | undefined, field: RecordField): FieldMode => fields?.[field] ?? 'optional'
 export interface RecordEnv { viewingAs: boolean; isSample: boolean; connected: boolean; readOnly: boolean; loaded: boolean; fileError: string; name: string }
 
 const timePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
@@ -60,6 +66,8 @@ const thousands = (value: number) => value.toLocaleString('en-US')
 // A display name: 1 to 256 characters and never an e-mail address.
 export const isRecordName = (value: unknown): value is string => typeof value === 'string' && value.trim() === value && value.length >= 1 && value.length <= maxRecordName && !emailPattern.test(value)
 // The time of a save, UTC to the second.
+// The text of a save that failed, starting with "Not saved" (the Record pop-up and the kind's page).
+export const recordReason = (failure: unknown) => { const text = failure instanceof Error ? failure.message : String(failure); return /^Not saved/.test(text) ? text : `Not saved: ${text}` }
 export const recordStamp = (date: Date = new Date()) => `${date.toISOString().slice(0, 19)}Z`
 export const isRemovedRecord = (entry: object): entry is RemovedRecord => 'removedAt' in entry
 // The prefix, "-" and 12 random lower-case letters and digits.
@@ -212,7 +220,8 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
   const emptyDraft = (): RecordDraft => ({ title: '', description: '', features: [], ...(withTool ? { tool: '', status: first, benefit: '' } : {}) })
   // Whether a block holds something the person typed or chose (the status is not text: it has a start value).
   const draftHasText = (draft: RecordDraft) => Boolean(draft.title.trim() || draft.description.trim() || draft.features.length || (draft.tool ?? '').trim() || (draft.benefit ?? '').trim())
-  function problemOf(drafts: readonly RecordDraft[], name: (index: number) => string): string {
+  // REC-07: the setup's required fields count for a save only (never for the read).
+  function problemOf(drafts: readonly RecordDraft[], name: (index: number) => string, fields?: RecordFields): string {
     for (const [index, draft] of drafts.entries()) {
       const title = draft.title.trim().length, description = draft.description.trim().length, tool = (draft.tool ?? '').trim().length, benefit = (draft.benefit ?? '').trim().length
       if (!title) return `${name(index)} has no title.`
@@ -223,18 +232,33 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
       if (withTool && benefit > maxRecordBenefit) return `${name(index)}: the benefit may be up to ${maxRecordBenefit} characters (it has ${benefit}).`
       if (description > maxRecordDescription) return `${name(index)}: the description may be up to ${thousands(maxRecordDescription)} characters (it has ${thousands(description)}).`
       if (draft.features.length > maxRecordFeatures) return `${name(index)}: at most ${maxRecordFeatures} Features can be chosen.`
+      if (withTool && modeOf(fields, 'benefit') === 'required' && !benefit) return `${name(index)} has no benefit.`
+      if (modeOf(fields, 'description') === 'required' && !description) return `${name(index)} has no description.`
+      if (modeOf(fields, 'features') === 'required' && !draft.features.length) return `${name(index)} has no Features.`
     }
     return ''
   }
   const blockName = (count: number, index: number) => count > 1 ? `${spec.One} ${index + 1}` : `The ${one}`
   // Why the drafts cannot be saved yet, as the visible text next to Save to Git ('' = they can).
-  const draftsProblem = (drafts: readonly RecordDraft[]) => problemOf(drafts, (index) => blockName(drafts.length, index))
+  const draftsProblem = (drafts: readonly RecordDraft[], fields?: RecordFields) => problemOf(drafts, (index) => blockName(drafts.length, index), fields)
+  // REC-07: a required Features field while no Features are loaded — nothing could be chosen ('' = not the case).
+  const featuresMissing = (fields: RecordFields | undefined, choices: number) => modeOf(fields, 'features') === 'required' && !choices ? `No Features are loaded: Features are required for ${many}.` : ''
+  // REC-07: a hidden field — a new record stores it empty ("", []) so the file keeps its format; a change keeps the value
+  // the record already has (kept). The draft is otherwise as typed.
+  const withHidden = (draft: RecordDraft, fields: RecordFields | undefined, kept?: RecordItem): RecordDraft => ({
+    ...draft,
+    ...(modeOf(fields, 'description') === 'hidden' ? { description: kept?.description ?? '' } : {}),
+    ...(modeOf(fields, 'features') === 'hidden' ? { features: kept?.features ?? [] } : {}),
+    ...(withTool && modeOf(fields, 'benefit') === 'hidden' ? { benefit: kept?.benefit ?? '' } : {}),
+  })
+  // The fields of the setup a save checks: a hidden one is never required.
+  const savedFields = (fields: RecordFields | undefined): RecordFields | undefined => fields && Object.fromEntries(Object.entries(fields).filter(([, mode]) => mode === 'required')) as RecordFields
   // A draft as it is stored: trimmed, the Features by ID once, each with a title of at most 300 characters. Refused with
   // the reason when a limit is passed, a text holds an e-mail address or looks like a secret (STT-06) — in the title,
   // the description, the tool, the benefit and the Features' titles; the text itself is never in the message.
-  function cleanDraft(draft: RecordDraft, label: string): RecordDraft {
+  function cleanDraft(draft: RecordDraft, label: string, fields?: RecordFields): RecordDraft {
     const clean: RecordDraft = { title: line(draft.title), description: draft.description.trim(), features: draft.features, ...(withTool ? { tool: line(draft.tool), status: draft.status ?? first, benefit: line(draft.benefit) } : {}) }
-    const problem = problemOf([clean], () => label)
+    const problem = problemOf([clean], () => label, savedFields(fields))
     if (problem) throw new Error(`Not saved: ${problem}`)
     const texts = [clean.title, clean.description, clean.tool ?? '', clean.benefit ?? '']
     if (texts.some((text) => emailPattern.test(text))) throw new Error(`Not saved: ${label} holds an e-mail address. Name people by their name only.`)
@@ -253,7 +277,8 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
     return checked({ ...file, [spec.list]: entriesOf(file).map((entry) => entry === found ? change(found) : entry) })
   }
   // The file with the drafts added as records of `by`, each at the first status. ids: the new ids (tests); else random.
-  function add(file: F, drafts: readonly RecordDraft[], by: string, at: string, ids: string[] = []): F {
+  // fields (REC-07): the setup of the kind — a required field must be filled, a hidden one is stored empty.
+  function add(file: F, drafts: readonly RecordDraft[], by: string, at: string, ids: string[] = [], fields?: RecordFields): F {
     const who = nameOf(by)
     if (!drafts.length) throw new Error(`Not saved: there is no ${one} to save.`)
     if (entriesOf(file).length + drafts.length > maxRecords) throw new Error(full)
@@ -262,11 +287,12 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
       let id = ids[index] ?? newId()
       while (taken.has(id)) id = newId()
       taken.add(id)
-      return { id, status: first, ...cleanDraft(draft, blockName(drafts.length, index)), by: who, at } as E
+      return { id, status: first, ...cleanDraft(withHidden(draft, fields), blockName(drafts.length, index), fields), by: who, at } as E
     })
     return checked({ ...file, [spec.list]: [...entriesOf(file), ...added] })
   }
-  const change = (file: F, id: string, draft: RecordDraft, by: string, at: string) => withEntry(file, id, (entry) => ({ ...entry, ...cleanDraft({ status: entry.status, ...draft }, `The ${one}`), changedAt: at, changedBy: nameOf(by) }))
+  // REC-02: a change by anyone keeps who recorded it (by, at) and stores who changed it and when.
+  const change = (file: F, id: string, draft: RecordDraft, by: string, at: string, fields?: RecordFields) => withEntry(file, id, (entry) => ({ ...entry, ...cleanDraft(withHidden({ status: entry.status, ...draft }, fields, entry), `The ${one}`, fields), changedAt: at, changedBy: nameOf(by) }))
   const close = (file: F, id: string, by: string, at: string) => withEntry(file, id, (entry) => ({ ...entry, status: 'closed', closedAt: at, closedBy: nameOf(by) }))
   const reopen = (file: F, id: string, by: string, at: string) => withEntry(file, id, (entry) => ({ id: entry.id, title: entry.title, description: entry.description, features: entry.features, by: entry.by, at: entry.at, status: 'open', changedAt: at, changedBy: nameOf(by) }) as E)
   // A removed record keeps only its id, when and by whom.
@@ -274,13 +300,14 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
   // The commit message of a save; the name without [ ] < >, so it cannot pose as the "[by …]" suffix of a save.
   const commitMessage = (kind: RecordSave, count: number, name: string) => `${spec.Many}: ${count} ${kind} by ${name.replace(/[[\]<>]/g, ' ').replace(/\s+/g, ' ').trim()}`
 
-  // ---- rights ----
-  // The recorder (their display name, letter case and outer spaces ignored): Change, Close / Reopen and Remove on their
-  // own; the holders of PI Review Meeting: conduct: Close / Reopen and Remove on every one, never Change. A kind with
-  // statuses of its own has no Close / Reopen.
-  function rights(entry: { by: string }, viewer: { name: string; conduct: boolean }) {
-    const own = recordedBy(entry, viewer.name)
-    return { change: own, close: !statuses && (own || viewer.conduct), remove: own || viewer.conduct }
+  // ---- rights (REC-02, REC-05) ----
+  // The recorder (their display name, letter case and outer spaces ignored) and the holders of the kind's manage
+  // permission (risks.manage, improvements.manage, initiatives.manage): Change, Close / Reopen and Remove on every one —
+  // the recorder on their own, a holder on everyone's. PI Review Meeting: conduct gives nothing here any more. A kind
+  // with statuses of its own has no Close / Reopen.
+  function rights(entry: { by: string }, viewer: { name: string; manage: boolean }) {
+    const may = recordedBy(entry, viewer.name) || viewer.manage
+    return { change: may, close: !statuses && may, remove: may }
   }
 
   // ---- the list everyone sees ----
@@ -288,6 +315,8 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
   // Every record that is not removed: those not closed (not Stopped) first, newest first.
   const listed = (file: F): E[] => live(file).sort((x, y) => Number(isEnded(x)) - Number(isEnded(y)) || y.at.localeCompare(x.at) || x.id.localeCompare(y.id))
   const openCount = (file: F) => live(file).filter((entry) => !isEnded(entry)).length
+  // REC-01, REC-03: the count of the page's panel — {all} counts every record that is not removed, wherever it is shown.
+  const countText = (shown: number, file: F) => `${shown} of ${live(file).length} ${many} · ${openCount(file)} ${statuses ? `not ${(statuses.at(-1)?.[1] ?? '').toLowerCase()}` : 'open'}`
   const statusLabel = (status: string) => statuses?.find(([value]) => value === status)?.[1] ?? (status === 'closed' ? 'Closed' : 'Open')
 
   // ---- suggestions (RSK-03, AII-03) ----
@@ -320,7 +349,7 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
     if (env.fileError) return `The ${many} file in Git storage cannot be used (${env.fileError}).`
     return env.loaded ? '' : `Reading the ${many} from Git storage…`
   }
-  return { spec, withTool, empty, live, newId, parse, serialize, mergeText, emptyDraft, draftHasText, draftsProblem, add, change, close, reopen, remove, commitMessage, rights, isEnded, listed, openCount, statusLabel, titleSuggestions, toolSuggestions, suggestionHint, blocked, listNote }
+  return { spec, withTool, empty, live, newId, parse, serialize, mergeText, emptyDraft, draftHasText, draftsProblem, featuresMissing, withHidden, countText, add, change, close, reopen, remove, commitMessage, rights, isEnded, listed, openCount, statusLabel, titleSuggestions, toolSuggestions, suggestionHint, blocked, listNote }
 }
 // A kind with its own types erased: what the shared hook and pop-up work with, whatever the kind.
 export type AnyRecords = ReturnType<typeof build<RecordItem, object>>

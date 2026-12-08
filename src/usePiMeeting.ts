@@ -18,6 +18,17 @@ import type { PiFormSetup } from './piReviewSetup'
 // when that is possible), and the PI's saved meetings with Open and Download. The presentation itself: src/piMeeting.ts;
 // the page parts: src/pages/PiMeeting.tsx.
 const meetingJobKey = 'pireview:meeting'
+// REC-07: the risk fields set up as hidden (none when the setup is missing, cannot be read or cannot be used).
+async function hiddenRiskFields(read?: () => Promise<{ text: string | null }>): Promise<('description' | 'features')[]> {
+  if (!read) return []
+  try {
+    const { text } = await read()
+    if (!text?.trim()) return []
+    const { parseRecordsSetup, setupOf } = await import('./recordsSetup')
+    const fields = setupOf(parseRecordsSetup(text)).risks.fields
+    return (['description', 'features'] as const).filter((field) => fields[field] === 'hidden')
+  } catch { return [] }
+}
 // What the page's Git storage offers for the meetings (useGitStorage).
 export interface MeetingGit {
   connected: boolean; readOnly: boolean; isSample: boolean
@@ -26,6 +37,8 @@ export interface MeetingGit {
   listMeetings: (folder: string) => Promise<string[]>; readMeeting: (path: string) => Promise<string>; writeMeeting: (path: string, html: string, commitMessage: string) => Promise<{ sha: string; commitUrl: string }>
   // PIR-204: the project risks file (risks/risks.json) for the Risks slide.
   readRisks?: () => Promise<{ text: string | null }>
+  // REC-07: the setup of the records (records-setup.json): a risk field set up as hidden is left out of the slide.
+  readRecordSetup?: () => Promise<{ text: string | null }>
   // PIR-110: the PowerPoint template kept in Storage (null: none).
   readMeetingTemplate?: () => Promise<Uint8Array | null>
   // PIR-183, PIR-187: this PI's slide arrangement (arrangement.json next to its meetings; null: none saved).
@@ -92,7 +105,10 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
       let text: string | null
       try { text = (await git.readRisks()).text } catch { return { risks: 'not-read', note: risksNotRead.failed('the read failed') } }
       const file = parseRisks(text)
-      return { risks: liveRisks(file).filter((risk) => risk.status === 'open').map((risk) => ({ id: risk.id, title: risk.title, description: risk.description, features: risk.features.map((feature) => ({ ...feature })), by: risk.by, at: risk.at })) }
+      // REC-06, REC-07: the slide is built whether Risks are on or off; a hidden field is not on it (a hidden description is not in the snapshot either; the Features still decide which PI's slide a risk is on).
+      // The setup read fails safe: missing, unreadable or unusable is the built-in setup (every field shown).
+      const hidden = await hiddenRiskFields(git.readRecordSetup)
+      return { risks: liveRisks(file).filter((risk) => risk.status === 'open').map((risk) => ({ id: risk.id, title: risk.title, description: hidden.includes('description') ? '' : risk.description, features: risk.features.map((feature) => ({ ...feature })), by: risk.by, at: risk.at })), ...(hidden.length ? { hidden } : {}) }
     } catch { return { risks: 'not-read', note: risksNotRead.failed('the risks file cannot be used') } }
   }
   const prepareAt = (scoped: boolean) => prepareMeeting({ pi, rows, setup, start, config, pat, readBlocked, viewer, context, scope, risks: readRisks }, scoped)

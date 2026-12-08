@@ -152,7 +152,7 @@ test('AII-03: the Tool suggestions — the tools recorded (folded, in the spelli
   for (const file of ['aiInitiatives.ts', 'records.ts']) assert.doesNotMatch(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), /fetch\(|https?:\/\/|XMLHttpRequest|WebSocket/)
 })
 
-test('AII-06: the list is those not Stopped first, newest first, with their count; Change… sets every field, the Status included, with who and when; a removed one keeps only its id; rights — the recorder Change and Remove, conduct Remove only, never Close', () => {
+test('AII-06: the list is those not Stopped first, newest first, with their count; Change… sets every field, the Status included, with who and when; a removed one keeps only its id; rights — the recorder Change and Remove on their own, initiatives.manage Change and Remove on any, never Close (REC-02, REC-05)', () => {
   const file = fileOf(item(1, 'Draft test cases', { at: at(1) }), item(2, 'Chatbot', { at: at(5), status: 'stopped' }), item(3, 'Summaries', { at: at(3), status: 'in-use' }), item(4, 'Review hints', { at: at(4), status: 'trial' }), { id: id(5), removedAt: at(6), removedBy: tom })
   assert.deepEqual(records.listed(file).map((entry) => entry.id), [id(4), id(3), id(1), id(2)])
   assert.equal(records.openCount(file), 3)
@@ -164,10 +164,10 @@ test('AII-06: the list is those not Stopped first, newest first, with their coun
   const removed = records.remove(changed, id(1), tom, at(9))
   assert.deepEqual(removed.initiatives[0], { id: id(1), removedAt: at(9), removedBy: tom })
   assert.throws(() => records.change(removed, id(1), draft('Again'), tia, at(10)), /this AI initiative is no longer in the list/)
-  assert.deepEqual(records.rights({ by: 'Tia Member' }, { name: ' tia  MEMBER ', conduct: false }), { change: true, close: false, remove: true })
-  assert.deepEqual(records.rights({ by: tia }, { name: tia, conduct: true }), { change: true, close: false, remove: true })
-  assert.deepEqual(records.rights({ by: tia }, { name: tom, conduct: true }), { change: false, close: false, remove: true })
-  assert.deepEqual(records.rights({ by: tia }, { name: tom, conduct: false }), { change: false, close: false, remove: false })
+  assert.deepEqual(records.rights({ by: 'Tia Member' }, { name: ' tia  MEMBER ', manage: false }), { change: true, close: false, remove: true })
+  assert.deepEqual(records.rights({ by: tia }, { name: tia, manage: true }), { change: true, close: false, remove: true })
+  assert.deepEqual(records.rights({ by: tia }, { name: tom, manage: true }), { change: true, close: false, remove: true })
+  assert.deepEqual(records.rights({ by: tia }, { name: tom, manage: false }), { change: false, close: false, remove: false })
 })
 
 test('AII-05 / AII-07: an AI initiative cannot be saved in the cases of RSK-07, worded for AI initiatives; there is no monthly question and no slide', () => {

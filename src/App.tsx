@@ -99,6 +99,8 @@ import { capacityContext, setAccessRoles, setAzureEmails } from './capacity'
 import { hasServerPat, loadServerPat, serverKey } from './azureCredentials'
 import { ListCatalogContext, useSharedLists } from './useSharedLists'
 import { StoryHoursContext, useStoryHours } from './useStoryHours'
+import { RecordsSetupContext, useRecordsSetup, type RecordsSetupEnv } from './useRecordsSetup'
+import { saveSettingsSection as rememberSubSection } from './settingsTabs'
 import { listCatalog, listsBlock, listUsage, ownsAPage, removeListBlock, serverPatKey } from './sharedLists'
 import { collectionUrl, guardEpicOwners, isCloudBase } from './azureClient'
 import { useMonthTaskStates } from './useMonthTaskStates'
@@ -118,6 +120,8 @@ const GuidedTour = lazy(() => import('./components/GuidedTour').then((module) =>
 const RiskCenter = lazy(() => import('./components/RiskCenter').then((module) => ({ default: module.RiskCenter })))
 // IMP-01, AII-01: the Record scope for improvement and Record AI initiative pop-ups, loaded when one is opened (NFR-08).
 const RecordCenter = lazy(() => import('./components/RecordCenter').then((module) => ({ default: module.RecordCenter })))
+// REC-01, REC-09: the pages Risks, Improvements and AI Initiatives under Data Insights, loaded when first opened.
+const RecordsPage = lazy(() => import('./pages/RecordsPage').then((module) => ({ default: module.RecordsPage })))
 const ViewAsDialog = lazy(() => import('./components/ViewAsDialog').then((module) => ({ default: module.ViewAsDialog })))
 const SettingsSearch = lazy(() => import('./components/SettingsSearch').then((module) => ({ default: module.SettingsSearch })))
 const SetupGuide = lazy(() => import('./components/SetupGuide').then((module) => ({ default: module.SetupGuide })))
@@ -157,6 +161,9 @@ const dashboardSourcesModule = () => import('./dashboardSources')
 const querySourcesModule = () => import('./azureQuerySources')
 const dashboardAppCore = () => import('./dashboardAppCore')
 const settingSavesModule = () => import('./settingSaves')
+// REC-01: the pages of the shared records.
+const isRecordsPage = (id: Page): id is 'risks' | 'improvements' | 'initiatives' => id === 'risks' || id === 'improvements' || id === 'initiatives'
+
 export default function App() {
   const store = useAppStore()
   // The Task creation paths check the planning lock of Settings' periods (ad-hoc tag after the lock).
@@ -365,6 +372,9 @@ export default function App() {
   const epicSetup = useEpicSetup(git)
   // PIR-19: the PI Review form setup (pi-review-form.json in Git), the built-in form without one.
   const piForm = usePiFormSetup(git)
+  // REC-06…REC-08: which of risks, improvements and AI initiatives are on and the fields of their forms (records-setup.json),
+  // read at start with the other shared setup; until it is read, and when it cannot be used, everything is as released.
+  const recordsSetup = useRecordsSetup(git, azure.isSample)
   // LST-02, LST-08: the built-in lists (shared-lists.json in Git) and the Epic setup's Value lists, for the On-Demand columns.
   const sharedLists = useSharedLists(git)
   const listCatalogEntries = useMemo(() => listCatalog(sharedLists.file, epicSetup.file?.lists ?? []), [sharedLists.file, epicSetup.file])
@@ -533,7 +543,8 @@ export default function App() {
   // Access roles: each menu entry belongs to an area; Settings is always there (each person's own connections and tokens).
   // A page the viewer's roles do not include falls back to the first one they do.
   const areaOf = (id: Page): Area | null => id === 'admin' || id === 'home' ? null : id === 'board' ? (view.onPrem ? 'release' : 'board') : id === 'windchill' || id === 'brite' ? 'release' : id === 'teamcapacity' || id === 'overview' || id === 'pulse' || id === 'pireview' || id === 'kpitracker' ? 'insights' : id === 'mydash' ? 'overview' : id === 'activities' ? 'monthly' : id === 'mypireview' ? 'mywork' : id
-  const allowed = (id: Page) => { if (id === 'home' && startView === 'classic') return false; const area = areaOf(id); return area == null || access.sees(area) }
+  // REC-06: a kind turned off has no page — not in the menu, not on Home, not opened by a link or a remembered choice.
+  const allowed = (id: Page) => { if (id === 'home' && startView === 'classic') return false; if (isRecordsPage(id) && !recordsSetup.setup[id].on) return false; const area = areaOf(id); return area == null || access.sees(area) }
   const page = allowed(requested) ? requested : pages.find((entry) => allowed(entry.id))?.id ?? 'admin'
   // NAV-45: count the page opened, only when the person turned My page usage on (this browser only).
   // TOUR-08: the pages the guided tour opens are not counted as visits.
@@ -693,7 +704,7 @@ export default function App() {
     // NAV-53: My Work ends with the Time Writing backlog (QMS-0025), as in the menu.
     tileOf({ key: 'mywork', title: 'My Work', detail: `Time Writing, your tasks, the Sprint check, your PI reviews and the ${timeWriting.name} backlog.`, tone: 'sky', open: firstAllowed('activities', 'mywork'), links: [...pageLink('activities'), ...pageLink('mywork'), ...pageLink('bulk'), ...pageLink('mypireview'), ...(access.sees('board') ? [{ key: 'board', label: timeWriting.name, icon: pageMeta('board').icon, open: () => openView(timeWriting.id) }] : []), ...addedLinks('my-work')], ...(my.known && azure.items.length ? { badge: `${my.pending.length} open` } : {}) }),
     tileOf({ key: 'mydash', title: 'My dashboard', detail: 'Your hours against your capacity, your open work and your streams.', tone: 'peach', open: firstAllowed('mydash'), links: [] }),
-    tileOf({ key: 'insights', title: 'Team Insights', detail: 'Team overview, Pulse Check and PI Review.', tone: 'lilac', links: [...pageLink('teamcapacity'), ...pageLink('overview'), ...pageLink('pulse'), ...pageLink('pireview'), ...pageLink('kpitracker'), ...addedLinks('data-insights')] }),
+    tileOf({ key: 'insights', title: 'Team Insights', detail: 'Team overview, Pulse Check and PI Review; the risks, improvements and AI initiatives recorded.', tone: 'lilac', links: [...pageLink('teamcapacity'), ...pageLink('overview'), ...pageLink('pulse'), ...pageLink('pireview'), ...pageLink('risks'), ...pageLink('improvements'), ...pageLink('initiatives'), ...pageLink('kpitracker'), ...addedLinks('data-insights')] }),
     // NAV-53: I&D Board has no page of its own: its tile is shown only while it (or Other views) holds added pages.
     tileOf({ key: 'board', title: 'I&D Board', detail: 'Pages added to I&D Board and Other views.', tone: 'mint', links: [...addedLinks('i-d-board'), ...addedLinks('other-views')] }),
     tileOf({ key: 'release', title: 'Release Details', detail: 'The releases of each stream: DP, CP, IOCC, Content, Tool Validations and the Windchill exports.', tone: 'lemon', links: [...streamLinks, ...addedLinks('release-details')] }),
@@ -742,12 +753,28 @@ export default function App() {
   // RSK-01: Record Risk — on Home, and in the profile menu in the classic view, which has no Home.
   const [riskOpen, setRiskOpen] = useState(false)
   // IMP-01, AII-01: Record Improvement and Record AI Initiative, right after it; each opens the pop-up of its kind.
-  const [recordOpen, setRecordOpen] = useState<'' | 'improvements' | 'initiatives'>('')
+  const [recordAsked, setRecordOpen] = useState<'' | 'improvements' | 'initiatives'>('')
+  // REC-06: only the kinds turned on (everyone records: no menu area is needed, REC-04).
+  const recordsOn = recordsSetup.setup
+  // REC-06: a kind turned off while its pop-up is open closes it.
+  const recordOpen = recordAsked && recordsOn[recordAsked].on ? recordAsked : ''
   const recordActions = [
-    { key: 'risk', label: 'Record Risk', icon: '＋', detail: 'Record a risk you see in the projects you work on; everyone sees all risks', onClick: () => setRiskOpen(true) },
-    { key: 'improvement', label: 'Record Improvement', icon: '＋', detail: 'Record where you see scope for improvement; everyone sees all improvements', onClick: () => setRecordOpen('improvements') },
-    { key: 'initiative', label: 'Record AI Initiative', icon: '＋', detail: 'Record an AI initiative — the tool, how far it is and what it brings; everyone sees all AI initiatives', onClick: () => setRecordOpen('initiatives') },
+    ...(recordsOn.risks.on ? [{ key: 'risk', label: 'Record Risk', icon: '＋', detail: 'Record a risk you see in the projects you work on; the team sees all risks', onClick: () => setRiskOpen(true) }] : []),
+    ...(recordsOn.improvements.on ? [{ key: 'improvement', label: 'Record Improvement', icon: '＋', detail: 'Record where you see scope for improvement; the team sees all improvements', onClick: () => setRecordOpen('improvements') }] : []),
+    ...(recordsOn.initiatives.on ? [{ key: 'initiative', label: 'Record AI Initiative', icon: '＋', detail: 'Record an AI initiative — the tool, how far it is and what it brings; the team sees all AI initiatives', onClick: () => setRecordOpen('initiatives') }] : []),
   ]
+  // REC-01: a save from a Record pop-up makes the page of its kind read its file again.
+  const [recordsVersion, setRecordsVersion] = useState(0)
+  const recorded = () => setRecordsVersion((version) => version + 1)
+  // REC-03: "See all …" for the people who may open the kind's page.
+  const seeAll = (kind: 'risks' | 'improvements' | 'initiatives') => allowed(kind) ? () => setPage(kind) : undefined
+  // REC-05: the manage permission of each kind (the viewed rights in View as).
+  const manageOf = { risks: access.can('risks.manage'), improvements: access.can('improvements.manage'), initiatives: access.can('initiatives.manage') }
+  const recordsEnv: RecordsSetupEnv = {
+    store: recordsSetup, by: saverName,
+    blocked: access.viewingAs ? 'Viewing as someone else: read only — nothing is saved.' : azure.isSample || git.isSample ? 'Synthetic sample data is loaded. Saving to Git is disabled.' : !git.connected ? 'Connect Git storage (My settings → Servers and PATs) to change the setup: it is shared with the team through Git.' : git.readOnly ? 'View only: your Git token can read but not save.' : writeBlockedReason(access.readOnly, access.can('storage.shared') ? [] : ['storage.shared'], 'in Git'),
+    addAudit: (detail) => store.addAudit({ actor: 'u-owner', action: 'Records setup', entity: 'Records setup', entityId: 'records-setup.json', detail }),
+  }
   const profileActions: ProfileAction[] = [
     { key: 'my', label: mySettingsLabel, icon: '⚙', onClick: () => openSettings('my') },
     { key: 'look', label: lookLabel, icon: '◧', detail: 'Page margins and border, theme, start view and menu', onClick: () => openSettings('look') },
@@ -809,7 +836,7 @@ export default function App() {
   const settingsStream = settingsOpen?.stream ?? releaseStream
   const settingShown = settingsOpen?.setting && canChangeSetting(settingsOpen.setting, canChange, settingsPage ?? undefined, settingsStream) ? settingOf(settingsOpen.setting) : null
   const settingsMonth = settingsOpen?.month ?? month
-  const settingsValueContext = { settings: capacityContext(store.state), month: settingsMonth, stream: settingsStream, counts: normalizeReleaseSourceSettings(store.state.releaseSourceSettings).countOverrides }
+  const settingsValueContext = { settings: capacityContext(store.state), month: settingsMonth, stream: settingsStream, counts: normalizeReleaseSourceSettings(store.state.releaseSourceSettings).countOverrides, records: recordsSetup.setup }
   // The dashboards whose blocks or filters read an On-Demand page (from the definitions last read in this browser).
   const dashboardsReading = (pageId: string) => !dash ? [] : Object.entries(menu.layout.pages).filter(([, entry]) => entry.type === 'dashboard').map(([id]) => id).filter((id) => { const dashboard = dash.cachedDashboard(id); return Boolean(dashboard && [...dashboard.blocks, ...dashboard.filters].some((entry) => dash.pageOfSource(entry.source) === pageId)) })
   const targetOf = (path: string): FilePages => pagesOfFile(path, git.config?.path ?? '', dashboardsReading)
@@ -817,7 +844,7 @@ export default function App() {
   const rolesPage = pageKey === 'admin:resources'
   // PIR-19, PIR-29: the PI Review form and (LST-02) the built-in lists too, except on Admin → PI Review setup (SET-42:
   // someone may be editing the form or its groups there) and Feature setup (someone may be refreshing a list there).
-  const quietTarget = (target: FilePages) => target.quiet === 'menu' || target.quiet === 'views' || (target.quiet === 'access' && !rolesPage) || (target.quiet === 'piForm' && pageKey !== 'admin:pireview') || (target.quiet === 'lists' && pageKey !== 'admin:epics')
+  const quietTarget = (target: FilePages) => target.quiet === 'menu' || target.quiet === 'views' || (target.quiet === 'access' && !rolesPage) || (target.quiet === 'piForm' && pageKey !== 'admin:pireview') || (target.quiet === 'lists' && pageKey !== 'admin:epics') || (target.quiet === 'recordsSetup' && pageKey !== 'admin:pages')
   // An added page's file is named by the page's name ("CoNQ"; its blocks for a dashboard).
   const pageChanges = changesForPage(git.remoteChanges, pageKey, targetOf, quietTarget).map((change) => {
     // OND-122: a page's file is found by its id in either form ("<id>" or "<name>--<id>").
@@ -850,6 +877,7 @@ export default function App() {
       else if (loader === 'menu') await menu.reload()
       else if (loader === 'views') personalViews.reload()
       else if (loader === 'rowLocks') await onDemand.reloadLockSettings()
+      else if (loader === 'recordsSetup') await recordsSetup.reload()
     }
     // Pages that hold the data they show (an added page's drawer and pop-ups, a dashboard's blocks, the KPI
     // tracker copy) open afresh; the others show the data just loaded and keep their open forms.
@@ -873,8 +901,8 @@ export default function App() {
     const changes = rightsChanges(before, rightsFor(policy, access.email, false))
     if (changes.length) setAccessNote({ page: at, text: accessChangedText(change?.otherWindow ? 'you in another window of this browser' : change?.by ?? '', changes) })
   }
-  const quietLoad = useRef({ menu: menu.reload, views: personalViews.reload, pages: () => onDemand.loadNew(keepOpen), access: loadAccessQuietly, piForm: piForm.reload, lists: sharedLists.reload })
-  useEffect(() => { quietLoad.current = { menu: menu.reload, views: personalViews.reload, pages: () => onDemand.loadNew(keepOpen), access: loadAccessQuietly, piForm: piForm.reload, lists: sharedLists.reload } })
+  const quietLoad = useRef({ menu: menu.reload, views: personalViews.reload, pages: () => onDemand.loadNew(keepOpen), access: loadAccessQuietly, piForm: piForm.reload, lists: sharedLists.reload, recordsSetup: recordsSetup.reload })
+  useEffect(() => { quietLoad.current = { menu: menu.reload, views: personalViews.reload, pages: () => onDemand.loadNew(keepOpen), access: loadAccessQuietly, piForm: piForm.reload, lists: sharedLists.reload, recordsSetup: recordsSetup.reload } })
   useEffect(() => {
     if (!quietPaths) return
     if (quietPaths.includes('menu-layout.json@')) { void quietLoad.current.menu(); void quietLoad.current.pages().catch(() => undefined) }
@@ -882,6 +910,7 @@ export default function App() {
     if (/(^|\/|\|)access\.json@/.test(quietPaths)) void quietLoad.current.access().catch(() => undefined)
     if (/(^|\/|\|)pi-review-form\.json@/.test(quietPaths)) void quietLoad.current.piForm()
     if (/(^|\/|\|)shared-lists\.json@/.test(quietPaths)) void quietLoad.current.lists()
+    if (/(^|\/|\|)records-setup\.json@/.test(quietPaths)) void quietLoad.current.recordsSetup()
   }, [quietPaths])
   useEffect(() => { setAccessNote((note) => note && note.page !== pageKey ? null : note) }, [pageKey])
   // SET-19, CON-118: after an Other view or Windchill export is deleted from its own page, the app opens the start page (Home, or the first
@@ -901,7 +930,7 @@ export default function App() {
   // UI-12: every table follows the shared design default.
   // DPF-02, EPS-09: the On-Demand Table pages a bulk Epic's QE page can be, and a page with its built-in lists.
   const qePages = { pages: onDemand.pages.filter((entry) => !isDashboard(menu.layout, entry.id)).map(({ id, name, columns }) => ({ id, name, columns })), page: onDemand.stored }
-  return <QePagesContext.Provider value={qePages}><StoryHoursContext.Provider value={storyHours}><ListCatalogContext.Provider value={listCatalogEntries}><PageNamesContext.Provider value={menuNames}><OwnerPeopleContext.Provider value={ownerPeople}><TableDefaultsContext.Provider value={tableDesign}><CustomStreamsContext.Provider value={customStreams}><ReleaseSettingsContext.Provider value={store.state.releaseSourceSettings}><DpMilestoneContext.Provider value={dpMilestoneView}><ReviewEnvContext.Provider value={reviewEnv}><CanContext.Provider value={access.can}><ReadOnlyContext.Provider value={access.readOnly}><EpicSetupContext.Provider value={epicSetup.file}><OnPremContext.Provider value={onPremSources}><ToolValidationsContext.Provider value={toolEnv}><HeaderSlot.Provider value={headerSlot}><ChartSizeEnvContext.Provider value={chartSizeEnv}><div className={`app-shell${navOpen ? ' nav-open' : ''}${menuMini ? ' nav-mini' : ''}`}>
+  return <QePagesContext.Provider value={qePages}><StoryHoursContext.Provider value={storyHours}><RecordsSetupContext.Provider value={recordsEnv}><ListCatalogContext.Provider value={listCatalogEntries}><PageNamesContext.Provider value={menuNames}><OwnerPeopleContext.Provider value={ownerPeople}><TableDefaultsContext.Provider value={tableDesign}><CustomStreamsContext.Provider value={customStreams}><ReleaseSettingsContext.Provider value={store.state.releaseSourceSettings}><DpMilestoneContext.Provider value={dpMilestoneView}><ReviewEnvContext.Provider value={reviewEnv}><CanContext.Provider value={access.can}><ReadOnlyContext.Provider value={access.readOnly}><EpicSetupContext.Provider value={epicSetup.file}><OnPremContext.Provider value={onPremSources}><ToolValidationsContext.Provider value={toolEnv}><HeaderSlot.Provider value={headerSlot}><ChartSizeEnvContext.Provider value={chartSizeEnv}><div className={`app-shell${navOpen ? ' nav-open' : ''}${menuMini ? ' nav-mini' : ''}`}>
     {navOpen && <div className="nav-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />}
     <aside className="sidebar" id="primary-navigation">
       <div className="brand" title="I&amp;D Quality Demand Planning"><div className="brand-mark"><BrandMark /></div><div><strong>I&amp;D Quality</strong><span>Demand Planning</span></div><button type="button" className="nav-mini-toggle" aria-pressed={menuMini} aria-label={menuMini ? 'Expand the menu' : 'Collapse the menu'} title={menuMini ? 'Show the menu with names' : 'Fold the menu to icons'} onClick={toggleMenuMini}>{menuMini ? '»' : '«'}</button></div>
@@ -963,9 +992,9 @@ export default function App() {
       {/* CON-101 (fail closed): until the roles file is loaded the app is read-only; say why and what to do. */}
       {movedGit && git.config && <Notice tone="warning" className="git-moved"><strong>The team data has moved</strong> to {movedGit.owner}/{movedGit.repo}. This app is still connected to {git.config.owner}/{git.config.repo}, which is no longer updated.{' '}{git.connected ? <button type="button" className="primary" disabled={git.status === 'loading' || git.status === 'saving'} onClick={() => { if (confirmReplace(git.dirty, git.status === 'conflict')) void git.connect(movedGit, '', false) }}>Switch to {movedGit.owner}/{movedGit.repo}</button> : <button type="button" className="text-button" onClick={() => openSettings('my', 'servers')}>Open Git storage →</button>}</Notice>}
       {access.readOnly && <Notice tone="warning" className="access-read-only"><strong>Read-only:</strong> {access.bootstrap ? <>there are no access roles yet (no {access.path || 'access.json'} in Git storage), so no changes can be made. <button type="button" className="text-button" onClick={() => openSettings('resources', 'rights')}>Set up roles →</button></> : access.error && isRepositoryUnreadable(access.error) ? <>the data repository cannot be read, so the access roles ({access.path || 'access.json'}) cannot be loaded and no changes can be made: {access.error} Nothing in this browser was cleared. <button type="button" className="text-button" onClick={() => openSettings('my', 'servers')}>Open Git storage →</button></>: access.error ? <>the access roles ({access.path || 'access.json'}) could not be read, so no changes can be made: {access.error} <button type="button" className="text-button" onClick={() => openSettings('my', 'servers')}>Open Git storage →</button></> : git.accessScope && !access.loaded ? <>loading the access roles ({access.path || 'access.json'}) from Git storage; no changes can be made until they are loaded.</> : <>the access roles (access.json) are not loaded, so no changes can be made. <button type="button" className="text-button" onClick={() => openSettings('my', 'servers')}>Connect Git storage →</button></>}</Notice>}
-      {(git.connected || riskOpen) && <Suspense fallback={null}><RiskCenter git={git} open={riskOpen} onOpen={() => setRiskOpen(true)} onClose={() => setRiskOpen(false)} name={saverName} email={saverEmail} viewingAs={Boolean(access.viewingAs)} isSample={azure.isSample || git.isSample} conduct={access.can('pireview.conduct')} items={azure.items}
+      {(git.connected || riskOpen) && <Suspense fallback={null}><RiskCenter git={git} open={riskOpen} onOpen={() => setRiskOpen(true)} onClose={() => setRiskOpen(false)} name={saverName} email={saverEmail} viewingAs={Boolean(access.viewingAs)} isSample={azure.isSample || git.isSample} on={recordsOn.risks.on} fields={recordsOn.risks.fields} onSeeAll={seeAll('risks')} onRecorded={recorded} items={azure.items}
         waiting={!store.ready || Boolean(tour) || tourPending || guideOpen || (guideAuto && openSteps > 0) || loadRunning || (!streamsSkipped && (streamsDue || Boolean(streamsRun.failed))) || !setupSynced || git.status === 'loading'} /></Suspense>}
-      {recordOpen && <Suspense fallback={null}><RecordCenter kind={recordOpen} git={git} onClose={() => setRecordOpen('')} name={saverName} email={saverEmail} viewingAs={Boolean(access.viewingAs)} isSample={azure.isSample || git.isSample} conduct={access.can('pireview.conduct')} items={azure.items} /></Suspense>}
+      {recordOpen && <Suspense fallback={null}><RecordCenter kind={recordOpen} git={git} onClose={() => setRecordOpen('')} name={saverName} email={saverEmail} viewingAs={Boolean(access.viewingAs)} isSample={azure.isSample || git.isSample} fields={recordsOn[recordOpen].fields} onSeeAll={seeAll(recordOpen)} onSaved={recorded} items={azure.items} /></Suspense>}
       {tour && <Suspense fallback={null}><GuidedTour steps={tourSteps} canOpen={allowed} onOpen={openTourPage} onMenu={tourMenu} onEnd={endTour} /></Suspense>}
       {guideOpen && <Suspense fallback={null}><SetupGuide steps={steps} busy={azure.busy} problem={azure.fetchProblem} links={setupLinks} linkDefaults={linkDefaults} editLinks={access.can('layout.defaults') && git.connected && !git.readOnly && !azure.isSample ? { links: store.state.setupLinks ?? {}, onChange: (links) => store.update((draft) => { draft.setupLinks = links; return draft }), saveBar: <GitSyncBar git={git} /> } : undefined} inputs={{ connectGit: (token) => git.connect({ ...defaultGitRepository, ...git.config }, token, true), saveEmail: (email) => { azure.setCreatorEmail(email) }, savePat: (token) => { azure.rememberPat(token); azure.reloadConnectionProfiles() }, detectEmail: () => azure.config ? import('./azureDevOps').then(({ detectWorkEmail }) => detectWorkEmail(azure.config!, azure.pat)) : Promise.reject(new Error('Set up the Time Writing connection first.')), gitMessage: git.status === 'error' ? git.message : undefined }} onClose={() => setGuideOpen(false)} onDismiss={dismissGuide} onOpenTab={(tab, section) => { openSettings(tab, section); setGuideOpen(false) }} onFetch={() => void azure.refresh()} /></Suspense>}
       {store.cache.status === 'error' && <Notice tone="error"><p>{store.cache.message}</p><div className="button-row"><button className="ghost" onClick={() => exportStateJson(store.state)}>Export JSON backup now</button><button className="primary" onClick={store.retrySave}>Retry browser save</button></div></Notice>}
@@ -980,6 +1009,8 @@ export default function App() {
       {page === 'pulse' && <PulseCheckPage month={month} azure={reportAzure} store={store} my={my} navigate={setPage} windchill={windchill} openWindchill={openWindchill} git={git} pack={monthlyPack} views={personalViews} canPickProfile={access.rights.roles.includes('Admin')} />}
       {page === 'pireview' && <PiReviewPage azure={azure} store={store} self={my.self} git={git} history={history.file} />}
       {page === 'brite' && <BritePage />}
+      {isRecordsPage(page) && <RecordsPage kind={page} git={git} name={saverName} email={saverEmail} viewingAs={Boolean(access.viewingAs)} isSample={azure.isSample || git.isSample} manage={manageOf[page]} fields={recordsOn[page].fields} items={azure.items} version={recordsVersion}
+        onRecord={() => page === 'risks' ? setRiskOpen(true) : setRecordOpen(page)} />}
       {page === 'kpitracker' && <KpiTrackerPage git={git} canManage={access.can('storage.shared')} who={my.me.name || 'Admin'} />}
       {page === 'ondemand' && onDemandPage && kindOf(menu.layout, onDemandPage.id) === 'dashboard' && <CustomDashboardPage key={onDemandPage.id} git={git} store={onDemand} pageId={onDemandPage.id} menu={menu} viewer={viewer} views={personalViews} onOpen={openOnDemand} addPageReason={addPageReason(viewer, menu.layout, placementOf(menu.layout, onDemandPage.id).group)} onAddPage={() => setAddPageFor(placementOf(menu.layout, onDemandPage.id).group)} hours={{ items: reportAzure.items, settings: dashboardHoursSettings, allowed: access.sees('insights'), sample: reportAzure.isSample }} publisherName={publisherName} tools={toolDatasetList} azure={dashboardAzure} />}
       {/* PGB-24: a Table (Query) page — its rows read from a saved Azure DevOps query with the viewer's own PAT, read only. */}
@@ -1009,7 +1040,7 @@ export default function App() {
         readOnly={access.viewingAs ? `Viewing as ${viewAsLabel(access.viewingAs)}: read only — nothing is saved to Git.` : ''}
         ownActions={Boolean(settingShown && settingSaves?.capacityParts.some((part) => part === settingShown.id))}
         onChoose={(id) => setSettingsAt({ ...settingsOpen, setting: id })} onClose={() => setSettingsAt(null)}
-        onOpenAdmin={() => { if (!settingShown) return; setSettingsAt(null); openSettings(settingShown.tab, settingShown.section) }}>
+        onOpenAdmin={() => { if (!settingShown) return; setSettingsAt(null); if (settingShown.sub) rememberSubSection(`${settingShown.tab}:${settingShown.section}`, settingShown.sub); openSettings(settingShown.tab, settingShown.section) }}>
         {settingShown && <AdminPage key={`${settingShown.id}|${settingsStream ?? ''}|${settingsMonth}`} tab="home" onOpenTab={openSettings} {...pageProps} azure={azure} git={git} access={access} featureSetup={featureSetup} epicSetup={epicSetup} sharedLists={listsEnv} monthlyPack={monthlyPack} history={history} loadEverything={() => startJob('everything')} onOpenBoard={() => setPage('board')}
           only={{ setting: settingShown.id, stream: settingsStream, countsMonth: settingsStream ? settingsMonth : undefined, blocked: access.viewingAs ? 'Viewing as someone else: read only, nothing is saved.' : '', onCancel: () => setSettingsAt(settingsOpen.list ? { ...settingsOpen, setting: null } : null) }} />}
       </SettingsDialog></Suspense>}
@@ -1026,5 +1057,5 @@ export default function App() {
       </Modal>}
       <footer className="app-footer" aria-label="Version" ref={footerRef}><ZoomControl /><DesktopDownload />{buildStatus}</footer>
     </main>
-  </div></ChartSizeEnvContext.Provider></HeaderSlot.Provider></ToolValidationsContext.Provider></OnPremContext.Provider></EpicSetupContext.Provider></ReadOnlyContext.Provider></CanContext.Provider></ReviewEnvContext.Provider></DpMilestoneContext.Provider></ReleaseSettingsContext.Provider></CustomStreamsContext.Provider></TableDefaultsContext.Provider></OwnerPeopleContext.Provider></PageNamesContext.Provider></ListCatalogContext.Provider></StoryHoursContext.Provider></QePagesContext.Provider>
+  </div></ChartSizeEnvContext.Provider></HeaderSlot.Provider></ToolValidationsContext.Provider></OnPremContext.Provider></EpicSetupContext.Provider></ReadOnlyContext.Provider></CanContext.Provider></ReviewEnvContext.Provider></DpMilestoneContext.Provider></ReleaseSettingsContext.Provider></CustomStreamsContext.Provider></TableDefaultsContext.Provider></OwnerPeopleContext.Provider></PageNamesContext.Provider></ListCatalogContext.Provider></RecordsSetupContext.Provider></StoryHoursContext.Provider></QePagesContext.Provider>
 }

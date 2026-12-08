@@ -2,6 +2,7 @@ import { initiativeRecords } from '../aiInitiatives'
 import type { AzureWorkItem } from '../domain'
 import { improvementRecords } from '../improvements'
 import type { GitStorage } from '../useGitStorage'
+import type { RecordFields } from '../records'
 import { useRecords } from '../useRecords'
 import { RecordDialog } from './RecordDialog'
 
@@ -16,14 +17,17 @@ export interface RecordCenterProps {
   // finds the Features assigned to them; it is never saved.
   name: string; email: string
   viewingAs: boolean; isSample: boolean
-  // PI Review Meeting: conduct — Close / Reopen and Remove on every one (IMP-05, AII-06).
-  conduct: boolean
+  // REC-07: the fields of the kind's form as set up; REC-03: opens the kind's page (absent: no "See all …" link);
+  // onSaved: the kind's page reads its file again.
+  fields?: RecordFields
+  onSeeAll?: () => void
+  onSaved?: () => void
   items: readonly AzureWorkItem[]
 }
 const kinds = { improvements: improvementRecords.any, initiatives: initiativeRecords.any }
 
-export function RecordCenter({ kind, git, onClose, name, email, viewingAs, isSample, conduct, items }: RecordCenterProps) {
+export function RecordCenter({ kind, git, onClose, name, email, viewingAs, isSample, fields, onSeeAll, onSaved, items }: RecordCenterProps) {
   const records = kinds[kind]
   const store = useRecords(git, { name, viewingAs, isSample }, records)
-  return <RecordDialog kind={records} store={store} name={name} email={email.trim().toLowerCase()} conduct={conduct} items={items} onClose={onClose} />
+  return <RecordDialog kind={records} store={store} name={name} email={email.trim().toLowerCase()} fields={fields} onSeeAll={onSeeAll} onSaved={onSaved} items={items} onClose={onClose} />
 }

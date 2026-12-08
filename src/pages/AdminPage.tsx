@@ -62,6 +62,9 @@ import type { PageProps } from './types'
 import { sectionsFor, shownSettingsTab, subSectionsFor, subSectionsKey, type AdminTab, type SettingsTab } from '../settingsTabs'
 import type { PiSetupPart } from './PiReviewSetupPage'
 import { SectionTabs, type Section } from '../components/SectionTabs'
+import { RecordsSetupPanel } from '../components/RecordsSetupPanel'
+import { recordKinds, type RecordKindKey } from '../recordsSetup'
+import { useRecordsSetupEnv } from '../useRecordsSetup'
 import { MonthlyPackSetupPanel } from '../components/MonthlyPackSetupPanel'
 import type { MonthlyPackStore } from '../useMonthlyPack'
 import { settingsCatalogue, type CapacityPart, type SettingId } from '../pageSettings'
@@ -84,6 +87,8 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
   const loadJobRunning = useSyncExternalStore(subscribeJobs, anyLoadRunning)
   // CON-94: each shared section needs its own permission.
   const can = access.can
+  // REC-08: the setup of risks, improvements and AI initiatives (records-setup.json).
+  const recordsEnv = useRecordsSetupEnv()
   // BKL-57: the Features that track hours per User Story (story-hours.json).
   const storyHours = useStoryHoursStore()
   const [reason, setReason] = useState('Approved operational extension')
@@ -363,6 +368,8 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
       pack: <MonthlyPackSetupPanel pack={monthlyPack} git={git} items={azure.items} />,
       // UI-12: Table & chart defaults.
       tables: <TableDefaultsPanel store={store} git={git} canEdit={can('layout.defaults')} />,
+      // REC-08: the setup of each kind of the shared records (SET-43 sub-sections).
+      ...(recordsEnv ? Object.fromEntries(recordKinds.map((kind) => [`records:${kind}`, <RecordsSetupPanel key={kind} kind={kind} env={recordsEnv} />])) : {}),
     } as Record<string, ReactNode>,
     capacity: {
       capacity: <>{can('capacity.settings') && <Panel eyebrow="CAPACITY" title="Capacity and absence" info="Used by the Dashboard to compute available hours and utilization. Saved with the planning data in Git (with the holidays and common activities), so everyone who loads from Git gets the same settings.">
@@ -467,6 +474,8 @@ export function AdminPage({ store, month, azure, git, access, featureSetup, epic
     if (only.setting === 'bucketRules') return readOnly(<>{gitBar}{bucketRulesPanel}</>)
     if (only.setting === 'sharedTime') return readOnly(<>{gitBar}{sharedTimePanel}</>)
     if (only.setting === 'capacityRoles') return readOnly(<>{gitBar}{capacityRolesPanel}</>)
+    // REC-08: a page ⚙ of Risks, Improvements or AI Initiatives — its kind's setup (in View as: blocked, read only).
+    if (setting.sub && recordsEnv) return readOnly(<RecordsSetupPanel kind={setting.sub as RecordKindKey} env={only.blocked ? { ...recordsEnv, blocked: only.blocked } : recordsEnv} />)
     return readOnly(setting.tab === 'home' ? null : nodes[setting.tab as 'capacity'][setting.section])
   }
   // SET-42: PI Review setup says in one sentence what its tabs hold.

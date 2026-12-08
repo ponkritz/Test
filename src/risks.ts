@@ -64,9 +64,9 @@ export const riskCommitMessage = riskRecords.commitMessage
 // ---- rights (RSK-09) ----
 const person = (name: string) => name.replace(/\s+/g, ' ').trim().toLowerCase()
 export const recordedBy: (risk: Pick<Risk, 'by'>, name: string) => boolean = recordedByName
-// The recorder (their display name, letter case and outer spaces ignored): Change, Close / Reopen and Remove on their
-// own; the holders of PI Review Meeting: conduct: Close / Reopen and Remove on every risk, never Change.
-export const riskRights: (risk: Pick<Risk, 'by'>, viewer: { name: string; conduct: boolean }) => { change: boolean; close: boolean; remove: boolean } = riskRecords.rights
+// REC-02, REC-05: the recorder (their display name, letter case and outer spaces ignored) on their own risks and the
+// holders of risks.manage on every risk: Change, Close / Reopen and Remove.
+export const riskRights: (risk: Pick<Risk, 'by'>, viewer: { name: string; manage: boolean }) => { change: boolean; close: boolean; remove: boolean } = riskRecords.rights
 
 // ---- the list everyone sees (RSK-08) ----
 // Every risk that is not removed: open first, newest first.
@@ -130,8 +130,9 @@ export function withAnswered(asked: RiskAsked, email: string, month: string): Ri
 }
 // RSK-10: whether the question is asked now — only when a risk could be saved (RSK-07), the person is known by their
 // work e-mail, the month is not answered, it was not asked in this page load, and nothing it waits for is open.
-export function riskQuestionDue(input: { blocked: string; email: string; month: string; answered: string; askedThisLoad: boolean; waiting: boolean }): boolean {
-  return !input.blocked && askedEmail.test(ownerOf(input.email)) && askedMonth.test(input.month) && input.answered !== input.month && !input.askedThisLoad && !input.waiting
+// REC-06: never while Risks are turned off (on: false) — nor is the month then marked as answered.
+export function riskQuestionDue(input: { on?: boolean; blocked: string; email: string; month: string; answered: string; askedThisLoad: boolean; waiting: boolean }): boolean {
+  return input.on !== false && !input.blocked && askedEmail.test(ownerOf(input.email)) && askedMonth.test(input.month) && input.answered !== input.month && !input.askedThisLoad && !input.waiting
 }
 
 // ---- the Risks slide of the PI Review Meeting (PIR-204) ----

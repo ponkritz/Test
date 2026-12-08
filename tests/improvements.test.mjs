@@ -139,7 +139,7 @@ test('IMP-04: two saves made meanwhile are merged by id — one added by someone
   assert.throws(() => mergeImprovementsText(null, many(0), many(600), true), /The improvements file is full/)
 })
 
-test('IMP-05: change, close, reopen and remove stamp who and when; a removed one keeps only its id, when and by whom; rights — the recorder all, conduct Close / Reopen and Remove, never Change', () => {
+test('IMP-05: change, close, reopen and remove stamp who and when; a removed one keeps only its id, when and by whom; rights — the recorder all on their own, improvements.manage all on any (REC-02, REC-05)', () => {
   let file = records.add(records.empty(), [draft('Earlier reviews')], tia, at(1), [id(1)])
   file = records.change(file, id(1), draft('Earlier reviews, in week one', { description: 'A first pass.' }), tia, at(2))
   assert.deepEqual(file.improvements[0], item(1, 'Earlier reviews, in week one', { description: 'A first pass.', changedAt: at(2), changedBy: tia }))
@@ -154,10 +154,10 @@ test('IMP-05: change, close, reopen and remove stamp who and when; a removed one
   assert.deepEqual(records.listed(file), [])
   assert.deepEqual(records.titleSuggestions(file), [])
   assert.throws(() => records.change(file, id(1), draft('Again'), tia, at(6)), /this improvement is no longer in the list/)
-  assert.deepEqual(records.rights({ by: 'Tia Member' }, { name: '  tia   member ', conduct: false }), { change: true, close: true, remove: true })
-  assert.deepEqual(records.rights({ by: tia }, { name: tom, conduct: true }), { change: false, close: true, remove: true })
-  assert.deepEqual(records.rights({ by: tia }, { name: tom, conduct: false }), { change: false, close: false, remove: false })
-  assert.deepEqual(records.rights({ by: tia }, { name: '', conduct: false }), { change: false, close: false, remove: false })
+  assert.deepEqual(records.rights({ by: 'Tia Member' }, { name: '  tia   member ', manage: false }), { change: true, close: true, remove: true })
+  assert.deepEqual(records.rights({ by: tia }, { name: tom, manage: true }), { change: true, close: true, remove: true })
+  assert.deepEqual(records.rights({ by: tia }, { name: tom, manage: false }), { change: false, close: false, remove: false })
+  assert.deepEqual(records.rights({ by: tia }, { name: '', manage: false }), { change: false, close: false, remove: false })
 })
 
 test('IMP-05 / IMP-02: the list is open first, newest first, with the count of the open ones; titles are suggested by the rules of RSK-03 with the hint in improvements', () => {
