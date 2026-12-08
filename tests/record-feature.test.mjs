@@ -85,6 +85,34 @@ test('RFE-02, RFE-05, RFE-08: the Epic and the created Feature in the kind\'s fi
   assert.throws(() => risks.parse(JSON.stringify({ schema: 4, kind: 'project-risks', featureEpic: { id: 300, changedAt: at(2), changedBy: tom }, risks: [] })), /another schema/)
 })
 
+test('RFE-08, RCF-20: schema 4 with dropdown values that carry Examples — read strictly, written as read, merged with a link saved meanwhile (TC-RFE-02)', () => {
+  // v18: Create Feature (schema 4) and Examples (an optional member of a value in the setup) in one file.
+  const vk = (n) => `v-${String(n).padStart(12, '0')}`
+  const titled = (values) => ({ fields: builtInFieldSetup(improvements.spec).fields.map((field) => field.key === 'title' ? { ...field, type: 'adaptive', values } : field) })
+  const values = [{ key: vk(1), label: 'Earlier checklists', examples: 'Checklists in week one, a shared template' }, { key: vk(2), label: 'Fewer handovers' }]
+  const base = improvements.serialize(improvements.setFields(improvements.parse(impFile([improvement(1), improvement(2)])), titled(values), tom, at(2)).file)
+  assert.equal(JSON.parse(base).schema, 2, 'examples alone keep the schema of the setup')
+  const linked = improvements.linkFeature(improvements.setFeatureEpic(improvements.parse(base), 300, tom, at(3)), iid(1), 1001, tom, at(3))
+  const text = improvements.serialize(linked)
+  const json = JSON.parse(text)
+  assert.equal(json.schema, 4)
+  assert.deepEqual(Object.keys(json), ['schema', 'kind', 'setup', 'featureEpic', 'improvements'])
+  assert.deepEqual(json.setup.fields.find((field) => field.key === 'title').values, values, 'the examples kept, a value without them written { key, label }')
+  assert.equal(improvements.serialize(improvements.parse(text)), text, 'read back and written the same')
+  const planted = JSON.parse(text)
+  planted.setup.fields.find((field) => field.key === 'title').values[0].examples = 'ask tia.member@example.com'
+  assert.throws(() => improvements.parse(JSON.stringify(planted)), /examples of the value/)
+  // Mine linked a Feature; theirs changed the examples meanwhile: both kept, whichever saved later.
+  const mine = improvements.serialize(improvements.linkFeature(improvements.parse(base), iid(2), 1002, tom, at(4)))
+  const theirs = improvements.serialize(improvements.setFields(improvements.parse(base), titled([{ ...values[0], examples: 'Checklists in week one' }, values[1]]), tia, at(5)).file)
+  for (const [a, b, later] of [[mine, theirs, false], [theirs, mine, true]]) {
+    const merged = improvements.parse(improvements.mergeText(base, a, b, later))
+    assert.equal(improvements.live(merged).find((item) => item.id === iid(2)).feature?.id, 1002)
+    assert.equal(improvements.setupOf(merged).fields.find((field) => field.key === 'title').values[0].examples, 'Checklists in week one')
+    assert.equal(JSON.parse(improvements.serialize(merged)).schema, 4)
+  }
+})
+
 test('RFE-05: the strict read of the Epic and the created Feature — anything else makes the file unusable with the reason (TC-RFE-02)', () => {
   const epic = { id: 300, changedAt: at(2), changedBy: tom }
   const bad = (extra, list = [improvement(1)]) => () => improvements.parse(impFile(list, { schema: 4, ...extra }))

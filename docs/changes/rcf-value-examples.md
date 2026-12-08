@@ -9,6 +9,6 @@ bump: major
 - **Record pop-ups: just the field and its count** — the Record pop-up and Change… show no help sentences under the fields; a text with a limit shows its character count ("35 / 2,000"), the rules are in one ⓘ About these fields (RCF-21; RSK-02, RSK-04, IMP-02, AII-02, AII-03, RCF-04 changed; UI-STANDARDS §3).
 
 **Breaking**
-- **A kind whose dropdown values have Examples cannot be opened by v17.0.0 and older** (they write nothing over it): update every web and desktop client first. A list without examples is written as before (RCF-20, RCF-09 changed; LIM-504).
+- **A kind whose dropdown values have Examples cannot be opened by v17.3.1 and older** (they write nothing over it): update every web and desktop client first. A list without examples is written as before (RCF-20, RCF-09 changed; LIM-504).
 
 DF-990…DF-994, SM-560, R-51, LIM-504; TC-RCF-16 (UAT), TC-RCF-17, TC-RCF-18, TC-RCF-19.
