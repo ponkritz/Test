@@ -13,4 +13,4 @@ bump: minor
 **Technical**
 - The mechanics of the risks file are now shared by the three kinds (`src/records.ts` with a descriptor per kind; one pop-up, `RecordDialog`); the new pop-ups load on demand, so the main script grows by under 2 KB (NFR-08).
 
-DF-902…DF-910; R-47, SM-498, SM-499, SM-500; LIM-448, LIM-449, LIM-450; TC-IMP-01…TC-IMP-06, TC-AII-01…TC-AII-07.
+DF-902…DF-909, DF-911; R-47, SM-498, SM-499, SM-500; LIM-448, LIM-449, LIM-450; TC-IMP-01…TC-IMP-06, TC-AII-01…TC-AII-07.

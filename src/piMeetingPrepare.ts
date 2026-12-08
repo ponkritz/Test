@@ -5,7 +5,7 @@
 // (tests/pi-meeting-prepare.test.mjs). The reads go to Azure DevOps only through the config given (none: nothing is read).
 import { rateLimitWait } from './azureDevOps.ts'
 import { requestAzure, type AzureConfig } from './azureClient.ts'
-import { commentsFrom, discussionOf, epicOf, latestComment, moveLabel, piFeatures, piOptions, readDiscussions, reviewComments, reviewSplit } from './piReview.ts'
+import { commentsFrom, discussionOf, epicOf, latestComment, moveLabel, piFeatures, piOptions, readDiscussions, reviewComments, waitingText, reviewSplit } from './piReview.ts'
 import { longRunning, meetingExec, piMonths, piSpanOf, scrumMastersForMeeting, teamInputs, type ExecFeature } from './piMeetingData.ts'
 import { featureTeams, storiesToRead, storyReadNote, storyReviews } from './piMeetingTeam.ts'
 import { defaultMeetingSettings } from './piMeetingSettings.ts'
@@ -98,7 +98,8 @@ export function prepareMeeting({ pi, rows, setup, start, config, pat, readBlocke
     if (unread.length && !readBlocked && config) {
       const byId = new Map(unread.map((item) => [item.id, item]))
       progress(`Reading Discussions · 0 of ${unread.length}`)
-      const result = await readDiscussions(unread.map((item) => item.id), (id) => readDiscussionInto(config, pat, byId.get(id)!), { rateWait: rateLimitWait, onProgress: (done, total) => progress(`Reading Discussions · ${done} of ${total}`) })
+      let so = 0
+      const result = await readDiscussions(unread.map((item) => item.id), (id) => readDiscussionInto(config, pat, byId.get(id)!), { rateWait: rateLimitWait, onProgress: (done, total) => { so = done; progress(`Reading Discussions · ${done} of ${total}`) }, onWait: (seconds) => progress(waitingText(so, unread.length, seconds)) })
       // The PI's own Features whose Discussion is still not read (the earlier PI's, the long-running ones and the Stories
       // count apart).
       const missing = own.filter((row) => !isRead(row.item.key)).length
