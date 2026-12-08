@@ -4542,6 +4542,8 @@ Test data for this section (TD-CMR): the synthetic sample with a Content connect
 
 **TC-CMR-12 Exports and snapshots** — Req CMR-12 — L1 `content-model-releases.test.mjs` ("CMR-12: the Monthly pack’s default line is labelled “Content / Model Releases” and fed by the key “Content” (TC-CMR-12)"; "CMR-03: a change of the folder filter is saved with the release-source settings and audited (TC-CMR-03)": part of the release-source settings); browser check: Export of the Releases table holds the Source and Group columns; the Monthly pack .pptx shows the line "Content / Model Releases" (a saved label is kept); a planning-data snapshot holds `modelReleases` and no PAT or document content.
 
+**TC-CMR-13 Model releases in the month of their documents’ date, as S&S IT; the date column shown** — Req CMR-13, CON-71 — L1 `content-model-releases.test.mjs` ("CMR-13: a model release is in every month one of its documents’ date is in — the same column and months as S&S IT; documents without a readable date counted and shown (TC-CMR-13)": Last Modified written with CEST, Z, UTC, a two-digit year and Java's date text gives Model X 1.0 October and November, Model Y October (23:30 UTC not shifted), Model W none; the same column and months as S&S IT's release of the same documents; two documents undated, the example "last week"; the October and November counts), `windchill-releases.test.mjs` ("export dates are read in the formats Windchill writes, and the list is newest first with unreadable dates last": every added format, the time-zone marker never shifting the day, and non-dates such as "1.6.10", "Release 3.1", "2026-13-01 UTC" and "20261001" not read); E2E `content-model-releases.e2e.mjs` ("TC-CMR-13: …": an S&S IT export with Last Modified as "2026-10-02 09:15:23 CEST", "10/5/26 9:15 AM", "Thu Oct 01 23:30:00 UTC 2026" — before the change S&S IT and Content / Model Releases counted 0 — S&S IT counts 2 in October; with the folder filter the tile counts 2 from Windchill, Model X 1.0 (2 documents, Approved October 5) and Model Y (October 1) are in the Releases table with Create Feature and Select, Model W ("last week") is not; the Windchill documents tab says "Dated by: Last Modified" and warns "1 document without a readable Last Modified date: not counted in any month — for example “last week”."; in January 2025 the tabs stay with 0 from Windchill); browser check with the user's export: the tab names the date column and, when the count stays 0, the warning's example shows the format to read.
+
 ### 6.45 Records custom fields
 
 Test data for this section (TD-RCF): Git storage connected with a write token and no `risks/risks.json` yet (or one written before this version, schema 1); the Time Writing connection fetched with Features of the current PI; a holder of risks.manage (Tool Owner, Admin or Product Owner) and a Team Member on two browsers; for TC-RCF-09 two browsers of managers. Synthetic names, suppliers and texts only.
@@ -4660,7 +4662,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | CON-68 | TC-CON-36 |
 | CON-69 | TC-CON-37 |
 | CON-70 | TC-CON-38 |
-| CON-71 | TC-CON-39 |
+| CON-71 | TC-CON-39, TC-CMR-13 |
 | CON-72 | TC-CON-40 |
 | CON-73 | TC-CON-41 |
 | CON-74 | TC-ACC-03 |
@@ -5957,6 +5959,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | CMR-10 | TC-CMR-10 |
 | CMR-11 | TC-CMR-11, TC-CMR-06, TC-PIR-287 |
 | CMR-12 | TC-CMR-12 |
+| CMR-13 | TC-CMR-13 |
 | RCF-01 | TC-RCF-01 |
 | RCF-02 | TC-RCF-06, TC-RCF-12 |
 | RCF-03 | TC-RCF-04, TC-RCF-12 |
@@ -6028,7 +6031,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | UC-47 | TC-IMP-01…06, TC-AII-01…07 |
 | UC-48 | TC-DSC-01…15 |
 | UC-49 | TC-REC-01…17 |
-| UC-50 | TC-CMR-01…12, TC-QV-16, TC-QV-26, TC-QV-33, TC-QV-45, TC-CNB-01, TC-STR-08, TC-PCK-01 |
+| UC-50 | TC-CMR-01…13, TC-QV-16, TC-QV-26, TC-QV-33, TC-QV-45, TC-CNB-01, TC-STR-08, TC-PCK-01 |
 | UC-51 | TC-RCF-01…15, TC-REC-01 |
 
 ## 8. Result record

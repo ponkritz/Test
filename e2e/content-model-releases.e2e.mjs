@@ -109,3 +109,64 @@ test('TC-CMR-06: as Tool Owner set the Windchill folder filter — Content / Mod
   assert.deepEqual(errors, [])
   await context.close()
 })
+
+// CMR-13 (TC-CMR-13): a model release is in every month one of its documents' Last Modified is in, read as S&S IT
+// reads it — here Last Modified as Windchill writes it with a time zone ("… CEST", "Thu Oct 01 23:30:00 UTC 2026",
+// "10/5/26 9:15 AM"), formats the app did not read before (both pages then showed 0 for every month). The Windchill
+// documents tab says which column dates the documents and names a value it cannot read; in a month without releases the
+// tab stays.
+test('TC-CMR-13: model releases are counted in the month of their documents’ Last Modified, as S&S IT counts; Create Feature on Windchill rows; the documents tab names the date column and an unreadable value', async () => {
+  const { page, context, errors } = await openPage(app, { roles: true, init: (list) => { localStorage.setItem('demand-planning-azure-connection-profiles-v1', JSON.stringify(list)) }, initArg: profiles })
+  await context.route(/azure\.example\.com|dev\.azure\.com/, (route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }))
+  for (const name of ['Get started', 'Could not fetch from Azure DevOps']) {
+    const dialog = page.getByRole('dialog').filter({ hasText: name })
+    await page.addLocatorHandler(dialog, () => dialog.getByRole('button', { name: 'Close', exact: true }).last().click())
+  }
+  await loadSample(page)
+  await navigate(page, 'Import Windchill export')
+  await page.getByLabel('Name', { exact: true }).fill('S&S IT')
+  await page.locator('input[type=file]').first().setInputFiles(fixture('windchill-model-releases-dates.csv'))
+  await page.locator('.panel').filter({ has: page.locator('h2, h3', { hasText: /^Releases/ }) }).first().waitFor()
+  await page.locator('header.topbar input[type=month]').fill('2026-10')
+  // S&S IT (no folder filter yet) counts its releases of October by Last Modified: Model X 1.0 and Service Tool 3.1
+  // (its own rule reads a release from a folder with a version; Model Y has none).
+  await page.locator('.release-counts', { hasText: /Releases in October 2026\s*2\s*The releases/ }).waitFor()
+
+  await openContent(page)
+  const azureOnly = await tileCount(page)
+  await navigate(page, /Streams$/)
+  const row = page.locator('tr.model-releases-row')
+  await row.getByRole('button', { name: 'Edit…' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit model releases from Windchill' })
+  await dialog.getByLabel('Folder names').fill('GRP-A\nGRP-B')
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await dialog.waitFor({ state: 'detached' })
+  await row.getByText('Folder filter set').waitFor()
+
+  // The same months as S&S IT: October has Model X 1.0 and Model Y (Model W's "last week" is no date).
+  await openContent(page)
+  await page.locator('.release-counts', { hasText: /2 from Windchill/ }).waitFor()
+  assert.equal(await tileCount(page), azureOnly + 2)
+  const table = page.locator('.release-register')
+  const modelX = table.locator('tbody tr', { hasText: 'Model X' }).filter({ hasText: 'Windchill' })
+  await modelX.waitFor()
+  assert.match(await text(modelX), /Model X 1\.0 October 5, 2026 2 Windchill GRP-A/, 'both documents, the newest Last Modified as Approved')
+  assert.match(await text(table.locator('tbody tr', { hasText: 'Model Y' })), /October 1, 2026 1 Windchill GRP-B/, '23:30 UTC stays on October 1')
+  assert.equal(await table.locator('tbody tr', { hasText: 'Model W' }).count(), 0, 'no readable date: in no month')
+  // CMR-08: Create Feature and Select on a Windchill row (creation itself is disabled with the sample data).
+  await modelX.getByRole('button', { name: /Create Feature/ }).waitFor()
+  await modelX.getByRole('checkbox', { name: 'Select Model X' }).waitFor()
+
+  // The Windchill documents tab: the date column used, and the value it cannot read.
+  await page.getByRole('tab', { name: /^Windchill documents \(4\)$/ }).click()
+  const documents = page.getByRole('tabpanel')
+  await documents.getByText(/Dated by: Last Modified/).waitFor()
+  await documents.locator('.notice', { hasText: '1 document without a readable Last Modified date: not counted in any month — for example “last week”.' }).waitFor()
+
+  // A month without any release keeps the tabs, so the note can still be read.
+  await page.locator('header.topbar input[type=month]').fill('2025-01')
+  await page.getByRole('tab', { name: /^Windchill documents \(4\)$/ }).waitFor()
+  await page.locator('.release-counts', { hasText: /0 from Windchill/ }).waitFor()
+  assert.deepEqual(errors, [])
+  await context.close()
+})

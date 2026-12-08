@@ -48,7 +48,9 @@ export function ModelReleaseSettingsDialog({ store, onClose }: { store: PageProp
 // CMR-06: the counted rows of the S&S IT export with the export's columns, and where each counted: its group, model
 // folder and release number, or "not a release" (a document directly in a group folder). Cells are text (escaped by
 // React); the CSV export guards formulas (csvCell).
-export function WindchillDocumentsTable({ documents, columns, exportName }: { documents: ModelDocument[]; columns: string[]; exportName: string }) {
+// CMR-13: which column dates the documents (the one S&S IT reads) and how many documents of a release have no readable
+// date in it — with one value as written, so that the user can see why a release is in no month and name the format.
+export function WindchillDocumentsTable({ documents, columns, exportName, dateColumn, undated = 0, undatedExample = '' }: { documents: ModelDocument[]; columns: string[]; exportName: string; dateColumn?: string; undated?: number; undatedExample?: string }) {
   const own: DataColumn<ModelDocument>[] = useMemo(() => [
     { id: '@group', label: 'Group', value: (document) => document.group },
     { id: '@model', label: 'Model folder', value: (document) => document.model, render: (document) => document.model || <span className="muted">—</span> },
@@ -56,7 +58,9 @@ export function WindchillDocumentsTable({ documents, columns, exportName }: { do
     ...columns.map((column): DataColumn<ModelDocument> => ({ id: column, label: column, value: (document) => windchillDateValue(windchillCell(document.row, column)), render: (document) => windchillCell(document.row, column) })),
   ], [columns])
   const notRelease = documents.filter((document) => !document.model).length
-  return <TablePanel title="Windchill documents" count={`${documents.length} document${documents.length === 1 ? '' : 's'}`} detail={`Rows of the ${sitStream().name} export${exportName && exportName !== sitStream().name ? ` “${exportName}”` : ''} counted for ${labelOf(modelStream())}${notRelease ? `; ${notRelease} directly in a group folder: not a release, not counted` : ''}.`}>
+  return <TablePanel title="Windchill documents" count={`${documents.length} document${documents.length === 1 ? '' : 's'}`} detail={`Rows of the ${sitStream().name} export${exportName && exportName !== sitStream().name ? ` “${exportName}”` : ''} counted for ${labelOf(modelStream())}${notRelease ? `; ${notRelease} directly in a group folder: not a release, not counted` : ''}.${dateColumn ? ` Dated by: ${dateColumn} — a release is in every month one of its documents’ ${dateColumn} is in (as written, UTC), as for ${sitStream().name}.` : ''}`}>
+    {!dateColumn && documents.length > 0 && <Notice tone="warning">The export has no date column (a column named like Last Modified, Modified, Released or Date): no Windchill release is counted in any month. Export the list with its Last Modified column.</Notice>}
+    {dateColumn && undated > 0 && <Notice tone="warning">{undated} document{undated === 1 ? '' : 's'} without a readable {dateColumn} date: not counted in any month{undatedExample ? <> — for example “{undatedExample}”. If this is a date, tell the app’s maintainers its format.</> : ' — the cell is empty.'}</Notice>}
     <DataTable id="releases:Content:windchill-documents" columns={own} rows={documents} rowKey={(_, index) => String(index)} exportName={`${labelOf(modelStream())} Windchill documents`} limit={1000} empty="No document of the export is in a group folder." />
   </TablePanel>
 }
