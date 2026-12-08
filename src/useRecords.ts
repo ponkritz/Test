@@ -36,10 +36,11 @@ export function useRecords(git: GitStorage, who: RecordsWho, kind: AnyRecords) {
   const blocked = kind.blocked(env)
   // One save: the change applied to the file as read here, written through the save queue — which reads the file again
   // and merges by id — and the merged file taken over. Throws with the reason when nothing was written.
-  async function save(what: RecordSave, count: number, change: (file: object) => object): Promise<object> {
+  // message (RCF-07): the commit message of a save of the fields, made after the change.
+  async function save(what: RecordSave, count: number, change: (file: object) => object, message?: () => string): Promise<object> {
     if (blocked) throw new Error(blocked)
     const text = kind.serialize(change(latest.current.file))
-    const result = await git.writeRecords(key, text, kind.commitMessage(what, count, who.name))
+    const result = await git.writeRecords(key, text, message ? message() : kind.commitMessage(what, count, who.name))
     const file = kind.parse(result.text)
     set({ scope, loaded: true, file, error: '' })
     return file

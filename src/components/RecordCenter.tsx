@@ -23,11 +23,13 @@ export interface RecordCenterProps {
   onSeeAll?: () => void
   onSaved?: () => void
   items: readonly AzureWorkItem[]
+  // RCF-04: the team's display names for an Assigned To field.
+  people?: readonly string[]
 }
 const kinds = { improvements: improvementRecords.any, initiatives: initiativeRecords.any }
 
-export function RecordCenter({ kind, git, onClose, name, email, viewingAs, isSample, fields, onSeeAll, onSaved, items }: RecordCenterProps) {
+export function RecordCenter({ kind, git, onClose, name, email, viewingAs, isSample, fields, onSeeAll, onSaved, items, people }: RecordCenterProps) {
   const records = kinds[kind]
   const store = useRecords(git, { name, viewingAs, isSample }, records)
-  return <RecordDialog kind={records} store={store} name={name} email={email.trim().toLowerCase()} fields={fields} onSeeAll={onSeeAll} onSaved={onSaved} items={items} onClose={onClose} />
+  return <RecordDialog kind={records} store={store} name={name} email={email.trim().toLowerCase()} fields={fields} people={people} onSeeAll={onSeeAll} onSaved={onSaved} items={items} onClose={onClose} />
 }

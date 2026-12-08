@@ -23,8 +23,8 @@ test('SET-52: the settings each page lists, in order — individual settings, no
   assert.deepEqual(Object.keys(pageSettingRows), ['activities', 'mywork', 'mydash', 'overview', 'teamcapacity', 'pulse', 'release', 'risks', 'improvements', 'initiatives'], 'no list for the removed Planning Overview and Capacity vs Actual (NAV-56)')
   assert.deepEqual(names('pulse'), ['Release counts', 'Monthly pack setup', 'Calculation profiles', 'NPRA maximum'])
   assert.deepEqual(names('release'), ['Stream mapping', 'Release counts', 'Release Classification'])
-  // REC-08: each record page lists the setup of its kind (on / off and fields).
-  assert.deepEqual(['risks', 'improvements', 'initiatives'].map(names), [['Risks: on / off and fields'], ['Improvements: on / off and fields'], ['AI initiatives: on / off and fields']])
+  // REC-08: each record page lists the setup of its kind (on / off); RCF-06: and its fields, a setting of their own.
+  assert.deepEqual(['risks', 'improvements', 'initiatives'].map(names), [['Risks: on / off', 'Fields of risks'], ['Improvements: on / off', 'Fields of improvements'], ['AI initiatives: on / off', 'Fields of AI initiatives']])
   for (const [page, rows] of Object.entries(pageSettingRows)) {
     assert.equal(new Set(rows.map((row) => row.id)).size, rows.length, `${page}: each setting once`)
     for (const row of rows) {

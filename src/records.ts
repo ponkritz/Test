@@ -1,5 +1,6 @@
 import { mergeKeyed, type Merge } from './gitSaveQueue.ts'
 import { secretIn } from './myStoryTemplates.ts'
+import { adaptiveSuggestions, applySetup, builtInField, builtInFieldSetup, cleanEntry, draftValue, endStatus, entryValue, fieldOf, isBuiltIn, mergeSetups, modeIn, parseFieldSetup, requiredGaps, setupForFile, setupProblem, startStatus, typedValue, valueLabel, valuesProblem, type EntryValues, type FieldDef, type FieldSetup, type SetupReport } from './recordFields.ts'
 
 // RSK-05…RSK-09, IMP-02…IMP-05, AII-02…AII-06 Shared records: what every person records for everyone — project risks,
 // scopes for improvement, AI initiatives — is one mechanism with a descriptor per kind (RecordSpec): one file of the Git
@@ -42,9 +43,12 @@ export interface RecordFeature { id: number; title: string }
 export interface RecordItem {
   id: string; title: string; description: string; features: RecordFeature[]; by: string; at: string; status: string
   tool?: string; benefit?: string; changedAt?: string; changedBy?: string; closedAt?: string; closedBy?: string
+  // RCF-01: the values of the custom fields, by the field's key (a Fixed dropdown value by its value's key).
+  values?: EntryValues
 }
 export interface RemovedRecord { id: string; removedAt: string; removedBy: string }
-export interface RecordDraft { title: string; description: string; features: RecordFeature[]; tool?: string; status?: string; benefit?: string }
+// RCF-04: values — the custom fields as typed, by the field's key (a Fixed dropdown value by its value's key).
+export interface RecordDraft { title: string; description: string; features: RecordFeature[]; tool?: string; status?: string; benefit?: string; values?: Record<string, string> }
 export type RecordSave = 'recorded' | 'changed' | 'closed' | 'reopened' | 'removed'
 export interface RecordSuggestion { title: string; count: number }
 // REC-07: the optional fields of a kind's form and how each is set up — shown and optional (as released), shown and
@@ -53,6 +57,10 @@ export type RecordField = 'description' | 'features' | 'benefit'
 export type FieldMode = 'optional' | 'required' | 'hidden'
 export type RecordFields = Partial<Record<RecordField, FieldMode>>
 export const modeOf = (fields: RecordFields | undefined, field: RecordField): FieldMode => fields?.[field] ?? 'optional'
+// RCF-02: what a caller gives as the fields of a kind — the modes of records-setup.json (schema 1, REC-07) or a whole
+// field setup (RCF-01).
+export type Fields = RecordFields | FieldSetup
+export const isFieldSetup = (fields: Fields | undefined | null): fields is FieldSetup => Boolean(fields && Array.isArray((fields as FieldSetup).fields))
 export interface RecordEnv { viewingAs: boolean; isSample: boolean; connected: boolean; readOnly: boolean; loaded: boolean; fileError: string; name: string }
 
 const timePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
@@ -107,30 +115,37 @@ export function featureChoices(items: readonly FeatureItem[], me: { email?: stri
 }
 export const featureLabel = (feature: RecordFeature) => `#${feature.id} ${feature.title}`.trim()
 
-// Everything of one kind: E is its record, F its file ({ schema: 1, kind, [spec.list]: (E | RemovedRecord)[] }).
+// Everything of one kind: E is its record, F its file ({ schema: 1, kind, [spec.list]: (E | RemovedRecord)[] }, or
+// RCF-01 schema 2 with the kind's field setup: { schema: 2, kind, setup: { fields, changedAt, changedBy }, [spec.list] }).
 function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
   type Entry = E | RemovedRecord
   const { one, many, a, statuses } = spec
   const A = `${a[0].toUpperCase()}${a.slice(1)}`, aFile = `${a.split(' ')[0]} ${many} file`
   const withTool = Boolean(spec.starters)
-  const first = statuses?.[0][0] ?? 'open', ended = statuses?.at(-1)?.[0] ?? 'closed'
+  const ended = endStatus(spec)
   const idPattern = new RegExp(`^${spec.prefix}-[a-z0-9]{12}$`)
-  const keys = ['id', 'title', 'description', 'features', ...(withTool ? ['tool', 'benefit'] : []), 'by', 'at', 'status', 'changedAt', 'changedBy', ...(statuses ? [] : ['closedAt', 'closedBy'])]
+  const baseKeys = ['id', 'title', 'description', 'features', ...(withTool ? ['tool', 'benefit'] : []), 'by', 'at', 'status', 'changedAt', 'changedBy', ...(statuses ? [] : ['closedAt', 'closedBy'])]
   const full = `The ${many} file is full (${thousands(maxRecords)} ${many} or ${thousands(maxRecordsBytes)} bytes): remove ${many} that are no longer needed, then save again.`
   const entriesOf = (file: F) => (file as Record<string, unknown>)[spec.list] as Entry[]
-  const fileOf = (entries: Entry[]) => ({ schema: 1, kind: spec.kind, [spec.list]: entries }) as unknown as F
+  // RCF-01: the field setup the file holds (null: none — schema 1, the fields as released).
+  const fileSetup = (file: F | null | undefined): FieldSetup | null => (file as { setup?: FieldSetup } | null | undefined)?.setup ?? null
+  const fileOf = (entries: Entry[], setup: FieldSetup | null = null) => (setup ? { schema: 2, kind: spec.kind, setup: setupForFile(setup), [spec.list]: entries } : { schema: 1, kind: spec.kind, [spec.list]: entries }) as unknown as F
   const empty = (): F => fileOf([])
+  // RCF-02: the setup in force — a setup given, else the file's, else the built-in fields with the modes of
+  // records-setup.json (schema 1, REC-07) taken over.
+  const setupOf = (file: F | null | undefined, fields?: Fields): FieldSetup => isFieldSetup(fields) ? fields : fileSetup(file) ?? builtInFieldSetup(spec, fields)
+  const first = (setup: FieldSetup) => startStatus(spec, setup)
   // The records that are not removed, in the file's order.
   const live = (file: F): E[] => entriesOf(file).filter((entry): entry is E => !isRemovedRecord(entry))
   const newId = (random?: (count: number) => ArrayLike<number>) => newRecordId(spec.prefix, random)
 
-  function entryProblem(value: unknown): string {
+  function entryProblem(value: unknown, setup: FieldSetup | null): string {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return `an entry is not ${a}`
     const entry = value as Record<string, unknown>
     if (typeof entry.id !== 'string' || !idPattern.test(entry.id)) return `${a} has no usable id`
     if ('removedAt' in entry || 'removedBy' in entry) return onlyKeys(entry, ['id', 'removedAt', 'removedBy']) && isTime(entry.removedAt) && isRecordName(entry.removedBy) ? '' : `the removed ${one} ${entry.id} is not usable`
     const where = `${one} ${entry.id}`
-    if (!onlyKeys(entry, keys)) return `${where} holds a field the file does not have`
+    if (!onlyKeys(entry, setup ? [...baseKeys, 'values'] : baseKeys)) return `${where} holds a field the file does not have`
     if (typeof entry.title !== 'string' || !entry.title.trim() || entry.title.length > maxRecordTitle) return `${where} needs a title of 1 to ${maxRecordTitle} characters`
     if ([entry.title, entry.description, entry.tool, entry.benefit].some((text) => typeof text === 'string' && emailPattern.test(text))) return `${where} holds an e-mail address`
     if (typeof entry.description !== 'string' || entry.description.length > maxRecordDescription) return `${where} has a description of more than ${thousands(maxRecordDescription)} characters`
@@ -143,27 +158,32 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
       if (spec.featureMail && emailPattern.test(feature.title)) return `${where} holds an e-mail address`
       seen.add(feature.id)
     }
-    if (withTool && (typeof entry.tool !== 'string' || !entry.tool.trim() || entry.tool.length > maxRecordTool)) return `${where} needs a tool of 1 to ${maxRecordTool} characters`
+    // RCF-05: with a setup the Tool may be empty (a field that is optional, hidden or removed); as released it is required.
+    if (withTool && (typeof entry.tool !== 'string' || (!setup && !entry.tool.trim()) || entry.tool.length > maxRecordTool)) return `${where} needs a tool of 1 to ${maxRecordTool} characters`
     if (withTool && (typeof entry.benefit !== 'string' || entry.benefit.length > maxRecordBenefit)) return `${where} has a benefit of more than ${maxRecordBenefit} characters`
     if (!isRecordName(entry.by) || !isTime(entry.at)) return `${where} does not say who recorded it and when`
-    if (statuses ? !statuses.some(([status]) => status === entry.status) : entry.status !== 'open' && entry.status !== 'closed') return statuses ? `${where} has a status that is not ${statuses.map(([status]) => `"${status}"`).join(', ')}` : `${where} is neither open nor closed`
+    const statusKeys = setup ? (fieldOf(setup, 'status')?.values ?? []).map((status) => status.key) : statuses ? statuses.map(([status]) => status) : ['open', 'closed']
+    if (!statusKeys.includes(entry.status as string)) return statuses || setup ? `${where} has a status that is not ${statusKeys.map((status) => `"${status}"`).join(', ')}` : `${where} is neither open nor closed`
     if ((entry.changedAt === undefined) !== (entry.changedBy === undefined) || (entry.changedAt !== undefined && (!isTime(entry.changedAt) || !isRecordName(entry.changedBy)))) return `${where} does not say who changed it and when`
+    if (setup && entry.values !== undefined) { const problem = valuesProblem(entry.values, setup); if (problem) return `${where} ${problem}` }
     if (statuses) return ''
     const closed = entry.status === 'closed'
     if (closed ? !isTime(entry.closedAt) || !isRecordName(entry.closedBy) : entry.closedAt !== undefined || entry.closedBy !== undefined) return `${where} does not say who closed it and when`
     return ''
   }
-  // An entry with its fields in the file's order.
+  // An entry with its fields in the file's order (RCF-01: the custom values last, by key).
   const ordered = (entry: Entry): Entry => isRemovedRecord(entry) ? { id: entry.id, removedAt: entry.removedAt, removedBy: entry.removedBy } : {
     id: entry.id, title: entry.title, description: entry.description, features: entry.features.map((feature) => ({ id: feature.id, title: feature.title })),
     ...(withTool ? { tool: entry.tool, status: entry.status, benefit: entry.benefit } : {}), by: entry.by, at: entry.at, ...(withTool ? {} : { status: entry.status }),
     ...(entry.changedAt ? { changedAt: entry.changedAt, changedBy: entry.changedBy } : {}), ...(!statuses && entry.status === 'closed' ? { closedAt: entry.closedAt, closedBy: entry.closedBy } : {}),
+    ...(entry.values && Object.keys(entry.values).length ? { values: Object.fromEntries(Object.entries(entry.values).sort(([x], [y]) => x.localeCompare(y))) } : {}),
   } as E
   const timeOf = (entry: Entry) => isRemovedRecord(entry) ? entry.removedAt : entry.at
 
   // The file read strictly. A missing or empty file is an empty list; anything else that is not the file — not JSON,
   // another schema or kind, too many entries, too large, an entry that breaks a rule, an id twice — throws an Error
-  // saying why, and the caller uses nothing of it and saves nothing over it.
+  // saying why, and the caller uses nothing of it and saves nothing over it. RCF-01: schema 2 holds the field setup, and
+  // every entry is checked against it.
   function parse(text: string | null | undefined): F {
     if (text == null || !text.trim()) return empty()
     if (bytesOf(text) > maxRecordsBytes) throw new Error(`it is larger than ${thousands(maxRecordsBytes)} bytes`)
@@ -171,27 +191,29 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
     try { value = JSON.parse(text) } catch { throw new Error('it is not JSON') }
     const file = value as Record<string, unknown> | null
     if (!file || typeof file !== 'object' || Array.isArray(file)) throw new Error(`it is not ${aFile}`)
-    if (file.schema !== 1) throw new Error('it has another schema (this app reads schema 1)')
+    if (file.schema !== 1 && file.schema !== 2) throw new Error('it has another schema (this app reads schema 1 and 2)')
+    if (file.schema === 2 && file.setup === undefined) throw new Error('it has another schema (schema 2 without its setup of the fields)')
     if (file.kind !== spec.kind) throw new Error(`it is not of the kind "${spec.kind}"`)
     const list = file[spec.list]
-    if (!onlyKeys(file, ['schema', 'kind', spec.list]) || !Array.isArray(list)) throw new Error(`it has no list of ${many}`)
+    if (!onlyKeys(file, file.schema === 2 ? ['schema', 'kind', 'setup', spec.list] : ['schema', 'kind', spec.list]) || !Array.isArray(list)) throw new Error(`it has no list of ${many}`)
     if (list.length > maxRecords) throw new Error(`it holds more than ${thousands(maxRecords)} entries`)
+    const setup = file.schema === 2 ? parseFieldSetup(file.setup, spec) : null
     const ids = new Set<string>()
     for (const entry of list as unknown[]) {
-      const problem = entryProblem(entry)
+      const problem = entryProblem(entry, setup)
       if (problem) throw new Error(problem)
       const id = (entry as Entry).id
       if (ids.has(id)) throw new Error(`the id ${id} is there twice`)
       ids.add(id)
     }
-    return fileOf((list as Entry[]).map(ordered))
+    return fileOf((list as Entry[]).map(ordered), setup)
   }
   // The file's text: the entries by their time, then id (so two computers write the same text for the same records).
   // Refused (an Error with the reason) when it is not a usable file or passes a limit.
   function serialize(file: F): string {
     if (entriesOf(file).length > maxRecords) throw new Error(full)
     const entries = entriesOf(file).map(ordered).sort((x, y) => timeOf(x).localeCompare(timeOf(y)) || x.id.localeCompare(y.id))
-    const text = `${JSON.stringify(fileOf(entries), null, 1)}\n`
+    const text = `${JSON.stringify(fileOf(entries, fileSetup(file)), null, 1)}\n`
     if (bytesOf(text) > maxRecordsBytes) throw new Error(full)
     parse(text)
     return text
@@ -199,13 +221,16 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
   // GIT-17: two saves meanwhile, merged by the records' id — a record only one side added or changed is kept, where
   // both changed the same one the later save wins, and a removal always wins (a save made meanwhile cannot bring a
   // removed record back). Never a save over a file that cannot be used, and never one that passes the limits: both
-  // throw, so nothing is written.
+  // throw, so nothing is written. RCF-10: the field setups merge field by field (a field both changed differently refuses
+  // the save with the reason), and every entry is then made to agree with the merged setup — a value of a field or a
+  // Fixed dropdown value removed meanwhile does not come back with a save made before the removal.
   const mergeText: Merge = (baseText, mineText, theirsText, mineLater) => {
     let theirs: F
     try { theirs = parse(theirsText) } catch (failure) { throw new Error(`Not saved: the ${many} file in Git storage cannot be used (${failure instanceof Error ? failure.message : String(failure)}). Nothing was saved over it.`) }
     const mine = parse(mineText)
     let base: F | null = null
     try { base = baseText ? parse(baseText) : null } catch { base = null }
+    const setup = mergeSetups(fileSetup(base), fileSetup(mine), fileSetup(theirs), many)
     const byId = (file: F | null) => file ? Object.fromEntries(entriesOf(file).map((entry) => [entry.id, entry])) : null
     const mineById = byId(mine)!, theirsById = byId(theirs)!
     const merged = mergeKeyed<Entry>(byId(base), mineById, theirsById, mineLater)
@@ -213,62 +238,96 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
       const gone = [theirsById[id], mineById[id]].find((entry) => entry && isRemovedRecord(entry))
       if (gone) merged[id] = gone
     }
-    return serialize(fileOf(Object.values(merged)))
+    const entries = Object.values(merged).map((entry) => setup && !isRemovedRecord(entry) ? cleanEntry(entry as E, setup, spec, withTool) : entry)
+    return serialize(fileOf(entries, setup))
   }
 
   // ---- recording and changing ----
-  const emptyDraft = (): RecordDraft => ({ title: '', description: '', features: [], ...(withTool ? { tool: '', status: first, benefit: '' } : {}) })
+  const emptyDraft = (fields?: Fields): RecordDraft => ({ title: '', description: '', features: [], ...(withTool ? { tool: '', status: first(setupOf(null, fields)), benefit: '' } : {}) })
   // Whether a block holds something the person typed or chose (the status is not text: it has a start value).
-  const draftHasText = (draft: RecordDraft) => Boolean(draft.title.trim() || draft.description.trim() || draft.features.length || (draft.tool ?? '').trim() || (draft.benefit ?? '').trim())
-  // REC-07: the setup's required fields count for a save only (never for the read).
-  function problemOf(drafts: readonly RecordDraft[], name: (index: number) => string, fields?: RecordFields): string {
+  const draftHasText = (draft: RecordDraft) => Boolean(draft.title.trim() || draft.description.trim() || draft.features.length || (draft.tool ?? '').trim() || (draft.benefit ?? '').trim() || Object.values(draft.values ?? {}).some((value) => value.trim()))
+  // The word a message names a built-in field by while it has its built-in name ("has no description.").
+  const word = (field: FieldDef) => isBuiltIn(field.key) && field.label === builtInField(spec, field.key).label ? ({ description: 'description', features: 'Features', benefit: 'benefit', tool: 'tool' } as Record<string, string>)[field.key] ?? field.label : field.label
+  // REC-07, RCF-04: the setup's required fields count for a save only (never for the read); a hidden field never.
+  function problemOf(drafts: readonly RecordDraft[], name: (index: number) => string, setup: FieldSetup): string {
+    const required = (key: string) => modeIn(setup, key) === 'required'
+    const statusField = fieldOf(setup, 'status')
     for (const [index, draft] of drafts.entries()) {
       const title = draft.title.trim().length, description = draft.description.trim().length, tool = (draft.tool ?? '').trim().length, benefit = (draft.benefit ?? '').trim().length
       if (!title) return `${name(index)} has no title.`
       if (title > maxRecordTitle) return `${name(index)}: the title may be up to ${maxRecordTitle} characters (it has ${title}).`
-      if (withTool && !tool) return `${name(index)} has no tool.`
+      if (withTool && required('tool') && !tool) return `${name(index)} has no ${word(fieldOf(setup, 'tool')!)}.`
       if (withTool && tool > maxRecordTool) return `${name(index)}: the tool may be up to ${maxRecordTool} characters (it has ${tool}).`
-      if (statuses && !statuses.some(([status]) => status === draft.status)) return `${name(index)} has no status.`
+      if (statuses && !statusField?.values?.some((status) => status.key === draft.status)) return `${name(index)} has no status.`
       if (withTool && benefit > maxRecordBenefit) return `${name(index)}: the benefit may be up to ${maxRecordBenefit} characters (it has ${benefit}).`
       if (description > maxRecordDescription) return `${name(index)}: the description may be up to ${thousands(maxRecordDescription)} characters (it has ${thousands(description)}).`
       if (draft.features.length > maxRecordFeatures) return `${name(index)}: at most ${maxRecordFeatures} Features can be chosen.`
-      if (withTool && modeOf(fields, 'benefit') === 'required' && !benefit) return `${name(index)} has no benefit.`
-      if (modeOf(fields, 'description') === 'required' && !description) return `${name(index)} has no description.`
-      if (modeOf(fields, 'features') === 'required' && !draft.features.length) return `${name(index)} has no Features.`
+      if (withTool && required('benefit') && !benefit) return `${name(index)} has no ${word(fieldOf(setup, 'benefit')!)}.`
+      if (required('description') && !description) return `${name(index)} has no ${word(fieldOf(setup, 'description')!)}.`
+      if (required('features') && !draft.features.length) return `${name(index)} has no ${word(fieldOf(setup, 'features')!)}.`
+      // RCF-04: the custom fields, in their order.
+      for (const field of setup.fields) {
+        if (isBuiltIn(field.key) || field.mode === 'hidden') continue
+        const typed = draft.values?.[field.key] ?? ''
+        if (!typed.trim()) { if (field.mode === 'required') return `${name(index)} has no ${field.label}.`; continue }
+        try { draftValue(field, typed) } catch (failure) { return `${name(index)}: ${failure instanceof Error ? failure.message : String(failure)}.` }
+      }
     }
     return ''
   }
   const blockName = (count: number, index: number) => count > 1 ? `${spec.One} ${index + 1}` : `The ${one}`
   // Why the drafts cannot be saved yet, as the visible text next to Save to Git ('' = they can).
-  const draftsProblem = (drafts: readonly RecordDraft[], fields?: RecordFields) => problemOf(drafts, (index) => blockName(drafts.length, index), fields)
+  const draftsProblem = (drafts: readonly RecordDraft[], fields?: Fields) => problemOf(drafts, (index) => blockName(drafts.length, index), setupOf(null, fields))
   // REC-07: a required Features field while no Features are loaded — nothing could be chosen ('' = not the case).
-  const featuresMissing = (fields: RecordFields | undefined, choices: number) => modeOf(fields, 'features') === 'required' && !choices ? `No Features are loaded: Features are required for ${many}.` : ''
-  // REC-07: a hidden field — a new record stores it empty ("", []) so the file keeps its format; a change keeps the value
-  // the record already has (kept). The draft is otherwise as typed.
-  const withHidden = (draft: RecordDraft, fields: RecordFields | undefined, kept?: RecordItem): RecordDraft => ({
-    ...draft,
-    ...(modeOf(fields, 'description') === 'hidden' ? { description: kept?.description ?? '' } : {}),
-    ...(modeOf(fields, 'features') === 'hidden' ? { features: kept?.features ?? [] } : {}),
-    ...(withTool && modeOf(fields, 'benefit') === 'hidden' ? { benefit: kept?.benefit ?? '' } : {}),
-  })
-  // The fields of the setup a save checks: a hidden one is never required.
-  const savedFields = (fields: RecordFields | undefined): RecordFields | undefined => fields && Object.fromEntries(Object.entries(fields).filter(([, mode]) => mode === 'required')) as RecordFields
-  // A draft as it is stored: trimmed, the Features by ID once, each with a title of at most 300 characters. Refused with
-  // the reason when a limit is passed, a text holds an e-mail address or looks like a secret (STT-06) — in the title,
-  // the description, the tool, the benefit and the Features' titles; the text itself is never in the message.
-  function cleanDraft(draft: RecordDraft, label: string, fields?: RecordFields): RecordDraft {
-    const clean: RecordDraft = { title: line(draft.title), description: draft.description.trim(), features: draft.features, ...(withTool ? { tool: line(draft.tool), status: draft.status ?? first, benefit: line(draft.benefit) } : {}) }
-    const problem = problemOf([clean], () => label, savedFields(fields))
+  const featuresMissing = (fields: Fields | undefined, choices: number) => modeIn(setupOf(null, fields), 'features') === 'required' && !choices ? `No Features are loaded: ${fieldOf(setupOf(null, fields), 'features')?.label ?? 'Features'} are required for ${many}.` : ''
+  // REC-07: a hidden field — a new record stores it empty ("", [], no value) so the file keeps its format; a change keeps
+  // the value the record already has (kept). RCF-07: a removed built-in field is stored empty.
+  const withHidden = (draft: RecordDraft, fields: Fields | undefined, kept?: RecordItem): RecordDraft => {
+    const setup = setupOf(null, fields)
+    const hidden = (key: string) => modeIn(setup, key) === 'hidden'
+    const gone = (key: string) => !fieldOf(setup, key)
+    const values = Object.fromEntries(setup.fields.filter((field) => !isBuiltIn(field.key)).flatMap((field) => {
+      if (field.mode !== 'hidden') return draft.values?.[field.key] !== undefined ? [[field.key, draft.values[field.key]]] : []
+      const before = kept?.values?.[field.key]
+      return before !== undefined ? [[field.key, typedValue(before)]] : []
+    }))
+    return {
+      ...draft,
+      ...(hidden('description') ? { description: gone('description') ? '' : kept?.description ?? '' } : {}),
+      ...(hidden('features') ? { features: gone('features') ? [] : kept?.features ?? [] } : {}),
+      ...(withTool && hidden('benefit') ? { benefit: gone('benefit') ? '' : kept?.benefit ?? '' } : {}),
+      ...(withTool && hidden('tool') ? { tool: gone('tool') ? '' : kept?.tool ?? '' } : {}),
+      ...(Object.keys(values).length || draft.values ? { values } : {}),
+    }
+  }
+  // A draft as it is stored: trimmed, the Features by ID once, each with a title of at most 300 characters, the custom
+  // values by their field's key (RCF-04). Refused with the reason when a limit is passed, a text holds an e-mail address
+  // or looks like a secret (STT-06) — in the title, the description, the tool, the benefit, the Features' titles and every
+  // text, adaptive and person value; the text itself is never in the message.
+  function cleanDraft(draft: RecordDraft, label: string, setup: FieldSetup): Omit<RecordDraft, 'values'> & { values?: EntryValues } {
+    const clean: RecordDraft = { title: line(draft.title), description: draft.description.trim(), features: draft.features, ...(withTool ? { tool: line(draft.tool), status: draft.status ?? first(setup), benefit: line(draft.benefit) } : {}) }
+    const problem = problemOf([{ ...clean, values: draft.values }], () => label, setup)
     if (problem) throw new Error(`Not saved: ${problem}`)
-    const texts = [clean.title, clean.description, clean.tool ?? '', clean.benefit ?? '']
+    const values: EntryValues = {}
+    for (const field of setup.fields) {
+      if (isBuiltIn(field.key)) continue
+      const typed = draft.values?.[field.key]
+      if (typed === undefined) continue
+      const value = draftValue(field, typed)
+      if (value !== '') values[field.key] = value
+    }
+    const texts = [clean.title, clean.description, clean.tool ?? '', clean.benefit ?? '', ...setup.fields.filter((field) => typeof values[field.key] === 'string' && field.type !== 'fixed' && field.type !== 'date').map((field) => String(values[field.key]))]
     if (texts.some((text) => emailPattern.test(text))) throw new Error(`Not saved: ${label} holds an e-mail address. Name people by their name only.`)
     if (spec.featureMail && draft.features.some((feature) => emailPattern.test(feature.title))) throw new Error(`Not saved: ${label} names a Feature whose title holds an e-mail address. Leave that Feature out.`)
     const found = secretIn([...texts, ...draft.features.map((feature) => feature.title)].join('\n'))
     if (found) throw new Error(`Not saved: ${label} holds what looks like ${found}. Never put a PAT or a token in ${a}.`)
     const features = [...new Map(draft.features.map((feature) => [feature.id, { id: feature.id, title: line(feature.title).slice(0, maxRecordFeatureTitle) }])).values()].sort((x, y) => x.id - y.id)
     if (features.some((feature) => !Number.isSafeInteger(feature.id) || feature.id < 1)) throw new Error(`Not saved: ${label} names a Feature without a usable ID.`)
-    return { ...clean, features }
+    return { ...clean, features, ...(Object.keys(values).length ? { values } : {}) }
   }
+  // The status a save may set on a kind without statuses of its own (RCF-05: a risk's or an improvement's added values):
+  // a value of the setup other than Closed — closing is Close, which stores who closed it and when.
+  const openStatus = (setup: FieldSetup, status: string | undefined, fallback: string) => status && status !== 'closed' && fieldOf(setup, 'status')?.values?.some((value) => value.key === status) ? status : fallback
   const nameOf = (name: string) => { const clean = line(name); if (!isRecordName(clean)) throw new Error(`Not saved: your name is not known yet, and ${a} is always stored with who recorded it.`); return clean }
   const checked = (file: F): F => { serialize(file); return file }
   const withEntry = (file: F, id: string, change: (entry: E) => Entry): F => {
@@ -277,9 +336,10 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
     return checked({ ...file, [spec.list]: entriesOf(file).map((entry) => entry === found ? change(found) : entry) })
   }
   // The file with the drafts added as records of `by`, each at the first status. ids: the new ids (tests); else random.
-  // fields (REC-07): the setup of the kind — a required field must be filled, a hidden one is stored empty.
-  function add(file: F, drafts: readonly RecordDraft[], by: string, at: string, ids: string[] = [], fields?: RecordFields): F {
+  // fields (REC-07, RCF-02): the setup of the kind — a required field must be filled, a hidden one is stored empty.
+  function add(file: F, drafts: readonly RecordDraft[], by: string, at: string, ids: string[] = [], fields?: Fields): F {
     const who = nameOf(by)
+    const setup = setupOf(file, fields)
     if (!drafts.length) throw new Error(`Not saved: there is no ${one} to save.`)
     if (entriesOf(file).length + drafts.length > maxRecords) throw new Error(full)
     const taken = new Set(entriesOf(file).map((entry) => entry.id))
@@ -287,18 +347,48 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
       let id = ids[index] ?? newId()
       while (taken.has(id)) id = newId()
       taken.add(id)
-      return { id, status: first, ...cleanDraft(withHidden(draft, fields), blockName(drafts.length, index), fields), by: who, at } as E
+      const clean = cleanDraft(withHidden(draft, setup), blockName(drafts.length, index), setup)
+      return { id, ...clean, ...(withTool ? {} : { status: openStatus(setup, draft.status, 'open') }), by: who, at } as unknown as E
     })
     return checked({ ...file, [spec.list]: [...entriesOf(file), ...added] })
   }
   // REC-02: a change by anyone keeps who recorded it (by, at) and stores who changed it and when.
-  const change = (file: F, id: string, draft: RecordDraft, by: string, at: string, fields?: RecordFields) => withEntry(file, id, (entry) => ({ ...entry, ...cleanDraft(withHidden({ status: entry.status, ...draft }, fields, entry), `The ${one}`, fields), changedAt: at, changedBy: nameOf(by) }))
+  const change = (file: F, id: string, draft: RecordDraft, by: string, at: string, fields?: Fields) => withEntry(file, id, (entry) => {
+    const setup = setupOf(file, fields)
+    const { values: _before, ...rest } = entry as E & { values?: EntryValues }
+    const clean = cleanDraft(withHidden({ status: entry.status, ...draft, values: draft.values ?? Object.fromEntries(Object.entries(entry.values ?? {}).map(([key, value]) => [key, typedValue(value)])) }, setup, entry), `The ${one}`, setup)
+    return { ...rest, ...clean, ...(withTool ? {} : { status: entry.status === 'closed' ? 'closed' : openStatus(setup, draft.status, entry.status) }), changedAt: at, changedBy: nameOf(by) } as unknown as E
+  })
   const close = (file: F, id: string, by: string, at: string) => withEntry(file, id, (entry) => ({ ...entry, status: 'closed', closedAt: at, closedBy: nameOf(by) }))
-  const reopen = (file: F, id: string, by: string, at: string) => withEntry(file, id, (entry) => ({ id: entry.id, title: entry.title, description: entry.description, features: entry.features, by: entry.by, at: entry.at, status: 'open', changedAt: at, changedBy: nameOf(by) }) as E)
+  // Reopen keeps every field (RCF-01: the custom values too) and drops who closed it.
+  const reopen = (file: F, id: string, by: string, at: string) => withEntry(file, id, (entry) => { const { closedAt: _at, closedBy: _by, ...rest } = entry; return { ...rest, status: 'open', changedAt: at, changedBy: nameOf(by) } as E })
   // A removed record keeps only its id, when and by whom.
   const remove = (file: F, id: string, by: string, at: string) => withEntry(file, id, (entry) => ({ id: entry.id, removedAt: at, removedBy: nameOf(by) }))
   // The commit message of a save; the name without [ ] < >, so it cannot pose as the "[by …]" suffix of a save.
-  const commitMessage = (kind: RecordSave, count: number, name: string) => `${spec.Many}: ${count} ${kind} by ${name.replace(/[[\]<>]/g, ' ').replace(/\s+/g, ' ').trim()}`
+  const cleanName = (name: string) => name.replace(/[[\]<>]/g, ' ').replace(/\s+/g, ' ').trim()
+  const commitMessage = (kind: RecordSave, count: number, name: string) => `${spec.Many}: ${count} ${kind} by ${cleanName(name)}`
+
+  // ---- the fields (RCF-05…RCF-08) ----
+  // The file with a new field setup, by the holder of the kind's manage permission: what the setup no longer has is
+  // removed from the entries (removed ones untouched), an Adaptive dropdown value renamed is renamed in the entries,
+  // and what changed is reported, counted. Refused with the reason when the setup breaks a rule or a lock (RCF-05).
+  function setFields(file: F, next: FieldSetup, by: string, at: string, fields?: RecordFields): { file: F; report: SetupReport } {
+    const who = nameOf(by)
+    const current = setupOf(file, fields)
+    const problem = setupProblem(spec, current, next)
+    if (problem) throw new Error(`Not saved: ${problem}`)
+    const all = entriesOf(file)
+    const { entries, report } = applySetup(all.filter((entry): entry is E => !isRemovedRecord(entry)), current, next, spec, withTool)
+    const byId = new Map(entries.map((entry) => [entry.id, entry]))
+    return { file: checked(fileOf(all.map((entry) => byId.get(entry.id) ?? entry), { ...setupForFile(next), changedAt: at, changedBy: who })), report }
+  }
+  // RCF-07: the commit message of a field setup save — what was removed, with how many entries lost a value.
+  const fieldsMessage = (report: SetupReport, name: string) => {
+    const removed = [...report.removedFields.map((field) => `field “${field.label}” (${field.count})`), ...report.removedValues.map((value) => `value “${value.value}” of “${value.field}” (${value.count})`)]
+    return `${spec.Many}: fields changed${removed.length ? `, removed ${removed.join(', ')}` : ''} by ${cleanName(name)}`.slice(0, 400)
+  }
+  // RCF-08: the entries that miss a value in a required field.
+  const gapsOf = (file: F, fields?: Fields) => requiredGaps(live(file), setupOf(file, fields))
 
   // ---- rights (REC-02, REC-05) ----
   // The recorder (their display name, letter case and outer spaces ignored) and the holders of the kind's manage
@@ -315,19 +405,21 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
   // Every record that is not removed: those not closed (not Stopped) first, newest first.
   const listed = (file: F): E[] => live(file).sort((x, y) => Number(isEnded(x)) - Number(isEnded(y)) || y.at.localeCompare(x.at) || x.id.localeCompare(y.id))
   const openCount = (file: F) => live(file).filter((entry) => !isEnded(entry)).length
+  // The label of a status in the setup in force (RCF-05: a renamed status keeps its key and its meaning).
+  const statusLabel = (status: string, file?: F | null, fields?: Fields) => valueLabel(fieldOf(setupOf(file, fields), 'status'), status) || statuses?.find(([value]) => value === status)?.[1] || (status === 'closed' ? 'Closed' : 'Open')
   // REC-01, REC-03: the count of the page's panel — {all} counts every record that is not removed, wherever it is shown.
-  const countText = (shown: number, file: F) => `${shown} of ${live(file).length} ${many} · ${openCount(file)} ${statuses ? `not ${(statuses.at(-1)?.[1] ?? '').toLowerCase()}` : 'open'}`
-  const statusLabel = (status: string) => statuses?.find(([value]) => value === status)?.[1] ?? (status === 'closed' ? 'Closed' : 'Open')
+  const countText = (shown: number, file: F) => `${shown} of ${live(file).length} ${many} · ${openCount(file)} ${statuses ? `not ${statusLabel(ended, file).toLowerCase()}` : 'open'}`
 
-  // ---- suggestions (RSK-03, AII-03) ----
+  // ---- suggestions (RSK-03, AII-03, RCF-03) ----
   // The titles of the records that are not removed: 50 at most.
   const titleSuggestions = (file: F, limit = maxRecordSuggestions): RecordSuggestion[] => folded(live(file), (entry) => entry.title).slice(0, limit)
-  // AII-03: the tools recorded, then the starters no record uses yet (count 0), 50 at most. null: the file was not read.
-  function toolSuggestions(file: F | null, limit = maxRecordSuggestions): RecordSuggestion[] {
-    const recorded = file ? folded(live(file), (entry) => entry.tool) : []
-    const used = new Set(recorded.map((entry) => recordTitleKey(entry.title)))
-    return [...recorded, ...(spec.starters ?? []).filter((tool) => !used.has(recordTitleKey(tool))).map((title) => ({ title, count: 0 }))].slice(0, limit)
+  // AII-03, RCF-03: an adaptive field's values — those recorded, then its defined values no record uses yet (count 0), 50
+  // at most. null: the file was not read (the defined values only). The Tool's defined values are its starters.
+  function adaptiveOf(file: F | null, key: string, fields?: Fields, limit = maxRecordSuggestions): RecordSuggestion[] {
+    const field = fieldOf(setupOf(file, fields), key)
+    return adaptiveSuggestions(file ? live(file) : [], (entry: E) => typeValue(entryValue(entry, key)), field?.values ?? [], limit)
   }
+  const toolSuggestions = (file: F | null, limit = maxRecordSuggestions): RecordSuggestion[] => adaptiveOf(file, 'tool', undefined, limit)
   const suggestionHint = (count: number) => `${count} ${spec.short[count === 1 ? 0 : 1]}`
 
   // ---- when nothing can be saved (RSK-07) ----
@@ -349,8 +441,9 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
     if (env.fileError) return `The ${many} file in Git storage cannot be used (${env.fileError}).`
     return env.loaded ? '' : `Reading the ${many} from Git storage…`
   }
-  return { spec, withTool, empty, live, newId, parse, serialize, mergeText, emptyDraft, draftHasText, draftsProblem, featuresMissing, withHidden, countText, add, change, close, reopen, remove, commitMessage, rights, isEnded, listed, openCount, statusLabel, titleSuggestions, toolSuggestions, suggestionHint, blocked, listNote }
+  return { spec, withTool, empty, live, newId, parse, serialize, mergeText, setupOf, fileSetup, emptyDraft, draftHasText, draftsProblem, featuresMissing, withHidden, countText, add, change, close, reopen, remove, commitMessage, setFields, fieldsMessage, gapsOf, rights, isEnded, listed, openCount, statusLabel, titleSuggestions, toolSuggestions, adaptiveOf, suggestionHint, blocked, listNote, startStatus: (file: F | null, fields?: Fields) => first(setupOf(file, fields)) }
 }
+const typeValue = (value: unknown) => value === undefined || value === null ? undefined : String(value)
 // A kind with its own types erased: what the shared hook and pop-up work with, whatever the kind.
 export type AnyRecords = ReturnType<typeof build<RecordItem, object>>
 export function defineRecords<E extends RecordItem, F extends object>(spec: RecordSpec) {
