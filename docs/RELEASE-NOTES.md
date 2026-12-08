@@ -2,6 +2,17 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v16.0.0 — 2026-12-08
+
+**Changed (breaking)**
+- **Fields of risks, improvements and AI initiatives, set up by their managers** — Admin → Pages & reports → Risks, improvements, AI initiatives → the kind → **Fields of …** (also in the page's ⚙): the holders of the kind's manage permission add up to 30 fields — Text, Long text, Fixed dropdown, Adaptive dropdown, Date, Number, Assigned To —, give dropdowns their values, rename, order (↑ ↓), hide or remove any field but the title and the Status, and rename or add Status values (Open, Closed and Stopped stay). The fields show in that order in the Record pop-up, Change…, the page's columns and CSV export and, for risks, the PI Review Meeting's Risks slide (at most five, the others named); the page gets a filter for each dropdown and Assigned To field. Removing a field or a value that entries use asks first ("Delete values of …?"), then saves in one commit with an entry in Changes; the Git history keeps the old values (RCF-01…RCF-14, UC-51, UR-48, SR-55). On the pages Risks and Improvements the Status column now follows the field order (after Features, before Recorded by; RSK-08, IMP-05 changed).
+- **Breaking — the data file of a kind changes format once its fields are saved**: `risks/risks.json`, `improvements/improvements.json` or `ai-initiatives/ai-initiatives.json` becomes schema 2 with the field setup and the values of the added fields; app versions before this one refuse that kind's file ("another schema") and write nothing over it — update everyone with this release. A kind whose fields are never saved keeps its file byte for byte (RCF-01, RCF-09; RSK-05, IMP-03, AII-04 changed).
+- **Breaking — who sets the fields changes**: the field modes (Optional / Required / Hidden) move from the Records setup (Shared setup in Git) to Fields of …, edited with the kind's manage permission (by default Tool Owner, Admin and Product Owner); the Records setup keeps On / Off. Modes saved before are taken over until a kind's fields are first saved (RCF-06; REC-01, REC-07, REC-08, AII-02, AII-03, PIR-204 changed).
+
+DF-950…DF-957; R-51, SM-536…SM-540; LIM-486…LIM-491; TC-RCF-01…TC-RCF-12 (TC-RCF-12 UAT); changed TC-REC-01.
+
+PR #116.
+
 ## v15.47.1 — 2026-12-08
 
 **Fixed**
