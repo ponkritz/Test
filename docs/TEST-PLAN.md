@@ -4461,6 +4461,42 @@ Test data for this section (TD-REC): TD-RSK and TD-IMP, with a few risks, improv
 
 **TC-REC-09 The pages in the menu, the setup section and the page ⚙, loaded on demand** — Req REC-01, REC-06, REC-08, REC-09, SET-26, SET-27 — L1 `records-setup.test.mjs` ("REC-01, REC-06, REC-08, REC-09: the three pages after PI Review, shown only while the kind is on, loaded on demand; the setup section and the page ⚙ (TC-REC-09)"), `format.test.mjs` ("page registry has unique ids, known groups and header text for every page"), `admin-pages.test.mjs` ("SET-26, SET-42: nine Admin pages in order, each with its sections (TC-SET-13)"), `page-settings.test.mjs` ("SET-52: the settings each page lists, in order — individual settings, not Admin sections"); E2E `admin-seven-pages.e2e.mjs` ("TC-SET-13: …": the four sections of Pages & reports); browser check: the build's main script stays under 1,000,000 bytes and 300,000 compressed (NFR-08) and the pages' script is fetched only when a page is first opened ("Loading the page…" meanwhile); a bookmark of a page of a kind turned off opens Home; the page ⚙ "Settings for Risks" lists "Risks: on / off and fields" and opens the same editor.
 
+**TC-REC-10 Columns, views, Group by and Filter by column on a records page** — Req REC-10, UI-25, UI-26 — E2E `records-on-demand.e2e.mjs` ("TC-REC-11: a manager moves a risk up — the order is saved for everyone and the Risks slide follows it; grouped by Severity the moves wait for Reset layout"): Group by Severity groups the risks under "Severity: High" and "Severity: Low", Reset layout returns to the order; browser check: Columns hides and moves a column, Filter by column on Severity offers Low and High as a pick list, a Tool Owner saves the view for everyone and a Team Member sees it.
+
+**TC-REC-11 A manager moves a risk; the page and the Risks slide follow for everyone** — Req REC-11, REC-12, REC-16, REC-10 — **UAT** — E2E `records-on-demand.e2e.mjs` ("TC-REC-11: a manager moves a risk up — the order is saved for everyone and the Risks slide follows it; grouped by Severity the moves wait for Reset layout"): against a mocked GitHub and a fake dev.azure.com, also with `E2E_CPU_SLOWDOWN=4`; UAT with TD-REC.
+- Pre: TD-REC with three open risks of one person recorded on three days, a Fixed dropdown Severity (Low, High) on the risks; a Tool Owner (risks.manage) and a Team Member.
+- Steps:
+  1. As the Tool Owner open Data Insights → Risks; read the order; press ↑ on the oldest risk.
+  2. Choose Group by: Severity; read the arrows and the line above the filters; press Reset layout.
+  3. As the Team Member open Risks.
+  4. As the Tool Owner open PI Review and press Conduct PI Meeting; go to the Risks slide.
+- Expected:
+  1. Newest first before the move; the first row's ↑ and the last row's ↓ are disabled; the risk moves above its neighbour at once and the focus stays on its ↑; `risks/risks.json` becomes schema 3 with `order` (the three ids in the order shown, changedBy the Tool Owner's display name) and the risks unchanged; the commit reads "Risks: order changed by {display name}"; Background jobs says it was saved for everyone and the Risks slide follows.
+  2. The rows are grouped by Severity; every arrow is disabled and the line reads "Shown grouped: Reset layout (or No grouping) shows the order for everyone, where rows are moved."; after Reset layout the order of step 1 is shown and the arrows work.
+  3. The Team Member sees the same order and no arrows.
+  4. The slide lists the open risks in that order (not by recorder and day); no page error.
+
+**TC-REC-12 The order in the file** — Req REC-11, REC-12 — L1 `records-on-demand.test.mjs` ("REC-11, REC-12: the order — set by a manager, schema 3 only while it is set, read back byte for byte; entries recorded later follow, oldest first; a removal leaves it (TC-REC-12)"; "REC-11: an entry moved before or after another (movedIds)"): no order is schema 1 and listed as released; the order written as `{ ids, changedAt, changedBy }` and read back byte for byte; two entries added later follow, oldest first, and are not written into it; a removed entry leaves it; every ordered entry removed drops it (schema 1 again); Close keeps the place; a save of the fields keeps it (schema 3 with the setup).
+
+**TC-REC-13 The Insights tab of a records page; a viewer sees it read only** — Req REC-13, REC-14, REC-17 — **UAT** — L1 `records-on-demand.test.mjs` ("REC-13: the Insights page of a kind — a column per field shown (dropdowns as Dropdown, Features as Multi-select), Recorded by / Recorded / Last changed / Closed, a row per entry in the order (TC-REC-13)"); E2E `records-on-demand.e2e.mjs` ("TC-REC-13: a manager adds a chart on the Insights tab of Risks, saved in risks/risks.json; a viewer without the manage right sees it read only"): against a mocked GitHub and a fake dev.azure.com, also with `E2E_CPU_SLOWDOWN=4`; UAT with TD-REC.
+- Pre: as TC-REC-11.
+- Steps:
+  1. As the Tool Owner open Risks → Insights (0); press ＋ Add chart / table; title "Risks by severity", Bar / column, Categories by Severity (Dropdown); read the preview; press Add chart.
+  2. As the Team Member open Risks → Insights (1); open the chart's ⓘ; press the High bar.
+  3. As the Team Member open the Data tab.
+- Expected:
+  1. The pop-up's eyebrow is "RISKS · INSIGHTS"; the preview shows High 2, Low 1; after Add chart the tab reads Insights (1) and shows the chart; `risks/risks.json` is schema 3 with `insights.charts` (the chart by the Severity field's key), changedBy the Tool Owner's display name, the three risks kept; a Background job says it was saved for everyone.
+  2. The same chart; ＋ Add chart / table and Filters… are disabled and the reason names the right "Risks: change, close, reopen and remove anyone's risk"; no ⋯ on the chart; the drill-down lists the two High risks.
+  3. No ↑ ↓ on the rows; no page error on either browser.
+
+**TC-REC-14 The order and the charts read strictly; the charts checked at the save** — Req REC-12, REC-14 — L1 `records-on-demand.test.mjs` ("REC-12, REC-14: schema 3 is read strictly — the order and the charts; any other schema refused (TC-REC-14)"; "REC-13, REC-14: the charts — normalised as the On-Demand reader keeps them, refused with an e-mail address, a secret or more than 40; colours and filter row kept; dropped when empty (TC-REC-14)"): schema 3 without an order or charts, schema 4, another member, an unknown or removed id in the order, an id twice, an empty order, another member of the order, an e-mail address as who; a chart of an unknown type or with an unknown member, a repeated chart, an e-mail address or a GitHub token in a chart, 41 charts, colours or a filter row not usable, empty charts, no who and when, another member — each refused with the reason; the improvements read schema 3 the same way; a saved chart is normalised (title trimmed, empty options dropped), its colours and filter row kept and read back byte for byte; an e-mail address, a Bearer token, 41 charts or no known name refused at the save; every chart removed leaves the file schema 1.
+
+**TC-REC-15 Two saves of the order or the charts meanwhile** — Req REC-15 — L1 `records-on-demand.test.mjs` ("REC-15: two saves meanwhile — the order is one entry (the side that changed it, the later save where both did), removals leave it, new entries follow; the charts merge as an On-Demand page (TC-REC-15)"; "REC-15: the On-Demand page merge still merges its insights by id (mergeInsightParts shared)"): an order with an entry added meanwhile (it follows), two orders (the later save's, never mixed, either way round), a removal meanwhile (leaves my order); charts changed on one side with the other side's order kept, different charts on both sides (both kept, the later who and when), the same chart on both (the later save's); the On-Demand page merge unchanged.
+
+**TC-REC-16 The Risks slide in the order set** — Req REC-16 — L1 `records-on-demand.test.mjs` ("REC-16: the Risks slide keeps the order the managers set; without one by the recorder, then the day (TC-REC-16)"); E2E `records-on-demand.e2e.mjs` ("TC-REC-11: …", the slide's rows in the order set).
+
+**TC-REC-17 The Insights tab loaded on demand** — Req REC-17 — L1 `records-on-demand.test.mjs` ("REC-17: the Insights tab is loaded on demand — the page imports it only with import(), and the main script does not import the records page or its Insights (TC-REC-17)"); E2E `main-script-size.e2e.mjs` (the main script within NFR-08); browser check: `pnpm build:web` lists `RecordsInsights-*.js` as its own chunk; KNOWN-ISSUES LIM-493 (an older version and schema 3).
+
 ### 6.44 Content / Model Releases
 
 Test data for this section (TD-CMR): the synthetic sample with a Content connection, and an S&S IT Windchill export (CSV) whose Location column holds group folders at the 2nd folder — e.g. `/Models/GRP-A/Model X/1.0`, `/Models/GRP-A/Model X/v1.0`, `/Models/grp-b/Model Y`, `/Models/GRP-A` (a document directly in a group folder), `/Models/GRP-A 2/Model Q/1.0` (a similar name that must not match) and rows outside the group folders (fixture `e2e/fixtures/windchill-model-releases.csv`). Placeholder folder and model names only.
@@ -4988,8 +5024,8 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | UI-22 | TC-UI-14, TC-UI-16 |
 | UI-23 | TC-UI-15, TC-UI-17 |
 | UI-24 | TC-UI-18, TC-UI-19 |
-| UI-25 | TC-UI-20, TC-UI-21, TC-OND-103 |
-| UI-26 | TC-UI-20, TC-UI-22, TC-OND-103 |
+| UI-25 | TC-UI-20, TC-UI-21, TC-OND-103, TC-REC-10 |
+| UI-26 | TC-UI-20, TC-UI-22, TC-OND-103, TC-REC-10 |
 | UI-27 | TC-UI-20, TC-UI-23 |
 | UI-28 | TC-UI-20, TC-UI-24 |
 | UI-29 | TC-UI-25 |
@@ -5672,7 +5708,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | PIR-201 | TC-PIR-274, TC-PIR-276, TC-PIR-280, TC-PIR-281 |
 | PIR-202 | TC-PIR-277, TC-PIR-281 |
 | PIR-203 | TC-PIR-278, TC-PIR-281 |
-| PIR-204 | TC-PIR-279, TC-PIR-280, TC-PIR-281, TC-REC-03 |
+| PIR-204 | TC-PIR-279, TC-PIR-280, TC-PIR-281, TC-REC-03, TC-REC-16 |
 | PIR-205 | TC-PIR-282 |
 | PIR-206 | TC-PIR-283, TC-PIR-61 |
 | PIR-207 | TC-PIR-284, TC-PIR-61, TC-PIR-98 |
@@ -5881,6 +5917,14 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | REC-07 | TC-REC-01, TC-REC-03, TC-REC-07, TC-REC-08, TC-RCF-01 |
 | REC-08 | TC-REC-01, TC-REC-06, TC-REC-09 |
 | REC-09 | TC-REC-09 |
+| REC-10 | TC-REC-10, TC-REC-11 |
+| REC-11 | TC-REC-11, TC-REC-12 |
+| REC-12 | TC-REC-11, TC-REC-12, TC-REC-14 |
+| REC-13 | TC-REC-13 |
+| REC-14 | TC-REC-13, TC-REC-14 |
+| REC-15 | TC-REC-15 |
+| REC-16 | TC-REC-16, TC-REC-11 |
+| REC-17 | TC-REC-17, TC-REC-13 |
 | DSC-01 | TC-DSC-01 |
 | DSC-02 | TC-DSC-02, TC-DSC-15 |
 | DSC-03 | TC-DSC-03 |
@@ -5968,7 +6012,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…145, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…30, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…288 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…288, TC-REC-16 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 | UC-42 | TC-PUB-01…13 |
 | UC-43 | TC-TOUR-01…06 |
@@ -5977,7 +6021,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | UC-46 | TC-RSK-01…12, TC-PIR-279, TC-PIR-280, TC-PIR-281 |
 | UC-47 | TC-IMP-01…06, TC-AII-01…07 |
 | UC-48 | TC-DSC-01…15 |
-| UC-49 | TC-REC-01…09 |
+| UC-49 | TC-REC-01…17 |
 | UC-50 | TC-CMR-01…12, TC-QV-16, TC-QV-26, TC-QV-33, TC-QV-45, TC-CNB-01, TC-STR-08, TC-PCK-01 |
 | UC-51 | TC-RCF-01…15, TC-REC-01 |
 
