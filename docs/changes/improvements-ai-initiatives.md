@@ -15,4 +15,4 @@ bump: minor
 **Technical**
 - The mechanics of the three kinds are shared (`src/records.ts` with a descriptor per kind; one pop-up, `RecordDialog`); the pop-ups, the three pages and the setup load on demand, and the main script stays under the limits of NFR-08 (REC-09).
 
-DF-902…DF-909, DF-911; R-47, SM-498, SM-499, SM-500; LIM-448, LIM-449, LIM-450, LIM-467, LIM-468, LIM-469, LIM-470; TC-IMP-01…TC-IMP-06, TC-AII-01…TC-AII-07.
+DF-897, DF-902…DF-909, DF-911, DF-912…DF-918; R-47, SM-496, SM-498, SM-499, SM-500, SM-501…SM-506; LIM-448, LIM-449, LIM-450, LIM-467, LIM-468, LIM-469, LIM-470; TC-IMP-01…TC-IMP-06, TC-AII-01…TC-AII-07, TC-REC-01…TC-REC-09; re-checked TC-RSK-01, TC-RSK-02, TC-RSK-08, TC-RSK-09, TC-RSK-10, TC-PIR-279.
