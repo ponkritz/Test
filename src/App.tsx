@@ -1025,7 +1025,7 @@ export default function App() {
         sources={{ sees: access.sees, viewingAs: Boolean(access.viewingAs), git, onDemand, isDashboard: (id) => isDashboard(menu.layout, id), history, settings: dashboardHoursSettings, items: reportAzure.items }} />}
       {page === 'overview' && <DashboardPage month={month} azure={reportAzure} navigate={setPage} store={store} setMonth={setMonth} my={my} views={personalViews} canSetDefault={access.can('layout.defaults')} canLock={access.can('capacity.periods')} />}
       {page === 'pulse' && <PulseCheckPage month={month} azure={reportAzure} store={store} my={my} navigate={setPage} windchill={windchill} openWindchill={openWindchill} git={git} pack={monthlyPack} views={personalViews} canPickProfile={access.rights.roles.includes('Admin')} />}
-      {page === 'pireview' && <PiReviewPage azure={azure} store={store} self={my.self} git={git} history={history.file} />}
+      {page === 'pireview' && <PiReviewPage azure={azure} store={store} self={my.self} git={git} history={history.file} windchill={windchill} />}
       {page === 'brite' && <BritePage />}
       {isRecordsPage(page) && <RecordsPage kind={page} git={git} name={saverName} email={saverEmail} viewingAs={Boolean(access.viewingAs)} isSample={azure.isSample || git.isSample} manage={manageOf[page]} fields={recordsOn[page].fields} items={azure.items} version={recordsVersion}
         onRecord={() => page === 'risks' ? setRiskOpen(true) : setRecordOpen(page)} />}
