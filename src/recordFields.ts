@@ -1,6 +1,6 @@
 import { secretIn } from './myStoryTemplates.ts'
 
-// RCF-01…RCF-14 The fields of a kind of shared record (risks, scopes for improvement, AI initiatives) as its managers set
+// RCF-01…RCF-17 The fields of a kind of shared record (risks, scopes for improvement, AI initiatives) as its managers set
 // them up: the built-in fields and the fields they add — Text, Long text, Fixed dropdown, Adaptive dropdown, Date, Number,
 // Assigned To — in the order they arrange, each Optional, Required or Hidden, with the values of its dropdown. The setup
 // is kept IN the kind's own data file (risks/risks.json …, schema 2, `setup`), so a save of the fields and the removal of
@@ -39,6 +39,9 @@ export const builtInLimit: Partial<Record<BuiltInKey, number>> = { title: 120, t
 export const isBuiltIn = (key: string): key is BuiltInKey => Object.hasOwn(builtInType, key)
 export const isCore = (key: string) => key === 'title' || key === 'status'
 export const isDropdown = (type: FieldType) => type === 'fixed' || type === 'adaptive'
+// RCF-15: the core title is Text or an Adaptive dropdown (its starting values offered, the title stays the text typed).
+export const typeChangeable = (key: string) => key === 'title'
+const typeAllowed = (key: string, type: FieldType) => isBuiltIn(key) ? type === builtInType[key] || (typeChangeable(key) && type === 'adaptive') : (addableTypes as readonly string[]).includes(type)
 const customKey = /^f-[a-z0-9]{12}$/
 const valueKey = /^(?:v-[a-z0-9]{12}|[a-z][a-z0-9-]{0,23})$/
 const emailPattern = /[^\s@]+@[^\s@]+\.[^\s@]+/
@@ -103,7 +106,7 @@ export function parseFieldSetup(raw: unknown, kind: FieldKind): FieldSetup {
     if (typeof label !== 'string' || label !== line(label) || !label || label.length > maxFieldLabel || textProblem(label)) throw new Error(`the field ${key} needs a name of 1 to ${maxFieldLabel} characters (no e-mail address)`)
     if (labels.has(foldKey(label))) throw new Error(`two fields are named "${label}"`)
     const type = field.type as FieldType
-    if (isBuiltIn(key) ? type !== builtInType[key] : !(addableTypes as readonly string[]).includes(type)) throw new Error(`the field "${label}" has a type that is not usable`)
+    if (!typeAllowed(key, type)) throw new Error(`the field "${label}" has a type that is not usable`)
     const mode = field.mode as FieldMode
     if (!(fieldModes as readonly string[]).includes(mode) || (isCore(key) && mode !== 'required')) throw new Error(`the field "${label}" is not "optional", "required" or "hidden"${isCore(key) ? ' (it is always required)' : ''}`)
     const def: FieldDef = { key, label, type, mode }
@@ -207,7 +210,7 @@ export function setupProblem(kind: FieldKind, current: FieldSetup, next: FieldSe
   try { parseFieldSetup(setupForFile(next), kind) } catch (failure) { return failure instanceof Error ? `${failure.message.replace(/^its /, 'The ')}.`.replace(/^./, (first) => first.toUpperCase()) : String(failure) }
   for (const field of next.fields) {
     const before = fieldOf(current, field.key)
-    if (before && before.type !== field.type) return `The type of "${field.label}" cannot be changed: add a new field instead.`
+    if (before && before.type !== field.type && !typeChangeable(field.key)) return `The type of "${field.label}" cannot be changed: add a new field instead.`
   }
   return ''
 }
@@ -265,7 +268,8 @@ export function applySetup<E extends Entry>(entries: readonly E[], current: Fiel
         report.removedValues.push({ field: after.label, value: value.label, count: count((entry) => entryValue(entry, before.key) === value.key), ...(before.key === 'status' ? { to: valueLabel(after, startStatus(kind, next)) } : {}) })
       }
     }
-    if (before.type === 'adaptive') {
+    // RCF-16: the title's values are only offered — renaming or removing one never changes an entry's title.
+    if (before.type === 'adaptive' && !typeChangeable(before.key)) {
       // Adaptive values: the text is the value — a renamed value is renamed in the entries, a removed one emptied.
       const textOf = (entry: E) => foldKey(String(entryValue(entry, before.key) ?? ''))
       const put = (entry: E, value: string): E => before.key === 'tool' ? { ...entry, tool: value } : (() => {

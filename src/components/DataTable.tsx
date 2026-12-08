@@ -124,12 +124,15 @@ export interface DataTableProps<T> {
   // UI-29: kept up to date with the rows actually visible (in the order shown, closed groups left out), for an action
   // outside the row click (e.g. a row's Edit button) that needs Previous / Next in that order.
   shownRef?: { current: T[] }
+  // REC-11: told the rows visible (in the order shown, closed groups left out) and whether a header sort or a grouping
+  // orders them — whenever that changes — for a page that moves rows in an order of its own (↑ ↓ only while neither does).
+  onShown?: (rows: T[], view: { sorted: boolean; grouped: boolean }) => void
   // PUB-07: a table of people's figures — 'rows': each row is one team member (Team workload; column: the person column,
   // whose filter is written without names under Totals only); 'one': the rows are one team member's (Team member Time Writing).
   publishPeople?: { kind: 'rows' | 'one'; column?: string }
 }
 
-export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName, toolbar, status, limit, defaultSort, sort: controlledSort, onSort, rowClassName, empty, footer, className = '', caption, expand, group, totals, subRows, onRowOpen, rowLabel, selection, groupFilter = false, filterByColumn = true, defaultGroupBy, groupTotals, shownRef, exportOrder, publishPeople }: DataTableProps<T>) {
+export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName, toolbar, status, limit, defaultSort, sort: controlledSort, onSort, rowClassName, empty, footer, className = '', caption, expand, group, totals, subRows, onRowOpen, rowLabel, selection, groupFilter = false, filterByColumn = true, defaultGroupBy, groupTotals, shownRef, onShown, exportOrder, publishPeople }: DataTableProps<T>) {
   const defaults = useTableDefaults()
   // UI-20…UI-23: the viewer's own view (this browser), else the view for everyone (shared views defaults in Git), else
   // the table's built-in one.
@@ -208,6 +211,9 @@ export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName
   const visible = useMemo(() => groups ? visibleRows(groups, (key) => isGroupOpen(groupState, key)) : shownRows, [groups, groupState, shownRows])
   const closedCount = shownRows.length - visible.length
   useEffect(() => { if (shownRef) shownRef.current = visible })
+  const shownSig = onShown ? JSON.stringify([visible.map(keyOf), Boolean(sortColumn?.value), levels.length > 0]) : ''
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- told when the keys shown or the sort / grouping change
+  useEffect(() => { onShown?.(visible, { sorted: Boolean(sortColumn?.value), grouped: levels.length > 0 }) }, [shownSig])
   const [filterRow, setFilterRow] = useState(false)
   const [savingView, setSavingView] = useState<{ collapsed: boolean } | null>(null)
   const setFilter = (id: string, text: string) => { const next = { ...filters }; if (text.trim()) next[id] = text; else delete next[id]; setLayout({ filters: next }) }

@@ -5,7 +5,8 @@ import { EmptyState, Notice, Page, Pill, TablePanel, WriteBlocked } from '../com
 import { formatDateTime } from '../format'
 import { isMine, type Me } from '../myWork'
 import { PersonPicker } from '../components/PersonPicker'
-import { discussionOf, discussionStuck, discussionStuckAfterMs, discussionsVersion, moveLabel, oneLine, piFeatures, piLabel, reviewHeadingNote, reviewModeLabel, samePi, subscribeDiscussions, type ReviewSplit } from '../piReview'
+import { MultiSelect } from '../components/MultiSelect'
+import { discussionOf, discussionStuck, discussionStuckAfterMs, discussionsVersion, moveLabel, oneLine, piFeatures, piLabel, inStates, stateOptionsOf, reviewHeadingNote, reviewModeLabel, samePi, subscribeDiscussions, type ReviewSplit } from '../piReview'
 import { discussionReadBlock, readDiscussionInto, myReviewOf, otherPersonBlock, otherPiHint, personOf, reviewCountOf, reviewPageBlock, reviewPeriodOf, reviewPostBlock, type ReviewCount, type ReviewPeriod } from '../piReviewPost'
 import { ReviewAction, ReviewDialog } from './PiReviewForm'
 import { BulkReviewDialog } from './BulkReviewDialog'
@@ -105,8 +106,12 @@ export function MyPiReviewPage({ azure, my, store, git, history }: { azure: Azur
   const rows = useMemo(() => !shownMe ? [] : asOwner ? ownedFeatures(epicFile, items, piRows, ownerEmail) : piRows.filter((item) => isMine(item, shownMe)), [piRows, shownMe, asOwner, epicFile, items, ownerEmail])
   // PIR-77: the filter Old format (n) — part of the filter row, cleared by Reset filters.
   const [oldOnly, setOldOnly] = useState(false)
-  const filtered = Boolean(who) || asOwner || Boolean(remembered && !samePi(remembered, fallback.pi)) || oldOnly
-  const resetFilters = () => { setPerson(''); choose(''); setShow('assigned'); setOldOnly(false) }
+  // PIR-211: the filter State — the distinct States of the Features listed (PI Review's rule); nothing ticked = all States.
+  // Not remembered (as Old format); a State ticked stays ticked when the PI or person changes, as on PI Review.
+  const [states, setStates] = useState<string[]>([])
+  const stateOptions = useMemo(() => stateOptionsOf(rows), [rows])
+  const filtered = Boolean(who) || asOwner || Boolean(remembered && !samePi(remembered, fallback.pi)) || oldOnly || states.length > 0
+  const resetFilters = () => { setPerson(''); choose(''); setShow('assigned'); setOldOnly(false); setStates([]) }
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items])
   const epicName = (item: AzureWorkItem) => { const epic = epicOf(items, item, byId); return epic ? epic.title || `#${epic.id}` : '' }
   const readBlocked = discussionReadBlock({ isSample, config, pat })
@@ -163,18 +168,19 @@ export function MyPiReviewPage({ azure, my, store, git, history }: { azure: Azur
   const [selected, setSelected] = useState<string[]>([])
   const busyOf = (item: AzureWorkItem) => inBulkJob(item.key) ? `Feature #${item.id} is in the running “PI review for …” job: wait for it.` : ''
   const actionBlock = (item: AzureWorkItem) => reviewPostBlock(poster, item) || busyOf(item)
+  // PIR-77 (temporary, LIM-235): the old-format comments of each Feature (read Discussions only); PIR-211: the States
+  // ticked. The rows shown — the count, Export and the ticked Features of Update review follow them.
+  const oldOf = (item: AzureWorkItem) => { const entry = discussionOf(item.key); return oldFormatComments(entry?.state === 'done' ? entry.comments : undefined) }
+  const shownRows = inStates(oldFormatSearch && oldOnly ? rows.filter((item) => oldOf(item).length > 0) : rows, states)
   const tickBlock = (item: AzureWorkItem) => bulkBlock(reviewPostBlock(poster, item), { discussion: discussionOf(item.key), busy: busyOf(item) })
-  const picked = rows.filter((item) => selected.includes(item.key) && !tickBlock(item))
+  const picked = shownRows.filter((item) => selected.includes(item.key) && !tickBlock(item))
   // PIR-134: with 2 or more ticked, the row actions give way to the one "Update review for {n}…" in the Actions heading
   // (a deliberate UI-STANDARDS §5 exception: the bulk action is not in the bar); KB-155, PIR-80: it reads the ticked
   // Features' Discussions again before the pop-up opens ("Reading {n} Discussions…").
   const actions = bulkActionsOf((bulk.opening ?? picked).length)
   const updateButton = <button type="button" className="ghost pir-bulk-update" disabled={Boolean(bulk.opening)} onClick={() => void bulk.start(picked)}>{bulk.opening ? `Reading ${bulk.opening.length} Discussion${bulk.opening.length === 1 ? '' : 's'}…` : `Update review for ${picked.length}…`}</button>
-  // PIR-77 (temporary, LIM-235): the old-format comments of each Feature (read Discussions only), Convert… for their
-  // author, and the filter "Old format (n)".
-  const oldOf = (item: AzureWorkItem) => { const entry = discussionOf(item.key); return oldFormatComments(entry?.state === 'done' ? entry.comments : undefined) }
+  // PIR-77 (temporary, LIM-235): Convert… for the author of an old-format comment, and the filter "Old format (n)".
   const oldCount = rows.filter((item) => oldOf(item).length > 0).length
-  const shownRows = oldFormatSearch && oldOnly ? rows.filter((item) => oldOf(item).length > 0) : rows
   const convertMe = ownOptions.me
   const convertOf = (item: AzureWorkItem) => { const entry = discussionOf(item.key); return convertTargetOf(entry?.state === 'done' ? entry.comments : undefined, convertMe) }
 
@@ -215,6 +221,7 @@ export function MyPiReviewPage({ azure, my, store, git, history }: { azure: Azur
     {pi && samePi(pi, current) && <Pill tone="info">Current PI</Pill>}
     {offersEpics && <div className="segmented" role="radiogroup" aria-label="Show">{([['assigned', who ? `Features assigned to ${who}` : 'Features assigned to me'], ['epics', who ? `Epics of ${who} (as Product Owner)` : 'My Epics (as Product Owner)']] as [Show, string][]).map(([key, label]) => <button key={key} type="button" role="radio" aria-checked={show === key} className={show === key ? 'active' : ''} onClick={() => setShow(key)}>{label}</button>)}</div>}
     <label className="inline-select pir-person">Person<PersonPicker label="Person" value={who} people={people} onChange={setPerson} meLabel={self.known ? `Me (${self.me.name ?? self.me.email})` : 'Choose a person…'} disabled={Boolean(personBlock)} title={personBlock || undefined} /></label>
+    <MultiSelect label="State" options={stateOptions} value={states} onChange={setStates} />
     {oldFormatSearch && (oldCount > 0 || oldOnly) && <span className="segmented" role="group" aria-label="Show Features">
       <button type="button" aria-pressed={!oldOnly} onClick={() => setOldOnly(false)}>All</button>
       <button type="button" aria-pressed={oldOnly} title="Features with a comment in the old format (Struggles / Learnings / Moving to next PI, without the heading “Feature Review for PI …”): it does not count as a review until its author converts it." onClick={() => setOldOnly(true)}>Old format ({oldCount})</button>
@@ -240,7 +247,7 @@ export function MyPiReviewPage({ azure, my, store, git, history }: { azure: Azur
         <DataTable id="mypireview:features" className="pir-table" columns={columns} rows={shownRows} rowKey={(item) => item.key}
           selection={{ selected, onChange: setSelected, label: (item) => `Feature ${item.id}`, blocked: tickBlock }} exportName={`My PI Review ${pi ? piLabel(pi) : ''}${who ? ` ${who}` : ''}${asOwner ? ' Product Owner' : ''}`.trim()} toolbar={toolbar}
           status={`${reviewed} of ${rows.length} reviewed${shownRows.length !== rows.length ? ` · ${shownRows.length} shown` : ''}${reviewStore.ready && rows.length ? ` · ${storeStatusLine(rows, reviewStore.record)}` : ''}`} defaultSort={{ id: 'id' }}
-          empty={<EmptyState title={!pi ? 'Choose a PI.' : asOwner ? owns.length ? `No Features of ${who ? `${who}’s` : 'your'} Epics in ${piLabel(pi)}.` : `${who || 'You'} ${who ? 'is' : 'are'} not the Product Owner of any Epic${ownerEmail ? '' : ' (no work email known)'}.` : `No Features assigned to ${who || 'you'} in ${piLabel(pi)}.`} detail={!pi ? 'Pick the PI in the PI list.' : asOwner && !owns.length ? 'The Product Owner of an Epic is set in Admin → PO & Team mapping → Product Owners (matched by work email).' : who ? 'Choose another PI or person, or Reset filters.' : 'Choose another PI, or fetch the data again.'} />} />
+          empty={<EmptyState title={!pi ? 'Choose a PI.' : rows.length ? 'No Feature matches the filters.' : asOwner ? owns.length ? `No Features of ${who ? `${who}’s` : 'your'} Epics in ${piLabel(pi)}.` : `${who || 'You'} ${who ? 'is' : 'are'} not the Product Owner of any Epic${ownerEmail ? '' : ' (no work email known)'}.` : `No Features assigned to ${who || 'you'} in ${piLabel(pi)}.`} detail={!pi ? 'Pick the PI in the PI list.' : rows.length ? 'Change the filters, or Reset filters.' : asOwner && !owns.length ? 'The Product Owner of an Epic is set in Admin → PO & Team mapping → Product Owners (matched by work email).' : who ? 'Choose another PI or person, or Reset filters.' : 'Choose another PI, or fetch the data again.'} />} />
       </TablePanel>}
     {bulk.writing && <BulkReviewDialog key={`bulk:${bulk.writing.targets.map((target) => target.item.key).join(',')}`} writing={bulk.writing} blocked={pageBlock} blockOf={tickBlock} onPost={(jobs, skipped) => { setSelected([]); bulk.post(jobs, skipped) }} onClose={bulk.cancel} />}
     {writer.writing && <ReviewDialog key={`review:${writer.writing.item.key}`} writing={writer.writing} blocked={reviewPostBlock(poster, writer.writing.item)} onPost={writer.post} onPostNew={writer.postNew} onClose={writer.cancel} />}

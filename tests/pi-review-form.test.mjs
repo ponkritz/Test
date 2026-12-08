@@ -437,3 +437,17 @@ test('PIR-131: a review with None in Learnings or Struggles (also the combined P
   assert.equal(isNoneTicked(almost, 'learnings'), false, 'only exactly “None”')
   assert.deepEqual(withNoneFromTexts({ ...form, struggles: ' None ' }, builtIn).noTexts, { struggles: '' })
 })
+
+test('PIR-211: the State filter of My PI Review — the distinct States of the Features listed, sorted; nothing ticked keeps every Feature, else only the ticked States (TC-PIR-289)', async () => {
+  const { stateOptionsOf, inStates } = await import('../src/piReview.ts')
+  const feature = (id, state) => ({ id, key: `org:${id}`, state, workItemType: 'Feature', title: `Feature ${id}` })
+  const rows = [feature(201, 'Active'), feature(205, 'New'), feature(207, 'Active'), feature(208, 'Closed')]
+  assert.deepEqual(stateOptionsOf(rows), [['Active', 'Active'], ['Closed', 'Closed'], ['New', 'New']])
+  assert.deepEqual(stateOptionsOf([]), [])
+  assert.deepEqual(inStates(rows, []).map((item) => item.id), [201, 205, 207, 208], 'nothing ticked: all States')
+  assert.deepEqual(inStates(rows, ['Active']).map((item) => item.id), [201, 207])
+  assert.deepEqual(inStates(rows, ['New', 'Closed']).map((item) => item.id), [205, 208])
+  // A State ticked that none of the Features listed has (another PI or person chosen) keeps it ticked: no row matches, as on PI Review.
+  assert.deepEqual(inStates(rows, ['Resolved']), [])
+  assert.notEqual(inStates(rows, []), rows, 'a new list, the input untouched')
+})
