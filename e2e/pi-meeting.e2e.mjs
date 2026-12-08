@@ -107,7 +107,9 @@ test('TC-PIR-46: the Scrum Master conducts the PI meeting — the file is downlo
   // PIR-203: Sections per person (the dividers and the Feature slides this scenario reads) is hidden by default; the
   // team's saved Meeting presentation shows it (a saved setup keeps its own hidden kinds, PIR-200), next to the
   // Learnings and Struggles per person and the Risks.
-  const gh = fakeGitHub({ files: { 'access.json': policy(), 'pi-review-form.json': serializePiFormSetup({ ...builtInFormSetup(), reviewStart: start, meeting: { ...defaultMeetingSettings(), hiddenSlides: [] } }) } })
+  // DSC-10: a check done just now, so the weekly check of the PI reviews in Git storage does not start during this scenario.
+  const checked = JSON.stringify({ schema: 1, kind: 'pi-review-checked', lastCheck: { at: new Date().toISOString() }, features: {} })
+  const gh = fakeGitHub({ files: { 'access.json': policy(), 'pi-review-form.json': serializePiFormSetup({ ...builtInFormSetup(), reviewStart: start, meeting: { ...defaultMeetingSettings(), hiddenSlides: [] } }), 'pi-review/discussions/checked.json': checked } })
   const { page, context, errors, state } = await open(gh)
   await navigate(page, 'PI Review')
   await page.locator('.pir-table tr[data-row-key="example/project/203"]').waitFor()
@@ -117,10 +119,14 @@ test('TC-PIR-46: the Scrum Master conducts the PI meeting — the file is downlo
   assert.equal(await button.isDisabled(), false)
   await shot(page, 'pi-meeting-1-pi-review-button')
   // Build: the Discussions not read yet are read first (all three), then the file is downloaded and saved to Git.
+  // DSC-13: the meeting first checks its Features changed since their check (here: never checked, so all three, also
+  // those the page read already), then builds from the store — no Feature read twice by the build.
+  const readBefore = state.reads.length
   const [download] = await Promise.all([page.waitForEvent('download'), button.click()])
   const name = download.suggestedFilename()
   assert.match(name, /^PI-Review-Meeting-PI-2026\.4-\d{4}-\d{2}-\d{2}-\d{4}\.html$/)
-  assert.deepEqual([...state.reads].sort(), [201, 202, 203])
+  assert.deepEqual([...new Set(state.reads)].sort(), [201, 202, 203])
+  assert.deepEqual(state.reads.slice(readBefore).sort(), [201, 202, 203])
   const html = readFileSync(await download.path(), 'utf8')
   const path = `pi-review/meetings/PI-2026.4/${name}`
   await until(() => gh.read(path) != null, 'the copy in Git')
