@@ -198,7 +198,8 @@ function AllRecords({ kind, kindKey, azure, store, name, manage, manageReason, f
   const anyActions = all.some((entry) => { const rights = kind.rights(entry, { name, manage }); return rights.change || rights.remove })
   // RCF-08: entries without a value in a field that is required now are reported, never silently invalid.
   const gaps = kind.gapsOf(store.file, setup)
-  return <div className={`risk-list${kind.withTool || shownFields.length > 5 ? ' risk-list-wide' : ''}`}>
+  // RFE-06 with UI-40: the column Feature makes the table wide — narrower wrapping cells keep Actions in view at 1440 px.
+  return <div className={`risk-list${kind.withTool || features?.column || shownFields.length > 5 ? ' risk-list-wide' : ''}`}>
     <TablePanel title={title} info={info} count={kind.countText(rows.length, store.file)}>
       <WriteBlocked reason={anyActions ? blocked : ''} />
       {features?.note}
