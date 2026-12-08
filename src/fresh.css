@@ -407,7 +407,7 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
 .data-table-controls{display:inline-flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
 .data-table-button{padding:6px 10px}
 /* KB-241: the density pick list as tall as the Columns and Export buttons beside it (36px, .ghost). */
-.data-table-density{padding:5px 8px;font-size:12px;min-height:36px}
+.data-table-density{padding:5px 8px;font-size:12px;min-height:var(--control-height)}
 .data-table-export{position:relative;display:inline-flex}
 .data-table-scroll{overflow:auto;max-width:100%}
 .data-table-compact td{padding:5px 10px;font-size:12px}
@@ -1305,6 +1305,21 @@ tbody tr.tvl-hl-red td{background:var(--hl-red-bg)}tbody tr.tvl-hl-red td:first-
 /* The fields as narrow as the Insights filter row (.compact-filters) so that at 1280 px the filters, Reset filters and
    Group by fit on one line (CAP-84: 104 px, with Plan status and Actual status in Group by); a field still grows with its content. */
 .data-table-filter-line .multi-button{min-width:104px}
+/* UI-40: a table's controls on one line (DataTable oneLine; the records pages): the filters, Search, Reset filters, Filter by
+   column, Group by (then by, Expand all / Collapse all), then Columns, Wrap text, density and Export on the right — one
+   wrapping row, every control --control-height tall and centred; a filter field's label inside its button ("Status: All", MultiSelect inlineLabel), Group by's beside its pick list. The
+   groups keep their roles and names; the keyboard follows the line. */
+.data-table-toolbar.data-table-one-line{align-items:center;column-gap:6px}
+.data-table-one-line>.data-table-filter-line{display:contents}
+.data-table-one-line .multi-button{min-width:0;max-width:200px;padding-inline:8px;font-size:12px}
+.multi-inline-label{font-weight:700;color:var(--text-2)}
+.data-table-one-line :is(.multi-button,input[type="search"],select,.ghost){height:var(--control-height);padding-block:0}
+.data-table-one-line :is(.ghost,select){padding-inline:8px;white-space:nowrap}
+.data-table-one-line input[type="search"]{flex:1 1 72px;width:72px;max-width:160px;padding-inline:8px;font-size:12px}
+.data-table-one-line .inline-select{gap:4px}
+.data-table-one-line select{font-size:12px}
+.data-table-one-line .data-table-controls{gap:6px;flex-wrap:nowrap}
+.data-table-one-line .wrap-toggle{margin-top:0;gap:4px}
 /* UI-38: a panel scrolls its
    overflow (.table-panel; .panel on small screens), which would cut off an open filter list, person list or actions menu at the
    panel's edge when the table is short or empty. While one is open the panel lets it out, over what follows. */

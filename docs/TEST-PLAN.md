@@ -2021,6 +2021,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-UI-35 Assigned to stays in its column on the Edit form** — Req UI-39, BKL-20 — E2E `backlog.e2e.mjs` ("TC-UI-35: the Edit form of a User Story keeps every field in its own column — Assigned to does not run into State": a User Story read from a fake dev.azure.com into the Edit form at 1440 px; no input, drop-down or person picker of the first row of fields ends past its column — before the fix Assigned to ran 63 px into State; KB-249); browser check: open Edit on a User Story — Assigned to, State, Sprint, Story Points and Priority each in their own box.
 
+**TC-UI-36 The controls of a records table on one line** — Req UI-40, REC-10, UI-37 — E2E `records-on-demand.e2e.mjs` ("TC-UI-36: the Risks table has its filters, Search, Reset filters, Filter by column, Group by and Export on one line of one control height at 1440 px, wrapping at 800 px"): with one synthetic risk and a Severity dropdown (two filters, Status and Severity) at 1440 × 900 the buttons Status: All and Severity: All, Search, Reset filters, Filter by column, Group by, Columns, the density pick list and Export stand on one line (the same top within 3 px), in this order, each 36 px tall (`--control-height`); the filter's label is inside its button ("Status: All ▾"); the filters and the grouping are the groups "Risk filters" and "Group and filter the table"; Tab from Status goes Severity, Search, Reset filters, Filter by column, Group by, Columns, Wrap text, density — the visual order; grouped by Severity, Group by stays on the filters' line (then by and Expand all / Collapse all follow, the table's actions wrap to the right of the next line); at 800 px the controls wrap onto further lines, all inside the window, and the page does not scroll sideways (also with `E2E_CPU_SLOWDOWN=4`); the On-Demand tables (`table-group-filter.e2e.mjs`, TC-UI-20) and Team Capacity (`team-capacity.e2e.mjs`, TC-CAP-50, TC-UI-33) keep their layout ; browser check: Improvements and AI Initiatives at 1280, 1440 and 1920 px and on a phone in both themes — one line where it fits, wrapping otherwise, with more dropdown filters set up; a screen reader names "Status: All" and the groups.
+
 **TC-INS-03 Accessibility markup** — Req UI-03, UI-04
 - Inspect the components.
 - Expected:
@@ -5037,9 +5039,10 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | UI-33 | TC-UI-29, TC-QV-55 |
 | UI-35 | TC-UI-31, TC-CAP-51 |
 | UI-36 | TC-UI-32, TC-CAP-53 |
-| UI-37 | TC-UI-33, TC-CAP-50, TC-CAP-51 |
+| UI-37 | TC-UI-33, TC-CAP-50, TC-CAP-51, TC-UI-36 |
 | UI-38 | TC-UI-34 |
 | UI-39 | TC-UI-35 |
+| UI-40 | TC-UI-36 |
 | CI-01…04 | TC-INS-04, TC-CI-01 |
 | CI-05 | TC-UPD-01 |
 | CI-06 | TC-CI-02 |
@@ -5920,7 +5923,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | REC-07 | TC-REC-01, TC-REC-03, TC-REC-07, TC-REC-08, TC-RCF-01 |
 | REC-08 | TC-REC-01, TC-REC-06, TC-REC-09 |
 | REC-09 | TC-REC-09 |
-| REC-10 | TC-REC-10, TC-REC-11 |
+| REC-10 | TC-REC-10, TC-REC-11, TC-UI-36 |
 | REC-11 | TC-REC-11, TC-REC-12 |
 | REC-12 | TC-REC-11, TC-REC-12, TC-REC-14 |
 | REC-13 | TC-REC-13 |

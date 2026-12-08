@@ -30,6 +30,8 @@ import { activeFilters, canCollapseAll, canExpandAll, filterTableRows, groupedOr
 // UI-35: a table with groupTotals shows each group's subtotals in its group row, under their columns (Team Capacity, CAP-80).
 // UI-37: a table with Group by only (filterByColumn false) and its own filter bar (toolbar) draws Group by on the filters'
 // line, after them; defaultGroupBy is its built-in grouping until a view chooses one (Team Capacity, CAP-80).
+// UI-40: oneLine puts all the table's controls on one wrapping line — the filters (toolbar), Filter by column and Group by,
+// then Columns, Wrap text, density and Export on the right — at one control height (Risks, Improvements, AI Initiatives).
 
 export interface DataColumn<T> {
   id: string
@@ -117,6 +119,9 @@ export interface DataTableProps<T> {
   // UI-37: with groupFilter, the table's built-in grouping (column ids, outermost first) until a view says otherwise — an
   // own view or the view for everyone with any grouping, "No grouping" ([]) included, wins (Team Capacity: Role, Region).
   defaultGroupBy?: string[]
+  // UI-40: the filters (toolbar), Filter by column / Group by and the table's actions on one wrapping line, the labels of
+  // the filter fields beside them and every control at --control-height (the records pages, REC-10). Off: as before.
+  oneLine?: boolean
   // UI-35: a group's subtotals, a value per column id (as totals.values): the group row then shows ▸ / ▾, the value and
   // the count in the first shown columns and each subtotal under its column, following order and hidden columns. Not
   // exported (Export writes the rows and the Total row, UI-25). Without it a group row is one line across the table.
@@ -132,7 +137,7 @@ export interface DataTableProps<T> {
   publishPeople?: { kind: 'rows' | 'one'; column?: string }
 }
 
-export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName, toolbar, status, limit, defaultSort, sort: controlledSort, onSort, rowClassName, empty, footer, className = '', caption, expand, group, totals, subRows, onRowOpen, rowLabel, selection, groupFilter = false, filterByColumn = true, defaultGroupBy, groupTotals, shownRef, onShown, exportOrder, publishPeople }: DataTableProps<T>) {
+export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName, toolbar, status, limit, defaultSort, sort: controlledSort, onSort, rowClassName, empty, footer, className = '', caption, expand, group, totals, subRows, onRowOpen, rowLabel, selection, groupFilter = false, filterByColumn = true, defaultGroupBy, oneLine = false, groupTotals, shownRef, onShown, exportOrder, publishPeople }: DataTableProps<T>) {
   const defaults = useTableDefaults()
   // UI-20…UI-23: the viewer's own view (this browser), else the view for everyone (shared views defaults in Git), else
   // the table's built-in one.
@@ -321,7 +326,7 @@ export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName
   const filterNames = Object.keys(filters).map((id) => byId.get(id)?.label ?? id)
   const statusText = typeof status === 'function' ? status(shownRows.length) : status
 
-  const groupInToolbar = groupFilter && !columnFilters && Boolean(toolbar)
+  const groupInToolbar = groupFilter && (!columnFilters || oneLine) && Boolean(toolbar)
   const groupBar = groupFilter ? <div className={groupInToolbar ? 'data-table-group-bar' : 'data-table-toolbar data-table-group-bar'} role="group" aria-label={columnFilters ? 'Group and filter the table' : 'Group the table'}>
       {columnFilters && <button type="button" className="ghost data-table-button" aria-pressed={filterRow || filterNames.length > 0} onClick={() => { if (filterRow || filterNames.length) { setFilterRow(false); if (filterNames.length) setLayout({ filters: {} }) } else setFilterRow(true) }}>{filterRow || filterNames.length ? 'Hide filters' : 'Filter by column'}</button>}
       {[...levels, ''].slice(0, maxGroupLevels).map((value, level) => <label key={level} className="inline-select">{level ? 'then by' : 'Group by'}<select aria-label={level ? `Group level ${level + 1}` : 'Group by'} value={value} onChange={(event) => regroup(event.target.value ? [...levels.slice(0, level), event.target.value] : levels.slice(0, level))}><option value="">{level ? '—' : 'No grouping'}</option>{groupable.filter((column) => column.id === value || !levels.slice(0, level).includes(column.id)).map((column) => <option key={column.id} value={column.id}>{column.label}</option>)}</select></label>)}
@@ -330,8 +335,9 @@ export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName
     </div> : null
 
   return <div ref={publishBox} className={`data-table data-table-${density} ${className}`} data-publish-table={publishable ? '' : undefined}>
-    <div className="data-table-toolbar">
-      {/* UI-37: Group by only (no Filter by column) beside the table's own filter bar: on the filters' line, after them. */}
+    <div className={oneLine ? 'data-table-toolbar data-table-one-line' : 'data-table-toolbar'}>
+      {/* UI-37: Group by only (no Filter by column) beside the table's own filter bar: on the filters' line, after them;
+          UI-40 (oneLine): with Filter by column too, and the table's actions on the same line. */}
       {groupInToolbar ? <div className="data-table-filter-line">{toolbar}{groupBar}</div> : toolbar}
       {statusText && <span className="muted data-table-status">{statusText}</span>}
       <span className="data-table-controls">
