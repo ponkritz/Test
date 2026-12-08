@@ -3645,6 +3645,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-288 Release Classification of a Windchill row** — Req PIR-210, PIR-54 — L1 `pi-meeting-sources.test.mjs` ("PIR-210: a Windchill row’s Release Classification is "—" without a note; the Azure DevOps streams keep theirs (TC-PIR-288)"): S&S IT's figures with no classes, nothing unclassified and no note; a classified Azure DevOps stream and one without a Release Classification list unchanged; the slide's cells "S&S IT | 3 | —" and "Platform | 1 | Release 1" and the note's Windchill rule. The existing TC-PIR-57 (DP, IOCC) passes unchanged.
 
+**TC-PIR-289 My PI Review: the State filter** — Req PIR-211, PIR-24, PIR-36 — L1 `pi-review-form.test.mjs` ("PIR-211: the State filter of My PI Review — the distinct States of the Features listed, sorted; nothing ticked keeps every Feature, else only the ticked States (TC-PIR-289)"): the options sorted and once each, none for no Features; nothing ticked keeps every Feature, one or two States keep those, a State none has keeps nothing; E2E `pi-review-form.e2e.mjs` ("TC-PIR-289: My PI Review filters my Features by State — only the ticked States shown, counted and tickable; Reset filters shows them all again"): Rita's Features 201 (Active) and 205 (New) of PI 2026.4; State shows All and Reset filters is disabled; the list offers Active and New only (not Ben's Feature nor the other PI's); New ticked: only 205, "0 of 2 reviewed · 1 shown", Reset filters enabled; the heading's tick box ticks 1 Feature; another PI with the State still ticked: "No Feature matches the filters." / "Change the filters, or Reset filters."; Reset filters: the current PI, 201 and 205, State All, Reset filters disabled; nothing posted, no page error.
+
 **TC-PIR-268 The new placeholders in the one list and the upload warning** — Req PIR-196, PIR-197, PIR-195, PIR-111 — L1 `pi-meeting-feature-texts.test.mjs` ("PIR-196, PIR-197: the placeholders are in the one list (the setup’s table, the upload check); a {Field:Name} the form does not have is named in the upload warning (TC-PIR-268)"): the six entries ({ReviewedOffline} of PIR-195 too) are in the list once; a template using {Field:Nope} is warned "Unknown placeholders, left as written: {Field:Nope}." with the form's fields, the others known.
 
 **TC-PIR-269 The Scrum Master edits the Review meeting advice values and the meeting follows them** — Req PIR-194, PIR-195, PIR-22, PIR-41, PIR-44 — **UAT** — E2E `pi-review-advice.e2e.mjs` ("TC-PIR-269: the Scrum Master edits the Review meeting advice values with what each shows, and the PI meeting follows — only the Learnings, only the Struggles, no slide for Review Offline"): the summary names each value with its meaning; in Edit form… the four meanings are shown, a renamed value keeps "Learnings only", a new value "Later" starts with nothing chosen and Save to Git is refused until it is chosen; the file in Git holds the meanings; Conduct PI Meeting: the Feature with the renamed value shows only its Learnings, the one with Discuss Struggles only its Struggles, the one reviewed offline has no slide and is listed on Ken Ito's divider; the Summary counts two discussed, one Review Offline.
@@ -5566,7 +5568,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | PIR-21 | TC-PIR-21, TC-PIR-23, TC-PIR-28, TC-PIR-29 |
 | PIR-22 | TC-PIR-21, TC-PIR-23, TC-PIR-261, TC-PIR-269 |
 | PIR-23 | TC-PIR-24, TC-CON-71 |
-| PIR-24 | TC-PIR-26, TC-PIR-17, TC-PIR-27 |
+| PIR-24 | TC-PIR-26, TC-PIR-17, TC-PIR-27, TC-PIR-289 |
 | PIR-25 | TC-PIR-25, TC-PIR-32, TC-PIR-34 |
 | PIR-26 | TC-PIR-27, TC-PIR-29, TC-PIR-34, TC-PIR-35 |
 | PIR-27 | TC-PIR-28, TC-PIR-141 |
@@ -5715,6 +5717,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | PIR-208 | TC-PIR-285, TC-PIR-286 |
 | PIR-209 | TC-PIR-287 |
 | PIR-210 | TC-PIR-288 |
+| PIR-211 | TC-PIR-289 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |
@@ -6012,7 +6015,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…145, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…30, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…288, TC-REC-16 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…289, TC-REC-16 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 | UC-42 | TC-PUB-01…13 |
 | UC-43 | TC-TOUR-01…06 |
