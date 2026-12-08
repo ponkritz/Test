@@ -8,4 +8,4 @@ bump: minor
 **Added**
 - **Windchill documents tab: "Dated by" and undated documents** — the tab says which column dates the documents ("Dated by: Last Modified") and warns "n documents without a readable Last Modified date: not counted in any month — for example “…”" (or that the export has no date column); ⓘ What was counted names the column and the number (CMR-13).
 
-DF-958; TC-CMR-13.
+DF-969; TC-CMR-13.

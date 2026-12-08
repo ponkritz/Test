@@ -14,7 +14,7 @@ description: How to build any list of records in the Demand Planning app — Dat
 `DataTable` props you will use most: `id` (stable, required — viewer choices are kept under it), `columns`, `rows`,
 `rowKey`, `exportName` (no name → no Export), `toolbar`, `status`, `limit`, `defaultSort`, `empty`, `totals`,
 `onRowOpen` + `rowLabel` (drawer, see `ui-drawers`), `selection` (bulk tick boxes), `groupFilter` (Group by / Filter by
-column), `filterByColumn` (false: Group by only), `defaultGroupBy` (a built-in grouping the product owner named), `groupTotals` (group subtotals), `expand`, `subRows`. Column (`DataColumn<T>`): `id`, `label`, `value`, `render`, `align`, `sortable`, `export`,
+column), `filterByColumn` (false: Group by only), `defaultGroupBy` (a built-in grouping the product owner named), `groupTotals` (group subtotals), `expand`, `subRows`, `onShown` (the rows as shown and whether a sort or grouping orders them — for row ↑ ↓ that act on a saved order: disable them with the reason while `sorted` or `grouped`). Column (`DataColumn<T>`): `id`, `label`, `value`, `render`, `align`, `sortable`, `export`,
 `defaultHidden`, `hint`, `firstSortDesc`, `fixed`, `shown`, `groupable`, `filterOptions`, `cellClassName` (a class for a body cell, the row-part highlight).
 
 ## Rules
