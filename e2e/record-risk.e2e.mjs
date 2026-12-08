@@ -3,14 +3,15 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { openPage, startApp, text } from './helpers.mjs'
 import { fakeGitHub } from './fakeGitHub.mjs'
+import { openRecordsPage } from './recordFixture.mjs'
 import { defaultPolicy, serializeAccess } from '../src/access.ts'
 
 // Project risks (RSK-01…RSK-11, UC-46): against a mocked GitHub (access.json; risks/risks.json does not exist yet) and
 // a fake dev.azure.com (the Time Writing fetch, which gives the app Tia Member's display name and the Features). Tia is
 // asked the monthly question: "Not now" brings it back at the next load, "No risks this month" stops it. She records a
 // risk with two Features from the question — saved to risks/risks.json with her display name and no e-mail address —;
-// its title is then suggested, and All risks shows it with her name. Tom Owner (PI Review Meeting: conduct) sees it
-// too, without Change…, and closes it. Synthetic data only; every step waits for what it needs, never for a time.
+// its title is then suggested, and the page Risks (REC-01) shows it with her name. Tom Owner (Tool Owner: risks.manage,
+// REC-05) sees it there with Change…, Close and Remove…, and closes it. Synthetic data only; every step waits for what it needs, never for a time.
 // RISK_SHOTS=<folder> saves screenshots (scale 2).
 let app
 before(async () => { app = await startApp() })
@@ -75,7 +76,7 @@ async function openRecord(page) {
 }
 const risksOf = (gh) => { const file = gh.files()['risks/risks.json']; return file ? JSON.parse(file).risks : null }
 
-test('TC-RSK-01: the monthly question — Not now returns at the next load, No risks this month stops it; a risk with two Features is saved to risks/risks.json, its title is then suggested and All risks shows it with the recorder\'s name', async () => {
+test('TC-RSK-01: the monthly question — Not now returns at the next load, No risks this month stops it; a risk with two Features is saved to risks/risks.json, its title is then suggested and the page Risks shows it with the recorder\'s name', async () => {
   const gh = fakeGitHub({ files: { 'access.json': policy() } })
   const { page, context, errors, calls } = await open(gh, tia.uniqueName)
   // RSK-01: Record Risk is in the head of Home, next to the search.
@@ -114,7 +115,9 @@ test('TC-RSK-01: the monthly question — Not now returns at the next load, No r
   await dialog.waitFor()
   assert.equal(await question(page).count(), 0)
   assert.equal(await text(dialog.locator('.eyebrow')), 'RISKS · RECORD')
-  assert.deepEqual(await dialog.getByRole('tablist', { name: 'Risks' }).getByRole('tab').allInnerTexts(), ['Record', 'All risks (0)'])
+  // REC-03: the pop-up records only — no tabs, and the link to the page Risks.
+  assert.equal(await dialog.getByRole('tablist').count(), 0)
+  await dialog.getByRole('button', { name: 'See all risks →' }).waitFor()
   // RSK-02: Save to Git is disabled, with the reason as visible text, while the Risk line is empty.
   const save = dialog.getByRole('button', { name: 'Save to Git' })
   assert.equal(await save.isDisabled(), true)
@@ -182,40 +185,43 @@ test('TC-RSK-01: the monthly question — Not now returns at the next load, No r
   await list.waitFor({ state: 'detached' })
   assert.equal(await dialog.count(), 1)
   assert.equal(await title.inputValue(), 'Supplier delivers the lab rig late')
-  // RSK-08, RSK-09: All risks — the risk with who recorded it; the recorder has Change…, Close and Remove….
-  await dialog.getByRole('tab', { name: 'All risks (1)' }).click()
-  const row = dialog.locator('tbody tr', { hasText: 'Supplier delivers the lab rig late' })
+  // RSK-02, REC-03: See all risks with text in a block asks first, naming what would be lost, then opens the page.
+  await dialog.getByRole('button', { name: 'See all risks →' }).click()
+  const discard = page.getByRole('dialog', { name: 'Discard the risk you typed?' })
+  await discard.waitFor()
+  assert.match(await text(discard), /“Supplier delivers the lab rig late”/)
+  await discard.getByRole('button', { name: 'Discard changes' }).click()
+  await dialog.waitFor({ state: 'detached' })
+  // RSK-08, RSK-09, REC-01: the page Risks — the risk with who recorded it; the recorder has Change…, Close and Remove….
+  const panel = page.locator('.table-panel', { has: page.locator('.record-count') })
+  await panel.waitFor()
+  assert.equal(await text(page.locator('header.topbar h1')), 'Risks')
+  assert.equal(await text(panel.locator('.record-count')), '1 of 1 risks · 1 open')
+  const row = panel.locator('tbody tr', { hasText: 'Supplier delivers the lab rig late' })
   await row.waitFor()
   const cells = (await row.locator('td').allInnerTexts()).map((cell) => cell.replace(/\s+/g, ' ').trim())
   assert.deepEqual(cells.slice(0, 4), ['Supplier delivers the lab rig late', 'The supplier announced two more weeks; the rig is needed for the verification.', 'Lab rig upgrade, Fixture library refresh', 'Tia Member'])
   assert.equal(cells[5], 'Open')
   assert.deepEqual(await row.getByRole('button').allInnerTexts(), ['Change…', 'Close', 'Remove…'])
   await shot(page, 'risk-all')
-  // RSK-02: closing with text in a block asks first, naming what would be lost.
-  await dialog.getByRole('button', { name: 'Close', exact: true }).first().click()
-  const discard = page.getByRole('dialog', { name: 'Discard the risk you typed?' })
-  await discard.waitFor()
-  assert.match(await text(discard), /“Supplier delivers the lab rig late”/)
-  await discard.getByRole('button', { name: 'Discard changes' }).click()
-  await dialog.waitFor({ state: 'detached' })
   assert.equal(await question(page).count(), 0, 'a saved risk answered the month')
   assert.deepEqual(errors, [])
   await context.close()
 
-  // Tom Owner (PI Review Meeting: conduct) sees everyone's risks: Close and Remove… on Tia's, never Change….
+  // Tom Owner (Tool Owner: "Risks: change, close, reopen and remove anyone's risk", REC-05) sees everyone's risks on the
+  // page Risks: Change…, Close and Remove… on Tia's.
   const second = await open(gh, tom.uniqueName, { riskQuestion: false })
-  const theirs = await openRecord(second.page)
-  await theirs.getByRole('tab', { name: 'All risks (1)' }).click()
+  const theirs = await openRecordsPage(second.page, 'Risks')
   const other = theirs.locator('tbody tr', { hasText: 'Supplier delivers the lab rig late' })
   assert.match(await text(other), /Tia Member/)
-  assert.deepEqual(await other.getByRole('button').allInnerTexts(), ['Close', 'Remove…'])
+  assert.deepEqual(await other.getByRole('button').allInnerTexts(), ['Change…', 'Close', 'Remove…'])
   await other.getByRole('button', { name: 'Close Supplier delivers the lab rig late' }).click()
   await until(() => risksOf(gh)[0].status === 'closed', 'the closed risk in Git')
   assert.equal(risksOf(gh)[0].closedBy, 'Tom Owner')
   assert.match(gh.writes.at(-1).message, /^Risks: 1 closed by Tom Owner \[saved /)
-  await theirs.getByRole('tab', { name: 'All risks (0)' }).waitFor()
+  await theirs.locator('.record-count', { hasText: '1 of 1 risks · 0 open' }).waitFor()
   assert.match(await text(other), /Closed .* by Tom Owner/)
-  assert.deepEqual(await other.getByRole('button').allInnerTexts(), ['Reopen', 'Remove…'])
+  assert.deepEqual(await other.getByRole('button').allInnerTexts(), ['Change…', 'Reopen', 'Remove…'])
   assert.deepEqual(second.errors, [])
   await second.context.close()
 })

@@ -79,7 +79,8 @@ export interface MeetingFeature { description?: string; dod?: string; onHold?: b
 // (risksNotRead); undefined: none recorded.
 export interface MeetingRisk { id?: string; title: string; description: string; features: { id: number; title: string }[]; by: string; at: string }
 export const risksNotRead = { sample: 'The risks are not read with sample data.', noGit: 'The risks are read from Git storage, which is not connected.', failed: (reason: string) => `The risks could not be read from Git storage (${reason}).` } as const
-export interface Meeting { risks?: MeetingRisk[] | 'not-read'; risksNote?: string; pi: string; builtAt: string; builtBy: string; start: string; features: MeetingFeature[]; exec?: MeetingExec; settings?: MeetingSettings; team?: string; owners?: Record<string, string>; streamOwners?: Record<string, string>; arrangement?: MeetingArrangement; only?: readonly SlideKind[]; scrumMasters?: string[] }
+// REC-07: risksHidden — the risk fields set up as hidden when the meeting was built: left out of the Risks slide.
+export interface Meeting { risks?: MeetingRisk[] | 'not-read'; risksNote?: string; risksHidden?: ('description' | 'features')[]; pi: string; builtAt: string; builtBy: string; start: string; features: MeetingFeature[]; exec?: MeetingExec; settings?: MeetingSettings; team?: string; owners?: Record<string, string>; streamOwners?: Record<string, string>; arrangement?: MeetingArrangement; only?: readonly SlideKind[]; scrumMasters?: string[] }
 
 
 export const meetingName = 'PI Review Meeting'
@@ -524,9 +525,19 @@ const riskSlides = (meeting: Meeting): Slide[] => {
   if (meeting.risks === 'not-read') return one('RISKS', meeting.risksNote?.trim() || risksNotRead.noGit)
   const risks = meetingRisks(meeting)
   if (!risks.length) return one('RISKS · 0 OPEN', noRisksText)
+  // REC-07: a field set up as hidden is not a column; the other columns share its width.
+  const hidden = new Set(meeting.risksHidden ?? [])
+  const all = [
+    { key: 'title', column: { label: 'Risk', width: 22, lines: 2 }, cell: (risk: typeof risks[number]) => cellOf(risk.title) },
+    { key: 'description', column: { label: 'Description', width: 34, lines: 4 }, cell: (risk: typeof risks[number]) => cellOf(risk.description) },
+    { key: 'features', column: { label: 'Features', width: 22, lines: 4 }, cell: (risk: typeof risks[number]) => cellOf(risk.features) },
+    { key: 'by', column: { label: 'Recorded by', width: 12 }, cell: (risk: typeof risks[number]) => cellOf(risk.by) },
+    { key: 'day', column: { label: 'Recorded', width: 10 }, cell: (risk: typeof risks[number]) => cellOf(risk.day) },
+  ].filter((entry) => !hidden.has(entry.key as 'description' | 'features'))
+  const total = all.reduce((sum, entry) => sum + entry.column.width, 0)
   return flowSlides('risks', `RISKS · ${risks.length.toLocaleString('en')} OPEN`, 'Risks', [table({ label: 'Risks',
-    columns: [{ label: 'Risk', width: 22, lines: 2 }, { label: 'Description', width: 34, lines: 4 }, { label: 'Features', width: 22, lines: 4 }, { label: 'Recorded by', width: 12 }, { label: 'Recorded', width: 10 }],
-    rows: risks.map((risk) => [cellOf(risk.title), cellOf(risk.description), cellOf(risk.features), cellOf(risk.by), cellOf(risk.day)]) })])
+    columns: all.map((entry) => ({ ...entry.column, width: Math.round(entry.column.width * 100 / total) })),
+    rows: risks.map((risk) => all.map((entry) => entry.cell(risk))) })])
 }
 export const slideMakers: Record<SlideKind, (meeting: Meeting) => Slide[]> = {
   title: titleSlide, agenda: agendaSlides, groups: groupCountSlides, summary: summarySlide, 'summary-epics': epicSlides,

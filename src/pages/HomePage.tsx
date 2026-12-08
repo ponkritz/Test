@@ -8,8 +8,9 @@ const maxLinks = 6
 // NAV-42…44 Home: the start page — a tile per area of the app (soft colour per area), the tile opening the area's main
 // page and its small buttons opening each of its pages; a search filters tiles and links.
 
-// RSK-01: Record Risk in the head, next to the search — always, for every role, with any search text.
-export function HomePage({ tiles, name, onRecordRisk }: { tiles: HomeTile[]; name?: string; onRecordRisk: () => void }) {
+// RSK-01, IMP-01, AII-01: Record Risk, Record Improvement and Record AI Initiative in the head, next to the search —
+// always, for every role, with any search text; they run on to a further line when the head is too narrow.
+export function HomePage({ tiles, name, records }: { tiles: HomeTile[]; name?: string; records: { key: string; label: string; detail: string; onClick: () => void }[] }) {
   const [query, setQuery] = useState('')
   const [opened, setOpened] = useState<string[]>([])
   const shown = filterTiles(tiles, query)
@@ -19,7 +20,7 @@ export function HomePage({ tiles, name, onRecordRisk }: { tiles: HomeTile[]; nam
         <p className="home-hello">{name ? `Hello ${name.split(' ')[0]} — where to?` : 'Where to?'}</p>
         <div className="home-head-actions">
           <label className="home-search"><span className="sr-only">Search pages</span><input type="search" aria-label="Search pages" placeholder="Search pages, streams and settings…" value={query} onChange={(event) => setQuery(event.target.value)} /></label>
-          <button type="button" className="ghost home-record-risk" title="Record a risk you see in the projects you work on; everyone sees all risks" onClick={onRecordRisk}>Record Risk</button>
+          <div className="home-records">{records.map((record) => <button key={record.key} type="button" className="ghost" title={record.detail} onClick={record.onClick}>{record.label}</button>)}</div>
         </div>
       </div>
       {shown.length ? <div className="home-grid" role="list">{shown.map((tile) => <article key={tile.key} role="listitem" className={`home-tile home-tone-${tile.tone}`} aria-label={tile.title}>

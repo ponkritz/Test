@@ -73,6 +73,12 @@ export const adminSections: Record<AdminTab, AdminSection[]> = {
     { key: 'pack', label: 'Monthly pack', scope: 'everyone', needs: ['pack.setup'] },
     // UI-12
     { key: 'tables', label: 'Table & chart defaults', scope: 'everyone', needs: ['layout.defaults'] },
+    // REC-08: per kind (SET-43) its On / Off and the fields of its form — "Shared setup in Git …" (no new permission).
+    { key: 'records', label: 'Risks, improvements, AI initiatives', scope: 'everyone', needs: ['storage.shared'], children: [
+      { key: 'risks', label: 'Risks', scope: 'everyone', needs: ['storage.shared'] },
+      { key: 'improvements', label: 'Improvements', scope: 'everyone', needs: ['storage.shared'] },
+      { key: 'initiatives', label: 'AI initiatives', scope: 'everyone', needs: ['storage.shared'] },
+    ] },
   ],
   storage: [
     // SET-55: Git storage (repository and Git token, this computer) is in My settings → Servers and PATs.

@@ -210,13 +210,13 @@ test('RSK-09: change, close and reopen stamp who and when; a closed risk stays i
   assert.throws(() => changeRisk(file, id(9), draft('x'), tia, at(2)), /no longer in the list/)
 })
 
-test('RSK-09: rights — the recorder (display name, letter case and outer spaces ignored) can Change, Close / Reopen and Remove their own; PI Review Meeting: conduct can Close / Reopen and Remove any, never Change', () => {
+test('RSK-09, REC-02, REC-05: rights — the recorder (display name, letter case and outer spaces ignored) can Change, Close / Reopen and Remove their own; risks.manage can Change, Close / Reopen and Remove any', () => {
   const mine = risk(1, 'Supplier late', { by: tia })
-  assert.deepEqual(riskRights(mine, { name: '  tia MEMBER ', conduct: false }), { change: true, close: true, remove: true })
-  assert.deepEqual(riskRights(mine, { name: tom, conduct: false }), { change: false, close: false, remove: false })
-  assert.deepEqual(riskRights(mine, { name: tom, conduct: true }), { change: false, close: true, remove: true })
-  assert.deepEqual(riskRights(mine, { name: tia, conduct: true }), { change: true, close: true, remove: true })
-  assert.deepEqual(riskRights(mine, { name: '', conduct: false }), { change: false, close: false, remove: false })
+  assert.deepEqual(riskRights(mine, { name: '  tia MEMBER ', manage: false }), { change: true, close: true, remove: true })
+  assert.deepEqual(riskRights(mine, { name: tom, manage: false }), { change: false, close: false, remove: false })
+  assert.deepEqual(riskRights(mine, { name: tom, manage: true }), { change: true, close: true, remove: true })
+  assert.deepEqual(riskRights(mine, { name: tia, manage: true }), { change: true, close: true, remove: true })
+  assert.deepEqual(riskRights(mine, { name: '', manage: false }), { change: false, close: false, remove: false })
 })
 
 test('RSK-08: everyone sees every risk that is not removed — open first, newest first — with the Features\' titles by ID and the count of open risks', () => {

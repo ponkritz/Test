@@ -41,7 +41,7 @@ export interface MeetingContext {
 // whose slides a scoped Review shows.
 // PIR-204: the open project risks for the Risks slide, read by the caller (this step reads no Git): the risks, or
 // 'not-read' with the reason shown on the slide. Not given: the deck has no Risks to show.
-export type RisksRead = () => Promise<{ risks: MeetingRisk[] | 'not-read'; note?: string }>
+export type RisksRead = () => Promise<{ risks: MeetingRisk[] | 'not-read'; note?: string; hidden?: ('description' | 'features')[] }>
 // DSC-13: store — the PI review store's hooks (src/piReviewStore.ts, meetingStore), given when Git storage is in use:
 // the meeting's own Features are checked against Azure DevOps first (those changed since their check), then their
 // reviews are taken from the store combined with the Discussions read in this page load instead of reading them all.
@@ -144,7 +144,7 @@ export function prepareMeeting({ pi, rows, setup, start, config, pat, readBlocke
     const scrumMasters = ctx && !viewer.isSample ? scrumMastersForMeeting(ctx.capacity.accessRoles, ctx.people ?? [], ctx.capacity.profiles, today) : []
     const meeting: Meeting = { pi: name, builtAt: exportStamp(at), builtBy, start, features, settings, ...(exec ? { exec } : {}), ...(ctx?.team ? { team: ctx.team } : {}), ...(Object.keys(owners).length ? { owners } : {}), ...(Object.keys(byStream).length ? { streamOwners: byStream } : {}), ...(scoped ? { only: scopedKinds } : {}), ...(scrumMasters.length ? { scrumMasters } : {}) }
     // PIR-204: the open risks as read now (the slide keeps those of this PI's Features and those without a Feature).
-    if (risks) { progress('Reading the risks…'); const read = await risks(); meeting.risks = read.risks; if (read.note) meeting.risksNote = read.note }
+    if (risks) { progress('Reading the risks…'); const read = await risks(); meeting.risks = read.risks; if (read.note) meeting.risksNote = read.note; if (read.hidden?.length) meeting.risksHidden = read.hidden }
     return { meeting, readNote }
   } }
 }
