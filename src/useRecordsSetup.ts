@@ -44,6 +44,12 @@ export interface RecordsSetupEnv {
   // Why nothing can be saved here ('' = it can): View as, the sample, no Git storage, a read-only token, no right.
   blocked: string
   addAudit: (detail: string) => void
+  // RCF-06: what the field editor of a kind needs — Git storage, View as, the sample, the kind's manage permission
+  // (manageBlocked: why it is missing, '' = held), the team's display names and the audit of a save.
+  git: GitStorage; viewingAs: boolean; isSample: boolean; people: readonly string[]
+  manage: Record<RecordKindKey, boolean>
+  manageBlocked: (kind: RecordKindKey) => string
+  addFieldsAudit: (kind: RecordKindKey, detail: string) => void
 }
 export const RecordsSetupContext = createContext<RecordsSetupEnv | null>(null)
 export const useRecordsSetupEnv = () => useContext(RecordsSetupContext)

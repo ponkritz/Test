@@ -77,10 +77,15 @@ export interface MeetingFeature { description?: string; dod?: string; onHold?: b
 // description, the Features named (ID and the title stored with the risk), who recorded it (display name) and when (an
 // ISO date-time, UTC); id — the risk's id, the last sort key. 'not-read': the risks were not read — risksNote says why
 // (risksNotRead); undefined: none recorded.
-export interface MeetingRisk { id?: string; title: string; description: string; features: { id: number; title: string }[]; by: string; at: string }
+// RCF-13: values — the text of each further field of the risk shown on the slide (risksFields), by the field's key.
+export interface MeetingRisk { id?: string; title: string; description: string; features: { id: number; title: string }[]; by: string; at: string; values?: Record<string, string> }
+// RCF-13: the fields of the Risks slide after the title, in the order set up (at most maxRiskSlideFields), and risksMore —
+// the names of the shown fields left out because the slide has no room for them.
+export interface MeetingRiskField { key: string; label: string; type: string }
+export const maxRiskSlideFields = 5
 export const risksNotRead = { sample: 'The risks are not read with sample data.', noGit: 'The risks are read from Git storage, which is not connected.', failed: (reason: string) => `The risks could not be read from Git storage (${reason}).` } as const
 // REC-07: risksHidden — the risk fields set up as hidden when the meeting was built: left out of the Risks slide.
-export interface Meeting { risks?: MeetingRisk[] | 'not-read'; risksNote?: string; risksHidden?: ('description' | 'features')[]; pi: string; builtAt: string; builtBy: string; start: string; features: MeetingFeature[]; exec?: MeetingExec; settings?: MeetingSettings; team?: string; owners?: Record<string, string>; streamOwners?: Record<string, string>; arrangement?: MeetingArrangement; only?: readonly SlideKind[]; scrumMasters?: string[] }
+export interface Meeting { risks?: MeetingRisk[] | 'not-read'; risksNote?: string; risksHidden?: ('description' | 'features')[]; risksFields?: MeetingRiskField[]; risksTitle?: string; risksMore?: string[]; pi: string; builtAt: string; builtBy: string; start: string; features: MeetingFeature[]; exec?: MeetingExec; settings?: MeetingSettings; team?: string; owners?: Record<string, string>; streamOwners?: Record<string, string>; arrangement?: MeetingArrangement; only?: readonly SlideKind[]; scrumMasters?: string[] }
 
 
 export const meetingName = 'PI Review Meeting'
@@ -508,7 +513,7 @@ export function personThemeSlides(meeting: Meeting): Slide[] {
 // PI's data, else the one stored with the risk), Recorded by (display name) and Recorded (the day). Rows by the recorder
 // in the people order of PIR-158, then the day (oldest first), then the risk's id; the table runs on without a limit.
 export const noRisksText = 'No open risks were recorded for the Features of this PI.'
-export function meetingRisks(meeting: Meeting): { title: string; description: string; features: string; by: string; day: string }[] {
+export function meetingRisks(meeting: Meeting): { title: string; description: string; features: string; by: string; day: string; values: Record<string, string> }[] {
   if (!Array.isArray(meeting.risks)) return []
   const titleOf = new Map(meeting.features.map((feature) => [feature.id, feature.title]))
   const dayOf = (risk: MeetingRisk) => String(risk.at ?? '').slice(0, 10)
@@ -517,7 +522,7 @@ export function meetingRisks(meeting: Meeting): { title: string; description: st
     .sort((a, b) => comparePeople(a.by, b.by) || dayOf(a.risk).localeCompare(dayOf(b.risk)) || (a.risk.id ?? '').localeCompare(b.risk.id ?? ''))
     .map(({ risk, by }) => {
       const named = [...new Map(risk.features.map((feature) => [feature.id, feature])).values()].sort((a, b) => a.id - b.id)
-      return { title: risk.title.trim(), description: risk.description.trim(), features: named.map((feature) => (titleOf.get(feature.id) ?? feature.title).trim() || `#${feature.id}`).join(', ') || '—', by, day: formatShortDate(dayOf(risk)) }
+      return { title: risk.title.trim(), description: risk.description.trim(), features: named.map((feature) => (titleOf.get(feature.id) ?? feature.title).trim() || `#${feature.id}`).join(', ') || '—', by, day: formatShortDate(dayOf(risk)), values: { ...risk.values } }
     })
 }
 const riskSlides = (meeting: Meeting): Slide[] => {
@@ -525,6 +530,26 @@ const riskSlides = (meeting: Meeting): Slide[] => {
   if (meeting.risks === 'not-read') return one('RISKS', meeting.risksNote?.trim() || risksNotRead.noGit)
   const risks = meetingRisks(meeting)
   if (!risks.length) return one('RISKS · 0 OPEN', noRisksText)
+  type Row = typeof risks[number]
+  // RCF-13: the fields set up for risks, in their order — the title first, then at most five fields (the Description
+  // and the Features where they are shown, then the further fields), then Recorded by and Recorded; the fields beyond
+  // five are named under the table. Each column's width follows its type; a cell shows at most four lines.
+  if (meeting.risksFields) {
+    const widthOf: Record<string, number> = { longtext: 30, features: 20, text: 16, adaptive: 12, fixed: 10, person: 12, date: 9, number: 8 }
+    const columnsOf = [
+      { column: { label: meeting.risksTitle || 'Risk', width: 20, lines: 2 }, cell: (risk: Row) => cellOf(risk.title) },
+      ...meeting.risksFields.slice(0, maxRiskSlideFields).map((field) => ({ column: { label: field.label, width: widthOf[field.type] ?? 12, lines: 4, ...(field.type === 'number' ? { num: true } : {}) },
+        cell: (risk: Row) => cellOf(field.key === 'description' ? risk.description : field.key === 'features' ? risk.features : risk.values[field.key] || '—') })),
+      { column: { label: 'Recorded by', width: 11 }, cell: (risk: Row) => cellOf(risk.by) },
+      { column: { label: 'Recorded', width: 9 }, cell: (risk: Row) => cellOf(risk.day) },
+    ]
+    const sum = columnsOf.reduce((total, entry) => total + entry.column.width, 0)
+    const more = meeting.risksMore ?? []
+    return flowSlides('risks', `RISKS · ${risks.length.toLocaleString('en')} OPEN`, 'Risks', [table({ label: 'Risks',
+      columns: columnsOf.map((entry) => ({ ...entry.column, width: Math.max(1, Math.round(entry.column.width * 100 / sum)) })),
+      rows: risks.map((risk) => columnsOf.map((entry) => entry.cell(risk))) }),
+    ...(more.length ? [paragraph('muted', `Not on the slide (at most ${maxRiskSlideFields} fields fit): ${more.join(', ')} — see the page Risks.`, { font: 12, lineHeight: 16, max: 2 })] : [])])
+  }
   // REC-07: a field set up as hidden is not a column; the other columns share its width.
   const hidden = new Set(meeting.risksHidden ?? [])
   const all = [

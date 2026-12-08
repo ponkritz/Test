@@ -223,7 +223,8 @@ test('REC-01, REC-06, REC-08, REC-09: the three pages after PI Review, shown onl
   assert.match(app, /\.\.\.\(recordsOn\.risks\.on \? \[\{ key: 'risk', label: 'Record Risk'/)
   const { adminSections } = await import('../src/settingsTabs.ts')
   const section = adminSections.pages.find((entry) => entry.key === 'records')
-  assert.deepEqual([section.label, section.needs, section.children.map((child) => child.label)], ['Risks, improvements, AI initiatives', ['storage.shared'], ['Risks', 'Improvements', 'AI initiatives']])
+  // RCF-06: the section is also shown to the holders of a kind's manage permission (the fields of that kind).
+  assert.deepEqual([section.label, section.needs, section.children.map((child) => child.label)], ['Risks, improvements, AI initiatives', ['storage.shared', 'risks.manage', 'improvements.manage', 'initiatives.manage'], ['Risks', 'Improvements', 'AI initiatives']])
   const { settingsCatalogue } = await import('../src/pageSettings.ts')
   for (const kind of recordKeys) assert.deepEqual(settingsCatalogue[`records:${kind}`].needs ?? settingsCatalogue[`records:${kind}`].change, ['storage.shared'])
 })

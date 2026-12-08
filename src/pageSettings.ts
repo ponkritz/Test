@@ -28,7 +28,8 @@ export type CapacityPart = 'deductions' | 'hoursPerDay' | 'absenceEpic' | 'bands
 export type SettingId = CapacityPart | 'profiles' | 'bucketRules' | 'sharedTime' | 'capacityRoles' | InsightSettingId | 'thr:monitor'
   | 'locks' | 'counts' | 'mapping' | 'releaseClass' | 'epicSetup' | 'templates' | 'pack' | RecordsSettingId
 // REC-08: the setup of one kind of the shared records (Admin → Pages & reports → Risks, improvements, AI initiatives).
-export type RecordsSettingId = 'records:risks' | 'records:improvements' | 'records:initiatives'
+// RCF-06: the fields of one kind (its manage permission), kept in its own data file.
+export type RecordsSettingId = 'records:risks' | 'records:improvements' | 'records:initiatives' | 'fields:risks' | 'fields:improvements' | 'fields:initiatives'
 
 export interface SettingDef {
   id: SettingId
@@ -66,7 +67,7 @@ const change: Record<string, Action[]> = {
   'capacity:locks': ['capacity.periods'],
   'pages:pack': ['pack.setup'],
   'pages:tables': ['layout.defaults'],
-  'pages:records': ['storage.shared'],
+  'pages:records': ['storage.shared', 'risks.manage', 'improvements.manage', 'initiatives.manage'],
 }
 export const changeRights = (tab: AdminTab, section: string): Action[] => change[`${tab}:${section}`] ?? []
 
@@ -106,9 +107,13 @@ export const settingsCatalogue: Record<SettingId, SettingDef> = {
   templates: def('templates', 'User Story templates', 'epics', 'templates', ['setup.values'], ['the shared User Story templates'], { wide: true }),
   pack: def('pack', 'Monthly pack setup', 'pages', 'pack', ['pack.setup'], ['the Monthly pack lines and KPIs'], { wide: true }),
   // REC-08: one setting per kind — its On / Off and its fields (records-setup.json); the editor of its Admin sub-section.
-  'records:risks': def('records:risks', 'Risks: on / off and fields', 'pages', 'records', ['storage.shared'], ['the setup of the risks'], { wide: true, sub: 'risks' }),
-  'records:improvements': def('records:improvements', 'Improvements: on / off and fields', 'pages', 'records', ['storage.shared'], ['the setup of the improvements'], { wide: true, sub: 'improvements' }),
-  'records:initiatives': def('records:initiatives', 'AI initiatives: on / off and fields', 'pages', 'records', ['storage.shared'], ['the setup of the AI initiatives'], { wide: true, sub: 'initiatives' }),
+  // RCF-06 (changed REC-08): the On / Off of records-setup.json; the fields are a setting of their own.
+  'records:risks': def('records:risks', 'Risks: on / off', 'pages', 'records', ['storage.shared'], ['the setup of the risks'], { wide: true, sub: 'risks' }),
+  'records:improvements': def('records:improvements', 'Improvements: on / off', 'pages', 'records', ['storage.shared'], ['the setup of the improvements'], { wide: true, sub: 'improvements' }),
+  'records:initiatives': def('records:initiatives', 'AI initiatives: on / off', 'pages', 'records', ['storage.shared'], ['the setup of the AI initiatives'], { wide: true, sub: 'initiatives' }),
+  'fields:risks': def('fields:risks', 'Fields of risks', 'pages', 'records', ['risks.manage'], ['the fields of risks/risks.json'], { wide: true, sub: 'risks' }),
+  'fields:improvements': def('fields:improvements', 'Fields of improvements', 'pages', 'records', ['improvements.manage'], ['the fields of improvements/improvements.json'], { wide: true, sub: 'improvements' }),
+  'fields:initiatives': def('fields:initiatives', 'Fields of AI initiatives', 'pages', 'records', ['initiatives.manage'], ['the fields of ai-initiatives/ai-initiatives.json'], { wide: true, sub: 'initiatives' }),
 }
 export const settingOf = (id: SettingId): SettingDef => settingsCatalogue[id]
 
@@ -145,9 +150,9 @@ export const pageSettingRows: Record<SettingsPage, { id: SettingId; where: strin
   // Release Classification of its bulk creation Epic (Setup per Epic opened on that Epic; DP, IOCC, Content).
   release: [row('mapping', 'The stream’s queries and data sets'), row('counts', 'The Completed / Supported counts'), row('releaseClass', 'The Release Classification of its Features')],
   // REC-08: each page of the shared records lists its kind's setup.
-  risks: [row('records:risks', 'Whether risks are recorded, and the fields of the form and of this list')],
-  improvements: [row('records:improvements', 'Whether improvements are recorded, and the fields of the form and of this list')],
-  initiatives: [row('records:initiatives', 'Whether AI initiatives are recorded, and the fields of the form and of this list')],
+  risks: [row('records:risks', 'Whether risks are recorded'), row('fields:risks', 'The fields of the form, of this list, its filters and the Risks slide, in their order')],
+  improvements: [row('records:improvements', 'Whether improvements are recorded'), row('fields:improvements', 'The fields of the form, of this list and its filters, in their order')],
+  initiatives: [row('records:initiatives', 'Whether AI initiatives are recorded'), row('fields:initiatives', 'The fields of the form, of this list and its filters, in their order')],
 }
 export const pageSettingLists = Object.fromEntries(Object.entries(pageSettingRows).map(([page, rows]) => [page, rows.map((entry) => entry.id)])) as Record<SettingsPage, SettingId[]>
 

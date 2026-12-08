@@ -6,10 +6,12 @@ import { downloadHtml } from './publishTarget'
 import { downloadPptx } from './download'
 import { buildMeetingPptx, meetingPptxName } from './piMeetingPptx'
 import { meetingLook } from './piMeetingHtmlTemplate'
-import { buildMeetingHtml, canConductMeeting, isMeetingHtml, maxMeetingBytes, meetingBytes, meetingFolder, meetingName, meetingPath, meetingPi, meetingSaveBlock, meetingSlides, meetingTitle, risksNotRead, savedMeetingsKey, type Meeting } from './piMeeting'
+import type { Risk } from './risks'
+import { buildMeetingHtml, canConductMeeting, maxRiskSlideFields, isMeetingHtml, maxMeetingBytes, meetingBytes, meetingFolder, meetingName, meetingPath, meetingPi, meetingSaveBlock, meetingSlides, meetingTitle, risksNotRead, savedMeetingsKey, type Meeting } from './piMeeting'
 import { arrangementSaveBlock, deckFor, gitCopyNotTicked, inScope, readSavedArrangement, saveDeckArrangementTo, type ArrangementSaveState, type MeetingArrangement, type MeetingScope } from './piMeetingArrange'
 import { reviewStartLabel } from './piReviewStart'
 import { exportStamp } from './printExport'
+import { formatShortDate } from './format'
 import { prepareMeeting, type MeetingContext, type MeetingRow, type RisksRead } from './piMeetingPrepare'
 import type { PiFormSetup } from './piReviewSetup'
 import type { ReviewEnv } from './reviewEnv'
@@ -112,7 +114,21 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
       // REC-06, REC-07: the slide is built whether Risks are on or off; a hidden field is not on it (a hidden description is not in the snapshot either; the Features still decide which PI's slide a risk is on).
       // The setup read fails safe: missing, unreadable or unusable is the built-in setup (every field shown).
       const hidden = await hiddenRiskFields(git.readRecordSetup)
-      return { risks: liveRisks(file).filter((risk) => risk.status === 'open').map((risk) => ({ id: risk.id, title: risk.title, description: hidden.includes('description') ? '' : risk.description, features: risk.features.map((feature) => ({ ...feature })), by: risk.by, at: risk.at })), ...(hidden.length ? { hidden } : {}) }
+      // RCF-13: the fields of risks as risks/risks.json sets them up (else as released, with the modes above): the shown
+      // ones after the title, in their order — the Status only when it has values besides Open and Closed.
+      const { riskRecords } = await import('./risks')
+      const { valueText, entryValue, modeIn, fieldOf } = await import('./recordFields')
+      const setup = riskRecords.setupOf(file, Object.fromEntries(hidden.map((field) => [field, 'hidden'])))
+      const shown = setup.fields.filter((field) => field.mode !== 'hidden' && field.key !== 'title' && (field.key !== 'status' || (field.values?.length ?? 0) > 2))
+      const others = shown.filter((field) => field.key !== 'description' && field.key !== 'features')
+      // A date as on the page ("18 Dec 2026"), so the slide column stays narrow.
+      const textOf = (risk: Risk, key: string) => { const field = setup.fields.find((entry) => entry.key === key); return key === 'status' ? riskRecords.statusLabel(risk.status, file) : field?.type === 'date' ? formatShortDate(String(entryValue(risk, key) ?? ''), '') : valueText(field, entryValue(risk, key)) }
+      return {
+        risks: liveRisks(file).filter((risk) => risk.status !== 'closed').map((risk) => ({ id: risk.id, title: risk.title, description: modeIn(setup, 'description') === 'hidden' ? '' : risk.description, features: risk.features.map((feature) => ({ ...feature })), by: risk.by, at: risk.at,
+          ...(others.length ? { values: Object.fromEntries(others.slice(0, maxRiskSlideFields).map((field) => [field.key, textOf(risk, field.key)]).filter(([, value]) => value)) } : {}) })),
+        ...(hidden.length ? { hidden } : {}),
+        fields: shown.map((field) => ({ key: field.key, label: field.label, type: field.type })), title: fieldOf(setup, 'title')?.label ?? 'Risk',
+      }
     } catch { return { risks: 'not-read', note: risksNotRead.failed('the risks file cannot be used') } }
   }
   // DSC-13: the PI review store's hooks (loaded on demand): the meeting's Features checked first, then read from the store.

@@ -7,8 +7,9 @@ import { defaultPolicy, serializeAccess } from '../src/access.ts'
 
 // Risks, Improvements and AI Initiatives as pages, with a setup per kind (REC-01…REC-09, UC-49): against a mocked GitHub
 // (access.json; no records-setup.json and no AI initiatives file yet) and a fake dev.azure.com. Tom Owner (Tool Owner:
-// "Shared setup in Git …") sets up the AI initiatives in Admin — Benefit required, Description hidden — and turns
-// Improvements off: records-setup.json holds both, and Record Improvement and the page Improvements are gone. Tia Member
+// "Shared setup in Git …", initiatives.manage) sets the fields of AI initiatives in Admin — Benefit required, Description
+// hidden (ai-initiatives.json, RCF) — and turns Improvements off (records-setup.json): Record Improvement and the page
+// Improvements are gone. Tia Member
 // (Team Member) records an AI initiative with the reduced form; the page AI Initiatives shows it without a Description
 // column. Pia Owner (Product Owner: initiatives.manage) changes Tia's initiative: it stays recorded by Tia. Synthetic
 // data only; every step waits for what it needs, never for a time.
@@ -27,7 +28,7 @@ async function openSetup(page, kind) {
   await page.locator('header.topbar h1', { hasText: 'Pages & reports' }).waitFor()
   await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Risks, improvements, AI initiatives', exact: true }).click()
   await page.getByRole('tablist', { name: 'Risks, improvements, AI initiatives sections' }).getByRole('tab', { name: kind, exact: true }).click()
-  const panel = page.locator('.panel', { has: page.locator('.eyebrow', { hasText: `SETTINGS · ${kind.toUpperCase()}` }) })
+  const panel = page.locator('.panel', { has: page.locator('.eyebrow', { hasText: new RegExp(`^SETTINGS · ${kind.toUpperCase()}$`) }) })
   await panel.waitFor()
   await panel.getByRole('button', { name: /^Edit the setup of/ }).and(page.locator(':enabled')).waitFor()
   return panel
@@ -42,21 +43,32 @@ test('TC-REC-01: Risks, Improvements and AI Initiatives as pages — an Admin se
   await page.locator('.home-head').getByRole('button', { name: 'Record AI Initiative', exact: true }).waitFor()
   assert.deepEqual(await homeRecords(page), ['Record Risk', 'Record Improvement', 'Record AI Initiative'])
 
-  // REC-07, REC-08: AI initiatives — Benefit required, Description hidden; saved to records-setup.json.
+  // REC-07, RCF-01, RCF-06: AI initiatives — Benefit required, Description hidden, in Fields of AI initiatives; saved
+  // with the initiatives (ai-initiatives.json, schema 2), not in records-setup.json.
   let panel = await openSetup(page, 'AI initiatives')
-  assert.match(await text(panel), /RECORDING On BENEFIT Optional DESCRIPTION Optional FEATURES Optional .*Never — the built-in setup/)
-  await panel.getByRole('button', { name: 'Edit the setup of AI initiatives…' }).click()
-  let editor = page.getByRole('dialog', { name: 'Edit the setup of AI initiatives' })
-  await editor.getByRole('combobox', { name: 'Benefit' }).selectOption('required')
-  await editor.getByRole('combobox', { name: 'Description' }).selectOption('hidden')
+  assert.match(await text(panel), /RECORDING On FIELDS Set in Fields of AI initiatives.*Never — the built-in setup/)
+  const fields = page.locator('.panel', { has: page.locator('.eyebrow', { hasText: /^SETTINGS · AI INITIATIVES · FIELDS$/ }) })
+  await fields.getByRole('button', { name: 'Edit the fields of AI initiatives…' }).and(page.locator(':enabled')).click()
+  let editor = page.getByRole('dialog', { name: 'Edit the fields of AI initiatives' })
+  for (const [name, mode] of [['Benefit', 'required'], ['Description', 'hidden']]) {
+    await editor.getByRole('button', { name: `Edit ${name}…`, exact: true }).click()
+    const field = page.getByRole('dialog', { name: `Edit ${name}`, exact: true })
+    await field.getByRole('combobox', { name: 'Shown' }).selectOption(mode)
+    await field.getByRole('button', { name: 'Change field' }).click()
+    await field.waitFor({ state: 'detached' })
+  }
   await editor.getByRole('button', { name: 'Save to Git' }).click()
   await editor.waitFor({ state: 'detached' })
-  await until(() => gh.files()['records-setup.json'], 'records-setup.json in Git')
-  assert.deepEqual(setupOf(gh).initiatives, { on: true, fields: { benefit: 'required', description: 'hidden', features: 'optional' } })
-  assert.equal(setupOf(gh).changedBy, 'Tom Owner')
-  assert.doesNotMatch(gh.files()['records-setup.json'], /@|test-token/, 'no e-mail address and no token')
-  assert.match(gh.writes.at(-1).message, /^Records setup: AI initiatives: On; Benefit required, Description hidden, Features optional/)
-  await panel.locator('.settings-summary', { hasText: 'Required' }).waitFor()
+  await until(() => gh.files()['ai-initiatives/ai-initiatives.json'], 'ai-initiatives.json in Git')
+  const stored = JSON.parse(gh.files()['ai-initiatives/ai-initiatives.json'])
+  assert.equal(stored.schema, 2)
+  assert.deepEqual(Object.fromEntries(stored.setup.fields.map((field) => [field.key, field.mode])), { title: 'required', tool: 'required', status: 'required', benefit: 'required', description: 'hidden', features: 'optional' })
+  assert.equal(stored.setup.changedBy, 'Tom Owner')
+  assert.deepEqual(stored.initiatives, [])
+  assert.doesNotMatch(gh.files()['ai-initiatives/ai-initiatives.json'], /@|test-token/, 'no e-mail address and no token')
+  assert.match(gh.writes.at(-1).message, /^AI initiatives: fields changed by Tom Owner/)
+  assert.equal(gh.files()['records-setup.json'], undefined, 'the fields are not in the records setup')
+  await fields.locator('.settings-summary', { hasText: 'Required' }).waitFor()
 
   // REC-06: Improvements off — asked first, naming what is hidden for everyone; nothing is removed.
   panel = await openSetup(page, 'Improvements')
@@ -67,8 +79,8 @@ test('TC-REC-01: Risks, Improvements and AI Initiatives as pages — an Admin se
   const asking = page.getByRole('dialog', { name: 'Turn Improvements off?' })
   assert.match(await text(asking), /Record Improvement and the page Improvements under Data Insights\. Nothing is removed/)
   await asking.getByRole('button', { name: 'Turn Improvements off' }).click()
-  await until(() => setupOf(gh).improvements.on === false, 'Improvements off in Git')
-  assert.deepEqual(setupOf(gh).initiatives.fields, { benefit: 'required', description: 'hidden', features: 'optional' }, 'the other kind is kept')
+  await until(() => gh.files()['records-setup.json'] && setupOf(gh).improvements.on === false, 'Improvements off in Git')
+  assert.equal(setupOf(gh).initiatives.on, true, 'the other kind is kept')
   await until(async () => !(await insights(page)).includes('Improvements'), 'Improvements out of the menu')
   assert.deepEqual((await insights(page)).slice(-3), ['PI Review', 'Risks', 'AI Initiatives'])
   assert.deepEqual(admin.errors, [])

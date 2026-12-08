@@ -1254,6 +1254,8 @@ tbody tr.tvl-hl-red td{background:var(--hl-red-bg)}tbody tr.tvl-hl-red td:first-
 .pir-meeting-preview.pir-footer-preview{aspect-ratio:auto;padding:2px 20px 8px}
 /* PIR-106: the Slides list — ↑ ↓ and Show per kind of slide. */
 .pir-meeting-editor .pir-slides{margin-top:0}.pir-meeting-editor .pir-slides table{min-width:0;width:100%}.pir-meeting-editor .pir-slides td{vertical-align:top;font-size:12px}.pir-meeting-editor .pir-slides td.nowrap{white-space:nowrap}.pir-meeting-editor .pir-slides .check{display:inline-flex;gap:4px;align-items:center;margin:0}
+/* RCF-02: the field list of Edit the fields of … fits the pop-up (no sideways scroll), its actions on one line. */
+.azure-table table.record-fields{min-width:0;width:100%}.record-fields td{vertical-align:top;font-size:12px}.record-fields td.nowrap{white-space:nowrap}.record-fields .text-button{padding-inline:6px}
 @media(max-width:760px){.pir-meeting-editor,.pir-meeting-editor .form-row{grid-template-columns:1fr}}
 /* PIR-180…PIR-189: the PI Review Meeting on screen — the Arrange slides list (Conduct) beside the slide, 16:9. */
 .pir-deck-body{display:flex;flex-direction:column;gap:12px;min-height:0}

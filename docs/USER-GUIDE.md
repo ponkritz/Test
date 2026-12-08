@@ -1090,6 +1090,19 @@ Each tab has its own **Columns**, sorting by a column heading, filters for State
 
 **Fix Time Writing titles…** (top right; needs “Edit the fields of a work item”) finds Time Writing stories and month Tasks still named after an old Feature title — also for Features renamed directly in Azure DevOps — and lists them in a pop-up with Feature, ID, type and from → to. The ones the rules prove are ticked; a story named after something else is not. **Rename n items** renames the ticked ones in the background; Background jobs shows the result (BKL-36, CON-144).
 
+### Risks, improvements and AI initiatives
+
+**Home → Record Risk** (Record Improvement, Record AI Initiative) records an entry; **Data Insights → Risks** (Improvements, AI Initiatives) lists everyone's, with a filter for each dropdown field next to the search, **Reset filters**, **Export** and, on your own entries, **Change…**, **Close** / **Reopen** and **Remove…**.
+
+**Set up the fields** (holders of the kind's "change, close, reopen and remove anyone's …" permission; by default Tool Owner, Admin and Product Owner): Admin → Pages & reports → **Risks, improvements, AI initiatives** → the kind → **Fields of …** → **Edit fields…** (or the page's ⚙).
+
+1. **＋ Add field…** — give it a name, a type (Text, Long text, Fixed dropdown, Adaptive dropdown, Date, Number, Assigned To) and whether it is Optional, Required or Hidden; for a dropdown add its values with **＋ Add value**. Press **Add field**.
+2. Move fields with **↑** / **↓**: the order is the order of the form, the columns, the export and the Risks slide (at most five fields fit there).
+3. **Edit…** renames a field or its values (recorded values keep their meaning) or changes whether it is shown; **Remove** takes a field out. The title and the Status cannot be removed; Open and Closed (Stopped) can only be renamed.
+4. **Save to Git**. When the change removes values people recorded, the app asks first — **Delete values of risks?** names what goes and from how many entries; **Delete the values and save to Git** saves it in one commit. The app cannot bring them back; the Git history of the file keeps them.
+
+Once a kind's fields are saved, its file has a newer format: everyone needs this version of the app to record or read that kind (KNOWN-ISSUES LIM-486).
+
 ### KPI tracker
 
 The **KPI tracker** (from the Team Insights tile on Home) shows the team's KPI workbook from SharePoint, read only. The desktop app reads it live; everyone else sees the copy kept in Git.

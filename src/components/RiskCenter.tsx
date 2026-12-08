@@ -24,6 +24,8 @@ export interface RiskCenterProps {
   onSeeAll?: () => void
   onRecorded?: () => void
   items: readonly AzureWorkItem[]
+  // RCF-04: the team's display names for an Assigned To field.
+  people?: readonly string[]
   // RSK-10: the guided tour, Get started or the Streams update prompt is open (or about to open): the question waits.
   waiting: boolean
 }
@@ -44,7 +46,7 @@ function markAnswered(email: string, month: string) {
   try { localStorage.setItem(riskAskedKey, JSON.stringify(withAnswered(parseRiskAsked(localStorage.getItem(riskAskedKey)), email, month))) } catch { /* kept for this page load */ }
 }
 
-export function RiskCenter({ git, open, onOpen, onClose, name, email, viewingAs, isSample, on, fields, onSeeAll, onRecorded, items, waiting }: RiskCenterProps) {
+export function RiskCenter({ git, open, onOpen, onClose, name, email, viewingAs, isSample, on, fields, onSeeAll, onRecorded, items, people, waiting }: RiskCenterProps) {
   const store = useRisks(git, { name, viewingAs, isSample })
   const [month] = useState(() => riskMonth())
   const person = email.trim().toLowerCase()
@@ -65,6 +67,6 @@ export function RiskCenter({ git, open, onOpen, onClose, name, email, viewingAs,
         <button type="button" className="primary" autoFocus onClick={() => { setQuestion(false); onOpen() }}>Record a risk</button>
       </div>
     </Modal>}
-    {open && on && <RecordDialog kind={riskRecords.any} store={store} name={name} email={person} fields={fields} onSeeAll={onSeeAll} items={items} onClose={onClose} onSaved={() => { answer(); onRecorded?.() }} />}
+    {open && on && <RecordDialog kind={riskRecords.any} store={store} name={name} email={person} fields={fields} people={people} onSeeAll={onSeeAll} items={items} onClose={onClose} onSaved={() => { answer(); onRecorded?.() }} />}
   </>
 }
