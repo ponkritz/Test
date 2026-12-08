@@ -149,6 +149,10 @@ test('TC-PIR-61: the Scrum Master sets up the meeting presentation (a low-contra
   const limits = dialog.getByRole('table', { name: 'Long-running after (months) per Epic' })
   assert.equal(await limits.getByLabel('Long-running after, default').inputValue(), '6')
   await limits.getByLabel('Long-running after, Tools (#100)').fill('12')
+  // PIR-206: the default limit 1 month makes the PI's Audits Features (80 days old) long-running for Repeat carry-overs;
+  // "Repeat carry-overs: at least (PIs in a row)" starts at its default 2.
+  await limits.getByLabel('Long-running after, default').fill('1')
+  assert.equal(await dialog.getByLabel('Repeat carry-overs, at least PIs in a row').inputValue(), '2')
   // WCAG AA: a light orange is refused with the reason; Save to Git does not save it.
   await dialog.getByLabel('Accent colour', { exact: true }).fill('#f2a600')
   await dialog.locator('.notice', { hasText: /contrast with white is 2\.\d\d:1, below the 4\.5:1 of WCAG AA/ }).waitFor()
@@ -162,11 +166,12 @@ test('TC-PIR-61: the Scrum Master sets up the meeting presentation (a low-contra
   await dialog.waitFor({ state: 'hidden' })
   await until(() => /"schema": 2/.test(gh.read('pi-review-form.json') ?? ''), 'the settings in Git')
   const saved = parsePiFormSetup(gh.read('pi-review-form.json')).meeting
-  assert.deepEqual({ ...saved }, { ...saved, streams: ['Platform'], longRunningMonths: { 100: 12 }, epicOrder: 'features', footer: 'Confidential · {team} · PI {PI}', team: 'Quality', accent: '#1b5e20', titleTheme: 'dark' })
+  assert.deepEqual({ ...saved }, { ...saved, streams: ['Platform'], longRunningMonths: { 100: 12 }, longRunningMonthsDefault: 1, repeatCarryPis: 2, epicOrder: 'features', footer: 'Confidential · {team} · PI {PI}', team: 'Quality', accent: '#1b5e20', titleTheme: 'dark' })
   // PIR-203, PIR-200: the first save of a setup that followed the defaults writes the default hidden kind.
   assert.deepEqual(saved.hiddenSlides, ['team'])
   await panel.getByText('Number of Features (most first)').waitFor()
-  await panel.getByText('6 months by default; Tools (#100): 12 months').waitFor()
+  await panel.getByText('1 month by default; Tools (#100): 12 months').waitFor()
+  await panel.getByText('Carried forward in at least 2 PIs in a row, or long-running').waitFor()
   await shot(panel, 'pi-exec-5-settings-panel')
 
   // Conduct the meeting.
@@ -226,9 +231,17 @@ test('TC-PIR-61: the Scrum Master sets up the meeting presentation (a low-contra
   await go('Review completion per Epic')
   await current(file).locator('button.goto').first().click()
   await file.locator('.slide.current h2', { hasText: 'Features not reviewed' }).waitFor()
-  // Repeat carry-overs: 202, two PIs in a row.
+  // Repeat carry-overs (PIR-206, PIR-207): 202, two PIs in a row; the PI's Audits Features long-running (over the default
+  // 1 month), each once, with the Assigned To by display name (never the e-mail) instead of the Product Owner.
   await go('Repeat carry-overs')
-  assert.match(await text(current(file)), /202 Fixture library refresh Tools 2 PI 2026\.3 → PI 2026\.4/)
+  const repeat = await text(current(file))
+  await shot(file, 'pi-exec-8-repeat-carry-overs')
+  assert.match(repeat, /in 2 or more PIs in a row, or long-running/)
+  assert.match(repeat, /Assigned To Listed for PIs in a row Carried forward in Created Open \(months · limit\)/)
+  assert.match(repeat, /202 Fixture library refresh Tools Rita Gomez Carry-overs 2 PI 2026\.3 → PI 2026\.4 — —/)
+  assert.match(repeat, /211 Supplier audit pack Audits Ken Ito Long-running — — \d{4}-\d{2}-\d{2} [\d.]+ · 1 month/)
+  assert.equal(repeat.match(/\b202 Fixture/g).length, 1, 'each Feature once')
+  assert.doesNotMatch(repeat, /Product Owner|@/)
   // Topics for discussion: Ken Ito raised them.
   await go('Topics for discussion')
   assert.match(await text(current(file)), /#201 Lab rig upgrade Learning Calibrate first Ken Ito/)
@@ -258,7 +271,8 @@ test('TC-PIR-61: the Scrum Master sets up the meeting presentation (a low-contra
   // Long-running (PIR-85): 220 (open for 400 days; Tools' limit 12 months), not 221 (300 days).
   await go('Long-running Features')
   assert.match(await text(current(file)), /Not Closed \/ Done and created more than N months ago \(N per Epic, set in PI setup\)/)
-  assert.match(await text(current(file)), /220 Platform 3\.0 qualification Tools Active .* 12 months /)
+  assert.match(await text(current(file)), /Assigned To State/)
+  assert.match(await text(current(file)), /220 Platform 3\.0 qualification Tools Rita Gomez Active .* 12 months /)
   assert.doesNotMatch(await text(current(file)), /Legacy rig retirement/)
   await shot(file, 'pi-exec-7-long-running')
   assert.deepEqual(requests, [], 'no request leaves the file')
@@ -438,8 +452,8 @@ test('TC-PIR-98: the Scrum Master conducts the meeting with Features moved to a 
   assert.match(await text(current(file)), /Carried forward 2 4 ▲ 2 .*only the Features moved to a later PI count/)
   // Repeat carry-overs: 216 moved out of PI 2026.3 and PI 2026.4, labelled; 202 by its reviews.
   await go('Repeat carry-overs')
-  assert.match(await text(current(file)), /216 Rig booking tool Moved to PI 2027\.1 Tools 2 PI 2026\.3 → PI 2026\.4/)
-  assert.match(await text(current(file)), /202 Fixture library refresh Tools 2/)
+  assert.match(await text(current(file)), /216 Rig booking tool Moved to PI 2027\.1 Tools Rita Gomez Carry-overs 2 PI 2026\.3 → PI 2026\.4/)
+  assert.match(await text(current(file)), /202 Fixture library refresh Tools Rita Gomez Carry-overs 2/)
   await shot(file, 'pi-moved-2-repeat')
   // Features not reviewed: 216 with its label.
   await go('Features not reviewed')
