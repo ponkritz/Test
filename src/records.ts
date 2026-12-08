@@ -1,4 +1,5 @@
-import { mergeKeyed, type Merge } from './gitSaveQueue.ts'
+import { merge3, mergeKeyed, type Merge } from './gitSaveQueue.ts'
+import { insightOut, mergeInsightParts, parseColors, parseInsightFilterSetup, parseInsights, type ColorPins, type Insight, type InsightFilterSetup } from './onDemand.ts'
 import { secretIn } from './myStoryTemplates.ts'
 import { adaptiveSuggestions, applySetup, builtInField, builtInFieldSetup, cleanEntry, draftValue, endStatus, entryValue, fieldOf, isBuiltIn, mergeSetups, modeIn, parseFieldSetup, requiredGaps, setupForFile, setupProblem, startStatus, typedValue, valueLabel, valuesProblem, type EntryValues, type FieldDef, type FieldSetup, type SetupReport } from './recordFields.ts'
 
@@ -49,7 +50,16 @@ export interface RecordItem {
 export interface RemovedRecord { id: string; removedAt: string; removedBy: string }
 // RCF-04: values — the custom fields as typed, by the field's key (a Fixed dropdown value by its value's key).
 export interface RecordDraft { title: string; description: string; features: RecordFeature[]; tool?: string; status?: string; benefit?: string; values?: Record<string, string> }
-export type RecordSave = 'recorded' | 'changed' | 'closed' | 'reopened' | 'removed'
+export type RecordSave = 'recorded' | 'changed' | 'closed' | 'reopened' | 'removed' | 'ordered' | 'charts'
+// REC-11…REC-16 (schema 3): the order of the entries set by the holders of the kind's manage permission — the ids of
+// entries that are not removed, in the order shown by default; an entry not in it (recorded later) follows, oldest
+// first — and the charts and tables of the page's Insights tab (the On-Demand insights, their colour pins and filter
+// row), both with who changed them last and when.
+export interface RecordOrder { ids: string[]; changedAt: string; changedBy: string }
+export interface RecordInsights { charts: Insight[]; colors?: ColorPins; filters?: InsightFilterSetup; changedAt: string; changedBy: string }
+export interface RecordViewParts { order?: RecordOrder; insights?: RecordInsights }
+// REC-13: the charts and tables of a kind's Insights tab, at most as many as an On-Demand page has (40).
+export const maxRecordCharts = 40
 export interface RecordSuggestion { title: string; count: number }
 // REC-07: the optional fields of a kind's form and how each is set up — shown and optional (as released), shown and
 // required, or hidden. The title (and an AI initiative's Tool and Status) is not set up: it is always shown.
@@ -71,6 +81,29 @@ const onlyKeys = (value: Record<string, unknown>, keys: string[]) => Object.keys
 const line = (text: string | undefined) => (text ?? '').replace(/\s+/g, ' ').trim()
 const person = (name: string) => line(name).toLowerCase()
 const thousands = (value: number) => value.toLocaleString('en-US')
+// A value as JSON with the keys of every object sorted: two values that differ only in the order of keys are one.
+const canonical = (value: unknown): string => JSON.stringify(value, (_key, item: unknown) => item && typeof item === 'object' && !Array.isArray(item) ? Object.fromEntries(Object.entries(item as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b))) : item)
+const stringsIn = (value: unknown): string[] => typeof value === 'string' ? [value] : Array.isArray(value) ? value.flatMap(stringsIn) : value && typeof value === 'object' ? Object.values(value).flatMap(stringsIn) : []
+// REC-13, REC-14: the charts and tables of a kind's Insights tab as written — every chart as the On-Demand reader keeps
+// it (an unknown type, option, filter or a repeated id is not dropped silently here: the file is refused), at most 40,
+// no e-mail address and nothing that looks like a secret in any text. Throws an Error saying why.
+function chartsProblem(value: { charts: unknown; colors?: unknown; filters?: unknown }): string {
+  if (!Array.isArray(value.charts) || value.charts.length > maxRecordCharts) return `its Insights hold more than ${maxRecordCharts} charts and tables`
+  if (canonical(parseInsights(value.charts).map(insightOut)) !== canonical(value.charts)) return 'a chart or table of its Insights is not usable'
+  if (value.colors !== undefined && canonical(parseColors(value.colors)) !== canonical(value.colors)) return 'the colours of its Insights are not usable'
+  if (value.filters !== undefined && canonical(parseInsightFilterSetup(value.filters)) !== canonical(value.filters)) return 'the filter row of its Insights is not usable'
+  const texts = stringsIn([value.charts, value.colors, value.filters])
+  if (texts.some((text) => emailPattern.test(text))) return 'its Insights hold an e-mail address'
+  const found = secretIn(texts.join('\n'))
+  return found ? `its Insights hold what looks like ${found}` : ''
+}
+// REC-11: an entry moved in a list of ids — before (or after) another one; ids not in the list are left as they are.
+export function movedIds(ids: readonly string[], id: string, to: string, after = false): string[] {
+  if (id === to || !ids.includes(id) || !ids.includes(to)) return [...ids]
+  const rest = ids.filter((entry) => entry !== id)
+  const at = rest.indexOf(to) + (after ? 1 : 0)
+  return [...rest.slice(0, at), id, ...rest.slice(at)]
+}
 // A display name: 1 to 256 characters and never an e-mail address.
 export const isRecordName = (value: unknown): value is string => typeof value === 'string' && value.trim() === value && value.length >= 1 && value.length <= maxRecordName && !emailPattern.test(value)
 // The time of a save, UTC to the second.
@@ -129,7 +162,20 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
   const entriesOf = (file: F) => (file as Record<string, unknown>)[spec.list] as Entry[]
   // RCF-01: the field setup the file holds (null: none — schema 1, the fields as released).
   const fileSetup = (file: F | null | undefined): FieldSetup | null => (file as { setup?: FieldSetup } | null | undefined)?.setup ?? null
-  const fileOf = (entries: Entry[], setup: FieldSetup | null = null) => (setup ? { schema: 2, kind: spec.kind, setup: setupForFile(setup), [spec.list]: entries } : { schema: 1, kind: spec.kind, [spec.list]: entries }) as unknown as F
+  // REC-11, REC-13: the order and the charts the file holds (none: absent).
+  const partsOf = (file: F | null | undefined): RecordViewParts => { const parts = file as RecordViewParts | null | undefined; return { ...(parts?.order ? { order: parts.order } : {}), ...(parts?.insights ? { insights: parts.insights } : {}) } }
+  // The file as written. REC-11: the order keeps only the ids of entries that are not removed (a removal takes its
+  // entry out of the order), once each; an empty order and Insights without charts, colours and filter row are left
+  // out. Schema 3 only with an order or charts — else schema 2 with a setup, else schema 1 (as released).
+  const fileOf = (entries: Entry[], setup: FieldSetup | null = null, parts: RecordViewParts = {}) => {
+    const live = new Set(entries.filter((entry) => !isRemovedRecord(entry)).map((entry) => entry.id))
+    const ids = [...new Set(parts.order?.ids ?? [])].filter((id) => live.has(id))
+    const order = parts.order && ids.length ? { ids, changedAt: parts.order.changedAt, changedBy: parts.order.changedBy } : undefined
+    const view = parts.insights
+    const insights = view && (view.charts.length || view.colors || view.filters) ? { charts: view.charts, ...(view.colors ? { colors: view.colors } : {}), ...(view.filters ? { filters: view.filters } : {}), changedAt: view.changedAt, changedBy: view.changedBy } : undefined
+    if (order || insights) return { schema: 3, kind: spec.kind, ...(setup ? { setup: setupForFile(setup) } : {}), ...(order ? { order } : {}), ...(insights ? { insights } : {}), [spec.list]: entries } as unknown as F
+    return (setup ? { schema: 2, kind: spec.kind, setup: setupForFile(setup), [spec.list]: entries } : { schema: 1, kind: spec.kind, [spec.list]: entries }) as unknown as F
+  }
   const empty = (): F => fileOf([])
   // RCF-02: the setup in force — a setup given, else the file's, else the built-in fields with the modes of
   // records-setup.json (schema 1, REC-07) taken over.
@@ -191,13 +237,14 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
     try { value = JSON.parse(text) } catch { throw new Error('it is not JSON') }
     const file = value as Record<string, unknown> | null
     if (!file || typeof file !== 'object' || Array.isArray(file)) throw new Error(`it is not ${aFile}`)
-    if (file.schema !== 1 && file.schema !== 2) throw new Error('it has another schema (this app reads schema 1 and 2)')
+    if (file.schema !== 1 && file.schema !== 2 && file.schema !== 3) throw new Error('it has another schema (this app reads schema 1, 2 and 3)')
     if (file.schema === 2 && file.setup === undefined) throw new Error('it has another schema (schema 2 without its setup of the fields)')
+    if (file.schema === 3 && file.order === undefined && file.insights === undefined) throw new Error('it has another schema (schema 3 without its order or charts)')
     if (file.kind !== spec.kind) throw new Error(`it is not of the kind "${spec.kind}"`)
     const list = file[spec.list]
-    if (!onlyKeys(file, file.schema === 2 ? ['schema', 'kind', 'setup', spec.list] : ['schema', 'kind', spec.list]) || !Array.isArray(list)) throw new Error(`it has no list of ${many}`)
+    if (!onlyKeys(file, file.schema === 3 ? ['schema', 'kind', 'setup', 'order', 'insights', spec.list] : file.schema === 2 ? ['schema', 'kind', 'setup', spec.list] : ['schema', 'kind', spec.list]) || !Array.isArray(list)) throw new Error(`it has no list of ${many}`)
     if (list.length > maxRecords) throw new Error(`it holds more than ${thousands(maxRecords)} entries`)
-    const setup = file.schema === 2 ? parseFieldSetup(file.setup, spec) : null
+    const setup = file.schema !== 1 && file.setup !== undefined ? parseFieldSetup(file.setup, spec) : null
     const ids = new Set<string>()
     for (const entry of list as unknown[]) {
       const problem = entryProblem(entry, setup)
@@ -206,14 +253,40 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
       if (ids.has(id)) throw new Error(`the id ${id} is there twice`)
       ids.add(id)
     }
-    return fileOf((list as Entry[]).map(ordered), setup)
+    const liveIds = new Set((list as Entry[]).filter((entry) => !isRemovedRecord(entry)).map((entry) => entry.id))
+    return fileOf((list as Entry[]).map(ordered), setup, { ...(file.order !== undefined ? { order: parseOrder(file.order, liveIds) } : {}), ...(file.insights !== undefined ? { insights: parseCharts(file.insights) } : {}) })
+  }
+  // REC-11: the order read strictly — the ids of entries of the file that are not removed, each once, with who set it.
+  function parseOrder(raw: unknown, live: Set<string>): RecordOrder {
+    const order = raw as Record<string, unknown> | null
+    if (!order || typeof order !== 'object' || Array.isArray(order) || !onlyKeys(order, ['ids', 'changedAt', 'changedBy']) || !Array.isArray(order.ids) || !order.ids.length || order.ids.length > maxRecords) throw new Error(`its order of the ${many} is not { ids, changedAt, changedBy }`)
+    const seen = new Set<string>()
+    for (const id of order.ids as unknown[]) {
+      if (typeof id !== 'string' || !live.has(id) || seen.has(id)) throw new Error(`its order of the ${many} names ${typeof id === 'string' && seen.has(id) ? `${id} twice` : `an id that is not ${a} of the file`}`)
+      seen.add(id)
+    }
+    if (!isTime(order.changedAt) || !isRecordName(order.changedBy)) throw new Error(`its order of the ${many} does not say who set it and when`)
+    return { ids: order.ids as string[], changedAt: order.changedAt, changedBy: order.changedBy }
+  }
+  // REC-13, REC-14: the charts read strictly (chartsProblem), with who changed them last.
+  function parseCharts(raw: unknown): RecordInsights {
+    const view = raw as Record<string, unknown> | null
+    if (!view || typeof view !== 'object' || Array.isArray(view) || !onlyKeys(view, ['charts', 'colors', 'filters', 'changedAt', 'changedBy'])) throw new Error('its Insights are not { charts, colors, filters, changedAt, changedBy }')
+    const problem = chartsProblem(view as { charts: unknown })
+    if (problem) throw new Error(problem)
+    if (!(view.charts as unknown[]).length && view.colors === undefined && view.filters === undefined) throw new Error('its Insights are empty')
+    if (!isTime(view.changedAt) || !isRecordName(view.changedBy)) throw new Error('its Insights do not say who changed them and when')
+    const colors = parseColors(view.colors), filters = parseInsightFilterSetup(view.filters)
+    return { charts: parseInsights(view.charts), ...(colors ? { colors } : {}), ...(filters ? { filters } : {}), changedAt: view.changedAt, changedBy: view.changedBy }
   }
   // The file's text: the entries by their time, then id (so two computers write the same text for the same records).
   // Refused (an Error with the reason) when it is not a usable file or passes a limit.
   function serialize(file: F): string {
     if (entriesOf(file).length > maxRecords) throw new Error(full)
     const entries = entriesOf(file).map(ordered).sort((x, y) => timeOf(x).localeCompare(timeOf(y)) || x.id.localeCompare(y.id))
-    const text = `${JSON.stringify(fileOf(entries, fileSetup(file)), null, 1)}\n`
+    // REC-13: the charts as the On-Demand writer writes them (the file holds them as read).
+    const out = fileOf(entries, fileSetup(file), partsOf(file)) as RecordViewParts
+    const text = `${JSON.stringify(out.insights ? { ...out, insights: { ...out.insights, charts: out.insights.charts.map(insightOut) } } : out, null, 1)}\n`
     if (bytesOf(text) > maxRecordsBytes) throw new Error(full)
     parse(text)
     return text
@@ -239,7 +312,26 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
       if (gone) merged[id] = gone
     }
     const entries = Object.values(merged).map((entry) => setup && !isRemovedRecord(entry) ? cleanEntry(entry as E, setup, spec, withTool) : entry)
-    return serialize(fileOf(entries, setup))
+    return serialize(fileOf(entries, setup, mergeParts(base ? partsOf(base) : null, partsOf(mine), partsOf(theirs), mineLater)))
+  }
+  // REC-15 (GIT-17): the order is one entry — the side that changed it, the later save's where both did (an order set
+  // meanwhile is never mixed with another); the removals of both sides then take their entries out of it, and entries
+  // added meanwhile follow it. The charts: the side that changed them, else merged as an On-Demand page's (by id, the
+  // later save's where both changed the same chart; the order, colours and filter row the later save's).
+  function mergeParts(base: RecordViewParts | null, mine: RecordViewParts, theirs: RecordViewParts, mineLater: boolean): RecordViewParts {
+    const order = merge3(base?.order, mine.order, theirs.order, mineLater)
+    const same = (x: RecordInsights | undefined, y: RecordInsights | undefined) => canonical(x) === canonical(y)
+    let insights: RecordInsights | undefined
+    if (base && same(mine.insights, base.insights)) insights = theirs.insights
+    else if ((base && same(theirs.insights, base.insights)) || same(mine.insights, theirs.insights)) insights = mine.insights
+    else if (!mine.insights || !theirs.insights) insights = mine.insights ?? theirs.insights
+    else {
+      const asParts = (view: RecordInsights | undefined) => ({ insights: view?.charts ?? [], ...(view?.colors ? { colors: view.colors } : {}), ...(view?.filters ? { insightFilters: view.filters } : {}) })
+      const merged = mergeInsightParts(base?.insights ? asParts(base.insights) : null, asParts(mine.insights), asParts(theirs.insights), mineLater)
+      const later = mine.insights.changedAt >= theirs.insights.changedAt ? mine.insights : theirs.insights
+      insights = { charts: merged.insights, ...(merged.colors ? { colors: merged.colors } : {}), ...(merged.insightFilters ? { filters: merged.insightFilters } : {}), changedAt: later.changedAt, changedBy: later.changedBy }
+    }
+    return { ...(order ? { order } : {}), ...(insights ? { insights } : {}) }
   }
 
   // ---- recording and changing ----
@@ -380,7 +472,7 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
     const all = entriesOf(file)
     const { entries, report } = applySetup(all.filter((entry): entry is E => !isRemovedRecord(entry)), current, next, spec, withTool)
     const byId = new Map(entries.map((entry) => [entry.id, entry]))
-    return { file: checked(fileOf(all.map((entry) => byId.get(entry.id) ?? entry), { ...setupForFile(next), changedAt: at, changedBy: who })), report }
+    return { file: checked(fileOf(all.map((entry) => byId.get(entry.id) ?? entry), { ...setupForFile(next), changedAt: at, changedBy: who }, partsOf(file))), report }
   }
   // RCF-07: the commit message of a field setup save — what was removed, with how many entries lost a value.
   const fieldsMessage = (report: SetupReport, name: string) => {
@@ -404,6 +496,30 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
   const isEnded = (entry: { status: string }) => entry.status === ended
   // Every record that is not removed: those not closed (not Stopped) first, newest first.
   const listed = (file: F): E[] => live(file).sort((x, y) => Number(isEnded(x)) - Number(isEnded(y)) || y.at.localeCompare(x.at) || x.id.localeCompare(y.id))
+  // REC-12: the entries in the order shown by default — the order set by the managers, the entries not in it (recorded
+  // since) after it, oldest first; without an order as listed (not closed first, newest first).
+  const inOrder = (file: F): E[] => {
+    const order = partsOf(file).order
+    if (!order) return listed(file)
+    const all = live(file), byId = new Map(all.map((entry) => [entry.id, entry]))
+    const first = order.ids.flatMap((id) => byId.get(id) ?? [])
+    const set = new Set(order.ids)
+    return [...first, ...all.filter((entry) => !set.has(entry.id)).sort((x, y) => x.at.localeCompare(y.at) || x.id.localeCompare(y.id))]
+  }
+  const orderOf = (file: F) => partsOf(file).order ?? null
+  const chartsOf = (file: F) => partsOf(file).insights ?? null
+  // REC-11: the file with the order set by a holder of the manage permission (the ids of every entry, as shown).
+  const setOrder = (file: F, ids: readonly string[], by: string, at: string): F => checked(fileOf(entriesOf(file), fileSetup(file), { ...partsOf(file), order: { ids: [...ids], changedAt: at, changedBy: nameOf(by) } }))
+  // REC-13: the file with the charts and tables of the Insights tab, normalised as the On-Demand reader keeps them;
+  // refused with the reason when they pass the limit or hold an e-mail address or what looks like a secret.
+  function setCharts(file: F, view: { charts: Insight[]; colors?: ColorPins; filters?: InsightFilterSetup }, by: string, at: string): F {
+    const who = nameOf(by)
+    if (view.charts.length > maxRecordCharts) throw new Error(`Not saved: the Insights may hold up to ${maxRecordCharts} charts and tables.`)
+    const charts = parseInsights(view.charts.map(insightOut)), colors = parseColors(view.colors), filters = parseInsightFilterSetup(view.filters)
+    const problem = chartsProblem({ charts: charts.map(insightOut), colors, filters })
+    if (problem) throw new Error(`Not saved: ${problem.replace(/^its Insights/, 'the Insights')}.`)
+    return checked(fileOf(entriesOf(file), fileSetup(file), { ...partsOf(file), insights: { charts, ...(colors ? { colors } : {}), ...(filters ? { filters } : {}), changedAt: at, changedBy: who } }))
+  }
   const openCount = (file: F) => live(file).filter((entry) => !isEnded(entry)).length
   // The label of a status in the setup in force (RCF-05: a renamed status keeps its key and its meaning).
   const statusLabel = (status: string, file?: F | null, fields?: Fields) => valueLabel(fieldOf(setupOf(file, fields), 'status'), status) || statuses?.find(([value]) => value === status)?.[1] || (status === 'closed' ? 'Closed' : 'Open')
@@ -441,7 +557,7 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
     if (env.fileError) return `The ${many} file in Git storage cannot be used (${env.fileError}).`
     return env.loaded ? '' : `Reading the ${many} from Git storage…`
   }
-  return { spec, withTool, empty, live, newId, parse, serialize, mergeText, setupOf, fileSetup, emptyDraft, draftHasText, draftsProblem, featuresMissing, withHidden, countText, add, change, close, reopen, remove, commitMessage, setFields, fieldsMessage, gapsOf, rights, isEnded, listed, openCount, statusLabel, titleSuggestions, toolSuggestions, adaptiveOf, suggestionHint, blocked, listNote, startStatus: (file: F | null, fields?: Fields) => first(setupOf(file, fields)) }
+  return { inOrder, orderOf, chartsOf, setOrder, setCharts, spec, withTool, empty, live, newId, parse, serialize, mergeText, setupOf, fileSetup, emptyDraft, draftHasText, draftsProblem, featuresMissing, withHidden, countText, add, change, close, reopen, remove, commitMessage, setFields, fieldsMessage, gapsOf, rights, isEnded, listed, openCount, statusLabel, titleSuggestions, toolSuggestions, adaptiveOf, suggestionHint, blocked, listNote, startStatus: (file: F | null, fields?: Fields) => first(setupOf(file, fields)) }
 }
 const typeValue = (value: unknown) => value === undefined || value === null ? undefined : String(value)
 // A kind with its own types erased: what the shared hook and pop-up work with, whatever the kind.

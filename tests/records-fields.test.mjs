@@ -8,7 +8,7 @@ import { slideMakers } from '../src/piMeeting.ts'
 import { adaptiveSuggestions, applySetup, builtInFieldSetup, deletesData, filterOptions, foldKey, maxFields, mergeSetups, noValueKey, parseFieldSetup, passesFilter, reportLines, setupProblem, valueText } from '../src/recordFields.ts'
 import { riskRecords, risksForMeeting } from '../src/risks.ts'
 
-// RCF-01…RCF-14 Fields of risks, improvements and AI initiatives set up by their managers. Synthetic names and data only.
+// RCF-01…RCF-17 Fields of risks, improvements and AI initiatives set up by their managers. Synthetic names and data only.
 const tia = 'Tia Member', tom = 'Tom Owner', ada = 'Ada Admin'
 const at = (day, time = '09:00:00') => `2026-12-${String(day).padStart(2, '0')}T${time}Z`
 const rid = (n) => `r-${String(n).padStart(12, '0')}`
@@ -38,7 +38,7 @@ test('RCF-01, RCF-02: a file without a setup reads and is written exactly as bef
   assert.equal(JSON.parse(text).schema, 1)
   assert.equal(risks.serialize(risks.parse(text)), text, 'byte for byte')
   const legacy = risks.setupOf(risks.parse(text), { description: 'required', features: 'hidden' })
-  assert.deepEqual(legacy.fields.map((field) => [field.key, field.label, field.type, field.mode]), [['title', 'Risk', 'text', 'required'], ['description', 'Description', 'longtext', 'required'], ['features', 'Features', 'features', 'hidden'], ['status', 'Status', 'fixed', 'required']])
+  assert.deepEqual(legacy.fields.map((field) => [field.key, field.label, field.type, field.mode]), [['title', 'Risk category', 'text', 'required'], ['description', 'Description', 'longtext', 'required'], ['features', 'Features', 'features', 'hidden'], ['status', 'Status', 'fixed', 'required']])
   assert.deepEqual(initiativeRecords.setupOf(null).fields.map((field) => field.key), ['title', 'tool', 'status', 'benefit', 'description', 'features'])
   assert.deepEqual(initiativeRecords.setupOf(null).fields.find((field) => field.key === 'tool').values.map((value) => value.label), ['ChatGPT', 'Claude', 'In-house tool'])
   // The migration in memory becomes the file's own setup at the first save of the fields.
@@ -287,4 +287,71 @@ test('RCF-06, RCF-14: the fields are changed by the kind\'s manage permission, i
   assert.match(risks.blocked({ ...env, isSample: true }), /Synthetic sample data/)
   assert.match(risks.blocked({ ...env, readOnly: true }), /View only/)
   assert.throws(() => improvementRecords.setFields(improvementRecords.empty(), improvementRecords.setupOf(null), 'ana@example.com', at(1)), /your name is not known/)
+})
+
+// RCF-15…RCF-17: the core title as an Adaptive dropdown with starting values; the default name of the risks' title.
+const titled = (values, kind = risks) => ({ fields: builtInFieldSetup(kind.spec).fields.map((field) => field.key === 'title' ? { ...field, type: 'adaptive', values } : field) })
+const categories = [{ key: vk(11), label: 'Supplier delay' }, { key: vk(12), label: 'Calibration gap' }]
+
+test('RCF-15: the core title can be an Adaptive dropdown with starting values — read strictly, offered after the titles recorded, a typed title offered to everyone after the save; the same for every kind (TC-RCF-13)', () => {
+  const ok = (setup, kind = risks) => parseFieldSetup(setup, kind.spec)
+  for (const kind of [risks, improvementRecords, initiativeRecords]) assert.deepEqual(ok(titled(categories, kind), kind).fields[0], { key: 'title', label: kind.spec.field, type: 'adaptive', mode: 'required', values: categories })
+  assert.equal(ok(titled([])).fields[0].values.length, 0, 'an empty list is allowed')
+  assert.throws(() => ok({ fields: builtIn.fields.map((field) => field.key === 'title' ? { ...field, values: categories } : field) }), /not a dropdown and has values/, 'a Text title has no list')
+  assert.throws(() => ok({ fields: builtIn.fields.map((field) => field.key === 'description' ? { ...field, type: 'adaptive', values: [] } : field) }), /type that is not usable/, 'only the title')
+  assert.throws(() => ok({ fields: builtIn.fields.map((field) => field.key === 'title' ? { ...field, type: 'fixed', values: categories } : field) }), /type that is not usable/)
+  assert.throws(() => ok(titled([{ key: vk(1), label: 'y'.repeat(81) }])), /1 to 80 characters/)
+  assert.throws(() => ok(titled(Array.from({ length: 201 }, (_, n) => ({ key: vk(n), label: `V${n}` })))), /0 to 200 values/)
+  assert.throws(() => ok(titled([{ key: vk(1), label: 'Ask ana@example.com' }])), /holds an e-mail address/)
+  // Text ↔ Adaptive dropdown for the title only; every other type stays.
+  assert.equal(setupProblem(risks.spec, builtIn, titled(categories)), '')
+  assert.equal(setupProblem(risks.spec, titled(categories), builtIn), '')
+  assert.match(setupProblem(risks.spec, risks.setupOf(filed()), { fields: risks.setupOf(filed()).fields.map((field) => field.key === fk(2) ? { ...field, type: 'text', values: undefined } : field) }), /type of "Area" cannot be changed/)
+  // Saved in the kind's file (schema 2), read back the same; the entries' titles stay plain text.
+  const file = risks.setFields(filed(), { fields: [...titled(categories).fields, severity, area, due, cost, owner] }, ada, at(3)).file
+  const text = risks.serialize(file)
+  assert.deepEqual(JSON.parse(text).setup.fields[0], { key: 'title', label: 'Risk category', type: 'adaptive', mode: 'required', values: categories })
+  assert.equal(risks.serialize(risks.parse(text)), text)
+  assert.deepEqual(risks.live(file).map((entry) => entry.title).sort(), ['Lab booked', 'Supplier late'], 'titles recorded before are left as they are')
+  // A Text title is written as before: no list, readable by every release since v16.0.0.
+  assert.equal('values' in risks.setFields(risks.empty(), builtIn, ada, at(1)).file.setup.fields[0], false)
+  // Offered: the titles recorded (with their count), then the starting values no entry uses yet; before the read, the values.
+  assert.deepEqual(risks.adaptiveOf(file, 'title').map((entry) => [entry.title, entry.count]), [['Lab booked', 1], ['Supplier late', 1], ['Supplier delay', 0], ['Calibration gap', 0]])
+  assert.deepEqual(risks.adaptiveOf(null, 'title', titled(categories)).map((entry) => entry.title), ['Supplier delay', 'Calibration gap'])
+  const more = risks.add(file, [draft('Supplier delay', { description: 'The rig is two weeks late.' }), draft('Budget overrun')], tom, at(4), [rid(3), rid(4)])
+  assert.deepEqual(risks.adaptiveOf(more, 'title').map((entry) => [entry.title, entry.count]).slice(-2), [['Supplier late', 1], ['Calibration gap', 0]])
+  assert.ok(risks.adaptiveOf(more, 'title').some((entry) => entry.title === 'Budget overrun' && entry.count === 1), 'a typed title is offered to everyone')
+  assert.equal(risks.live(more).find((entry) => entry.id === rid(3)).title, 'Supplier delay', 'the title is the text chosen')
+  // No default is pre-filled.
+  assert.equal(risks.emptyDraft(titled(categories)).title, '')
+  // The form uses the shared Adaptive dropdown control for it.
+  const dialog = readFileSync(new URL('../src/components/RecordDialog.tsx', import.meta.url), 'utf8')
+  assert.match(dialog, /const titles = listed \? lists\.adaptive\.title \?\? \[\] : lists\.titles/)
+})
+
+test('RCF-16: renaming or removing a value of the title never changes or deletes a title and asks nothing; back to Text drops the list and keeps every title (TC-RCF-14)', () => {
+  const start = risks.setFields(risks.empty(), titled(categories), ada, at(1)).file
+  const file = risks.add(start, [draft('Supplier delay'), draft('Calibration gap')], tia, at(2), [rid(1), rid(2)])
+  const current = risks.setupOf(file)
+  const next = titled([{ key: vk(11), label: 'Supplier late delivery' }])
+  const { entries, report } = applySetup(risks.live(file), current, next, risks.spec, false)
+  assert.deepEqual(entries.map((entry) => entry.title).sort(), ['Calibration gap', 'Supplier delay'])
+  assert.deepEqual([report.removedValues, report.renamedValues], [[], []])
+  assert.equal(deletesData(report), false, 'no question at Save to Git')
+  const saved = risks.setFields(file, next, ada, at(3)).file
+  assert.deepEqual(risks.live(saved).map((entry) => entry.title).sort(), ['Calibration gap', 'Supplier delay'])
+  const text = risks.setFields(saved, builtIn, ada, at(4)).file
+  assert.equal(risks.setupOf(text).fields[0].type, 'text')
+  assert.equal(risks.setupOf(text).fields[0].values, undefined)
+  assert.deepEqual(risks.live(text).map((entry) => entry.title).sort(), ['Calibration gap', 'Supplier delay'])
+})
+
+test('RCF-17: the risks\' title is named Risk category by default; a name saved before is kept; the kind keeps its name (TC-RCF-15)', () => {
+  assert.equal(builtIn.fields[0].label, 'Risk category')
+  assert.equal(risks.setupOf(null).fields[0].label, 'Risk category')
+  assert.deepEqual([risks.spec.One, risks.spec.Many, risks.spec.button, risks.spec.record], ['Risk', 'Risks', 'Record Risk', 'Record risk'])
+  assert.equal(improvementRecords.setupOf(null).fields[0].label, 'Improvement')
+  assert.equal(initiativeRecords.setupOf(null).fields[0].label, 'Initiative')
+  const named = risks.setFields(risks.empty(), { fields: builtIn.fields.map((field) => field.key === 'title' ? { ...field, label: 'Risk' } : field) }, ada, at(1)).file
+  assert.equal(risks.setupOf(risks.parse(risks.serialize(named))).fields[0].label, 'Risk', 'a saved setup keeps its name')
 })
