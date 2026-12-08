@@ -5,7 +5,7 @@ import { ReleaseSettingsContext } from '../useStreamEpics'
 import { allStreams, sameStream } from '../streams'
 import { meetingStreamEpics } from '../piMeetingSources'
 import { MultiSelect } from './MultiSelect'
-import { colourNotesNote, fieldNotesNote, tickStream, defaultAccent, defaultLearningsColour, defaultStrugglesColour, colourProblem, contrastRatio, deckText, defaultGeneralName, defaultLongRunning, defaultMeetingSettings, defaultPiTitle, defaultTitleDate, discussionColourProblem, epicOrderLabel, fillPlaceholders, generalProblem, groupLabel, groupNotesNote, groupProblem, isHexColour, maxAgenda, maxFooter, maxGroupName, maxGroups, maxLongRunning, maxShortName, maxSubtitle, maxTeam, maxTitle, meetingPlaceholders, meetingSettingsChanges, meetingSettingsProblems, monthsLabel, oldPiLimitsNote, slideNotesNote, titlePageFields, usesTitlePage, type EpicOrder, type GeneralGroup, type MeetingGroup, type MeetingSettings, type TitlePageKey, type TitleTheme } from '../piMeetingSettings'
+import { colourNotesNote, defaultRepeatCarryPis, fieldNotesNote, maxRepeatCarryPis, minRepeatCarryPis, repeatCarryPisOf, tickStream, defaultAccent, defaultLearningsColour, defaultStrugglesColour, colourProblem, contrastRatio, deckText, defaultGeneralName, defaultLongRunning, defaultMeetingSettings, defaultPiTitle, defaultTitleDate, discussionColourProblem, epicOrderLabel, fillPlaceholders, generalProblem, groupLabel, groupNotesNote, groupProblem, isHexColour, maxAgenda, maxFooter, maxGroupName, maxGroups, maxLongRunning, maxShortName, maxSubtitle, maxTeam, maxTitle, meetingPlaceholders, meetingSettingsChanges, meetingSettingsProblems, monthsLabel, oldPiLimitsNote, slideNotesNote, titlePageFields, usesTitlePage, type EpicOrder, type GeneralGroup, type MeetingGroup, type MeetingSettings, type TitlePageKey, type TitleTheme } from '../piMeetingSettings'
 import { completeHidden, completeOrder, defaultSlideOrder, moveKind, sameOrder, slideKindLabel, slideKindNote, type SlideKind } from '../piMeetingSlides'
 import type { PiFormStore } from '../usePiFormSetup'
 import type { AzureWorkItem } from '../domain'
@@ -76,6 +76,7 @@ export function PiMeetingSettingsPanel({ store, block, by, items = [], onOpenGro
     <SettingsSummary rows={[
       ['Release-based streams', settings.streams.length ? settings.streams.join(', ') : 'None ticked (the Releases slide says “No release-based streams chosen”)'],
       ['Long-running after (months)', `${monthsLabel(settings.longRunningMonthsDefault)} by default${own.length ? `; ${own.map(([epic, count]) => `${epicTitle(Number(epic))}: ${monthsLabel(count)}`).join('; ')}` : ''}`],
+      ['Repeat carry-overs', `Carried forward in at least ${repeatCarryPisOf(settings)} PIs in a row, or long-running`],
       ['Order Epics by', epicOrderLabel[settings.epicOrder]],
       ['Title slide', `${titleSummary(settings)} (${settings.titleTheme})`],
       ['Footer', `n / N (left) · ${fillPlaceholders(settings.footer, example) || 'no centre text'} · ${fillPlaceholders(settings.orgName ?? '', example) || 'no Org name'} (right); not on the title slide`],
@@ -220,6 +221,8 @@ function MeetingSettingsEditor({ settings, blocked, streamEpics, epicTitle, onSa
           {epics.map((epic) => <tr key={epic}><td>{epicTitle(epic)}</td><td><input type="number" aria-label={`Long-running after, ${epicTitle(epic)}`} min={1} max={maxLongRunning} step={1} placeholder={`${draft.longRunningMonthsDefault} (default)`} value={draft.longRunningMonths[String(epic)] ?? ''} onChange={(event) => setLong(epic, event.target.value)} /></td></tr>)}
         </tbody></table></div>
         <small className="muted">A Feature not Closed / Done whose Created Date is more than this many calendar months before the build is long-running (created 20 May, 6 months: from 21 Nov). {epics.length ? 'Empty: the default.' : draft.streams.length ? 'No Epics are mapped to the ticked streams (Admin → Streams → Stream mapping).' : 'Tick a stream to set a number per Epic.'}</small>
+        <h3>Repeat carry-overs</h3>
+        <label>Carried forward in at least (PIs in a row)<input type="number" aria-label="Repeat carry-overs, at least PIs in a row" required min={minRepeatCarryPis} max={maxRepeatCarryPis} step={1} value={draft.repeatCarryPis ?? defaultRepeatCarryPis} onChange={(event) => set({ repeatCarryPis: event.target.value === '' ? defaultRepeatCarryPis : Number(event.target.value) })} /><small>The Repeat carry-overs slide lists a Feature of the PI carried forward in at least this many PIs in a row ({minRepeatCarryPis} to {maxRepeatCarryPis}; default {defaultRepeatCarryPis}), and every long-running Feature of the PI (the months above, whatever its stream).</small></label>
       </section>
     </div>
     {tried && problems.length > 0 && <Notice tone="error">{problems.join(' ')}</Notice>}
