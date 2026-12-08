@@ -186,3 +186,36 @@ test('CMR-12: the Monthly pack’s default line is labelled “Content / Model R
   const line = defaultPackSetup.lines.find((entry) => entry.id === 'content')
   assert.deepEqual([line.label, line.streams], ['Content / Model Releases', ['Content']])
 })
+
+test('CMR-13: a model release is in every month one of its documents’ date is in — the same column and months as S&S IT; documents without a readable date counted and shown (TC-CMR-13)', () => {
+  // A Windchill export with another date column after "Last Modified" and Last Modified written with a time zone.
+  const wide = ['Number', 'Name', 'Location', 'Last Modified', 'Created Date']
+  const at = (Number, Name, Location, modified, created = '2025-01-01') => ({ Number, Name, Location, 'Last Modified': modified, 'Created Date': created })
+  const rows = [
+    at('M-1', 'Plan', '/Models/GRP-A/Model X/1.0', '2026-10-02 09:15:23 CEST'),
+    at('M-2', 'Report', '/Models/GRP-A/Model X/1.0', '10/5/26 9:15 AM'),
+    at('M-3', 'Notes', '/Models/GRP-A/Model X/1.0', '2026-11-03T08:00:00.000Z'),
+    at('M-4', 'Index', '/Models/GRP-B/Model Y', 'Thu Oct 01 23:30:00 UTC 2026'),
+    at('M-5', 'Draft', '/Models/GRP-B/Model W', 'last week'),
+    at('M-6', 'Empty', '/Models/GRP-B/Model W', ''),
+    at('S-1', 'Service Tool Report', '/Products/Service Tool/Release 3.1', '2026/10/03 10:00'),
+  ]
+  const model = modelReleases(rows, wide, filter)
+  assert.equal(model.dateColumn, 'Last Modified')
+  const months = Object.fromEntries(model.releases.map((entry) => [`${entry.name} ${entry.release}`.trim(), entry.months.sort()]))
+  assert.deepEqual(months, { 'Model X 1.0': ['2026-10', '2026-11'], 'Model Y': ['2026-10'], 'Model W': [] }, 'every month a document’s Last Modified is in, as written (CEST, Z and UTC not shifted)')
+  assert.deepEqual([model.undated, model.undatedExample], [2, 'last week'], 'two documents without a readable date; the first value as written')
+  // S&S IT reads the same export (without the filter: before CMR-11 leaves the rows out) with the same column and months.
+  const sit = windchillReleases(rows, wide, {})
+  assert.equal(sit.dateColumn, model.dateColumn, 'one date column per export')
+  const sitX = sit.releases.find((entry) => entry.locations.includes('/Models/GRP-A/Model X/1.0'))
+  assert.deepEqual(sitX?.months.sort(), months['Model X 1.0'], 'the same months as S&S IT for the same documents')
+  // The count of the month: the Windchill releases of the month (releasesInMonth over months, as S&S IT).
+  const settings = { modelReleases: { folders: ['GRP-A', 'GRP-B'] } }
+  const source = { viewId: 'w1', name: 'S&S IT', fetchedAt: '2026-11-20T00:00:00Z', query: 'file:sns.csv', columns: wide, rows }
+  const content = (month) => defaultStreamReleases({ azureSources: [], releaseSourceSettings: settings, windchillSources: [source] }, [], month).find((stream) => stream.name === 'Content')
+  assert.deepEqual(content('2026-10').releases.map((entry) => `${entry.name} ${entry.release}`.trim()).sort(), ['Model X 1.0', 'Model Y'], 'October: Model X 1.0 and Model Y')
+  assert.deepEqual([content('2026-10').models?.windchill, content('2026-10').models?.documents], [2, 3], 'their documents of the month: Plan, Report, Index')
+  assert.deepEqual(content('2026-11').releases.map((entry) => `${entry.name} ${entry.release}`.trim()), ['Model X 1.0'], 'November: Model X 1.0 again (Notes)')
+  assert.deepEqual(modelReleases(rows, ['Number', 'Name', 'Location'], filter).undated, 6, 'no date column: every document of a release is undated')
+})

@@ -164,18 +164,31 @@ export function parseExportDate(text: string): number | undefined {
     const at = Date.UTC(year, month - 1, day, ...parts)
     return new Date(at).getUTCDate() === day ? at : undefined
   }
-  const clock = String.raw`(?:[\sT]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(?:(AM|PM))?\s*(?:Z|UTC|[+-]\d{2}:?\d{2})?)?`
+  // CMR-13: a time-zone marker after the time ("Z", "UTC", "GMT", "CET", "CEST", "+01:00", "UTC+1") is allowed and
+  // ignored — the date and time are read as written (wall clock, UTC, NAV-51), never shifted to another day.
+  const zone = String.raw`(?:\s*(?:Z|(?:UTC|GMT|CET|CEST|MET|MEST|WET|WEST|EET|EEST|BST|IST|EST|EDT|CST|CDT|MST|MDT|PST|PDT|JST|KST|SGT|AEST|AEDT)(?:\s*[+-]\d{1,2}(?::?\d{2})?)?|[+-]\d{2}:?\d{2}))?`
+  const clock = String.raw`(?:,?[\sT]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(?:(AM|PM))?)?${zone}`
+  // A leading weekday ("Thu", "Thursday,") is allowed before a date with the month as a word.
+  const weekday = String.raw`(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+)?`
   const pm = (hours: string | undefined, marker: string | undefined) => { let h = Number(hours ?? 0); if (marker?.toUpperCase() === 'PM' && h < 12) h += 12; if (marker?.toUpperCase() === 'AM' && h === 12) h = 0; return String(h) }
+  // A two-digit year ("10/1/26") is 20yy — only where a date is written with slashes or the month as a word.
+  const year = (text: string) => text.length === 2 ? 2000 + Number(text) : Number(text)
   let m = new RegExp(String.raw`^(\d{4})-(\d{2})-(\d{2})${clock}$`, 'i').exec(value)
   if (m) return stamp(Number(m[1]), Number(m[2]), Number(m[3]), time(pm(m[4], m[7]), m[5], m[6]))
-  m = new RegExp(String.raw`^(\d{1,2})[-\s.]([A-Za-z]{3})[A-Za-z]*[-\s.,]+(\d{4})${clock}$`, 'i').exec(value)
-  if (m) { const month = monthNames.indexOf(m[2].toLowerCase()) + 1; return month ? stamp(Number(m[3]), month, Number(m[1]), time(pm(m[4], m[7]), m[5], m[6])) : undefined }
-  m = new RegExp(String.raw`^([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{1,2}),?\s+(\d{4})${clock}$`, 'i').exec(value)
+  // Year first with slashes or dots, or a one-digit month or day: 2026/10/01, 2026.10.01, 2026-10-1.
+  m = new RegExp(String.raw`^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})${clock}$`, 'i').exec(value)
+  if (m) return stamp(Number(m[1]), Number(m[3]), Number(m[4]), time(pm(m[5], m[8]), m[6], m[7]))
+  m = new RegExp(String.raw`^${weekday}(\d{1,2})[-\s.]([A-Za-z]{3})[A-Za-z]*\.?[-\s.,]+(\d{4}|\d{2})${clock}$`, 'i').exec(value)
+  if (m) { const month = monthNames.indexOf(m[2].toLowerCase()) + 1; return month ? stamp(year(m[3]), month, Number(m[1]), time(pm(m[4], m[7]), m[5], m[6])) : undefined }
+  m = new RegExp(String.raw`^${weekday}([A-Za-z]{3})[A-Za-z]*\.?\s+(\d{1,2}),?\s+(\d{4})${clock}$`, 'i').exec(value)
   if (m) { const month = monthNames.indexOf(m[1].toLowerCase()) + 1; return month ? stamp(Number(m[3]), month, Number(m[2]), time(pm(m[4], m[7]), m[5], m[6])) : undefined }
+  // Java's date text: "Thu Oct 01 09:15:23 UTC 2026" (the zone before the year).
+  m = new RegExp(String.raw`^${weekday}([A-Za-z]{3})[A-Za-z]*\s+(\d{1,2})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?${zone}\s+(\d{4})$`, 'i').exec(value)
+  if (m) { const month = monthNames.indexOf(m[1].toLowerCase()) + 1; return month ? stamp(Number(m[6]), month, Number(m[2]), time(m[3], m[4], m[5])) : undefined }
   m = new RegExp(String.raw`^(\d{1,2})\.(\d{1,2})\.(\d{4})${clock}$`, 'i').exec(value)
   if (m) return stamp(Number(m[3]), Number(m[2]), Number(m[1]), time(pm(m[4], m[7]), m[5], m[6]))
-  m = new RegExp(String.raw`^(\d{1,2})/(\d{1,2})/(\d{4})${clock}$`, 'i').exec(value)
-  if (m) { const a = Number(m[1]), b = Number(m[2]); const [month, day] = a > 12 ? [b, a] : [a, b]; return stamp(Number(m[3]), month, day, time(pm(m[4], m[7]), m[5], m[6])) }
+  m = new RegExp(String.raw`^(\d{1,2})/(\d{1,2})/(\d{4}|\d{2})${clock}$`, 'i').exec(value)
+  if (m) { const a = Number(m[1]), b = Number(m[2]); const [month, day] = a > 12 ? [b, a] : [a, b]; return stamp(year(m[3]), month, day, time(pm(m[4], m[7]), m[5], m[6])) }
   return undefined
 }
 
@@ -245,7 +258,10 @@ export function modelReleases(rows: Record<string, unknown>[], columns: string[]
   const location = locationColumn(columns), nameColumn = documentNameColumn(columns), date = dateColumn(columns)
   const byKey = new Map<string, ModelRelease>()
   const documents: ModelDocument[] = []
-  if (!filter?.folders.length || !location) return { releases: [] as ModelRelease[], documents, locationColumn: location, dateColumn: date, nameColumn }
+  // CMR-13: the documents of a release whose date cell (the date column, as S&S IT reads it) holds no readable date —
+  // empty or in a format not read — and the first such value as written, to show the user.
+  let undated = 0, undatedExample = ''
+  if (!filter?.folders.length || !location) return { releases: [] as ModelRelease[], documents, locationColumn: location, dateColumn: date, nameColumn, undated, undatedExample }
   for (const row of rows) {
     const folder = windchillCell(row, location).trim()
     const hit = modelFolderMatch(folder, filter)
@@ -259,12 +275,13 @@ export function modelReleases(rows: Record<string, unknown>[], columns: string[]
     if (!entry.locations.includes(folder)) entry.locations.push(folder)
     const when = date ? windchillCell(row, date) : ''
     const at = parseExportDate(when)
+    if (at === undefined) { undated += 1; if (!undatedExample && when.trim()) undatedExample = when.trim().slice(0, 60) }
     if (at !== undefined) { const month = utcMonthKey(at)!; if (!entry.months.includes(month)) entry.months.push(month) }
     if (at !== undefined ? entry.latestAt === undefined || at > entry.latestAt : entry.latestAt === undefined && when > entry.latest) { entry.latest = when; entry.latestAt = at }
     byKey.set(key, entry)
   }
   const releases = [...byKey.values()].sort((a, b) => (b.latestAt ?? -Infinity) - (a.latestAt ?? -Infinity) || a.group.localeCompare(b.group, undefined, { sensitivity: 'base' }) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || b.release.localeCompare(a.release, undefined, { numeric: true }))
-  return { releases, documents, locationColumn: location, dateColumn: date, nameColumn }
+  return { releases, documents, locationColumn: location, dateColumn: date, nameColumn, undated, undatedExample }
 }
 // Read once per imported data set and filter (KB-27).
 const modelCache = new WeakMap<object, Map<string, ReturnType<typeof modelReleases>>>()
