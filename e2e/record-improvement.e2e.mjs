@@ -98,11 +98,11 @@ test('TC-IMP-01: Record Improvement on Home — a scope for improvement with a F
   assert.equal(await text(panel.locator('.record-count')), '1 of 1 improvements · 1 open')
   const row = panel.locator('tbody tr', { hasText: 'Review checklists earlier in the sprint' })
   await row.waitFor()
-  assert.deepEqual(await panel.locator('thead th').allInnerTexts().then((cells) => cells.map((cell) => cell.replace(/\s+/g, ' ').trim().toLowerCase()).filter(Boolean)), ['improvement', 'description', 'features', 'recorded by', 'recorded', 'status', 'actions'])
+  assert.deepEqual(await panel.locator('thead th').allInnerTexts().then((cells) => cells.map((cell) => cell.replace(/\s+/g, ' ').trim().toLowerCase()).filter(Boolean)), ['improvement', 'description', 'features', 'status', 'recorded by', 'recorded', 'actions'])
   const cells = (await row.locator('td').allInnerTexts()).map((cell) => cell.replace(/\s+/g, ' ').trim())
-  assert.deepEqual(cells.slice(0, 4), ['Review checklists earlier in the sprint', 'Findings arrive in the last days; a first pass in week one would spread the work.', 'Sample tracking labels', 'Tia Member'])
-  assert.match(cells[4], /^\d{1,2} [A-Z][a-z]{2} \d{4}$/, 'the date in the short form')
-  assert.equal(cells[5], 'Open')
+  // RCF-11: the columns in the order of the fields (Status after Features), then Recorded by and Recorded.
+  assert.deepEqual(cells.slice(0, 5), ['Review checklists earlier in the sprint', 'Findings arrive in the last days; a first pass in week one would spread the work.', 'Sample tracking labels', 'Open', 'Tia Member'])
+  assert.match(cells[5], /^\d{1,2} [A-Z][a-z]{2} \d{4}$/, 'the date in the short form')
   assert.deepEqual(await row.getByRole('button').allInnerTexts(), ['Change…', 'Close', 'Remove…'])
   for (const button of await row.getByRole('button').all()) assert.ok((await button.boundingBox()).x + (await button.boundingBox()).width <= 1440, 'every action is visible at 1440 px')
   // IMP-01: in the classic view, which has no Home, the profile menu holds the three entries in the same order.

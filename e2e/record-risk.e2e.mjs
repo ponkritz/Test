@@ -200,8 +200,8 @@ test('TC-RSK-01: the monthly question — Not now returns at the next load, No r
   const row = panel.locator('tbody tr', { hasText: 'Supplier delivers the lab rig late' })
   await row.waitFor()
   const cells = (await row.locator('td').allInnerTexts()).map((cell) => cell.replace(/\s+/g, ' ').trim())
-  assert.deepEqual(cells.slice(0, 4), ['Supplier delivers the lab rig late', 'The supplier announced two more weeks; the rig is needed for the verification.', 'Lab rig upgrade, Fixture library refresh', 'Tia Member'])
-  assert.equal(cells[5], 'Open')
+  // RCF-11: the columns in the order of the fields (Status after Features), then Recorded by and Recorded.
+  assert.deepEqual(cells.slice(0, 5), ['Supplier delivers the lab rig late', 'The supplier announced two more weeks; the rig is needed for the verification.', 'Lab rig upgrade, Fixture library refresh', 'Open', 'Tia Member'])
   assert.deepEqual(await row.getByRole('button').allInnerTexts(), ['Change…', 'Close', 'Remove…'])
   await shot(page, 'risk-all')
   assert.equal(await question(page).count(), 0, 'a saved risk answered the month')
