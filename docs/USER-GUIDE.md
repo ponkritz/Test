@@ -1098,7 +1098,7 @@ The **KPI tracker** (from the Team Insights tile on Home) shows the team's KPI w
 
 ### Release pages per stream
 
-**Release Details** has one page per stream: **DP**, **CP**, **IOCC**, **Content** and **Tool Validations** from Azure DevOps Server, and **S&S IT** and **ECP** from Windchill exports. The menu lists them in one list from A to Z. A stream that is not set up yet shows **＋** in the menu and leads to its setup.
+**Release Details** has one page per stream: **DP**, **CP**, **IOCC**, **Content / Model Releases** and **Tool Validations** from Azure DevOps Server (Content / Model Releases adds the model releases of the S&S IT Windchill export, below), and **S&S IT** and **ECP** from Windchill exports. The menu lists them in one list from A to Z. A stream that is not set up yet shows **＋** in the menu and leads to its setup.
 
 Every Release page looks the same, top to bottom:
 
@@ -1109,7 +1109,15 @@ Every Release page looks the same, top to bottom:
 
 **Create Feature** on a release without a match opens the New Feature form, titled for that release. Load the QMS-0025 board first.
 
-**Create Features** (DP, IOCC and Content) ticks several releases and creates a Feature for each under the stream's **bulk creation Epic**. The DP and IOCC pop-ups fill the window; DP also sets each Feature's Start and Target dates (DRPE Date and DDT Date by default, set in Admin → Streams → Bulk creation → DP bulk creation dates) and, with an optional tick box (not ticked by default), creates a Time Writing Task for every month from the Start date's month to the Target date's month instead of the current month only. No Epic is built in: until one is mapped, the button is disabled and says *"No DP bulk creation Epic is set: map it in Admin → Streams → Bulk creation."* **Open Bulk creation Epics** next to it takes you there. The Tool Owner enters the Epic ID under **Shared** and saves it to Git for everyone; anyone can enter their own under **Mine**, which is kept in this browser and used for them instead.
+**Create Features** (DP, IOCC and Content / Model Releases) ticks several releases and creates a Feature for each under the stream's **bulk creation Epic**. The DP and IOCC pop-ups fill the window; DP also sets each Feature's Start and Target dates (DRPE Date and DDT Date by default, set in Admin → Streams → Bulk creation → DP bulk creation dates) and, with an optional tick box (not ticked by default), creates a Time Writing Task for every month from the Start date's month to the Target date's month instead of the current month only. No Epic is built in: until one is mapped, the button is disabled and says *"No DP bulk creation Epic is set: map it in Admin → Streams → Bulk creation."* **Open Bulk creation Epics** next to it takes you there. The Tool Owner enters the Epic ID under **Shared** and saves it to Git for everyone; anyone can enter their own under **Mine**, which is kept in this browser and used for them instead.
+
+**Content / Model Releases.** The stream earlier called Content. Connections, Epics, naming patterns and Monthly pack lines set up for "Content" keep working: "Content" is still its stored name. Besides its Azure DevOps releases it counts the **model releases** filed in the **S&S IT Windchill export**:
+
+- The Tool Owner sets them in **Admin → Streams → Stream mapping**, on the row **Content / Model Releases · Model releases from Windchill** → **Edit…**: the **Folder level** (the 2nd folder of the Location by default) and up to 20 **Folder names** — the group folders that hold the model folders (e.g. GRP-A, GRP-B). A name matches only as a whole name, letter case ignored: "Models" matches "MODELS", not "Models 2". Without a name the stream reads Azure DevOps only.
+- Each **model folder** directly inside a group folder is a release; a sub folder of it (e.g. "1.0", "v2.0") is its release number ("v2.0" and "2.0" are the same). A release counts once, however many documents it holds, with its newest document's date. A document lying directly in a group folder is listed as "not a release".
+- The **Releases** table lists both kinds in one table with a **Source** column (Azure DevOps or Windchill) and a **Group** column; the tab **Windchill documents** lists the counted export rows. The count (and Pulse Check, the Dashboard and the Monthly pack) adds both, each release once. These documents no longer count for S&S IT.
+- New Features are titled with the release name (and number) only, e.g. "Model X 1.0"; Features already titled "Content | …" still match at 100 %.
+- When the S&S IT export is not imported, or none of its documents is in the group folders, the page says so above the table.
 
 **The QE of each release: the QE page** (DP and IOCC). The DP table's **QE** column and the QE pre-filled on each row of Create Features come from an **On-Demand Table page** — the team's **Resource Mapping** page, or any other. Set it once per bulk Epic (roles allowed to edit the shared Feature setup): **Admin → Feature setup → Setup per Epic → the DP or IOCC bulk Epic**, under User Stories:
 
@@ -1682,7 +1690,7 @@ The pages with settings also have a **⚙** at the top right, named *Settings fo
 | Team overview | Utilization bands, Standard deductions, Funded hours per day, Calculation profiles, Capacity roles, Hour classification, Holidays and common activities, the thresholds of each of the eight insights, Release counts |
 | Team Capacity | Standard deductions, Funded hours per day, Holidays and common activities, Hour classification, Capacity roles, Team Holidays and Training Epic, Utilization bands |
 | Pulse Check | Release counts, Monthly pack setup, Calculation profiles, NPRA maximum |
-| A Release Details page (DP, CP, IOCC, Content, …) | That stream's row of Stream mapping, its Release counts (CP, DP, IOCC) and its Release Classification — Setup per Epic of the stream's bulk creation Epic (DP, IOCC, Content), where the Release Classification field and its rules are under Fields & title |
+| A Release Details page (DP, CP, IOCC, Content / Model Releases, …) | That stream's row of Stream mapping, its Release counts (CP, DP, IOCC) and its Release Classification — Setup per Epic of the stream's bulk creation Epic (DP, IOCC, Content), where the Release Classification field and its rules are under Fields & title |
 
 You see only the settings you may change; a Team Member sees no ⚙. In View as the ⚙ follows the viewed person's or role's rights, the pop-up says that nothing is saved and every editor in it is read only. The ⚙ next to a tile or title is not printed and is not part of an export or the Monthly pack. Table & chart defaults and your personal settings are not listed: they stay in Admin, Look & feel and My settings. *SET-46…SET-54*
 
@@ -1748,11 +1756,11 @@ The reporting lines (the **Team tree**) are in **Admin → PO & Team mapping →
 
 ### Streams and custom streams
 
-**Admin → Streams** (Tool Owner) maps each stream to its server, project and query: **Time Writing** (QMS-0025) and the release streams DP, CP, IOCC, Content, Tool Validations, S&S IT and ECP. **Set up** adds a stream from the team's defaults. The mapping is shared through Git and applied for everyone at their next start; your PAT is never part of it.
+**Admin → Streams** (Tool Owner) maps each stream to its server, project and query: **Time Writing** (QMS-0025) and the release streams DP, CP, IOCC, Content / Model Releases (with its Windchill folder filter), Tool Validations, S&S IT and ECP. **Set up** adds a stream from the team's defaults. The mapping is shared through Git and applied for everyone at their next start; your PAT is never part of it.
 
 ![Admin → Streams (here read only, with server names replaced by made-up ones)](user-guide/images/streams.png)
 
-**＋ Add stream…** adds a **custom stream** with its own Release page. **Stream mapping** shows each stream's **Epics to match** (Features are matched in them; **Choose…** on the row), **Bulk creation** the shared bulk creation Epics (the Epic each of DP, IOCC and Content creates its Features under — none built in, so map each one the team uses; **Save to Git** commits it straight to Git, and Admin → Overview shows a stream without one under Attention; your own choice is in **My settings → My bulk creation Epics**) and **Release counts** the release counts.
+**＋ Add stream…** adds a **custom stream** with its own Release page. **Stream mapping** shows each stream's **Epics to match** (Features are matched in them; **Choose…** on the row), **Bulk creation** the shared bulk creation Epics (the Epic each of DP, IOCC and Content / Model Releases creates its Features under — none built in, so map each one the team uses; **Save to Git** commits it straight to Git, and Admin → Overview shows a stream without one under Attention; your own choice is in **My settings → My bulk creation Epics**) and **Release counts** the release counts.
 
 Your own read-only views are in **My settings → My views**: they appear under **Other views** in your menu only, and never change a stream.
 
