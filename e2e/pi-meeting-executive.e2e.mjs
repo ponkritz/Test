@@ -235,6 +235,7 @@ test('TC-PIR-61: the Scrum Master sets up the meeting presentation (a low-contra
   // 1 month), each once, with the Assigned To by display name (never the e-mail) instead of the Product Owner.
   await go('Repeat carry-overs')
   const repeat = await text(current(file))
+  await shot(file, 'pi-exec-8-repeat-carry-overs')
   assert.match(repeat, /in 2 or more PIs in a row, or long-running/)
   assert.match(repeat, /Assigned To Listed for PIs in a row Carried forward in Created Open \(months · limit\)/)
   assert.match(repeat, /202 Fixture library refresh Tools Rita Gomez Carry-overs 2 PI 2026\.3 → PI 2026\.4 — —/)
