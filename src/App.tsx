@@ -48,7 +48,7 @@ import { viewAsLabel, viewAsPeople, type ViewAs } from './viewAs'
 import { useHistory } from './useHistory'
 import { withHistory } from './history'
 import { CanContext, ReadOnlyContext } from './useCan'
-import { ReviewEnvContext, type ReviewEnv } from './reviewEnv'
+import { ReviewEnvContext, type PiReviewGit, type ReviewEnv } from './reviewEnv'
 import { featureOwner } from './epicOwners'
 import { usePiFormSetup } from './usePiFormSetup'
 import { formSetupBlock } from './piFormBlock'
@@ -664,7 +664,23 @@ export default function App() {
   }
   // PIR-70: the in-app write guard learns the Product Owner of each fetched work item's Epic (the shared Epic setup in Git).
   useEffect(() => { const byId = new Map(azure.items.map((item) => [item.id, item])); guardEpicOwners((id) => featureOwner(epicSetup.file, azure.items, byId.get(id), byId)?.email ?? '') }, [azure.items, epicSetup.file])
-  const reviewEnv: ReviewEnv = { email: access.email, name: my.self.me.name ?? '', viewingAs: access.viewingAs ? viewAsLabel(access.viewingAs) : '', isSample: azure.isSample, config: azure.config, pat: azure.pat, items: azure.items, addAudit: store.addAudit, formSetup: piForm.setup, openFormSetup: () => openSettings('pireview', 'form') }
+  // DSC-01…DSC-09: the PI review store's Git storage — writable only with a token that can write, not with the sample, not
+  // in View as (DSC-06).
+  const reviewGit: PiReviewGit | undefined = git.connected && git.config ? { ...git.piReviewGit, scope: `${git.config.owner}/${git.config.repo}@${git.config.branch}:${git.config.path}`, writeBlock: access.viewingAs ? `Viewing as ${viewAsLabel(access.viewingAs)}: nothing is saved to Git.` : gitReasonOf(git).replace(' to change the pages and the menu; they are shared through Git', '') } : undefined
+  const reviewEnv: ReviewEnv = { email: access.email, name: my.self.me.name ?? '', viewingAs: access.viewingAs ? viewAsLabel(access.viewingAs) : '', isSample: azure.isSample, config: azure.config, pat: azure.pat, items: azure.items, addAudit: store.addAudit, formSetup: piForm.setup, openFormSetup: () => openSettings('pireview', 'form'), reviewGit }
+  // DSC-10: the weekly check of the PI reviews — at app start, on any page, once per page load, after the fetched data and
+  // Git storage were read, only when the app can read the Time Writing connection and write Git; in the background
+  // (Background jobs), loaded on demand (NFR-08).
+  const weeklyStarted = useRef(false)
+  const weeklyEnv = useRef(reviewEnv)
+  useEffect(() => { weeklyEnv.current = reviewEnv })
+  const weeklyReady = store.ready && !azure.busy && azure.items.length > 0 && !azure.isSample && Boolean(azure.config && azure.pat.trim()) && !access.viewingAs && Boolean(reviewGit && !reviewGit.writeBlock) && git.status !== 'loading'
+  useEffect(() => {
+    if (!weeklyReady || weeklyStarted.current) return
+    weeklyStarted.current = true
+    const env = weeklyEnv.current, absenceEpicId = capacityContext(store.state).absenceEpicId
+    void Promise.all([import('./piReviewStore'), import('./azureDevOps')]).then(([storeModule, ado]) => storeModule.startWeeklyCheck(env, { absenceEpicId, iterations: () => env.config ? ado.readAzureIterations(env.config, env.pat) : Promise.resolve(null), read: (id) => ado.readDiscussion(env.config!, env.pat, id), rateWait: ado.rateLimitWait, run: runInBackground })).catch(() => { /* the next start tries again */ })
+  }, [weeklyReady]) // eslint-disable-line react-hooks/exhaustive-deps
   const storageLabel = store.cache.status === 'error' ? '⚠ Not saved locally' : store.cache.status === 'saving' ? '◌ Saving locally' : '○ Local IndexedDB'
   const buildStatus = <BuildStatus pending={store.hasPendingSave} failed={store.ready && store.cache.status === 'error'} busy={azure.busy} preview={Boolean(azure.preview)} details={<p className="storage-line" title="Where app data is saved"><strong>Data saved:</strong> {storageLabel}</p>} onBackup={store.ready ? () => exportStateJson({ ...store.state, azureWorkItems: mergeAzureWorkItems(store.state.azureWorkItems ?? [], azure.preview?.items ?? []), ...(azure.preview ? { azureBacklogScope: azure.preview.scope } : {}) }) : undefined} />
 
