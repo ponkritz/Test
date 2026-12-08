@@ -13,7 +13,7 @@ const good = { at: '2026-12-08T09:14:03.120Z', by: 'Lena Example', state: 'done'
 
 test('DMS-22: the kept last run is read strictly — its shape only; anything else is no record', () => {
   assert.deepEqual(readLastRun(memory(JSON.stringify(good))), good)
-  const { job, ...noJob } = good
+  const { job: _job, ...noJob } = good
   assert.deepEqual(readLastRun(memory(JSON.stringify({ ...noJob, state: 'checked', result: 'Nothing due' }))), { ...noJob, state: 'checked', result: 'Nothing due' }, 'without a Background jobs entry')
   assert.deepEqual(readLastRun(memory(JSON.stringify({ ...good, by: '' }))), { ...good, by: '' }, 'name not known')
   const bad = [
