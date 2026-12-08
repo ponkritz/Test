@@ -2,6 +2,36 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.46.0 — 2026-12-08
+
+**Changed**
+- **Content / Model Releases** — the Content stream is renamed **Content / Model Releases** everywhere it is named (Release Details, Pulse Check, the Monthly pack, Admin → Streams, My settings); "Content" stays its earlier name and the key of every stored setting and Git file, so connections, Epics, naming patterns and Monthly pack lines set up for Content keep working, also with earlier app versions (CMR-01, CMR-02, CMR-10, CMR-12; UC-50, UR-47, SR-54).
+
+**Added**
+- **Model releases from the S&S IT Windchill export** — the Tool Owner sets a Location folder level and the group folder names (Admin → Streams → Stream mapping); each model folder in a matched group folder is a release, its sub folder (e.g. "1.0", "v2.0") the release number when a document lies in one, counted once (CMR-05); the matching documents of the S&S IT export feed Content / Model Releases: one Releases table with a Source and a Group column and a Windchill documents tab, one count in every place the stream is counted, and the same QMS-0025 match, Create Feature and bulk Create Features under the stream's one Epic; new Features are titled with the release name only, Features titled "Content | …" keep matching; the matched documents no longer count for S&S IT (CMR-03, CMR-04, CMR-06…CMR-09, CMR-11). Limitations LIM-480…LIM-483.
+
+Test cases TC-CMR-01…TC-CMR-12 (TC-CMR-06 UAT, E2E `content-model-releases.e2e.mjs`); DFMEA DF-940…DF-945; security SM-530…SM-533 (R-03, R-04, R-05).
+
+PR #110.
+
+**Added**
+- **Record Improvement and Record AI Initiative** — next to **Record Risk**, Home has the buttons **Record Improvement** and **Record AI Initiative** (in the classic view: the profile menu, in the same order). Both open the Record pop-up of the risks for their kind: one block per entry with a **title** that suggests what was recorded before or takes your own words, a **description** and the **Features** it applies to, **＋ Add another …**, then **Save to Git** (IMP-01, IMP-02, AII-01, RSK-01).
+- **An AI initiative** also has its **Tool** — a list that learns: the tools recorded before, most used first, then ChatGPT, Claude and In-house tool, ending with **Other — type your own**; what you type is the tool, and it is suggested to everyone from then on —, its **Status** (Idea, Trial, In use, Stopped; a new one starts at Idea) and its **Benefit** in one line. The tool is a name only: the app connects to no AI tool (AII-02, AII-03).
+- **Risks, Improvements and AI Initiatives are pages under Data Insights** — each lists every entry of its kind with who recorded it, with search, sort, export, **Record …** and, per row, **Change…**, **Close** / **Reopen** (risks and improvements) and **Remove…**. The Record pop-up holds the form only, with a link **See all …** to the page; the count of the former tab "All AI initiatives (n)", which disagreed with its table, is gone with the tab (REC-01, REC-02, REC-03; RSK-08, IMP-05, AII-06 changed).
+- **Rights per page** — in Role rights each page has a menu area (**Risks**, **Improvements**, **AI Initiatives**; by default every role) and a permission to change, close and remove **anyone's** entries (`risks.manage`, `improvements.manage`, `initiatives.manage`; by default Tool Owner, Admin and Product Owner), in the new group **Risks, improvements and AI initiatives** (permissions 14). They replace the rights PI Review Meeting: conduct gave; a roles file saved before gives them also to the roles that held that permission, so nobody loses a right. The recorder still changes their own entries, and everyone still records from Home (REC-04, REC-05; RSK-09 changed).
+- **Setup per kind** — Admin → Pages & reports → **Risks, improvements, AI initiatives** (or the page's ⚙), for the holders of **Shared setup in Git** (by default Tool Owner and Admin): **On / Off** per kind — off hides its Home button, profile-menu entry and page, and for risks the monthly question (the PI Review Meeting keeps its Risks slide of the risks recorded before); nothing recorded is removed — and **Description**, **Features** (and for AI initiatives **Benefit**) each **Optional**, **Required** or **Hidden**. Shared with the team in `records-setup.json` in Git; until it is set, everything is as released (REC-06, REC-07, REC-08; RSK-10, PIR-204 changed).
+- **A file per kind in Git storage** — `improvements/improvements.json` and `ai-initiatives/ai-initiatives.json`, with display names only: saves are queued and merged by id (a removal always wins), the files are read strictly, and an e-mail address or anything that looks like a PAT or token is refused in every text field. Nothing is written to Azure DevOps (IMP-03, IMP-04, AII-04, AII-05).
+
+**Unchanged**
+- **The risks file** — `risks/risks.json` keeps its path and format and is read exactly as released: a hidden or newly required field never changes or refuses an entry recorded before (RSK-05, REC-07). The monthly question asks about risks only, and the PI Review Meeting has no slide of improvements or AI initiatives (IMP-06, AII-07).
+
+**Technical**
+- The mechanics of the three kinds are shared (`src/records.ts` with a descriptor per kind; one pop-up, `RecordDialog`); the pop-ups, the three pages and the setup load on demand, and the main script stays under the limits of NFR-08 (REC-09).
+
+DF-897, DF-902…DF-909, DF-911, DF-912…DF-918; R-47, SM-496, SM-498, SM-499, SM-500, SM-501…SM-506; LIM-448, LIM-449, LIM-450, LIM-467, LIM-468, LIM-469, LIM-470; TC-IMP-01…TC-IMP-06, TC-AII-01…TC-AII-07, TC-REC-01…TC-REC-09; re-checked TC-RSK-01, TC-RSK-02, TC-RSK-08, TC-RSK-09, TC-RSK-10, TC-PIR-279.
+
+PR #110.
+
 ## v15.45.0 — 2026-12-08
 
 **Added**
