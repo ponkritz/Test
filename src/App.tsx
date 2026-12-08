@@ -487,7 +487,7 @@ export default function App() {
   const timeWritingOnCloud = useMemo(() => { try { return Boolean(azure.config) && isCloudBase(collectionUrl(azure.config!)) } catch { return false } }, [azure.config])
   const dpMilestoneView = useDpMilestoneSprints({
     config: azure.config, pat: azure.pat, rows: dpData?.items, dpFetchedAt: dpData?.fetchedAt ?? '', board: azure.items, epicIds: dpEpics, threshold: sharedReleaseSettings.matchThreshold ?? defaultMatchThreshold,
-    settings: dpMilestoneSprintsOf(sharedReleaseSettings.dpMilestoneSprints), timeWritingFetched: azure.lastRefreshed, busy: azure.busy, isSample: azure.isSample || git.isSample, viewingAs: Boolean(access.viewingAs), readOnly: access.readOnly,
+    settings: dpMilestoneSprintsOf(sharedReleaseSettings.dpMilestoneSprints), by: my.self.me.name ?? '', timeWritingFetched: azure.lastRefreshed, busy: azure.busy, isSample: azure.isSample || git.isSample, viewingAs: Boolean(access.viewingAs), readOnly: access.readOnly,
     canState: access.can('work.state'), canMove: access.can('work.move'), canRun: access.can('work.milestoneSprints'), cloud: timeWritingOnCloud,
     // Fail closed: the switch counts only once the shared settings were read from Git (DMS-13); without Git storage it stays Off.
     // Nor while this browser's planning data differs from Git (a restored backup, a switch not yet committed).

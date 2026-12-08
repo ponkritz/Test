@@ -4258,6 +4258,32 @@ Test data for this section (TD-DMS): a DP release-source connection (its server 
   2. No job DP milestone Sprints is started again today; the column appears without a long freeze (the kept matches are used).
   3. The job runs again (a new day for this computer).
 
+**TC-DMS-16 Last run on this computer: when, who, the totals, and a link to the Background jobs entry; kept in this browser only** — Req DMS-22 — L1 `dp-milestone-last-run.test.mjs` ("DMS-22: the kept last run is read strictly — its shape only; anything else is no record"; "DMS-22: the job keeps its check, its start and its totals — display name only, its Background jobs entry, no e-mail or PAT"); E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …", step 4b); browser check with TD-DMS.
+- Pre: TD-DMS; the app opened as a Tool Owner whose work email names a person on the board; DP milestone Sprints Off; DevTools open.
+- Steps:
+  1. Open Admin → Streams → Bulk creation → DP milestone Sprints.
+  2. Switch it On (TC-DMS-01) and wait for the job DP milestone Sprints to end.
+  3. Choose **Show in Background jobs →** in the row Last run on this computer.
+  4. In DevTools → Application → Local Storage, look at `demand-planning-dp-milestone-last-run-v1`; then set it to `{"at":"x"}` and reload; then block site data for the app (or open it in a window without storage) and open the panel.
+- Expected:
+  - Step 1: Last run on this computer "Not recorded on this computer".
+  - Step 2: the row shows the date and time, the display name and "2 moved and closed, 2 IQOQ moved" (the totals of the job's result), with **Show in Background jobs →**.
+  - Step 3: the Background jobs list opens with the entry DP milestone Sprints marked.
+  - Step 4: the record holds `at`, `by` (a display name, no e-mail), `state`, `result` and `job` only — no PAT; nothing of it is in Git or a JSON backup. The malformed record and no storage both give "Not recorded on this computer"; the app works as before.
+
+**TC-DMS-17 Next run on this computer: one sentence from the job's own rules** — Req DMS-23 — L1 `dp-milestone-last-run.test.mjs` ("DMS-23: the next run on this computer — one sentence from the job’s own guard and its once-a-day rule"); E2E `dp-milestone-sprints.e2e.mjs` ("TC-DMS-01: …", steps 2 and 4b); browser check with TD-DMS.
+- Pre: TD-DMS; Admin → Streams → Bulk creation → DP milestone Sprints open.
+- Steps:
+  1. With the switch Off, read Next run on this computer.
+  2. Switch it On; wait for the job; read the row again.
+  3. View as a Team Member; then, as yourself, remove the Time Writing PAT on this computer.
+  4. Set `demand-planning-dp-milestone-job-day-v1` to yesterday and reload, opening the panel before the DP data is loaded.
+- Expected:
+  - Step 1: "Not on this computer: Automatic updates are Off."
+  - Step 2: "Running now — see Background jobs." while it runs, then "Already checked today on this computer — next at the first fetch tomorrow."
+  - Step 3: "Not on this computer: you are viewing the app as someone else."; "Not on this computer: no PAT for the Time Writing connection on this computer."
+  - Step 4: "At the next fetch of the DP and Time Writing data (today not checked yet) — not now: the DP data is not loaded yet." until it is loaded; then the job runs.
+
 ### 6.40 Project risks
 
 Test data for this section (TD-RSK): Git storage connected with a write token and no `risks/risks.json` yet; the Time Writing connection fetched, with Features assigned to the tester and to others; two people on two browsers — a Team Member, and a holder of "Risks: change, close, reopen and remove anyone's risk" (`risks.manage`, REC-05: Tool Owner, Admin or Product Owner). Synthetic names and texts only.
@@ -5842,6 +5868,8 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | DMS-19 | TC-DMS-13 |
 | DMS-20 | TC-DMS-14 |
 | DMS-21 | TC-DMS-15 |
+| DMS-22 | TC-DMS-16, TC-DMS-01 |
+| DMS-23 | TC-DMS-17, TC-DMS-01 |
 | RSK-01 | TC-RSK-01, TC-RSK-02, TC-IMP-01 |
 | RSK-02 | TC-RSK-01, TC-RSK-03 |
 | RSK-03 | TC-RSK-01, TC-RSK-04 |
@@ -5964,7 +5992,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | UC-42 | TC-PUB-01…13 |
 | UC-43 | TC-TOUR-01…06 |
 | UC-44 | TC-SPD-01…16 |
-| UC-45 | TC-DMS-01…13 |
+| UC-45 | TC-DMS-01…17 |
 | UC-46 | TC-RSK-01…12, TC-PIR-279, TC-PIR-280, TC-PIR-281 |
 | UC-47 | TC-IMP-01…06, TC-AII-01…07 |
 | UC-48 | TC-DSC-01…15 |
