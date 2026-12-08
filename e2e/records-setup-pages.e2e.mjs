@@ -78,7 +78,8 @@ test('TC-REC-01: Risks, Improvements and AI Initiatives as pages — an Admin se
   const member = await openFor(app, gh, tia.uniqueName)
   page = member.page
   await page.locator('.home-head').getByRole('button', { name: 'Record AI Initiative', exact: true }).waitFor()
-  assert.deepEqual(await homeRecords(page), ['Record Risk', 'Record AI Initiative'])
+  // Until records-setup.json is read every kind is on (LIM-468): wait for the setup from Git to apply.
+  await until(async () => (await homeRecords(page)).join('|') === 'Record Risk|Record AI Initiative', 'the setup from Git applied on Home')
   assert.ok(!(await insights(page)).includes('Improvements'))
   const dialog = await openRecord(page, 'Record AI Initiative', 'Record AI initiative', 'The AI initiative has no title.')
   assert.deepEqual((await dialog.locator('.risk-block > label').allInnerTexts()).map((label) => label.split('\n')[0].trim()), ['Initiative', 'Tool', 'Status', 'Benefit'])
