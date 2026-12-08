@@ -7,10 +7,10 @@ import { defaultPolicy, serializeAccess } from '../src/access.ts'
 // dev.azure.com (the Time Writing fetch, which gives the app the person's display name and the Features) and the app
 // opened on a mocked GitHub with access.json. Synthetic data only.
 export const tia = { displayName: 'Tia Member', uniqueName: 'tia.member@example.com' }, tom = { displayName: 'Tom Owner', uniqueName: 'tom.owner@example.com' }
-const raw = (id, type, title, parent, assignee = tia) => ({ id, rev: 1, fields: { 'System.TeamProject': 'Project', 'System.WorkItemType': type, 'System.Title': title, 'System.State': 'Active', 'System.AreaPath': 'Project\\Quality', 'System.IterationPath': 'Project\\PI 2026.4', ...(parent ? { 'System.Parent': parent } : {}), 'System.AssignedTo': assignee } })
+export const raw = (id, type, title, parent, assignee = tia) => ({ id, rev: 1, fields: { 'System.TeamProject': 'Project', 'System.WorkItemType': type, 'System.Title': title, 'System.State': 'Active', 'System.AreaPath': 'Project\\Quality', 'System.IterationPath': 'Project\\PI 2026.4', ...(parent ? { 'System.Parent': parent } : {}), 'System.AssignedTo': assignee } })
 const world = [raw(100, 'Epic', 'DP releases'), raw(205, 'Feature', 'Lab rig upgrade', 100), raw(206, 'Feature', 'Fixture library refresh', 100, tom), raw(207, 'Feature', 'Sample tracking labels', 100)]
 const node = (path, children = [], attributes) => ({ name: path.split('\\').at(-1) || 'Project', path: `\\Project\\Iteration${path ? `\\${path}` : ''}`, ...(attributes ? { attributes } : {}), children })
-function fakeAzure(calls) {
+function fakeAzure(calls, world) {
   return (route) => {
     const request = route.request(), url = new URL(request.url()), path = decodeURIComponent(url.pathname)
     calls.push(`${request.method()} ${path}`)
@@ -29,8 +29,9 @@ function fakeAzure(calls) {
   }
 }
 export const policy = () => { const value = defaultPolicy(); value.defaultRole = 'Team Member'; value.members = { [tom.uniqueName]: ['Tool Owner'], [tia.uniqueName]: ['Team Member'] }; return serializeAccess(value) }
-// The app opened for the person with this work e-mail. riskQuestion: leave the monthly risk question to the scenario.
-export async function openFor(app, gh, email, { riskQuestion = false } = {}) {
+// The app opened for the person with this work e-mail. riskQuestion: leave the monthly risk question to the scenario;
+// more: further work items of this person's fetch (a Feature assigned to them gives the app their display name).
+export async function openFor(app, gh, email, { riskQuestion = false, more = [] } = {}) {
   const calls = []
   const profile = { id: 'tw-record', url: 'https://dev.azure.com/example/Project/_backlogs/backlog/Team%20A/Features', reason: 'Time Writing', token: 'x'.repeat(52), role: 'time-tracking', creatorEmail: email }
   const { page, context, errors } = await openPage(app, { width: 1440, height: 900, riskQuestion, init: ({ connection, who }) => {
@@ -41,7 +42,7 @@ export async function openFor(app, gh, email, { riskQuestion = false } = {}) {
   }, initArg: { connection: profile, who: email } })
   await page.emulateMedia({ colorScheme: 'light' })
   await context.route('https://api.github.com/**', gh.route)
-  await context.route('https://dev.azure.com/**', fakeAzure(calls))
+  await context.route('https://dev.azure.com/**', fakeAzure(calls, [...world, ...more]))
   const guide = page.getByRole('dialog').filter({ hasText: 'Could not fetch from Azure DevOps' })
   await page.addLocatorHandler(guide, () => guide.getByRole('button', { name: 'Close', exact: true }).last().click())
   await page.reload()
@@ -60,3 +61,24 @@ export async function openRecord(page, button, title, missing) {
 }
 // The calls to dev.azure.com that are not reads (GET, or the WIQL / batch reads sent as POST).
 export const azureWrites = (calls) => calls.filter((call) => !/^(GET|POST \S*\/_apis\/wit\/(wiql|workitemsbatch)$)/.test(call))
+// REC-01: a kind's page under Data Insights opened from the menu, and its table waited for (the file read).
+export async function openRecordsPage(page, label) {
+  await page.locator('.sidebar nav button', { hasText: new RegExp(`^\\W*${label}$`) }).click()
+  await page.locator('header.topbar h1', { hasText: label }).waitFor()
+  const panel = page.locator('.table-panel', { has: page.locator('.record-count') })
+  await panel.waitFor()
+  return panel
+}
+// REC-03: the "See all …" link of a Record pop-up; with text in a block it asks first, as Cancel does.
+export async function seeAll(page, dialog, many, discard) {
+  await dialog.getByRole('button', { name: `See all ${many} →` }).click()
+  if (discard) {
+    const asking = page.getByRole('dialog', { name: discard })
+    await asking.waitFor()
+    await asking.getByRole('button', { name: 'Discard changes' }).click()
+  }
+  await dialog.waitFor({ state: 'detached' })
+  const panel = page.locator('.table-panel', { has: page.locator('.record-count') })
+  await panel.waitFor()
+  return panel
+}

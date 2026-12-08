@@ -2,14 +2,14 @@ import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { startApp, text } from './helpers.mjs'
 import { fakeGitHub } from './fakeGitHub.mjs'
-import { azureWrites, openFor, openRecord, policy, reload, tia, tom, until } from './recordFixture.mjs'
+import { azureWrites, openFor, openRecord, openRecordsPage, policy, reload, seeAll, tia, tom, until } from './recordFixture.mjs'
 
 // AI Initiatives (AII-01…AII-07, UC-47): against a mocked GitHub (access.json; ai-initiatives/ai-initiatives.json does
 // not exist yet) and a fake dev.azure.com. Tia Member records an AI initiative with a tool she types herself, at Trial,
 // with its benefit — saved to ai-initiatives/ai-initiatives.json with her display name and no e-mail address, nothing
-// into the risks or the improvements file —; the tool is then suggested before the starters, and All AI initiatives
-// shows it. She moves it to In use with Change…. Tom Owner (PI Review Meeting: conduct) sees it with Remove… only and
-// removes it. Synthetic data only; every step waits for what it needs, never for a time.
+// into the risks or the improvements file —; the tool is then suggested before the starters, and the page AI
+// Initiatives (REC-01) shows it. She moves it to In use with Change…. Tom Owner (Tool Owner: initiatives.manage, REC-05)
+// sees it there with Change… and Remove… and removes it. Synthetic data only; every step waits for what it needs, never for a time.
 let app
 before(async () => { app = await startApp() })
 after(async () => { await app.stop() })
@@ -18,13 +18,15 @@ const listOf = (gh) => { const file = gh.files()[path]; return file ? JSON.parse
 const open = (page) => openRecord(page, 'Record AI Initiative', 'Record AI initiative', 'The AI initiative has no title.')
 const lines = async (list) => (await list.getByRole('option').allInnerTexts()).map((line) => line.replace(/\s+/g, ' ').trim())
 
-test('TC-AII-01: Record AI Initiative on Home — an initiative with a tool typed in, a status and a benefit is saved to ai-initiatives/ai-initiatives.json, the tool is then suggested before the starters, All AI initiatives shows it; the recorder moves it on with Change…, a holder of conduct only removes it', async () => {
+test('TC-AII-01: Record AI Initiative on Home — an initiative with a tool typed in, a status and a benefit is saved to ai-initiatives/ai-initiatives.json, the tool is then suggested before the starters, the page AI Initiatives shows it; the recorder moves it on with Change…, a holder of initiatives.manage removes it', async () => {
   const gh = fakeGitHub({ files: { 'access.json': policy() } })
   const { page, context, errors, calls } = await openFor(app, gh, tia.uniqueName)
   let dialog = await open(page)
   // AII-01: the pop-up of this kind.
   assert.equal(await text(dialog.locator('.eyebrow')), 'AI INITIATIVES · RECORD')
-  assert.deepEqual(await dialog.getByRole('tablist', { name: 'AI initiatives' }).getByRole('tab').allInnerTexts(), ['Record', 'All AI initiatives (0)'])
+  // REC-03: no tabs; the link to the page.
+  assert.equal(await dialog.getByRole('tablist').count(), 0)
+  await dialog.getByRole('button', { name: 'See all AI initiatives →' }).waitFor()
   // AII-02: the fields in their order; the Status starts at Idea, nothing else is pre-filled.
   assert.deepEqual((await dialog.locator('.risk-block > label').allInnerTexts()).map((label) => label.split('\n')[0].trim()), ['Initiative', 'Tool', 'Status', 'Benefit (optional)', 'Description (optional)'])
   const status = dialog.getByRole('combobox', { name: 'AI initiative 1: status' })
@@ -98,11 +100,13 @@ test('TC-AII-01: Record AI Initiative on Home — an initiative with a tool type
   await dialog.getByRole('combobox', { name: 'AI initiative 1: title' }).click()
   assert.deepEqual(await lines(dialog.getByRole('listbox', { name: 'Recorded AI initiative titles' })), ['Draft test cases from requirements 1 initiative', 'Other — type your own'])
   await page.keyboard.press('Escape')
-  // AII-06: All AI initiatives — the columns, the row, and for the recorder Change… and Remove… (no Close).
-  await dialog.getByRole('tab', { name: 'All AI initiatives (1)' }).click()
-  const row = dialog.locator('tbody tr', { hasText: 'Draft test cases from requirements' })
+  // AII-06, REC-01: See all AI initiatives (asking first: the block holds a tool) opens the page — the columns, the row,
+  // and for the recorder Change… and Remove… (no Close).
+  const panel = await seeAll(page, dialog, 'AI initiatives', 'Discard the AI initiative you typed?')
+  assert.equal(await text(panel.locator('.record-count')), '1 of 1 AI initiatives · 1 not stopped')
+  const row = panel.locator('tbody tr', { hasText: 'Draft test cases from requirements' })
   await row.waitFor()
-  assert.deepEqual((await dialog.locator('thead th').allInnerTexts()).map((cell) => cell.replace(/\s+/g, ' ').trim().toLowerCase()).filter(Boolean), ['initiative', 'tool', 'status', 'benefit', 'description', 'features', 'recorded by', 'recorded', 'actions'])
+  assert.deepEqual((await panel.locator('thead th').allInnerTexts()).map((cell) => cell.replace(/\s+/g, ' ').trim().toLowerCase()).filter(Boolean), ['initiative', 'tool', 'status', 'benefit', 'description', 'features', 'recorded by', 'recorded', 'actions'])
   const cells = (await row.locator('td').allInnerTexts()).map((cell) => cell.replace(/\s+/g, ' ').trim())
   assert.deepEqual(cells.slice(0, 7), ['Draft test cases from requirements', 'Test Case Copilot', 'Trial', 'A first draft in minutes instead of half a day', 'Two testers try it on the label requirements; every draft is reviewed.', 'Sample tracking labels', 'Tia Member'])
   assert.match(cells[7], /^\d{1,2} [A-Z][a-z]{2} \d{4}$/, 'the date in the short form')
@@ -123,13 +127,13 @@ test('TC-AII-01: Record AI Initiative on Home — an initiative with a tool type
   assert.deepEqual(errors, [])
   await context.close()
 
-  // Tom Owner (PI Review Meeting: conduct) sees everyone's initiatives: Remove… on Tia's, never Change…, and no Close.
+  // Tom Owner (Tool Owner: initiatives.manage, REC-05) sees everyone's initiatives on the page: Change… and Remove… on
+  // Tia's, and no Close.
   const second = await openFor(app, gh, tom.uniqueName)
-  const theirs = await open(second.page)
-  await theirs.getByRole('tab', { name: 'All AI initiatives (1)' }).click()
+  const theirs = await openRecordsPage(second.page, 'AI Initiatives')
   const other = theirs.locator('tbody tr', { hasText: 'Draft test cases from requirements' })
   assert.match(await text(other), /Tia Member/)
-  assert.deepEqual(await other.getByRole('button').allInnerTexts(), ['Remove…'])
+  assert.deepEqual(await other.getByRole('button').allInnerTexts(), ['Change…', 'Remove…'])
   await other.getByRole('button', { name: 'Remove Draft test cases from requirements…' }).click()
   const asking = second.page.getByRole('dialog', { name: 'Remove “Draft test cases from requirements”?' })
   assert.match(await text(asking), /removes the AI initiative “Draft test cases from requirements”, recorded by Tia Member/)
@@ -138,10 +142,12 @@ test('TC-AII-01: Record AI Initiative on Home — an initiative with a tool type
   assert.deepEqual(Object.keys(listOf(gh)[0]), ['id', 'removedAt', 'removedBy'])
   assert.match(gh.writes.at(-1).message, /^AI initiatives: 1 removed by Tom Owner \[saved /)
   await other.waitFor({ state: 'detached' })
-  // A removed initiative leaves the suggestions: the Tool list is the starters again.
-  await theirs.getByRole('tab', { name: 'Record' }).click()
-  await theirs.getByRole('combobox', { name: 'AI initiative 1: tool' }).click()
-  assert.deepEqual(await lines(theirs.getByRole('listbox', { name: 'AI tools' })), ['ChatGPT', 'Claude', 'In-house tool', 'Other — type your own'])
+  // A removed initiative leaves the suggestions: the Tool list is the starters again (Record AI initiative… of the page).
+  await second.page.locator('.page-actions').getByRole('button', { name: 'Record AI initiative…' }).click()
+  const record = second.page.getByRole('dialog', { name: 'Record AI initiative', exact: true })
+  await record.locator('.risk-actions .write-blocked', { hasText: 'The AI initiative has no title.' }).waitFor()
+  await record.getByRole('combobox', { name: 'AI initiative 1: tool' }).click()
+  assert.deepEqual(await lines(record.getByRole('listbox', { name: 'AI tools' })), ['ChatGPT', 'Claude', 'In-house tool', 'Other — type your own'])
   assert.deepEqual(second.errors, [])
   await second.context.close()
 })

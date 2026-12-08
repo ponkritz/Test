@@ -2,14 +2,14 @@ import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { startApp, text } from './helpers.mjs'
 import { fakeGitHub } from './fakeGitHub.mjs'
-import { azureWrites, openFor, openRecord, policy, reload, tia, tom, until } from './recordFixture.mjs'
+import { azureWrites, openFor, openRecord, openRecordsPage, policy, reload, seeAll, tia, tom, until } from './recordFixture.mjs'
 
 // Scope for Improvements (IMP-01…IMP-06, UC-47): against a mocked GitHub (access.json; neither improvements/
 // improvements.json nor risks/risks.json exists yet) and a fake dev.azure.com. Tia Member finds the three Record buttons
 // on Home, records a scope for improvement with a Feature — saved to improvements/improvements.json with her display
 // name and no e-mail address, nothing into the risks file, and the monthly risk question is still asked —; its title is
-// then suggested, and All improvements shows it with her name. Tom Owner (PI Review Meeting: conduct) sees it too,
-// without Change…, closes it and removes it. In the classic view the profile menu holds the three entries. Synthetic
+// then suggested, and the page Improvements (REC-01) shows it with her name. Tom Owner (Tool Owner: improvements.manage,
+// REC-05) sees it there with Change…, Close and Remove…, closes it and removes it. In the classic view the profile menu holds the three entries. Synthetic
 // data only; every step waits for what it needs, never for a time.
 let app
 before(async () => { app = await startApp() })
@@ -19,7 +19,7 @@ const mark = (page) => page.evaluate(() => localStorage.getItem('demand-planning
 const listOf = (gh) => { const file = gh.files()['improvements/improvements.json']; return file ? JSON.parse(file).improvements : null }
 const open = (page) => openRecord(page, 'Record Improvement', 'Record scope for improvement', 'The improvement has no title.')
 
-test('TC-IMP-01: Record Improvement on Home — a scope for improvement with a Feature is saved to improvements/improvements.json and never to the risks file, its title is then suggested, All improvements shows it with the recorder\'s name; a holder of conduct closes and removes it; the monthly question stays about risks', async () => {
+test('TC-IMP-01: Record Improvement on Home — a scope for improvement with a Feature is saved to improvements/improvements.json and never to the risks file, its title is then suggested, the page Improvements shows it with the recorder\'s name; a holder of improvements.manage closes and removes it; the monthly question stays about risks', async () => {
   const gh = fakeGitHub({ files: { 'access.json': policy() } })
   const { page, context, errors, calls } = await openFor(app, gh, tia.uniqueName, { riskQuestion: true })
   // IMP-01, AII-01, RSK-01: the three buttons in the head of Home, in this order, as ghost buttons.
@@ -37,9 +37,10 @@ test('TC-IMP-01: Record Improvement on Home — a scope for improvement with a F
   await question(page).waitFor({ state: 'detached' })
 
   let dialog = await open(page)
-  // IMP-02: the pop-up of this kind — eyebrow, title, tabs; no control that changes the kind.
+  // IMP-02, REC-03: the pop-up of this kind — eyebrow, title, no tabs, the link to the page; no control that changes the kind.
   assert.equal(await text(dialog.locator('.eyebrow')), 'IMPROVEMENTS · RECORD')
-  assert.deepEqual(await dialog.getByRole('tablist', { name: 'Improvements' }).getByRole('tab').allInnerTexts(), ['Record', 'All improvements (0)'])
+  assert.equal(await dialog.getByRole('tablist').count(), 0)
+  await dialog.getByRole('button', { name: 'See all improvements →' }).waitFor()
   assert.equal(await dialog.locator('legend').innerText(), 'Improvement 1')
   // With none recorded yet the Improvement line is a plain text line; no Tool, Status or Benefit.
   assert.equal(await dialog.getByRole('combobox').count(), 0)
@@ -91,19 +92,19 @@ test('TC-IMP-01: Record Improvement on Home — a scope for improvement with a F
   assert.deepEqual((await list.getByRole('option').allInnerTexts()).map((line) => line.replace(/\s+/g, ' ').trim()), ['Review checklists earlier in the sprint 1 improvement', 'Other — type your own'])
   await title.press('Escape')
   await list.waitFor({ state: 'detached' })
-  // IMP-05: All improvements — the improvement with who recorded it; the recorder has Change…, Close and Remove….
-  await dialog.getByRole('tab', { name: 'All improvements (1)' }).click()
-  const row = dialog.locator('tbody tr', { hasText: 'Review checklists earlier in the sprint' })
+  // IMP-05, REC-01: See all improvements opens the page — the improvement with who recorded it; the recorder has
+  // Change…, Close and Remove….
+  const panel = await seeAll(page, dialog, 'improvements')
+  assert.equal(await text(panel.locator('.record-count')), '1 of 1 improvements · 1 open')
+  const row = panel.locator('tbody tr', { hasText: 'Review checklists earlier in the sprint' })
   await row.waitFor()
-  assert.deepEqual(await dialog.locator('thead th').allInnerTexts().then((cells) => cells.map((cell) => cell.replace(/\s+/g, ' ').trim().toLowerCase()).filter(Boolean)), ['improvement', 'description', 'features', 'recorded by', 'recorded', 'status', 'actions'])
+  assert.deepEqual(await panel.locator('thead th').allInnerTexts().then((cells) => cells.map((cell) => cell.replace(/\s+/g, ' ').trim().toLowerCase()).filter(Boolean)), ['improvement', 'description', 'features', 'recorded by', 'recorded', 'status', 'actions'])
   const cells = (await row.locator('td').allInnerTexts()).map((cell) => cell.replace(/\s+/g, ' ').trim())
   assert.deepEqual(cells.slice(0, 4), ['Review checklists earlier in the sprint', 'Findings arrive in the last days; a first pass in week one would spread the work.', 'Sample tracking labels', 'Tia Member'])
   assert.match(cells[4], /^\d{1,2} [A-Z][a-z]{2} \d{4}$/, 'the date in the short form')
   assert.equal(cells[5], 'Open')
   assert.deepEqual(await row.getByRole('button').allInnerTexts(), ['Change…', 'Close', 'Remove…'])
   for (const button of await row.getByRole('button').all()) assert.ok((await button.boundingBox()).x + (await button.boundingBox()).width <= 1440, 'every action is visible at 1440 px')
-  await dialog.getByRole('button', { name: 'Close', exact: true }).first().click()
-  await dialog.waitFor({ state: 'detached' })
   // IMP-01: in the classic view, which has no Home, the profile menu holds the three entries in the same order.
   await page.locator('header.topbar').getByRole('button', { name: /^Profile/ }).click()
   await page.getByRole('menu', { name: 'Profile' }).getByRole('menuitem', { name: /Classic view/ }).click()
@@ -112,24 +113,24 @@ test('TC-IMP-01: Record Improvement on Home — a scope for improvement with a F
   const entries = (await page.getByRole('menu', { name: 'Profile' }).getByRole('menuitem').allInnerTexts()).map((entry) => entry.replace(/^\S+\s*/, '').split('\n')[0].trim())
   assert.deepEqual(entries.filter((entry) => entry.startsWith('Record')), ['Record Risk', 'Record Improvement', 'Record AI Initiative'])
   await page.getByRole('menu', { name: 'Profile' }).getByRole('menuitem', { name: /Record Improvement/ }).click()
-  await page.getByRole('dialog', { name: 'Record scope for improvement', exact: true }).getByRole('tab', { name: 'All improvements (1)' }).waitFor()
+  await page.getByRole('dialog', { name: 'Record scope for improvement', exact: true }).getByRole('button', { name: 'See all improvements →' }).waitFor()
   assert.deepEqual(errors, [])
   await context.close()
 
-  // Tom Owner (PI Review Meeting: conduct) sees everyone's improvements: Close and Remove… on Tia's, never Change….
+  // Tom Owner (Tool Owner: improvements.manage, REC-05) sees everyone's improvements on the page: Change…, Close and
+  // Remove… on Tia's.
   const second = await openFor(app, gh, tom.uniqueName)
-  const theirs = await open(second.page)
-  await theirs.getByRole('tab', { name: 'All improvements (1)' }).click()
+  const theirs = await openRecordsPage(second.page, 'Improvements')
   const other = theirs.locator('tbody tr', { hasText: 'Review checklists earlier in the sprint' })
   assert.match(await text(other), /Tia Member/)
-  assert.deepEqual(await other.getByRole('button').allInnerTexts(), ['Close', 'Remove…'])
+  assert.deepEqual(await other.getByRole('button').allInnerTexts(), ['Change…', 'Close', 'Remove…'])
   await other.getByRole('button', { name: 'Close Review checklists earlier in the sprint' }).click()
   await until(() => listOf(gh)[0].status === 'closed', 'the closed improvement in Git')
   assert.equal(listOf(gh)[0].closedBy, 'Tom Owner')
   assert.match(gh.writes.at(-1).message, /^Improvements: 1 closed by Tom Owner \[saved /)
-  await theirs.getByRole('tab', { name: 'All improvements (0)' }).waitFor()
+  await theirs.locator('.record-count', { hasText: '1 of 1 improvements · 0 open' }).waitFor()
   assert.match(await text(other), /Closed .* by Tom Owner/)
-  assert.deepEqual(await other.getByRole('button').allInnerTexts(), ['Reopen', 'Remove…'])
+  assert.deepEqual(await other.getByRole('button').allInnerTexts(), ['Change…', 'Reopen', 'Remove…'])
   // Remove… asks in a pop-up that names the improvement; the file keeps only its id, when and by whom.
   await other.getByRole('button', { name: 'Remove Review checklists earlier in the sprint…' }).click()
   const asking = second.page.getByRole('dialog', { name: 'Remove “Review checklists earlier in the sprint”?' })
