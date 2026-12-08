@@ -3544,7 +3544,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-242 The .pptx and the HTML deck agree slide by slide** — Req PIR-185, PIR-186 — L1 `pi-meeting-arrange.test.mjs` ("PIR-185, PIR-186 (PM-29): the .pptx plan and the HTML deck agree slide by slide for every arrangement — order, hidden slides, identities, titles and numbering (TC-PIR-242)"): for the setup order, a moved and hidden arrangement, a whole person hidden with a setup-hidden kind shown again and another hidden in the setup, groups, and everything but the Title hidden — the .pptx plan has the same slides as the HTML deck in the same order (the section and item of each, the Title's own item aside), the same titles, and the file numbers them 1 … N with N the .pptx's slide count. TC-PIR-186 (PM-80) compares the .pptx Feature slides' identities exactly.
 
-**TC-PIR-243 Where the meeting's releases come from** — Req PIR-54, PIR-57, PIR-161 — L1 `pi-meeting-sources.test.mjs` ("PIR-54, PIR-57 (PM-31): the months touching the PI — over a year end, a one-day PI, a PI inside one month (TC-PIR-243)"; "PIR-57, PIR-161 (PM-31): the Epics of each ticked stream — a mapped stream its mapping (any letter case), a custom stream its own Epics, an unmapped or unknown stream none (TC-PIR-243)"; "PIR-54, PIR-161 (PM-31): the release inputs per ticked stream — no longer set up, Windchill, no connection, not fetched, fetched with and without a Release Classification (TC-PIR-243)"): each branch of `piMeetingSources` with a fake stream state — the reason of a stream no longer set up, of a Windchill stream, of a stream without a connection and of one not fetched; a fetched custom stream's releases with their month and date, classified by the first of its Epics that has a Release Classification list, else the reason.
+**TC-PIR-243 Where the meeting's releases come from** — Req PIR-54, PIR-57, PIR-161 — L1 `pi-meeting-sources.test.mjs` ("PIR-54, PIR-57 (PM-31): the months touching the PI — over a year end, a one-day PI, a PI inside one month (TC-PIR-243)"; "PIR-57, PIR-161 (PM-31): the Epics of each ticked stream — a mapped stream its mapping (any letter case), a custom stream its own Epics, an unmapped or unknown stream none (TC-PIR-243)"; "PIR-54, PIR-161 (PM-31): the release inputs per ticked stream — no longer set up, Windchill, no connection, not fetched, fetched with and without a Release Classification (TC-PIR-243)"): each branch of `piMeetingSources` with a fake stream state — the reason of a stream no longer set up, of a Windchill stream when the exports are not given (PIR-208), of a stream without a connection and of one not fetched; a fetched custom stream's releases with their month and date, classified by the first of its Epics that has a Release Classification list, else the reason.
 
 **TC-PIR-244 Executive figures at their boundaries** — Req PIR-55, PIR-56 — L1 `pi-meeting-exec.test.mjs` ("PIR-55, PIR-56 (PM-36): no available capacity gives no utilization and says why; a PI without Sprints counts its trends by month over a year end (TC-PIR-244)"): with a capacity of 0 the hours stay, no percentage (team or month) and the Utilization slide gives the reason; a PI from 14 Dec to 5 Feb without Sprints has the trends by month (Dec from the 14th, Jan, Feb to the 5th), Features closed on the first and last day and either side of the year end in their month, none the day before or after.
 
@@ -3632,6 +3632,14 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   6. Each person's divider and Feature slides are back, before the per-person slides.
 
 **TC-PIR-282 No request for a Discussion without comments** — Req PIR-205, PIR-06, PIR-35 — L1 `pi-review-edit.test.mjs` ("PIR-205: a work item fetched with no comments (System.CommentCount 0) has an empty Discussion without a request; a count above 0, none known or a fresh read asks Azure DevOps (TC-PIR-282)"); L1 `azure-insights.test.mjs` ("PIR-205: the fetch keeps the comment count of a work item (System.CommentCount) when Azure DevOps returns one"); browser check: on a PI with Features without comments, Read all Discussions counts them read at once and only the others take time.
+
+**TC-PIR-285 A Windchill stream's releases in the PI** — Req PIR-208, PIR-54, PIR-161 — L1 `pi-meeting-sources.test.mjs` ("PIR-208: a Windchill stream counts its releases over the PI’s months, each once — as Pulse Check counts each month; ECP every export (TC-PIR-285)"): a synthetic PI of 20 Sep – 10 Dec 2026 (its months Oct and Nov) — S&S IT's release with documents in both months counted once, releases dated only in the boundary months Sep and Dec left out, the count equal to the union of Pulse Check's S&S IT lines (`windchillLinesOf`) over the PI's months; ECP's two exports counted once per export; no date on a Windchill release; Releases per Epic lists them as Completed by name and number with no document count. E2E `pi-meeting-executive.e2e.mjs` ("TC-PIR-285: the Scrum Master imports the S&S IT export and conducts the meeting — Releases in the PI counts S&S IT’s releases over the PI’s months, each once, Release Classification "—""): the export imported under Release Details, the deck's row "S&S IT | 2 | —" and the note's Windchill rule.
+
+**TC-PIR-286 A Windchill stream without an imported export** — Req PIR-208 — L1 `pi-meeting-sources.test.mjs` ("PIR-208: a Windchill stream without an imported export says why instead of a count (TC-PIR-286)"): no export named like S&S IT, an export set up but not imported, ECP without an export — each "No Windchill export imported for <stream> (Release Details → <stream>)."; the exports not given to the build — its own reason; on the slide the count is "—" with the reason.
+
+**TC-PIR-287 Content / Model Releases as on its page; S&S IT without its documents** — Req PIR-209, CMR-07, CMR-09, CMR-11 — L1 `pi-meeting-sources.test.mjs` ("PIR-209: Content counts the releases of its Content / Model Releases page over the PI; S&S IT leaves the matched documents out, one count per document (TC-PIR-287)"): the page's model releases of the PI's months (`defaultStreamReleases`) are the meeting's, each once (Model X 1.0 in two months); the Azure DevOps releases by their date (one dated in a boundary month inside the PI's dates counted); Content 4; S&S IT 2 without the model folders' documents, equal to Pulse Check's S&S IT line; without the Azure DevOps connection the model releases still count; without the S&S IT export the reason as before.
+
+**TC-PIR-288 Release Classification of a Windchill row** — Req PIR-210, PIR-54 — L1 `pi-meeting-sources.test.mjs` ("PIR-210: a Windchill row’s Release Classification is "—" without a note; the Azure DevOps streams keep theirs (TC-PIR-288)"): S&S IT's figures with no classes, nothing unclassified and no note; a classified Azure DevOps stream and one without a Release Classification list unchanged; the slide's cells "S&S IT | 3 | —" and "Platform | 1 | Release 1" and the note's Windchill rule. The existing TC-PIR-57 (DP, IOCC) passes unchanged.
 
 **TC-PIR-268 The new placeholders in the one list and the upload warning** — Req PIR-196, PIR-197, PIR-195, PIR-111 — L1 `pi-meeting-feature-texts.test.mjs` ("PIR-196, PIR-197: the placeholders are in the one list (the setup’s table, the upload check); a {Field:Name} the form does not have is named in the upload warning (TC-PIR-268)"): the six entries ({ReviewedOffline} of PIR-195 too) are in the list once; a template using {Field:Nope} is warned "Unknown placeholders, left as written: {Field:Nope}." with the form's fields, the others known.
 
@@ -5499,7 +5507,7 @@ Test data for this section (TD-CMR): the synthetic sample with a Content connect
 | PIR-51 | TC-PIR-52, TC-PIR-61 |
 | PIR-52 | TC-PIR-56, TC-PIR-61 |
 | PIR-53 | TC-PIR-56, TC-PIR-61 |
-| PIR-54 | TC-PIR-57, TC-PIR-61, TC-PIR-243 |
+| PIR-54 | TC-PIR-57, TC-PIR-61, TC-PIR-243, TC-PIR-285, TC-PIR-288 |
 | PIR-55 | TC-PIR-54, TC-PIR-61, TC-PIR-244 |
 | PIR-56 | TC-PIR-55, TC-PIR-61, TC-PIR-244 |
 | PIR-57 | TC-PIR-58, TC-PIR-61, TC-PIR-85, TC-PIR-243 |
@@ -5577,7 +5585,7 @@ Test data for this section (TD-CMR): the synthetic sample with a Content connect
 | PIR-158 | TC-PIR-161, TC-PIR-162, TC-PIR-167, TC-PIR-168, TC-PIR-214, TC-PIR-222, TC-PIR-274, TC-PIR-278 |
 | PIR-159 | TC-PIR-162, TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175 |
 | PIR-160 | TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175, TC-PIR-206, TC-PIR-253 |
-| PIR-161 | TC-PIR-164, TC-PIR-167, TC-PIR-243 |
+| PIR-161 | TC-PIR-164, TC-PIR-167, TC-PIR-243, TC-PIR-285 |
 | PIR-162 | TC-PIR-165, TC-PIR-167 |
 | PIR-163 | TC-PIR-165, TC-PIR-167 |
 | PIR-164 | TC-PIR-166 |
@@ -5613,6 +5621,9 @@ Test data for this section (TD-CMR): the synthetic sample with a Content connect
 | PIR-203 | TC-PIR-278, TC-PIR-281 |
 | PIR-204 | TC-PIR-279, TC-PIR-280, TC-PIR-281, TC-REC-03 |
 | PIR-205 | TC-PIR-282 |
+| PIR-208 | TC-PIR-285, TC-PIR-286 |
+| PIR-209 | TC-PIR-287 |
+| PIR-210 | TC-PIR-288 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |
@@ -5835,11 +5846,11 @@ Test data for this section (TD-CMR): the synthetic sample with a Content connect
 | CMR-04 | TC-CMR-04, TC-CMR-06 |
 | CMR-05 | TC-CMR-05, TC-CMR-06 |
 | CMR-06 | TC-CMR-06 |
-| CMR-07 | TC-CMR-07, TC-CMR-06 |
+| CMR-07 | TC-CMR-07, TC-CMR-06, TC-PIR-287 |
 | CMR-08 | TC-CMR-08 |
-| CMR-09 | TC-CMR-09 |
+| CMR-09 | TC-CMR-09, TC-PIR-287 |
 | CMR-10 | TC-CMR-10 |
-| CMR-11 | TC-CMR-11, TC-CMR-06 |
+| CMR-11 | TC-CMR-11, TC-CMR-06, TC-PIR-287 |
 | CMR-12 | TC-CMR-12 |
 
 ### Use-case coverage
@@ -5885,7 +5896,7 @@ Test data for this section (TD-CMR): the synthetic sample with a Content connect
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…145, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…30, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…281 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…281, TC-PIR-285…288 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 | UC-42 | TC-PUB-01…13 |
 | UC-43 | TC-TOUR-01…06 |

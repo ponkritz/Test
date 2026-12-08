@@ -286,9 +286,11 @@ export function meetingTrends(features: readonly ExecFeature[], span: PiSpan | u
 export interface StreamReleases { stream: string; releases: number | null; classes: [string, number][]; unclassified: number; why: string; classWhy: string }
 // PIR-161: name and documents of each release, and supported — the stream's Supported releases (name and number), for
 // Releases per Epic (piMeetingEpicReleases.ts); Releases in the PI counts only `releases`.
-export interface ReleaseInput { stream: string; why?: string; releases: { key: string; release: string; name?: string; documents?: number; date?: string; month: string }[]; supported?: { key: string; name: string; release: string; date?: string; month: string }[]; classify?: (release: string) => string; classWhy?: string }
-// The releases of each stream with a date inside the PI (a release without a date: its month is one of the PI's months),
-// each once, and their Release Classification counts.
+// noClasses (PIR-210): a stream with no Release Classification (a Windchill export) — its column shows "—" with no note.
+export interface ReleaseInput { stream: string; why?: string; releases: { key: string; release: string; name?: string; documents?: number; date?: string; month: string }[]; supported?: { key: string; name: string; release: string; date?: string; month: string }[]; classify?: (release: string) => string; classWhy?: string; noClasses?: boolean }
+// The releases of each stream with a date inside the PI (a release without a date — a Windchill export's, Content's
+// model releases, PIR-208, PIR-209 — when its month is one of the PI's months: a month belongs to the PI holding its
+// 15th day, PIR-55), each once, and their Release Classification counts.
 export function piReleases(inputs: readonly ReleaseInput[], span: PiSpan | undefined, months: readonly string[], spanWhy: string): StreamReleases[] {
   return inputs.map((input) => {
     if (input.why || !span) return { stream: input.stream, releases: null, classes: [], unclassified: 0, why: input.why || spanWhy, classWhy: '' }
@@ -297,7 +299,7 @@ export function piReleases(inputs: readonly ReleaseInput[], span: PiSpan | undef
     const counts = new Map<string, number>()
     let unclassified = 0
     if (input.classify) for (const release of seen.values()) { const value = input.classify(release); if (value) counts.set(value, (counts.get(value) ?? 0) + 1); else unclassified += 1 }
-    return { stream: input.stream, releases: seen.size, classes: [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), unclassified: input.classify ? unclassified : seen.size, why: '', classWhy: input.classify ? '' : input.classWhy || 'No Release Classification is set up for this stream’s Epic.' }
+    return { stream: input.stream, releases: seen.size, classes: [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), unclassified: input.classify || input.noClasses ? unclassified : seen.size, why: '', classWhy: input.classify || input.noClasses ? '' : input.classWhy || 'No Release Classification is set up for this stream’s Epic.' }
   })
 }
 
