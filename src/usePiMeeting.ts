@@ -11,6 +11,7 @@ import { buildMeetingHtml, canConductMeeting, maxRiskSlideFields, isMeetingHtml,
 import { arrangementSaveBlock, deckFor, gitCopyNotTicked, inScope, readSavedArrangement, saveDeckArrangementTo, type ArrangementSaveState, type MeetingArrangement, type MeetingScope } from './piMeetingArrange'
 import { reviewStartLabel } from './piReviewStart'
 import { exportStamp } from './printExport'
+import { formatShortDate } from './format'
 import { prepareMeeting, type MeetingContext, type MeetingRow, type RisksRead } from './piMeetingPrepare'
 import type { PiFormSetup } from './piReviewSetup'
 import type { ReviewEnv } from './reviewEnv'
@@ -120,7 +121,8 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
       const setup = riskRecords.setupOf(file, Object.fromEntries(hidden.map((field) => [field, 'hidden'])))
       const shown = setup.fields.filter((field) => field.mode !== 'hidden' && field.key !== 'title' && (field.key !== 'status' || (field.values?.length ?? 0) > 2))
       const others = shown.filter((field) => field.key !== 'description' && field.key !== 'features')
-      const textOf = (risk: Risk, key: string) => key === 'status' ? riskRecords.statusLabel(risk.status, file) : valueText(setup.fields.find((field) => field.key === key), entryValue(risk, key))
+      // A date as on the page ("18 Dec 2026"), so the slide column stays narrow.
+      const textOf = (risk: Risk, key: string) => { const field = setup.fields.find((entry) => entry.key === key); return key === 'status' ? riskRecords.statusLabel(risk.status, file) : field?.type === 'date' ? formatShortDate(String(entryValue(risk, key) ?? ''), '') : valueText(field, entryValue(risk, key)) }
       return {
         risks: liveRisks(file).filter((risk) => risk.status !== 'closed').map((risk) => ({ id: risk.id, title: risk.title, description: modeIn(setup, 'description') === 'hidden' ? '' : risk.description, features: risk.features.map((feature) => ({ ...feature })), by: risk.by, at: risk.at,
           ...(others.length ? { values: Object.fromEntries(others.slice(0, maxRiskSlideFields).map((field) => [field.key, textOf(risk, field.key)]).filter(([, value]) => value)) } : {}) })),
