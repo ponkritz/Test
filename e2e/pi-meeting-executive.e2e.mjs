@@ -818,6 +818,7 @@ test('TC-PIR-285: the Scrum Master imports the S&S IT export and conducts the me
   const row = slide.locator('table[aria-label="Releases per stream"] tbody tr').first()
   assert.deepEqual(await row.locator('td').evaluateAll((cells) => cells.map((cell) => cell.textContent.trim())), ['S&S IT', '2', '—'])
   assert.match(await text(slide), /A Windchill export’s release/)
+  if (shots) { await file.keyboard.press('Home'); await file.locator('#counter', { hasText: `1 / ${total}` }).waitFor(); for (let step = 0; step < at; step += 1) await file.keyboard.press('ArrowRight'); await file.locator('#counter', { hasText: `${at + 1} / ${total}` }).waitFor(); await shot(file, 'pi-windchill-1-releases-in-the-pi') }
   await close()
   assert.deepEqual(errors, [])
   await context.close()
