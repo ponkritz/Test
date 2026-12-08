@@ -1,4 +1,5 @@
 import { OwnerPeopleContext } from '../usePageNames'
+import type { WindchillInput } from '../cumulativeReleases'
 import type { HistoryFile } from '../history'
 import { useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { DataTable, type DataColumn } from '../components/DataTable'
@@ -87,7 +88,9 @@ const Suggested = ({ text }: { text: string }) => <span className="pir-clip pir-
 // PIR-35: self — who I am (my work email, else my name: My PI Review's "me"), for reading my own Features' Discussions.
 // PIR-150: history — the imported Historical hours, read only by the meeting build (the page's Features and reviews are
 // Azure DevOps only, HIS-05).
-export function PiReviewPage({ azure, store, self, git, history }: { azure: AzureWorkspace; store: PageProps['store']; self?: { me: Me; known: boolean }; git?: MeetingGit; history?: HistoryFile | null }) {
+// PIR-208: windchill — the Windchill exports (App's useWindchill: the views and the imported exports), for the meeting's
+// Windchill streams.
+export function PiReviewPage({ azure, store, self, git, history, windchill }: { azure: AzureWorkspace; store: PageProps['store']; self?: { me: Me; known: boolean }; git?: MeetingGit; history?: HistoryFile | null; windchill?: WindchillInput }) {
   const { config, pat, items, isSample } = azure
   const poster = useReviewViewer()
   // PIR-19, PIR-20: the form setup in use — its headings split the comments, its added fields are columns of their own.
@@ -252,7 +255,7 @@ export function PiReviewPage({ azure, store, self, git, history }: { azure: Azur
   // PIR-198: the known people resolve the Scrum Master assignments of the meeting's title slide.
   const people = useContext(OwnerPeopleContext)
   const capacity = capacityContext(store.state)
-  const context: MeetingContext = { items, iterations: iterations.list, capacity, absenceEpicId, withStories, history: history ?? null, releaseState: store.state, profiles: azure.connectionProfiles, epicFile, team: config?.project ?? '', people }
+  const context: MeetingContext = { items, iterations: iterations.list, capacity, absenceEpicId, withStories, history: history ?? null, releaseState: store.state, profiles: azure.connectionProfiles, epicFile, team: config?.project ?? '', people, ...(windchill ? { windchill } : {}) }
   // PIR-181: whose slides Review shows — the whole deck for the holders of pireview.conduct or pireview.post, else the
   // Features assigned to me and those of the Epics I am the Product Owner of.
   const ownEmail = poster.email || me?.email || ''

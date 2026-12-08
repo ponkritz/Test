@@ -784,3 +784,42 @@ test('TC-PIR-159: the Scrum Master conducts the meeting of a PI that started bef
   assert.deepEqual(errors, [])
   await context.close()
 })
+
+// PIR-208, PIR-210 (TC-PIR-285): the S&S IT Windchill export imported under Release Details is counted on Releases in the
+// PI — its releases with a document dated in a month of the PI, each once (Remote Viewer 1.6 in two months), a release of
+// an earlier PI's month left out — and its Release Classification is "—" with no note. Synthetic export, dated around
+// today like the PI.
+test('TC-PIR-285: the Scrum Master imports the S&S IT export and conducts the meeting — Releases in the PI counts S&S IT’s releases over the PI’s months, each once, Release Classification "—"', async () => {
+  const access = (() => { const value = defaultPolicy(); value.defaultRole = 'Team Member'; if (!value.roles['Scrum Master'].areas.includes('insights')) value.roles['Scrum Master'].areas.push('insights'); value.roles['Scrum Master'].actions.push('windchill.import'); value.members = { 'rita.gomez@example.com': ['Scrum Master'] }; return serializeAccess(value) })()
+  const form = { ...JSON.parse(serializePiFormSetup({ ...builtInFormSetup(), reviewStart: start })), schema: 2, meeting: { streams: ['S&S IT'] } }
+  const gh = fakeGitHub({ files: { 'access.json': access, 'pi-review-form.json': `${JSON.stringify(form, null, 2)}\n` } })
+  const { page, context, errors } = await open(gh)
+  const day = (month) => `${month}-15`
+  const csv = ['Number,Name,State,Last Modified',
+    `DHF-101,Remote Viewer 1.6 Test Plan,Released,${day(months[0])}`,
+    `DHF-102,Remote Viewer 1.6 Test Report,Released,${day(months.at(-1))}`,
+    `DHF-103,Remote Viewer 1.7 SRS,Released,${day(months.at(-1))}`,
+    `DHF-104,Service Tool 3.1 SRS,Released,${dayFromToday(-120)}`].join('\n')
+  await navigate(page, 'Import Windchill export')
+  await page.getByLabel('Name', { exact: true }).fill('S&S IT')
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'sns.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+  await page.locator('.panel').filter({ has: page.locator('h2, h3', { hasText: /^Releases/ }) }).first().waitFor()
+
+  await navigate(page, 'PI Review')
+  await page.locator('.pir-table tr[data-row-key="example/project/213"]').waitFor()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Conduct PI Meeting', exact: true }).click()])
+  const { file, close } = await openFile(readFileSync(await download.path(), 'utf8'), download.suggestedFilename())
+  const total = await file.locator('.slide').count()
+  const titles = []
+  for (let at = 0; at < total; at += 1) titles.push(await text(file.locator('.slide').nth(at).locator('h1, h2').first()))
+  const at = titles.indexOf('Releases in the PI')
+  assert.ok(at > 0, titles.join(' | '))
+  const slide = file.locator('.slide').nth(at)
+  const row = slide.locator('table[aria-label="Releases per stream"] tbody tr').first()
+  assert.deepEqual(await row.locator('td').evaluateAll((cells) => cells.map((cell) => cell.textContent.trim())), ['S&S IT', '2', '—'])
+  assert.match(await text(slide), /A Windchill export’s release/)
+  if (shots) { await file.keyboard.press('Home'); await file.locator('#counter', { hasText: `1 / ${total}` }).waitFor(); for (let step = 0; step < at; step += 1) await file.keyboard.press('ArrowRight'); await file.locator('#counter', { hasText: `${at + 1} / ${total}` }).waitFor(); await shot(file, 'pi-windchill-1-releases-in-the-pi') }
+  await close()
+  assert.deepEqual(errors, [])
+  await context.close()
+})

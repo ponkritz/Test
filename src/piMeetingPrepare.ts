@@ -22,6 +22,7 @@ import type { CapacitySettings } from './capacity.ts'
 import type { AppState, AzureWorkItem } from './domain'
 import type { AzureConnectionProfileSummary } from './azureCredentials.ts'
 import type { EpicSetupFile } from './epicSetup.ts'
+import type { WindchillInput } from './cumulativeReleases.ts'
 import type { PiFormSetup } from './piReviewSetup.ts'
 import type { HistoryFile } from './history.ts'
 import type { KnownPerson } from './ownerPeople.ts'
@@ -34,7 +35,10 @@ export type MeetingRow = { item: AzureWorkItem; epic?: AzureWorkItem; movedTo?: 
 // PIR-198: people — the known people (name and work e-mail) that resolve the Scrum Master assignments for {ScrumMaster}.
 export interface MeetingContext {
   items: AzureWorkItem[]; iterations: AzureIteration[] | null; capacity: CapacitySettings; absenceEpicId?: number; withStories: boolean; history?: HistoryFile | null
-  releaseState: Pick<AppState, 'azureSources' | 'releaseSource'> & Partial<Pick<AppState, 'releaseSourceSettings'>>; profiles: AzureConnectionProfileSummary[]; epicFile: EpicSetupFile | null; team: string; people?: readonly KnownPerson[]
+  releaseState: Pick<AppState, 'azureSources' | 'releaseSource'> & Partial<Pick<AppState, 'releaseSourceSettings' | 'windchillSources'>>; profiles: AzureConnectionProfileSummary[]; epicFile: EpicSetupFile | null; team: string; people?: readonly KnownPerson[]
+  // PIR-208: the Windchill exports as the Monthly pack reads them (packInputs.ts WindchillData: the views and the imported
+  // exports), for the Windchill streams' releases.
+  windchill?: WindchillInput
 }
 // What one build needs: the PI (its path or name), the PI's rows on the page, the form setup and PI Review's start, the
 // Azure DevOps connection (null: nothing is read) and why reads are blocked, who builds it, the executive context and
@@ -136,7 +140,7 @@ export function prepareMeeting({ pi, rows, setup, start, config, pat, readBlocke
       pi: name, features, iterations: ctx.iterations, items: ctx.items, capacity: ctx.capacity, today, start, setup, settings, pis,
       previousFeatures: previousPath ? meetingFeatures(earlier, discussionOf, setup, start, piName(previousPath)) : [],
       discussionOf: (feature: ExecFeature) => ownDiscussion(keyOf.get(feature.id) ?? ''),
-      releases: span && settings.streams.length ? meetingReleaseInputs(settings.streams, monthsTouching(span.start, span.end), ctx.releaseState, ctx.profiles, ctx.epicFile) : [],
+      releases: span && settings.streams.length ? meetingReleaseInputs(settings.streams, monthsTouching(span.start, span.end), ctx.releaseState, ctx.profiles, ctx.epicFile, ctx.windchill) : [],
       streamEpics, moveOf: (item) => latestMove(item, setup, start), history: ctx.history ?? null,
     }) : undefined
     // PIR-68: the Epics' Product Owners (display names) from the Epic setup in use.
