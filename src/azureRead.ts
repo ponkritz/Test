@@ -232,6 +232,7 @@ export function mapAzureWorkItem(item: RawItem, config: AzureConfig): AzureWorkI
     // else Resolved Date); when neither is there, fillClosedDates reads its history.
     ...(closedOf(text('System.State'), date('Microsoft.VSTS.Common.ClosedDate'), date('Microsoft.VSTS.Common.StateChangeDate'), date('Microsoft.VSTS.Common.ResolvedDate'))),
     changedDate: date('System.ChangedDate'), tags: text('System.Tags'),
+    ...(number('System.CommentCount') !== undefined ? { commentCount: number('System.CommentCount') } : {}),
     url: `${projectApiBase(config)}/_workitems/edit/${item.id}`,
     syncedAt: new Date().toISOString(),
   }

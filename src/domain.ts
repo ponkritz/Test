@@ -186,6 +186,9 @@ export interface AzureWorkItem {
   // Where closedDate came from when the item has no Closed Date (owner decision 10).
   closedDateFrom?: 'state-change' | 'resolved' | 'history'
   changedDate?: string
+  // PIR-205: the number of comments in the item's Discussion (System.CommentCount) when Azure DevOps returns it; 0 lets
+  // a Discussion read skip the request.
+  commentCount?: number
   changedBy?: string
   approvalDate?: string
   // Values of the connection query's selected columns (read-only views), keyed by field reference name.

@@ -106,9 +106,15 @@ export const discussionStuck = (entry: Discussion | undefined, now: number = Dat
 // 429 stops the whole read, the rest left unread for the next run. A rejected PAT or refused access stops it too; any
 // other error is kept for that Feature and the read goes on. Each result is handed over as it comes (kept by the caller).
 export interface BulkReadResult { read: number; failed: number; unread: number[]; stopped: '' | 'rate-limit' | 'access' }
-export async function readDiscussions<T>(ids: number[], read: (id: number) => Promise<T>, { concurrency = 3, rateWait, sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)), onResult, onError, onProgress, maxWaitSeconds = 60 }: {
+// PIR-06: the progress line while Azure DevOps has asked to slow down (429) and the read waits.
+export const waitingText = (done: number, total: number, seconds: number) => `Reading Discussions · ${done} of ${total} · Azure DevOps asked to wait ${seconds} s`
+// PIR-06: how many Discussions are read at the same time (writes stay 3 at a time, PIR-80).
+export const discussionReadsAtOnce = 6
+export async function readDiscussions<T>(ids: number[], read: (id: number) => Promise<T>, { concurrency = discussionReadsAtOnce, rateWait, sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)), onResult, onError, onProgress, onWait, maxWaitSeconds = 60 }: {
   concurrency?: number; rateWait: (failure: unknown) => number | null; sleep?: (ms: number) => Promise<void>
   onResult?: (id: number, value: T) => void; onError?: (id: number, failure: unknown) => void; onProgress?: (done: number, total: number) => void; maxWaitSeconds?: number
+  // PIR-06: Azure DevOps asked to slow down — the seconds waited, so the progress line can say so.
+  onWait?: (seconds: number) => void
 }): Promise<BulkReadResult> {
   const queue = [...ids], unread: number[] = []
   let done = 0, failed = 0, stopped: BulkReadResult['stopped'] = ''
@@ -120,7 +126,7 @@ export async function readDiscussions<T>(ids: number[], read: (id: number) => Pr
         try { const value = await read(id); done += 1; onResult?.(id, value); break }
         catch (failure) {
           const wait = rateWait(failure)
-          if (wait != null && attempt === 0 && !stopped) { await sleep(Math.min(Math.max(wait, 1), maxWaitSeconds) * 1000); if (!stopped) continue }
+          if (wait != null && attempt === 0 && !stopped) { const seconds = Math.min(Math.max(wait, 1), maxWaitSeconds); onWait?.(seconds); await sleep(seconds * 1000); if (!stopped) continue }
           if (wait != null || stopped) { stopped ||= 'rate-limit'; unread.push(id); break }
           if (accessProblem(failure)) { stopped = 'access'; unread.push(id); onError?.(id, failure); break }
           done += 1; failed += 1; onError?.(id, failure); break

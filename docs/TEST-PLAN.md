@@ -3166,7 +3166,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-03 The whole Discussion as plain text** — Req PIR-05, BKL-20 — L1 `pi-review.test.mjs` ("PIR-05, BKL-20: the Discussion is read page by page with the continuation token, deleted comments dropped, newest first, as plain text (TC-PIR-03)", "PIR-05: the Discussion read stops at the cap (1,000 by default) and says so; a repeated token stops the loop (TC-PIR-03)"), `work-item-edit.test.mjs` ("Discussion: comments newest first as text, …"); browser check with a test project: a Feature with more than 200 comments shows them all in the PI Review drawer and in the Edit form.
 
-**TC-PIR-04 Read all Discussions: 3 at a time, 429 handled** — Req PIR-06 — L1 `pi-review.test.mjs` ("PIR-06: Read all Discussions — 3 at a time; a 429 waits (at most 60 s) and retries once; a second 429 stops with the rest unread (TC-PIR-04)").
+**TC-PIR-04 Read all Discussions: 6 at a time, 429 handled** — Req PIR-06 — L1 `pi-review.test.mjs` ("PIR-06: Read all Discussions — 6 at a time; a 429 waits (at most 60 s) and retries once; a second 429 stops with the rest unread (TC-PIR-04)"; "PIR-06: while Azure DevOps asks to slow down, the progress line says how long the read waits (TC-PIR-04)"). *Changed 8 Dec 2026 (PIR-205): 6 at a time, was 3.*
 
 **TC-PIR-05 The Discussion page token in both transports** — Req DSK-11, PIR-05 — L1 `pi-review.test.mjs` ("DSK-11, PIR-05: the web transport sends the page token URL-encoded on the read only, at most 2,048 characters; 429 names Retry-After (TC-PIR-05)"), `azure-devops.test.mjs` ("DSK-11: the desktop proxy accepts a Discussion page token on the read only — a text of at most 2,048 characters, URL-encoded on the fixed host and path; 429 names Retry-After (TC-PIR-05)").
 
@@ -3630,6 +3630,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
   4. The slide "Risks", eyebrow "RISKS · n OPEN", lists the open risk with its Description, the titles of its Features, the recorder's display name and the day; the closed risk is not on it; no e-mail address.
   5. The .pptx holds the same slides in the same order, the per-person tables and the Risks table as PowerPoint tables; PowerPoint opens it without a repair prompt.
   6. Each person's divider and Feature slides are back, before the per-person slides.
+
+**TC-PIR-282 No request for a Discussion without comments** — Req PIR-205, PIR-06, PIR-35 — L1 `pi-review-edit.test.mjs` ("PIR-205: a work item fetched with no comments (System.CommentCount 0) has an empty Discussion without a request; a count above 0, none known or a fresh read asks Azure DevOps (TC-PIR-282)"); L1 `azure-insights.test.mjs` ("PIR-205: the fetch keeps the comment count of a work item (System.CommentCount) when Azure DevOps returns one"); browser check: on a PI with Features without comments, Read all Discussions counts them read at once and only the others take time.
 
 **TC-PIR-268 The new placeholders in the one list and the upload warning** — Req PIR-196, PIR-197, PIR-195, PIR-111 — L1 `pi-meeting-feature-texts.test.mjs` ("PIR-196, PIR-197: the placeholders are in the one list (the setup’s table, the upload check); a {Field:Name} the form does not have is named in the upload warning (TC-PIR-268)"): the six entries ({ReviewedOffline} of PIR-195 too) are in the list once; a template using {Field:Nope} is warned "Unknown placeholders, left as written: {Field:Nope}." with the form's fields, the others known.
 
@@ -5411,6 +5413,7 @@ Test data for this section (TD-RSK): Git storage connected with a write token an
 | PIR-202 | TC-PIR-277, TC-PIR-281 |
 | PIR-203 | TC-PIR-278, TC-PIR-281 |
 | PIR-204 | TC-PIR-279, TC-PIR-280, TC-PIR-281 |
+| PIR-205 | TC-PIR-282 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |
