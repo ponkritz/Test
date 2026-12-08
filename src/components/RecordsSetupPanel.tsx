@@ -65,7 +65,7 @@ function SetupEditor({ kind, env, onClose }: { kind: RecordKindKey; env: Records
   return <>
     <Modal eyebrow={`SETTINGS · ${kindSection[kind].toUpperCase()}`} title={`Edit the setup of ${kindMany[kind]}`} onClose={onClose}>
       <form onSubmit={(event) => { event.preventDefault(); if (needsAsk) setAsking(true); else save() }}>
-        <fieldset className="plain-fieldset" disabled={saving}>
+        <fieldset className="plain-fieldset records-setup-fields" disabled={saving}>
           <label>Recording
             <select value={on ? 'on' : 'off'} onChange={(event) => setOn(event.target.value === 'on')}><option value="on">On</option><option value="off">Off</option></select>
           </label>
@@ -78,7 +78,7 @@ function SetupEditor({ kind, env, onClose }: { kind: RecordKindKey; env: Records
             </label>
             <small>{help[field]} Optional: shown, may stay empty. Required: must be filled to save. Hidden: not in the form, the page or its export{kind === 'risks' ? ' or the Risks slide' : ''}; values recorded before are kept.</small>
           </Fragment>)}
-          <p className="muted">The {title[kind].toLowerCase()} line{kind === 'initiatives' ? ', the Tool and the Status are' : ' is'} always shown{kind === 'initiatives' ? '; the title and the Tool are required' : ' and required'}.</p>
+          <small>The {title[kind].toLowerCase()} line{kind === 'initiatives' ? ', the Tool and the Status are' : ' is'} always shown{kind === 'initiatives' ? '; the title and the Tool are required' : ' and required'}.</small>
         </fieldset>
         <div className="modal-actions">
           <WriteBlocked reason={why} />
