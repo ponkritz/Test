@@ -4528,22 +4528,28 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 
 **TC-RCF-11 The manage permission; loaded on demand** — Req RCF-06, RCF-14 — L1 `records-fields.test.mjs` ("RCF-06, RCF-14: the fields are changed by the kind's manage permission, in the lazy Records chunks; View as, the sample and a read-only token write nothing (TC-RCF-11)"): only the kind's manage permission offers and writes the fields; View as, sample data and a read-only token write nothing; the field module and the editor are lazy chunks; browser check: the main script grows by at most about 1 kB compressed (`npx vite build`).
 
-**TC-RCF-12 A manager sets up the fields of risks; the team records, filters and meets with them** — Req RCF-02, RCF-03, RCF-04, RCF-05, RCF-07, RCF-11, RCF-12, RCF-13 — **UAT** — E2E `records-custom-fields.e2e.mjs` ("TC-RCF-12: a manager adds a Fixed dropdown, an Adaptive dropdown and a Date to the risks and moves them, records risks with them, filters the page, renames a core value, deletes a used value after the question, and the Risks slide shows the fields"): against a mocked GitHub and a fake dev.azure.com, also with `E2E_CPU_SLOWDOWN=4`; UAT with TD-RCF.
+**TC-RCF-12 A manager sets up the fields of risks; the team records, filters and meets with them** — Req RCF-02, RCF-03, RCF-04, RCF-05, RCF-07, RCF-11, RCF-12, RCF-13, RCF-15, RCF-16, RCF-17 — **UAT** — E2E `records-custom-fields.e2e.mjs` ("TC-RCF-12: a manager adds a Fixed dropdown, an Adaptive dropdown and a Date to the risks and moves them, records risks with them, filters the page, renames a core value, deletes a used value after the question, and the Risks slide shows the fields"): against a mocked GitHub and a fake dev.azure.com, also with `E2E_CPU_SLOWDOWN=4`; UAT with TD-RCF.
 - Pre: TD-RCF; signed in as the holder of risks.manage.
 - Steps:
-  1. Admin → Pages & reports → Risks, improvements, AI initiatives → Risks; in Fields of risks press Edit fields…. Add the field "Severity", Fixed dropdown, values Low and High; "Supplier", Adaptive dropdown, starting value "Acme Labs"; "Review by", Date. Move Severity up to below Risk; press Save to Git.
-  2. On Home press Record Risk twice and record "Supplier delivers the lab rig late" (Severity High, Supplier Acme Labs, Review by 18 Dec 2026) and "Calibration slot missed" (Severity Low, Supplier typed "Brightline Metrology", same day).
+  1. Admin → Pages & reports → Risks, improvements, AI initiatives → Risks; in Fields of risks press Edit fields…. Add the field "Severity", Fixed dropdown, values Low and High; "Supplier", Adaptive dropdown, starting value "Acme Labs"; "Review by", Date. Move Severity up to below Risk category. Edit… on Risk category: look at Type, choose Adaptive dropdown, add the values "Supplier delay" and "Calibration gap", press Change field. Press Save to Git.
+  2. On Home press Record Risk twice: click Risk category and pick "Supplier delay" (Severity High, Supplier Acme Labs, Review by 18 Dec 2026); then type the new title "Calibration slot missed" (Severity Low, Supplier typed "Brightline Metrology", same day). Press Record Risk once more, click Risk category, then Cancel.
   3. Open Data Insights → Risks; tick High in the Severity filter; press Reset filters.
   4. In Fields of risks press Edit fields…, Edit… on Status; rename Closed to "Done"; try Remove on it; press Change field, then Save to Git.
-  5. Edit fields… again; Edit… on Severity, Remove High, Change field, Save to Git; read the question, then press Delete the values and save to Git.
+  5. Edit fields… again; Edit… on Risk category, Remove Supplier delay, Change field; Edit… on Severity, Remove High, Change field, Save to Git; read the question, then press Delete the values and save to Git.
   6. PI Review → Conduct PI Meeting; open the file and go to the last slide.
 - Expected:
-  1. The list starts Risk, Description, Features, Status; after the moves Risk, Severity, Description, Features, Status, Supplier, Review by; the line under it names the three fields added. After the save `risks/risks.json` is schema 2 with these seven fields (types text, fixed, longtext, features, fixed, adaptive, date), keys `f-…` and `v-…`, changedBy the display name, no "@" and no token; the commit reads "Risks: fields changed by {display name}".
-  2. The form shows Risk, then Severity (optional), Description, Features, Supplier, Review by; the file holds the values by the field keys (Severity by its value key, the day as 2026-12-18).
-  3. The columns are Risk, Severity, …, Status, Supplier, Review by ("18 Dec 2026"), Recorded by, Recorded; with High ticked "1 of 2 risks", only the lab rig risk; Reset filters shows both.
+  1. The list starts Risk category, Description, Features, Status; after the moves Risk category, Severity, Description, Features, Status, Supplier, Review by; Type of Risk category offers Text (one line) and Adaptive dropdown, the Values fieldset appears with Adaptive dropdown and says renaming or removing a value never changes the title of a risk; the list then shows Risk category as Adaptive dropdown with "Supplier delay, Calibration gap"; the line under it names the three fields added. After the save `risks/risks.json` is schema 2 with these seven fields (types adaptive with the two values, fixed, longtext, features, fixed, adaptive, date), keys `f-…` and `v-…`, changedBy the display name, no "@" and no token; the commit reads "Risks: fields changed by {display name}".
+  2. The form shows Risk category, then Severity (optional), Description, Features, Supplier, Review by; the first list holds Supplier delay, Calibration gap and Other — type your own; the second holds "Supplier delay 1 risk" first; the third also offers "Calibration slot missed 1 risk"; nothing is pre-filled; the file holds the titles as picked and typed and holds the values by the field keys (Severity by its value key, the day as 2026-12-18).
+  3. The columns are Risk category, Severity, …, Status, Supplier, Review by ("18 Dec 2026"), Recorded by, Recorded; with High ticked "1 of 2 risks", only the Supplier delay risk; Reset filters shows both.
   4. Remove is disabled on Closed ("The app depends on this value …"); no question; the file's status value `closed` is named Done.
-  5. The question "Delete values of risks?" names "The value “High” of “Severity” — it is deleted from 1 risk." and that the Git history of risks/risks.json keeps the values; nothing is written before the answer; afterwards one commit "Risks: fields changed, removed value “High” of “Severity” (1) by {display name}", the risk keeps Supplier and Review by; Admin → Changes lists "Record fields".
-  6. The Risks slide has the columns Risk, Severity, Description, Features, Supplier, Review by, Recorded by, Recorded, the calibration risk with Low and Brightline Metrology, the lab rig risk with Acme Labs and 18 Dec 2026; no page error.
+  5. The question "Delete values of risks?" names "The value “High” of “Severity” — it is deleted from 1 risk." (not Supplier delay) and that the Git history of risks/risks.json keeps the values; nothing is written before the answer; afterwards one commit "Risks: fields changed, removed value “High” of “Severity” (1) by {display name}", the risk keeps its title Supplier delay, Supplier and Review by; the title's values are Calibration gap only; Admin → Changes lists "Record fields".
+  6. The Risks slide has the columns Risk category, Severity, Description, Features, Supplier, Review by, Recorded by, Recorded, the calibration risk with Low and Brightline Metrology, the Supplier delay risk with Acme Labs and 18 Dec 2026; no page error.
+
+**TC-RCF-13 The title as an Adaptive dropdown** — Req RCF-15 — L1 `records-fields.test.mjs` ("RCF-15: the core title can be an Adaptive dropdown with starting values — read strictly, offered after the titles recorded, a typed title offered to everyone after the save; the same for every kind (TC-RCF-13)"): the title of each kind read as `adaptive` with its values; a Text title with values, another built-in field made adaptive, more than 200 values, a value over 80 characters or with an e-mail address refused; Text ↔ Adaptive dropdown allowed for the title only; saved and read back the same, titles untouched; a Text title written without a list; the suggestions are the recorded titles then the unused values, a typed title offered after the save; no title pre-filled; browser check (TC-RCF-12): the Type choice of the title (Text (one line), Adaptive dropdown), the Values fieldset, the Type and Values columns of the list, a value picked and a new title typed in Record risk.
+
+**TC-RCF-14 The title's values never change titles** — Req RCF-16 — L1 `records-fields.test.mjs` ("RCF-16: renaming or removing a value of the title never changes or deletes a title and asks nothing; back to Text drops the list and keeps every title (TC-RCF-14)"): a renamed and a removed value used by entries leave their titles; nothing reported, no question; back to Text drops the list and keeps the titles; browser check (TC-RCF-12): the used title value removed with High is not in "Delete values of risks?" and the risk keeps its title.
+
+**TC-RCF-15 "Risk category"** — Req RCF-17 — L1 `records-fields.test.mjs` ("RCF-17: the risks' title is named Risk category by default; a name saved before is kept; the kind keeps its name (TC-RCF-15)"): the default title name of risks is Risk category, of improvements and AI initiatives unchanged; the kind's words stay; a setup saved with "Risk" keeps it; browser check (TC-RCF-12): the field list, the form, the page's column and the Risks slide say Risk category.
 
 ## 7. Requirements coverage matrix
 
@@ -5915,6 +5921,9 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | RCF-12 | TC-RCF-08, TC-RCF-12 |
 | RCF-13 | TC-RCF-10, TC-RCF-12 |
 | RCF-14 | TC-RCF-11 |
+| RCF-15 | TC-RCF-13, TC-RCF-12 |
+| RCF-16 | TC-RCF-14, TC-RCF-12 |
+| RCF-17 | TC-RCF-15, TC-RCF-12 |
 
 ### Use-case coverage
 
@@ -5970,7 +5979,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | UC-48 | TC-DSC-01…15 |
 | UC-49 | TC-REC-01…09 |
 | UC-50 | TC-CMR-01…12, TC-QV-16, TC-QV-26, TC-QV-33, TC-QV-45, TC-CNB-01, TC-STR-08, TC-PCK-01 |
-| UC-51 | TC-RCF-01…12, TC-REC-01 |
+| UC-51 | TC-RCF-01…15, TC-REC-01 |
 
 ## 8. Result record
 
