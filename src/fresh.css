@@ -1161,6 +1161,9 @@ tbody tr.tvl-hl-red td{background:var(--hl-red-bg)}tbody tr.tvl-hl-red td:first-
 .dsh-status-toggle{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.dsh-status-toggle .check{margin:0}.dsh-status-toggle>small{flex-basis:100%;font-size:11px;font-weight:400;color:var(--muted);line-height:1.4}
 /* PIR-02…PIR-05: PI Review — the filter bar, and the Discussion in the Feature drawer as plain text. */
 .pir-filters .inline-select select{min-width:9rem}.pir-filters .check{margin-top:0;font-size:12px}
+/* PIR-213: My PI Review's Show switch on the page's own row (Page bar): its options on one line; the row wraps the page
+   actions onto a further line when intro, switch and actions do not fit. */
+.my-pir-page>.page-toolbar-bar{flex-wrap:wrap;row-gap:8px;justify-content:flex-start}.my-pir-page>.page-toolbar-bar>.page-bar{flex:0 1 auto}.my-pir-page .page-bar .segmented button{white-space:nowrap}
 .pir-filters .person-picker input{min-width:200px}.pir-filters .person-picker input:disabled{cursor:not-allowed;opacity:.7}.pir-filters .write-blocked{flex-basis:100%;padding:0}
 .pir-title{margin:0;font-size:14px;color:var(--heading);overflow-wrap:anywhere}
 .pir-discussion{display:grid;gap:8px;padding-top:4px}
