@@ -8,6 +8,8 @@
 //   (meeting.longRunning / longRunningDefault) are not converted: a file holding them loads with the defaults and says
 //   so (oldPiLimits), and they are dropped at the next save. The file stays schema 2 (an older app refuses any other
 //   schema; it ignores the new keys and keeps its own PI default);
+// - PIR-206 "Repeat carry-overs: at least (PIs in a row)" (meeting.repeatCarryPis, 2…8, default 2): a Feature of the PI is
+//   on the Repeat carry-overs slide when it was carried forward in at least this many PIs in a row (or is long-running);
 // - the title slide (Title, Subtitle) and the footer text, with the placeholders {PI} {date} {time} {builtBy} {team};
 // - the accent colour (#rrggbb, refused when its contrast with white is below WCAG AA 4.5:1) and a light or dark title
 //   slide (dark: the accent fills the title slide with white text — the same contrast check);
@@ -42,6 +44,8 @@ export interface MeetingSettings {
   longRunningMonthsDefault: number
   // Epic ID (as text) → N months.
   longRunningMonths: Record<string, number>
+  // PIR-206: the Repeat carry-overs slide lists a Feature carried forward in at least this many PIs in a row (2…8).
+  repeatCarryPis: number
   epicOrder: EpicOrder
   title: string
   subtitle: string
@@ -87,6 +91,10 @@ export interface GeneralGroup { name: string; epics: number[] }
 export const meetingPlaceholders = ['{PI}', '{date}', '{time}', '{builtBy}', '{team}'] as const
 export const defaultLongRunning = 6
 export const maxLongRunning = 120
+// PIR-206: the bounds and the default of "Repeat carry-overs: at least (PIs in a row)" (2: the rule before PIR-206).
+export const minRepeatCarryPis = 2, maxRepeatCarryPis = 8, defaultRepeatCarryPis = 2
+// PIR-206: the value of a settings object (an older meeting or settings object without it: the default).
+export const repeatCarryPisOf = (settings: Partial<Pick<MeetingSettings, 'repeatCarryPis'>> | undefined) => { const value = settings?.repeatCarryPis; return Number.isInteger(value) && value! >= minRepeatCarryPis && value! <= maxRepeatCarryPis ? value! : defaultRepeatCarryPis }
 export const defaultAccent = '#0b5394'
 export const maxTitle = 120, maxSubtitle = 200, maxFooter = 160, maxTeam = 60, maxStreams = 40, maxLongRunningEpics = 200
 // PIR-104: the length caps of the title-page fields (one constant each) and the defaults of PI name and Date.
@@ -102,7 +110,7 @@ export const defaultGeneralName = 'General / Misc'
 export const deckText = '#1b2430'
 export const defaultLearningsColour = '#e8f5e9', defaultStrugglesColour = '#fdecea'
 export const defaultMeetingSettings = (): MeetingSettings => ({
-  streams: [], longRunningMonthsDefault: defaultLongRunning, longRunningMonths: {}, epicOrder: 'id',
+  streams: [], longRunningMonthsDefault: defaultLongRunning, longRunningMonths: {}, repeatCarryPis: defaultRepeatCarryPis, epicOrder: 'id',
   title: 'PI Review Meeting — PI {PI}', subtitle: 'Built {date}, {time} by {builtBy}', footer: '', team: '',
   accent: defaultAccent, titleTheme: 'light', teams: [], general: { name: defaultGeneralName, epics: [] }, agenda: defaultAgenda,
   learningsColour: defaultLearningsColour, strugglesColour: defaultStrugglesColour,
@@ -191,6 +199,8 @@ export function meetingSettingsProblems(settings: MeetingSettings): string[] {
   if (settings.epicOrder !== 'id' && settings.epicOrder !== 'features') problems.push('Order Epics by: Epic ID or Number of Features.')
   if (settings.streams.length > maxStreams) problems.push(`At most ${maxStreams} release-based streams.`)
   if (!isCount(settings.longRunningMonthsDefault)) problems.push(`Long-running after (months), default: a whole number from 1 to ${maxLongRunning}.`)
+  const repeat = settings.repeatCarryPis ?? defaultRepeatCarryPis
+  if (!Number.isInteger(repeat) || repeat < minRepeatCarryPis || repeat > maxRepeatCarryPis) problems.push(`Repeat carry-overs, at least (PIs in a row): a whole number from ${minRepeatCarryPis} to ${maxRepeatCarryPis}.`)
   const epics = Object.entries(settings.longRunningMonths)
   if (epics.length > maxLongRunningEpics) problems.push(`Long-running after (months): at most ${maxLongRunningEpics} Epics.`)
   for (const [epic, count] of epics) {
@@ -334,6 +344,7 @@ export function parseMeetingSettings(value: unknown, file = 'pi-review-form.json
     streams: [...new Set((streams as string[]).map((entry) => entry.trim()).filter(Boolean))],
     longRunningMonthsDefault: input.longRunningMonthsDefault === undefined ? base.longRunningMonthsDefault : input.longRunningMonthsDefault as number,
     longRunningMonths: Object.fromEntries(Object.entries(longRunning).map(([epic, count]) => [epic.trim(), count as number])),
+    repeatCarryPis: input.repeatCarryPis === undefined ? base.repeatCarryPis : input.repeatCarryPis as number,
     epicOrder: (input.epicOrder ?? base.epicOrder) as EpicOrder,
     title: text('title'), subtitle: text('subtitle'), footer: text('footer'), team: text('team'),
     accent: text('accent').toLowerCase(), titleTheme: (input.titleTheme ?? base.titleTheme) as TitleTheme,
@@ -353,7 +364,7 @@ export function parseMeetingSettings(value: unknown, file = 'pi-review-form.json
   const problemsOf = (change: Partial<MeetingSettings>) => meetingSettingsProblems({ ...baseline, ...change }).filter((problem) => !known.has(problem))
   const own = Object.entries(read.longRunningMonths), kept = own.filter(([epic, count]) => !problemsOf({ longRunningMonths: { [epic]: count } }).length)
   if (kept.length < own.length) { fieldNotes.push(`Long-running after (months): ${own.length - kept.length} Epic${own.length - kept.length === 1 ? '' : 's'} without a valid Epic ID or a whole number from 1 to ${maxLongRunning} — the default is used for ${own.length - kept.length === 1 ? 'it' : 'them'}.`); settings.longRunningMonths = Object.fromEntries(kept) }
-  const keys: (keyof MeetingSettings)[] = ['title', 'subtitle', 'footer', 'team', ...titlePageFields.map((field) => field.key), 'titleTheme', 'epicOrder', 'streams', 'longRunningMonthsDefault', 'longRunningMonths', 'accent']
+  const keys: (keyof MeetingSettings)[] = ['title', 'subtitle', 'footer', 'team', ...titlePageFields.map((field) => field.key), 'titleTheme', 'epicOrder', 'streams', 'longRunningMonthsDefault', 'longRunningMonths', 'repeatCarryPis', 'accent']
   for (const key of keys) {
     const problems = problemsOf(key === 'accent' ? { accent: settings.accent, titleTheme: settings.titleTheme } : { [key]: settings[key] })
     if (problems.length) { fieldNotes.push(`${problems.join(' ').replace(/\.$/, '')} — the default is used.`); Object.assign(settings, { [key]: key === 'longRunningMonths' ? {} : base[key] }) }
@@ -394,6 +405,8 @@ export function serializeMeetingSettings(settings: MeetingSettings): Record<stri
   if (settings.streams.length) out.streams = [...settings.streams]
   out.longRunningMonthsDefault = settings.longRunningMonthsDefault
   if (Object.keys(settings.longRunningMonths).length) out.longRunningMonths = Object.fromEntries(Object.entries(settings.longRunningMonths).sort((a, b) => Number(a[0]) - Number(b[0])))
+  // PIR-206: written as every value with a default (PIR-200); an older settings object: the default.
+  out.repeatCarryPis = settings.repeatCarryPis ?? base.repeatCarryPis
   for (const key of ['epicOrder', 'title', 'subtitle', 'footer', 'team', 'accent', 'titleTheme'] as const) out[key] = settings[key]
   // PIR-104: the title-page fields.
   for (const field of titlePageFields) out[field.key] = settings[field.key] ?? base[field.key]
@@ -430,6 +443,7 @@ export function meetingSettingsChanges(before: MeetingSettings, after: MeetingSe
   const changes: string[] = []
   if (before.streams.join('|') !== after.streams.join('|')) changes.push('release-based streams')
   if (before.longRunningMonthsDefault !== after.longRunningMonthsDefault || JSON.stringify(before.longRunningMonths) !== JSON.stringify(after.longRunningMonths) || Boolean(before.oldPiLimits) !== Boolean(after.oldPiLimits)) changes.push('long-running after (months)')
+  if ((before.repeatCarryPis ?? defaultRepeatCarryPis) !== (after.repeatCarryPis ?? defaultRepeatCarryPis)) changes.push('repeat carry-overs')
   if (before.epicOrder !== after.epicOrder) changes.push('Epic order')
   if (before.title !== after.title || before.subtitle !== after.subtitle || before.team !== after.team || titlePageFields.some((field) => (before[field.key] ?? '') !== (after[field.key] ?? ''))) changes.push('title slide')
   if (before.footer !== after.footer) changes.push('footer')
