@@ -4404,16 +4404,16 @@ Test data for this section (TD-DSC): Git storage connected with a write token (a
 
 Test data for this section (TD-REC): TD-RSK and TD-IMP, with a few risks, improvements and AI initiatives of different people in Git storage; three people on three browsers — a Tool Owner or Admin (holds "Shared setup in Git …"), a Team Member and a Product Owner who did not record the entries; for TC-REC-05 an `access.json` saved before this version (permissions 13) with a Scrum Master that holds PI Review Meeting: conduct. Synthetic names and texts only.
 
-**TC-REC-01 Risks, Improvements and AI Initiatives as pages: the setup by an Admin, a Team Member records with the reduced form, a Product Owner changes another person's entry** — Req REC-01, REC-02, REC-03, REC-05, REC-06, REC-07, REC-08 — **UAT** — E2E `records-setup-pages.e2e.mjs` ("TC-REC-01: Risks, Improvements and AI Initiatives as pages — an Admin sets the AI initiative fields and turns Improvements off, a Team Member records with the reduced form and the page shows it, a Product Owner changes another person's initiative"); L1 `records-setup.test.mjs` ("REC-01, REC-03: the count — {shown} of {all} {kind} · {open} open (AI initiatives: not stopped), {all} counting every entry that is not removed (TC-REC-01)"): against a mocked GitHub (no `records-setup.json` and no AI initiatives file yet) and a fake dev.azure.com; UAT with TD-REC.
+**TC-REC-01 Risks, Improvements and AI Initiatives as pages: the setup by an Admin, a Team Member records with the reduced form, a Product Owner changes another person's entry** — Req REC-01, REC-02, REC-03, REC-05, REC-06, REC-07, REC-08, RCF-06 — **UAT** — E2E `records-setup-pages.e2e.mjs` ("TC-REC-01: Risks, Improvements and AI Initiatives as pages — an Admin sets the AI initiative fields and turns Improvements off, a Team Member records with the reduced form and the page shows it, a Product Owner changes another person's initiative"); L1 `records-setup.test.mjs` ("REC-01, REC-03: the count — {shown} of {all} {kind} · {open} open (AI initiatives: not stopped), {all} counting every entry that is not removed (TC-REC-01)"): against a mocked GitHub (no `records-setup.json` and no AI initiatives file yet) and a fake dev.azure.com; UAT with TD-REC.
 - Pre: TD-REC.
 - Steps:
-  1. As the Tool Owner open Data Insights; then Admin → Pages & reports → Risks, improvements, AI initiatives → AI initiatives; press Edit…, set Benefit to Required and Description to Hidden, press Save to Git.
+  1. As the Tool Owner open Data Insights; then Admin → Pages & reports → Risks, improvements, AI initiatives → AI initiatives; in Fields of AI initiatives press Edit fields…, Edit… on Benefit, set Shown to Required, Change field; Edit… on Description, Shown Hidden, Change field; press Save to Git.
   2. Open the sub-section Improvements, press Edit…, set Recording to Off, press Save to Git, read the question and press Turn Improvements off.
   3. As the Team Member open Home and Data Insights; press Record AI Initiative, type a title and a tool, read Save to Git, type a benefit, press Save to Git; open Data Insights → AI Initiatives.
   4. As the Product Owner open Data Insights → AI Initiatives; press Change… on the Team Member's initiative, set Status to In use, press Save to Git.
 - Expected:
-  1. Data Insights ends with PI Review, Risks, Improvements, AI Initiatives; Home shows Record Risk, Record Improvement, Record AI Initiative. The sub-section shows Recording On, Benefit, Description and Features Optional and "Never — the built-in setup"; after the save `records-setup.json` holds the AI initiatives with benefit required, description hidden, features optional, changedBy the Tool Owner's display name, no "@" and no token; the commit reads "Records setup: AI initiatives: On; Benefit required, Description hidden, Features optional"; the summary shows Required.
-  2. The question "Turn Improvements off?" names the Home button Record Improvement, the page Improvements and that nothing is removed; afterwards the file holds improvements off and keeps the AI initiatives setup; Improvements leaves the menu (Data Insights ends with PI Review, Risks, AI Initiatives).
+  1. Data Insights ends with PI Review, Risks, Improvements, AI Initiatives; Home shows Record Risk, Record Improvement, Record AI Initiative. The Recording panel shows Recording On, "Fields: Set in Fields of AI initiatives …" and "Never — the built-in setup"; after the save `ai-initiatives/ai-initiatives.json` is schema 2 with no initiative and the fields Initiative, Tool and Status required, Benefit required, Description hidden, Features optional, changedBy the Tool Owner's display name, no "@" and no token (RCF-01, RCF-06); the commit reads "AI initiatives: fields changed by {display name}"; `records-setup.json` is not written; the Fields summary shows Required.
+  2. The question "Turn Improvements off?" names the Home button Record Improvement, the page Improvements and that nothing is removed; afterwards `records-setup.json` holds improvements off and the AI initiatives on; Improvements leaves the menu (Data Insights ends with PI Review, Risks, AI Initiatives).
   3. Home shows Record Risk and Record AI Initiative only; the form has Initiative, Tool, Status, Benefit (no "(optional)") and no Description; Save to Git is disabled with "The AI initiative has no benefit."; after the save the file holds the initiative with an empty description and the benefit typed; the page reads "1 of 1 AI initiatives · 1 not stopped", has no Description column, and the recorder has Change… and Remove….
   4. The Product Owner (initiatives.manage) has Change… and Remove… on the Team Member's initiative; the Change… pop-up says "Recorded by {name} on …; it stays recorded by them, and the change is stored with your name." and has no Description; after the save the file holds status in-use, by the Team Member, changedBy the Product Owner; the commit reads "AI initiatives: 1 changed by {display name}"; nothing is written for the kind turned off; no page error on any browser.
 
@@ -4493,6 +4493,49 @@ Test data for this section (TD-CMR): the synthetic sample with a Content connect
 **TC-CMR-11 Each document counts in one stream** — Req CMR-11 — L1 `content-model-releases.test.mjs` ("CMR-11: rows counted for Content / Model Releases leave S&S IT’s releases and counts; other exports keep them (TC-CMR-11)"): the counted rows ("not a release" included) leave S&S IT; an ECP export is untouched; without a filter S&S IT is as before; E2E `content-model-releases.e2e.mjs` ("TC-CMR-06: …": S&S IT [2] on Pulse Check); browser check: S&S IT's Release page and its ⓘ What was counted.
 
 **TC-CMR-12 Exports and snapshots** — Req CMR-12 — L1 `content-model-releases.test.mjs` ("CMR-12: the Monthly pack’s default line is labelled “Content / Model Releases” and fed by the key “Content” (TC-CMR-12)"; "CMR-03: a change of the folder filter is saved with the release-source settings and audited (TC-CMR-03)": part of the release-source settings); browser check: Export of the Releases table holds the Source and Group columns; the Monthly pack .pptx shows the line "Content / Model Releases" (a saved label is kept); a planning-data snapshot holds `modelReleases` and no PAT or document content.
+
+### 6.45 Records custom fields
+
+Test data for this section (TD-RCF): Git storage connected with a write token and no `risks/risks.json` yet (or one written before this version, schema 1); the Time Writing connection fetched with Features of the current PI; a holder of risks.manage (Tool Owner, Admin or Product Owner) and a Team Member on two browsers; for TC-RCF-09 two browsers of managers. Synthetic names, suppliers and texts only.
+
+**TC-RCF-01 Fields kept in the kind's file; a file without fields unchanged** — Req RCF-01, REC-07 — L1 `records-fields.test.mjs` ("RCF-01, RCF-02: a file without a setup reads and is written exactly as before (schema 1); the built-in fields take over the modes of records-setup.json; a setup makes it schema 2 (TC-RCF-01)"): a schema-1 file reads and serialises byte for byte; the built-in fields take the modes of `records-setup.json`; saving fields makes schema 2 with `setup` and `values` by stable keys.
+
+**TC-RCF-02 The setup and the values read strictly** — Req RCF-09 — L1 `records-fields.test.mjs` ("RCF-09: the setup and the values are read strictly — limits, keys, types, e-mail addresses (TC-RCF-02)"): more than 30 fields or 200 values, a long name or value, a repeated key or name, a bad key, an unknown type or mode, a missing core field or locked value, a value of the wrong type, an unknown Fixed value and an e-mail address make the file unusable with the reason; a schema-2 file without a setup and schema 3 are refused.
+
+**TC-RCF-03 Each field type checked at the save** — Req RCF-04 — L1 `records-fields.test.mjs` ("RCF-04: each field type is checked at the save — number, date, Fixed value, person, text limits, e-mail and secrets (TC-RCF-03)"): a number out of range or not a number, a day that is not a valid ISO date, a Fixed value not among its values, an e-mail address in Assigned To or a text, a secret, a text over 2,000 or a long text over 20,000 characters are refused with the reason; a required custom field empty names the field.
+
+**TC-RCF-04 The Adaptive dropdown** — Req RCF-03, AII-03 — L1 `records-fields.test.mjs` ("RCF-03: an Adaptive dropdown suggests the values used, then its defined values; a typed value is suggested to everyone after the save (TC-RCF-04)"): the values used (once per spelling, most used first), then the starting values, at most 50; a value typed and saved is suggested to everyone.
+
+**TC-RCF-05 Core fields and locked values** — Req RCF-05 — L1 `records-fields.test.mjs` ("RCF-05: core fields and locked values — renamed, moved and given more values, never removed; a type never changes (TC-RCF-05)"): the title and Status cannot be removed or hidden; Open / Closed (Stopped) cannot be removed but renamed; a type never changes; a risk with a further status counts as open; Change… keeps Closed.
+
+**TC-RCF-06 The order and renaming** — Req RCF-02, RCF-11 — L1 `records-fields.test.mjs` ("RCF-02, RCF-11: the order set up is the order of the form, the page and the export; renaming a field or a Fixed value keeps its meaning (TC-RCF-06)"): the form, the columns and the export follow the order; renaming a field or a Fixed value keeps the recorded values.
+
+**TC-RCF-07 Removing a field or a value** — Req RCF-07, RCF-08 — L1 `records-fields.test.mjs` ("RCF-07, RCF-08: removing a field or a value deletes exactly those values, counted, in one save; a required field left empty is reported (TC-RCF-07)"): exactly the removed values are deleted and counted in one save; a removed status value moves its entries to the start status; a required field left empty is reported (gapsOf); removed entries are untouched; the commit message names what was removed.
+
+**TC-RCF-08 CSV and filters** — Req RCF-11, RCF-12 — L1 `records-fields.test.mjs` ("RCF-11, RCF-12: CSV cells of the fields are formula-neutralised; the page filters by each dropdown field, Assigned To by display names (TC-RCF-08)"): field cells are formula-neutralised; a filter per dropdown field with "No value"; Assigned To by display names.
+
+**TC-RCF-09 Two saves meanwhile** — Req RCF-10 — L1 `records-fields.test.mjs` ("RCF-10: two saves meanwhile — setups merge field by field, a field both changed refuses the later save with the reason, a removed value does not come back (TC-RCF-09)"): setups changed on one side take that side; changed on both sides merge field by field; a field both changed differently refuses the later save with the reason; a removed value does not come back.
+
+**TC-RCF-10 The Risks slide** — Req RCF-13, PIR-204 — L1 `records-fields.test.mjs` ("RCF-13: the Risks slide shows the fields set up for risks in their order — at most five after the title — and names the others (TC-RCF-10)"): the title, at most five fields in their order, Recorded by, Recorded; the others named in the muted line; a closed risk left out.
+
+**TC-RCF-11 The manage permission; loaded on demand** — Req RCF-06, RCF-14 — L1 `records-fields.test.mjs` ("RCF-06, RCF-14: the fields are changed by the kind's manage permission, in the lazy Records chunks; View as, the sample and a read-only token write nothing (TC-RCF-11)"): only the kind's manage permission offers and writes the fields; View as, sample data and a read-only token write nothing; the field module and the editor are lazy chunks; browser check: the main script grows by at most about 1 kB compressed (`npx vite build`).
+
+**TC-RCF-12 A manager sets up the fields of risks; the team records, filters and meets with them** — Req RCF-02, RCF-03, RCF-04, RCF-05, RCF-07, RCF-11, RCF-12, RCF-13 — **UAT** — E2E `records-custom-fields.e2e.mjs` ("TC-RCF-12: a manager adds a Fixed dropdown, an Adaptive dropdown and a Date to the risks and moves them, records risks with them, filters the page, renames a core value, deletes a used value after the question, and the Risks slide shows the fields"): against a mocked GitHub and a fake dev.azure.com, also with `E2E_CPU_SLOWDOWN=4`; UAT with TD-RCF.
+- Pre: TD-RCF; signed in as the holder of risks.manage.
+- Steps:
+  1. Admin → Pages & reports → Risks, improvements, AI initiatives → Risks; in Fields of risks press Edit fields…. Add the field "Severity", Fixed dropdown, values Low and High; "Supplier", Adaptive dropdown, starting value "Acme Labs"; "Review by", Date. Move Severity up to below Risk; press Save to Git.
+  2. On Home press Record Risk twice and record "Supplier delivers the lab rig late" (Severity High, Supplier Acme Labs, Review by 18 Dec 2026) and "Calibration slot missed" (Severity Low, Supplier typed "Brightline Metrology", same day).
+  3. Open Data Insights → Risks; tick High in the Severity filter; press Reset filters.
+  4. In Fields of risks press Edit fields…, Edit… on Status; rename Closed to "Done"; try Remove on it; press Change field, then Save to Git.
+  5. Edit fields… again; Edit… on Severity, Remove High, Change field, Save to Git; read the question, then press Delete the values and save to Git.
+  6. PI Review → Conduct PI Meeting; open the file and go to the last slide.
+- Expected:
+  1. The list starts Risk, Description, Features, Status; after the moves Risk, Severity, Description, Features, Status, Supplier, Review by; the line under it names the three fields added. After the save `risks/risks.json` is schema 2 with these seven fields (types text, fixed, longtext, features, fixed, adaptive, date), keys `f-…` and `v-…`, changedBy the display name, no "@" and no token; the commit reads "Risks: fields changed by {display name}".
+  2. The form shows Risk, then Severity (optional), Description, Features, Supplier, Review by; the file holds the values by the field keys (Severity by its value key, the day as 2026-12-18).
+  3. The columns are Risk, Severity, …, Status, Supplier, Review by ("18 Dec 2026"), Recorded by, Recorded; with High ticked "1 of 2 risks", only the lab rig risk; Reset filters shows both.
+  4. Remove is disabled on Closed ("The app depends on this value …"); no question; the file's status value `closed` is named Done.
+  5. The question "Delete values of risks?" names "The value “High” of “Severity” — it is deleted from 1 risk." and that the Git history of risks/risks.json keeps the values; nothing is written before the answer; afterwards one commit "Risks: fields changed, removed value “High” of “Severity” (1) by {display name}", the risk keeps Supplier and Review by; Admin → Changes lists "Record fields".
+  6. The Risks slide has the columns Risk, Severity, Description, Features, Supplier, Review by, Recorded by, Recorded, the calibration risk with Low and Brightline Metrology, the lab rig risk with Acme Labs and 18 Dec 2026; no page error.
 
 ## 7. Requirements coverage matrix
 
@@ -5818,7 +5861,7 @@ Test data for this section (TD-CMR): the synthetic sample with a Content connect
 | REC-04 | TC-REC-04, TC-REC-05 |
 | REC-05 | TC-REC-01, TC-REC-02, TC-REC-04, TC-REC-05 |
 | REC-06 | TC-REC-01, TC-REC-03, TC-REC-09 |
-| REC-07 | TC-REC-01, TC-REC-03, TC-REC-07, TC-REC-08 |
+| REC-07 | TC-REC-01, TC-REC-03, TC-REC-07, TC-REC-08, TC-RCF-01 |
 | REC-08 | TC-REC-01, TC-REC-06, TC-REC-09 |
 | REC-09 | TC-REC-09 |
 | DSC-01 | TC-DSC-01 |
@@ -5847,6 +5890,20 @@ Test data for this section (TD-CMR): the synthetic sample with a Content connect
 | CMR-10 | TC-CMR-10 |
 | CMR-11 | TC-CMR-11, TC-CMR-06 |
 | CMR-12 | TC-CMR-12 |
+| RCF-01 | TC-RCF-01 |
+| RCF-02 | TC-RCF-06, TC-RCF-12 |
+| RCF-03 | TC-RCF-04, TC-RCF-12 |
+| RCF-04 | TC-RCF-03, TC-RCF-12 |
+| RCF-05 | TC-RCF-05, TC-RCF-12 |
+| RCF-06 | TC-RCF-11, TC-REC-01 |
+| RCF-07 | TC-RCF-07, TC-RCF-12 |
+| RCF-08 | TC-RCF-07 |
+| RCF-09 | TC-RCF-02 |
+| RCF-10 | TC-RCF-09 |
+| RCF-11 | TC-RCF-06, TC-RCF-08, TC-RCF-12 |
+| RCF-12 | TC-RCF-08, TC-RCF-12 |
+| RCF-13 | TC-RCF-10, TC-RCF-12 |
+| RCF-14 | TC-RCF-11 |
 
 ### Use-case coverage
 
@@ -5902,6 +5959,7 @@ Test data for this section (TD-CMR): the synthetic sample with a Content connect
 | UC-48 | TC-DSC-01…15 |
 | UC-49 | TC-REC-01…09 |
 | UC-50 | TC-CMR-01…12, TC-QV-16, TC-QV-26, TC-QV-33, TC-QV-45, TC-CNB-01, TC-STR-08, TC-PCK-01 |
+| UC-51 | TC-RCF-01…12, TC-REC-01 |
 
 ## 8. Result record
 
