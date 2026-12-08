@@ -12,7 +12,8 @@ export const defaultPackSetup: MonthlyPackSetup = {
     { id: 'cp', label: 'Clinical Platform', streams: ['CP'], epicIds: [] },
     { id: 'iocc', label: 'IOCC', streams: ['IOCC'], epicIds: [] },
     { id: 'ppu', label: 'PPU', streams: [], epicIds: [] },
-    { id: 'content', label: 'Content', streams: ['Content'], epicIds: [] },
+    // CMR-12: the line is labelled with the stream's shown name; the stream key stays "Content" (CMR-02).
+    { id: 'content', label: 'Content / Model Releases', streams: ['Content'], epicIds: [] },
     { id: 'tools', label: 'Tool validation', streams: ['Tool Validations'], epicIds: [] },
   ],
   kpis: [
