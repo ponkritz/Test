@@ -2,6 +2,62 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v17.2.0 — 2026-12-08
+
+**Added**
+- **DP milestone Sprints: Last run and Next run on this computer** — the panel in Admin → Streams → Bulk creation shows when the job last checked or ran in this browser or desktop app, who was signed in (display name) and its totals ("3 moved and closed, 1 IQOQ moved, 1 failed" or "Nothing due"), with **Show in Background jobs →**, and one sentence for the next run from the job's own rules ("Already checked today on this computer — next at the first fetch tomorrow", "Not on this computer: Automatic updates are Off", …). Kept in local storage only (`demand-planning-dp-milestone-last-run-v1`), never in Git or a backup (DMS-22, DMS-23).
+
+DF-970, SM-545, LIM-496; TC-DMS-16, TC-DMS-17.
+
+PR #119.
+
+## v17.1.0 — 2026-12-08
+
+**Fixed**
+- **Content / Model Releases: Windchill releases in the month of their documents' Last Modified, as for S&S IT** — a Last Modified written with a time-zone name ("2026-10-02 09:15:23 CEST", "… UTC", "… GMT", "+01:00"), a two-digit year ("10/5/26 9:15 AM", "01-Oct-26"), year first with slashes or dots ("2026/10/01 09:15"), a leading weekday or Java's "Thu Oct 01 09:15:23 UTC 2026" is now read, as written (the day is never moved), so those model releases are counted in their month on the Releases table, the tile, Pulse Check and the Monthly pack. The same reading applies to S&S IT, ECP and every other Windchill export (one date column per export, unchanged; every value read before reads the same) (CMR-13, CON-71; KB-254).
+- In a month without any release the page keeps its tabs (Windchill documents included), and "Show: All months" is offered also without the Azure DevOps data (CMR-13).
+
+**Added**
+- **Windchill documents tab: "Dated by" and undated documents** — the tab says which column dates the documents ("Dated by: Last Modified") and warns "n documents without a readable Last Modified date: not counted in any month — for example “…”" (or that the export has no date column); ⓘ What was counted names the column and the number (CMR-13).
+
+DF-969; TC-CMR-13.
+
+PR #122.
+
+## v17.0.0 — 2026-12-08
+
+**Added**
+- **A list for the title of risks, improvements and AI initiatives** — in Edit fields…, Edit… on the title now offers **Type: Text (one line) or Adaptive dropdown**; as an Adaptive dropdown the title gets **starting values** (＋ Add value, ↑ ↓, Remove; up to 200 of up to 80 characters) entered in Settings. The Record pop-up and Change… offer the titles recorded before, then the starting values; a person picks one or types a new title, which is offered to everyone after the save. Nothing is pre-filled; titles recorded before are left as they are, and the page filters by the title too (RCF-15).
+- **The title's values never change titles** — renaming or removing a starting value, or changing the title back to Text, only stops offering it; no entry's title is changed or deleted and Save to Git asks nothing for it (RCF-16).
+
+**Changed**
+- **"Risk category"** — the default name of the risks' title field is now Risk category (was Risk): the form, the page's column and export, the field list and the Risks slide use it while the risks' fields were never saved. Fields of risks already saved to Git keep their name — a manager renames it in the Name box of Edit… on the title. Record Risk, the page Risks and the Risks slide keep their names (RCF-17).
+
+**Breaking**
+- **Update every web and desktop client first**: once a kind's title is an Adaptive dropdown, v16.0.0 and older cannot open that kind's file — they record and change nothing in it and write nothing over it (LIM-492). A title left as Text is written as before.
+
+DF-958, DF-959, DF-960, SM-541, R-51, LIM-492; TC-RCF-12, TC-RCF-13, TC-RCF-14, TC-RCF-15.
+
+PR #120.
+
+**Added**
+- **Data and Insights tabs on Risks, Improvements and AI Initiatives** — each records page now has the tabs **Data** and **Insights (n)** (REC-10, REC-13).
+- **Columns, Group by, Filter by column and Save view for everyone on the records table** — show, hide and reorder the columns; group and filter by the Status, the Fixed dropdowns and the other list fields, as the other tables of the app (REC-10).
+- **An order of the entries for everyone** — the holders of the kind's manage permission move entries with **↑** / **↓** on each row (keyboard-accessible, the focus stays on the moved row). The order is saved at once in the kind's own file and shown to everyone by default; a header sort still sorts the view and **Reset layout** returns to the order. While the table is sorted or grouped, the arrows wait with the reason. A new entry goes to the end; a removed entry leaves the order (REC-11, REC-12).
+- **Insights over the page's entries** — the On-Demand Insights tab (charts, summary tables, pivots, narratives, filter row, colours, Export PDF) by every shown field, the Status, Recorded by, Recorded and Last changed (Closed for improvements). Everyone sees the charts; the managers of the kind set them up, saved for everyone in the kind's file. The tab loads only when it is opened (REC-13, REC-14).
+
+**Changed**
+- **The Risks slide follows the order** — once the managers have set an order, the PI Review Meeting's Risks slide lists the open risks in it (REC-16).
+- **Two saves meanwhile** — the records merge as before; the order merges as one entry (the later order wins whole, LIM-495); the charts take the side that changed them, else merge chart by chart (REC-15, GIT-17).
+- **A chart names a value by its label** — after a manager renames a Fixed or Adaptive value or a status, a chart filter naming the old label matches nothing until edited (LIM-494).
+
+**Breaking**
+- **Update every web and desktop client first**: once a kind's file holds an order or charts (schema 3), earlier versions cannot open that kind's file — they record and change nothing in it and write nothing over it (REC-17, LIM-493). A file without them is written as before.
+
+DF-961…DF-968, SM-542, SM-543, SM-544, R-52, LIM-493, LIM-494, LIM-495; TC-REC-10…TC-REC-17 (TC-REC-11, TC-REC-13 UAT).
+
+PR #120.
+
 ## v16.1.0 — 2026-12-08
 
 **Added**

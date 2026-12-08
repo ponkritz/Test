@@ -3,7 +3,7 @@ import { initiativeRecords } from '../aiInitiatives'
 import { runInBackground } from '../backgroundJobs'
 import { formatDateTime } from '../format'
 import { improvementRecords } from '../improvements'
-import { addableTypes, builtInField, builtInKeys, deletesData, fieldModeLabel, fieldModes, foldKey, isCore, isDropdown, lockedValues, maxFieldLabel, maxFieldValues, maxFields, maxValueLabel, reportLines, typeLabel, type BuiltInKey, type FieldDef, type FieldMode, type FieldSetup, type FieldType, type SetupReport } from '../recordFields'
+import { addableTypes, builtInField, builtInKeys, deletesData, fieldModeLabel, fieldModes, foldKey, isCore, isDropdown, lockedValues, maxFieldLabel, maxFieldValues, maxFields, maxValueLabel, reportLines, typeChangeable, typeLabel, type BuiltInKey, type FieldDef, type FieldMode, type FieldSetup, type FieldType, type SetupReport } from '../recordFields'
 import { newRecordId, recordReason, recordStamp, type AnyRecords } from '../records'
 import { kindMany, kindSection, type RecordKindKey } from '../recordsSetup'
 import { riskRecords } from '../risks'
@@ -171,6 +171,12 @@ function FieldEditor({ kind, field, isNew, others, missing, area, onClose, onDon
           </select>
         </label>
         <small>Text: one line. Long text: paragraphs. Fixed dropdown: only its values. Adaptive dropdown: its values, or a person types a new one, which everyone is offered afterwards. Assigned To: a person of the team. The type cannot be changed later.</small></>
+        : typeChangeable(draft.key) ? <><label>Type
+          <select value={draft.type} onChange={(event) => { const { values: _list, ...rest } = draft; const type = event.target.value as FieldType; setDraft({ ...rest, type, ...(type === 'adaptive' ? { values: draft.values ?? [] } : {}) }) }}>
+            {(['text', 'adaptive'] as const).map((type) => <option key={type} value={type}>{typeLabel[type]}</option>)}
+          </select>
+        </label>
+        <small>Text: one line typed. Adaptive dropdown: pick from the list or type a new one; changing back to Text keeps every title recorded.</small></>
         : <p className="muted">Type: {typeLabel[draft.type]} — it cannot be changed.</p>}
       <label>Shown
         <select value={draft.mode} disabled={isCore(draft.key)} onChange={(event) => setDraft({ ...draft, mode: event.target.value as FieldMode })}>
@@ -188,7 +194,7 @@ function FieldEditor({ kind, field, isNew, others, missing, area, onClose, onDon
           {locked.includes(value.key) && <small className="muted">Kept: the app depends on it.</small>}
         </div>)}
         <div className="button-row"><button type="button" className="ghost" disabled={values.length >= maxFieldValues} onClick={() => setValues([...values, { key: newRecordId('v'), label: '' }])}>＋ Add value</button></div>
-        <small>Up to {maxFieldValues} values of up to {maxValueLabel} characters. A renamed value keeps its meaning on every entry{draft.type === 'adaptive' ? ' (entries that use it get the new text)' : ''}; removing a value that entries use deletes it from them, after a question at Save to Git.</small>
+        <small>Up to {maxFieldValues} values of up to {maxValueLabel} characters. {typeChangeable(draft.key) ? `They are offered with the titles recorded before. Renaming or removing a value never changes the title of ${spec.a}: it is only no longer offered.` : <>A renamed value keeps its meaning on every entry{draft.type === 'adaptive' ? ' (entries that use it get the new text)' : ''}; removing a value that entries use deletes it from them, after a question at Save to Git.</>}</small>
       </fieldset>}
       <div className="modal-actions">
         <WriteBlocked reason={why} />

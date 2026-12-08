@@ -1169,9 +1169,16 @@ Point at the column's heading to see whether automatic updates are On or Off. Th
 
 **Who it runs for.** Once switched On, it runs by itself, without a button, when a person opens the app whose roles allow **Change the state**, **Move to another Sprint or PI** and **DP milestone Sprints: move and close the milestone User Stories of DP releases automatically** (by default Tool Owner and Admin; Admin → People & access → Role rights) — after the fetch at start and after every later fetch of Time Writing or DP. It changes the stories of every assignee with that person's PAT, so Azure DevOps names that person as the one who changed them. It does not run in View as, with the sample, for a read-only role, without a PAT or without Git storage connected. The result is in **Background jobs** ("DP milestone Sprints") and each changed story gets an entry in the audit trail.
 
+**When did it run, when does it run next?** The panel **Admin → Streams → Bulk creation → DP milestone Sprints** shows two rows for **this computer**:
+
+- **Last run on this computer** — when the job last checked or ran in this browser or desktop app, who was signed in (display name) and its result as the job reported it, for example "3 moved and closed, 1 IQOQ moved, 1 failed" or "Nothing due". **Show in Background jobs →** opens the job's entry while it is still in the list. "Not recorded on this computer" means it has not run here yet (or this browser keeps no data).
+- **Next run on this computer** — for example "Already checked today on this computer — next at the first fetch tomorrow", "At the next fetch of the DP and Time Writing data (today not checked yet)" or "Not on this computer: Automatic updates are Off" (or the missing right, View as, the sample, no PAT, an on-premises Time Writing connection).
+
+Both are of this computer only: other people's runs are not shown, and nothing is saved to Git or a backup.
+
 To switch it on or off, see [Streams and custom streams](#streams-and-custom-streams).
 
-*DMS-01…DMS-19*
+*DMS-01…DMS-23*
 
 **Release Classification from the release number** (DP and IOCC). The Releases table of DP and IOCC starts with **Release name**, **Version** and **Release Classification (detected)** — the value of the bulk Epic's Release Classification list that its rules give for the version (— without a bulk Epic or a value). The Create Features pop-up shows the same three columns first and pre-fills each row's Release Classification, with *"detected from 5.2.1"* under it; change any row before creating. To set the rules (roles allowed *Edit the Epic setup*): **Admin → Feature setup → Setup per Epic**, choose the bulk Epic, and under its **Release Classification** field tick, for each value, the part of the release number that changes for it — **x.0** (first number only: 5.0, 5.0.0), **x.y** (second number: 5.2), **x.y.z** (third: 5.2.1), **x.y.z.w** (fourth: 5.2.1.3); the deepest non-zero part decides. For example Release ← x.0 and x.y, MLD ← x.y.z, PU ← x.y.z.w. A part can belong to one value only (the screen names a part ticked twice and does not save). **Fill with the usual rules** proposes Major, Minor, MLD and Platform Update (or PU) where your values are named so. Save to Git. Until rules are saved, the value named like the release type (Major, Minor, MLD, Platform Update) is pre-filled, as before. The fields of an Epic are listed Release name, Version, Release Classification first.
 
@@ -1777,7 +1784,7 @@ The reporting lines (the **Team tree**) are in **Admin → PO & Team mapping →
 
 Your own read-only views are in **My settings → My views**: they appear under **Other views** in your menu only, and never change a stream.
 
-**DP milestone Sprints** (roles with *Stream options*). **Admin → Streams → Bulk creation** has the panel **DP milestone Sprints**, below DP bulk creation dates. It shows **Automatic updates** (On, or "Off — preview only, nothing is written"), **Only milestones done on or after** and what is due now ("7 User Stories to move and close, 3 IQOQ to move, 4 skipped").
+**DP milestone Sprints** (roles with *Stream options*). **Admin → Streams → Bulk creation** has the panel **DP milestone Sprints**, below DP bulk creation dates. It shows **Automatic updates** (On, or "Off — preview only, nothing is written"), **Only milestones done on or after** and what is due now ("7 User Stories to move and close, 3 IQOQ to move, 4 skipped"), and for this computer the **Last run** and the **Next run** (DMS-22, DMS-23).
 
 1. Choose **Show the list** to see every release, milestone and User Story with what is due or why it is skipped. Tick **Wrap text** in the table's Columns panel to read long lines in full. The list needs the DP data and the Time Writing data loaded on this computer.
 2. Choose **Edit automatic updates…**.

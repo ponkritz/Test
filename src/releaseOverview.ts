@@ -8,6 +8,7 @@ import { statusLabelOf, statusText, toolMasterList, toolMasterVersion, toolMonth
 import { cpMonthReport, cpNameIndex, cpSignatures, fieldReader } from './cpReporting.ts'
 import { countStreams, modelFolderFilter, normalizeReleaseSourceSettings, releaseRegister, streamPatterns, viewMonthOf, type EnteredCounts, type ModelFolderFilter } from './releaseSource.ts'
 import { cachedModelReleases, parseExportDate, releasesInMonth } from './windchillReleases.ts'
+import { windchillCell } from './windchillViews.ts'
 import { utcMonthKey } from './businessTime.ts'
 import { viewSource } from './viewSources.ts'
 import { dpMilestoneLabel, dpMonthCounts, type SupportedRelease } from './dpMilestones.ts'
@@ -47,7 +48,7 @@ export function modelPartOf(state: ModelState) {
 export function modelMonth(part: NonNullable<ReturnType<typeof modelPartOf>>, month: string) {
   const releases = part.result ? releasesInMonth(part.result.releases, month) : []
   const date = part.result?.dateColumn
-  const inMonth = (row: Record<string, unknown>) => { if (!date) return false; const at = parseExportDate(String(row[date] ?? '')); return at !== undefined && utcMonthKey(at) === month }
+  const inMonth = (row: Record<string, unknown>) => { if (!date) return false; const at = parseExportDate(windchillCell(row, date)); return at !== undefined && utcMonthKey(at) === month }
   return releases.map((release) => ({ release, documents: release.documents.filter((document) => inMonth(document.row)) }))
 }
 const isoOf = (at: number | undefined) => at === undefined ? undefined : new Date(at).toISOString()
@@ -59,7 +60,7 @@ function withModels(stream: ReleaseStream, state: ModelState, month: string): Re
   let next = -1
   const releases: StreamRelease[] = found.map(({ release, documents }) => ({ name: release.name, release: release.release, documents: documents.length, ...(release.latestAt !== undefined ? { approvalDate: isoOf(release.latestAt) } : {}) }))
   // The Windchill documents in the quadrant without a link (the export has none).
-  const titles: StreamDocument[] = found.flatMap(({ release, documents }) => documents.map((document) => ({ id: next--, title: document.name || release.name, url: '', release: [release.name, release.release].filter(Boolean).join(' '), ...(() => { const at = part.result?.dateColumn ? parseExportDate(String(document.row[part.result.dateColumn] ?? '')) : undefined; return at !== undefined ? { approvalDate: isoOf(at) } : {} })() })))
+  const titles: StreamDocument[] = found.flatMap(({ release, documents }) => documents.map((document) => ({ id: next--, title: document.name || release.name, url: '', release: [release.name, release.release].filter(Boolean).join(' '), ...(() => { const at = part.result?.dateColumn ? parseExportDate(windchillCell(document.row, part.result.dateColumn)) : undefined; return at !== undefined ? { approvalDate: isoOf(at) } : {} })() })))
   const windchillDocuments = titles.length
   return { ...stream, releases: [...stream.releases, ...releases], titles: [...stream.titles, ...titles], documents: stream.documents + windchillDocuments, models: { azure: stream.releases.length, windchill: releases.length, documents: windchillDocuments, filter: part.filter, exportName: part.source?.name ?? '' } }
 }

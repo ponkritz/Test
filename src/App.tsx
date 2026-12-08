@@ -487,7 +487,7 @@ export default function App() {
   const timeWritingOnCloud = useMemo(() => { try { return Boolean(azure.config) && isCloudBase(collectionUrl(azure.config!)) } catch { return false } }, [azure.config])
   const dpMilestoneView = useDpMilestoneSprints({
     config: azure.config, pat: azure.pat, rows: dpData?.items, dpFetchedAt: dpData?.fetchedAt ?? '', board: azure.items, epicIds: dpEpics, threshold: sharedReleaseSettings.matchThreshold ?? defaultMatchThreshold,
-    settings: dpMilestoneSprintsOf(sharedReleaseSettings.dpMilestoneSprints), timeWritingFetched: azure.lastRefreshed, busy: azure.busy, isSample: azure.isSample || git.isSample, viewingAs: Boolean(access.viewingAs), readOnly: access.readOnly,
+    settings: dpMilestoneSprintsOf(sharedReleaseSettings.dpMilestoneSprints), by: my.self.me.name ?? '', timeWritingFetched: azure.lastRefreshed, busy: azure.busy, isSample: azure.isSample || git.isSample, viewingAs: Boolean(access.viewingAs), readOnly: access.readOnly,
     canState: access.can('work.state'), canMove: access.can('work.move'), canRun: access.can('work.milestoneSprints'), cloud: timeWritingOnCloud,
     // Fail closed: the switch counts only once the shared settings were read from Git (DMS-13); without Git storage it stays Off.
     // Nor while this browser's planning data differs from Git (a restored backup, a switch not yet committed).
@@ -1031,7 +1031,7 @@ export default function App() {
       {page === 'pulse' && <PulseCheckPage month={month} azure={reportAzure} store={store} my={my} navigate={setPage} windchill={windchill} openWindchill={openWindchill} git={git} pack={monthlyPack} views={personalViews} canPickProfile={access.rights.roles.includes('Admin')} />}
       {page === 'pireview' && <PiReviewPage azure={azure} store={store} self={my.self} git={git} history={history.file} windchill={windchill} />}
       {page === 'brite' && <BritePage />}
-      {isRecordsPage(page) && <RecordsPage kind={page} git={git} name={saverName} email={saverEmail} viewingAs={Boolean(access.viewingAs)} isSample={azure.isSample || git.isSample} manage={manageOf[page]} fields={recordsOn[page].fields} people={my.people} items={azure.items} version={recordsVersion}
+      {isRecordsPage(page) && <RecordsPage kind={page} git={git} name={saverName} email={saverEmail} viewingAs={Boolean(access.viewingAs)} isSample={azure.isSample || git.isSample} manage={manageOf[page]} fields={recordsOn[page].fields} people={my.people} items={azure.items} version={recordsVersion} views={personalViews}
         onRecord={() => page === 'risks' ? setRiskOpen(true) : setRecordOpen(page)} />}
       {page === 'kpitracker' && <KpiTrackerPage git={git} canManage={access.can('storage.shared')} who={my.me.name || 'Admin'} />}
       {page === 'ondemand' && onDemandPage && kindOf(menu.layout, onDemandPage.id) === 'dashboard' && <CustomDashboardPage key={onDemandPage.id} git={git} store={onDemand} pageId={onDemandPage.id} menu={menu} viewer={viewer} views={personalViews} onOpen={openOnDemand} addPageReason={addPageReason(viewer, menu.layout, placementOf(menu.layout, onDemandPage.id).group)} onAddPage={() => setAddPageFor(placementOf(menu.layout, onDemandPage.id).group)} hours={{ items: reportAzure.items, settings: dashboardHoursSettings, allowed: access.sees('insights'), sample: reportAzure.isSample }} publisherName={publisherName} tools={toolDatasetList} azure={dashboardAzure} />}

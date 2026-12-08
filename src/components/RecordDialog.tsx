@@ -47,15 +47,20 @@ export function RecordFields({ kind, draft, onChange, lists, label, setup }: { k
     const required = field.mode === 'required'
     const aria = `${label}: ${field.key === 'title' ? 'title' : isBuiltIn(field.key) ? field.key : field.label}`
     switch (field.key) {
-      case 'title': return <>
-        <label>{field.label}
-          {lists.titles.length
-            ? <SearchSelect own={own} label={`${label}: title`} listLabel={`Recorded ${spec.one} titles`} placeholder="Choose a recorded title or type your own" maxLength={maxRecordTitle} required value={draft.title} onChange={(title) => onChange({ ...draft, title })}
-              options={lists.titles.map((entry) => ({ value: entry.title, label: entry.title, hint: kind.suggestionHint(entry.count) }))} />
-            : <input type="text" aria-label={`${label}: title`} required maxLength={maxRecordTitle} value={draft.title} onChange={(event) => onChange({ ...draft, title: event.target.value })} />}
-        </label>
-        <small>One line, up to {maxRecordTitle} characters.{lists.titles.length ? ' The list holds the titles recorded before; what you type is the title.' : ''}</small>
-      </>
+      case 'title': {
+        // RCF-15: a title set up as an Adaptive dropdown offers its starting values after the titles recorded before.
+        const listed = field.type === 'adaptive'
+        const titles = listed ? lists.adaptive.title ?? [] : lists.titles
+        return <>
+          <label>{field.label}
+            {titles.length
+              ? <SearchSelect own={own} label={`${label}: title`} listLabel={listed ? `${field.label} values` : `Recorded ${spec.one} titles`} placeholder={listed ? 'Choose a value or type your own' : 'Choose a recorded title or type your own'} maxLength={maxRecordTitle} required value={draft.title} onChange={(title) => onChange({ ...draft, title })}
+                options={titles.map((entry) => ({ value: entry.title, label: entry.title, hint: entry.count ? kind.suggestionHint(entry.count) : undefined }))} />
+              : <input type="text" aria-label={`${label}: title`} required maxLength={maxRecordTitle} value={draft.title} onChange={(event) => onChange({ ...draft, title: event.target.value })} />}
+          </label>
+          <small>One line, up to {maxRecordTitle} characters.{titles.length ? listed ? ' Choose a value or type your own; once saved, what you type is suggested to everyone.' : ' The list holds the titles recorded before; what you type is the title.' : ''}</small>
+        </>
+      }
       case 'tool': return <>
         <label>{field.label}{optional(field)}{adaptive(field, draft.tool ?? '', (tool) => onChange({ ...draft, tool }), maxRecordTool)}</label>
         <small>The AI tool used, up to {maxRecordTool} characters — for an in-house built tool its own name. What you type is the tool; only its name is stored, and nothing is sent to it.</small>

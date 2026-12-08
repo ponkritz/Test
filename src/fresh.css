@@ -339,6 +339,8 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
 .jobs-indicator{position:relative}.jobs-button.jobs-running{color:var(--accent)}.jobs-button.jobs-failed{color:var(--danger-text)}
 .jobs-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:40;width:min(380px,calc(100vw - 32px));max-height:60vh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px var(--shadow-strong);padding:12px;display:grid;gap:8px}
 .jobs-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.jobs-panel ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.job{border-left:3px solid var(--line);padding-left:8px}.job p{margin:2px 0 0;font-size:13px;overflow-wrap:anywhere}.job-running{border-color:var(--accent)}.job-done{border-color:var(--success)}.job-error{border-color:var(--danger)}.employment-note{margin:0 0 8px}
+/* DMS-22: the entry a page asked to show (Show in Background jobs →). */
+.job[aria-current="true"]{background:var(--accent-soft);border-radius:0 6px 6px 0}
 /* Compact page actions (QV-48): small icon buttons and a "⋯" menu instead of a row of full buttons. */
 .view-actions{position:relative;display:inline-flex;align-items:center;gap:4px}
 .view-actions .primary,.view-actions .ghost{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:30px;height:30px;padding:0 8px;line-height:1;cursor:pointer}
@@ -1432,5 +1434,7 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 .risk-actions{align-items:center;flex-wrap:wrap}.risk-actions .write-blocked{margin-right:auto}
 .search-select-own{border-top:1px solid var(--line);color:var(--text-3);font-style:italic}
 .risk-description{display:block;white-space:pre-wrap;min-width:240px}.risk-cell{display:block;white-space:normal;min-width:150px;max-width:220px}.risk-list .button-row{flex-wrap:nowrap}.risk-list{min-width:0}.risk-cell.risk-cell-short{min-width:80px;max-width:130px}.risk-list td:last-child .button-row{flex-direction:column;align-items:stretch}
+/* REC-11: the ↑ ↓ of a row side by side above its other actions. */
+.risk-list td:last-child .button-row.rec-move{flex-direction:row;align-items:center;justify-content:center}
 /* AII-06: All AI initiatives has two columns more (Tool, Status, Benefit): narrower wrapping cells, so the actions stay in view at 1440 px */
 .risk-list-wide .risk-cell{min-width:96px;max-width:124px}.risk-list-wide .risk-cell-short{min-width:64px;max-width:84px}.risk-list-wide .risk-description{min-width:130px;max-width:180px}
