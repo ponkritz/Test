@@ -2,6 +2,15 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v17.2.0 — 2026-12-08
+
+**Added**
+- **DP milestone Sprints: Last run and Next run on this computer** — the panel in Admin → Streams → Bulk creation shows when the job last checked or ran in this browser or desktop app, who was signed in (display name) and its totals ("3 moved and closed, 1 IQOQ moved, 1 failed" or "Nothing due"), with **Show in Background jobs →**, and one sentence for the next run from the job's own rules ("Already checked today on this computer — next at the first fetch tomorrow", "Not on this computer: Automatic updates are Off", …). Kept in local storage only (`demand-planning-dp-milestone-last-run-v1`), never in Git or a backup (DMS-22, DMS-23).
+
+DF-970, SM-545, LIM-496; TC-DMS-16, TC-DMS-17.
+
+PR #119.
+
 ## v17.1.0 — 2026-12-08
 
 **Fixed**
