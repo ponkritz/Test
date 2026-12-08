@@ -6,8 +6,8 @@ import { formatDateTime } from '../format'
 import { isMine, type Me } from '../myWork'
 import { PersonPicker } from '../components/PersonPicker'
 import { MultiSelect } from '../components/MultiSelect'
-import { discussionOf, discussionStuck, discussionStuckAfterMs, discussionsVersion, moveLabel, oneLine, piFeatures, piLabel, inStates, stateOptionsOf, reviewHeadingNote, reviewModeLabel, samePi, subscribeDiscussions, type ReviewSplit } from '../piReview'
-import { discussionReadBlock, readDiscussionInto, myReviewOf, otherPersonBlock, otherPiHint, personOf, reviewCountOf, reviewPageBlock, reviewPeriodOf, reviewPostBlock, type ReviewCount, type ReviewPeriod } from '../piReviewPost'
+import { discussionOf, discussionStuck, discussionStuckAfterMs, discussionsVersion, moveLabel, oneLine, piFeatures, piLabel, inStates, inReviews, reviewOptionsOf, stateOptionsOf, reviewHeadingNote, type ReviewStatusState, reviewModeLabel, samePi, subscribeDiscussions, type ReviewSplit } from '../piReview'
+import { discussionReadBlock, readDiscussionInto, myReviewOf, otherPersonBlock, otherPersonShort, otherPiHint, personOf, reviewCountOf, reviewPageBlock, reviewPeriodOf, reviewPostBlock, type ReviewCount, type ReviewPeriod } from '../piReviewPost'
 import { ReviewAction, ReviewDialog } from './PiReviewForm'
 import { BulkReviewDialog } from './BulkReviewDialog'
 import { PiSetupGear } from '../components/PiFormSetupPanel'
@@ -53,7 +53,7 @@ type Show = 'assigned' | 'epics'
 const showKey = 'demand-planning-my-pi-review-show-v1'
 const readShow = (): Show => { try { return localStorage.getItem(showKey) === 'epics' ? 'epics' : 'assigned' } catch { return 'assigned' } }
 const writeShow = (value: Show) => { try { localStorage.setItem(showKey, value) } catch { /* this visit only */ } }
-type Status = { state: 'unread' | 'loading' | 'error' | 'none' | 'reviewed' | 'other'; comment?: WorkItemComment; split?: ReviewSplit; error?: string; count?: ReviewCount }
+type Status = { state: ReviewStatusState; comment?: WorkItemComment; split?: ReviewSplit; error?: string; count?: ReviewCount }
 // KB-140: now — a read still running after discussionStuckAfterMs is shown as not read (with Retry).
 // DSC-08: stored — the Feature's reviews in the PI review store: the status is filled from them until the Discussion is read.
 function statusOf(item: AzureWorkItem, name: string | undefined, period: ReviewPeriod, setup?: PiFormSetup, now = Date.now(), stored?: StoredComment[]): Status {
@@ -110,8 +110,12 @@ export function MyPiReviewPage({ azure, my, store, git, history }: { azure: Azur
   // Not remembered (as Old format); a State ticked stays ticked when the PI or person changes, as on PI Review.
   const [states, setStates] = useState<string[]>([])
   const stateOptions = useMemo(() => stateOptionsOf(rows), [rows])
-  const filtered = Boolean(who) || asOwner || Boolean(remembered && !samePi(remembered, fallback.pi)) || oldOnly || states.length > 0
-  const resetFilters = () => { setPerson(''); choose(''); setShow('assigned'); setOldOnly(false); setStates([]) }
+  // PIR-212: the filter on the review column ("My review" / "Their review") — the review statuses of the Features listed,
+  // in a fixed order; nothing ticked = all. Not remembered; a status ticked stays ticked when the PI or person changes
+  // (as State, PIR-211).
+  const [reviews, setReviews] = useState<string[]>([])
+  const filtered = Boolean(who) || asOwner || Boolean(remembered && !samePi(remembered, fallback.pi)) || oldOnly || states.length > 0 || reviews.length > 0
+  const resetFilters = () => { setPerson(''); choose(''); setShow('assigned'); setOldOnly(false); setStates([]); setReviews([]) }
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items])
   const epicName = (item: AzureWorkItem) => { const epic = epicOf(items, item, byId); return epic ? epic.title || `#${epic.id}` : '' }
   const readBlocked = discussionReadBlock({ isSample, config, pat })
@@ -169,9 +173,11 @@ export function MyPiReviewPage({ azure, my, store, git, history }: { azure: Azur
   const busyOf = (item: AzureWorkItem) => inBulkJob(item.key) ? `Feature #${item.id} is in the running “PI review for …” job: wait for it.` : ''
   const actionBlock = (item: AzureWorkItem) => reviewPostBlock(poster, item) || busyOf(item)
   // PIR-77 (temporary, LIM-235): the old-format comments of each Feature (read Discussions only); PIR-211: the States
-  // ticked. The rows shown — the count, Export and the ticked Features of Update review follow them.
+  // ticked; PIR-212: the review statuses ticked. The rows shown — the count, Export and the ticked Features of Update
+  // review follow them.
   const oldOf = (item: AzureWorkItem) => { const entry = discussionOf(item.key); return oldFormatComments(entry?.state === 'done' ? entry.comments : undefined) }
-  const shownRows = inStates(oldFormatSearch && oldOnly ? rows.filter((item) => oldOf(item).length > 0) : rows, states)
+  const reviewOptions = reviewOptionsOf(rows.map((item) => status(item).state))
+  const shownRows = inReviews(inStates(oldFormatSearch && oldOnly ? rows.filter((item) => oldOf(item).length > 0) : rows, states), (item) => status(item).state, reviews)
   const tickBlock = (item: AzureWorkItem) => bulkBlock(reviewPostBlock(poster, item), { discussion: discussionOf(item.key), busy: busyOf(item) })
   const picked = shownRows.filter((item) => selected.includes(item.key) && !tickBlock(item))
   // PIR-134: with 2 or more ticked, the row actions give way to the one "Update review for {n}…" in the Actions heading
@@ -219,21 +225,28 @@ export function MyPiReviewPage({ azure, my, store, git, history }: { azure: Azur
       {options.map((entry) => <option key={entry} value={entry}>{piLabel(entry)}{samePi(entry, current) ? ' (current)' : ''}</option>)}
     </select></label>
     {pi && samePi(pi, current) && <Pill tone="info">Current PI</Pill>}
-    {offersEpics && <div className="segmented" role="radiogroup" aria-label="Show">{([['assigned', who ? `Features assigned to ${who}` : 'Features assigned to me'], ['epics', who ? `Epics of ${who} (as Product Owner)` : 'My Epics (as Product Owner)']] as [Show, string][]).map(([key, label]) => <button key={key} type="button" role="radio" aria-checked={show === key} className={show === key ? 'active' : ''} onClick={() => setShow(key)}>{label}</button>)}</div>}
     <label className="inline-select pir-person">Person<PersonPicker label="Person" value={who} people={people} onChange={setPerson} meLabel={self.known ? `Me (${self.me.name ?? self.me.email})` : 'Choose a person…'} disabled={Boolean(personBlock)} title={personBlock || undefined} /></label>
     <MultiSelect label="State" options={stateOptions} value={states} onChange={setStates} />
+    <MultiSelect label={who ? 'Their review' : 'My review'} options={reviewOptions} value={reviews} onChange={setReviews} />
     {oldFormatSearch && (oldCount > 0 || oldOnly) && <span className="segmented" role="group" aria-label="Show Features">
       <button type="button" aria-pressed={!oldOnly} onClick={() => setOldOnly(false)}>All</button>
       <button type="button" aria-pressed={oldOnly} title="Features with a comment in the old format (Struggles / Learnings / Moving to next PI, without the heading “Feature Review for PI …”): it does not count as a review until its author converts it." onClick={() => setOldOnly(true)}>Old format ({oldCount})</button>
     </span>}
     <button type="button" className="ghost" disabled={!filtered} onClick={resetFilters}>Reset filters</button>
-    <WriteBlocked reason={personBlock} />
+    <WriteBlocked reason={personBlock ? otherPersonShort : ''} />
   </span>
+  // PIR-71, PIR-213: Show — Features assigned to me | My Epics (as Product Owner) — chooses what the whole page lists, so it
+  // is the page's own controls row (Page bar, UI-STANDARDS §1), on the row of the page actions, not in the table's filters.
+  const showSwitch = offersEpics && shownMe ? <div className="segmented" role="radiogroup" aria-label="Show">{([['assigned', who ? `Features assigned to ${who}` : 'Features assigned to me'], ['epics', who ? `Epics of ${who} (as Product Owner)` : 'My Epics (as Product Owner)']] as [Show, string][]).map(([key, label]) => <button key={key} type="button" role="radio" aria-checked={show === key} className={show === key ? 'active' : ''} onClick={() => setShow(key)}>{label}</button>)}</div> : undefined
   // PIR-30: ⚙ PI Review Setup in the page actions, when the page is in the viewer's menu (UI-STANDARDS §6).
-  return <Page intro="The Features assigned to you (a lead can choose another person) — or, as an Epic’s Product Owner, the Features of your Epics — in a PI and whether their PI review is written. Review… posts it as a new comment in the Feature’s Discussion in Azure DevOps; Edit review… changes your own review of the chosen PI in place. Tick two or more Features and use Update review for … in the Actions heading to review them all in one table." actions={<>{!reviewStore.off && <><small className="muted pir-last-check">{lastCheckedText(reviewStore.record)}</small><button type="button" className="ghost" disabled={Boolean(checkWhy)} title={checkWhy || 'Read from Azure DevOps the Discussions of the Features shown that changed since their last check, and store their reviews in Git'} onClick={checkNow}>Check now</button></>}<MeetingOpenButton meeting={meeting} reviewOnly /><PiSetupGear /></>}>
+  return <Page className="my-pir-page" intro="Your Features of a PI and whether their PI review is written." bar={showSwitch} actions={<>{!reviewStore.off && <><small className="muted pir-last-check">{lastCheckedText(reviewStore.record)}</small><button type="button" className="ghost" disabled={Boolean(checkWhy)} title={checkWhy || 'Read from Azure DevOps the Discussions of the Features shown that changed since their last check, and store their reviews in Git'} onClick={checkNow}>Check now</button></>}<MeetingOpenButton meeting={meeting} reviewOnly /><PiSetupGear /></>}>
     {notice && <Notice tone="warning">{notice}</Notice>}
     {!shownMe ? <EmptyState title="Who are you in Azure DevOps?" detail="Enter your work email on the Time Writing connection, or choose your name in My Tasks [Board]." />
-      : <TablePanel title={asOwner ? who ? `Features of the Epics of ${who} (Product Owner)` : 'Features of my Epics (as Product Owner)' : who ? `Features of ${who}` : 'My Features'} info={`The Features of the chosen PI assigned to you — or, for a lead, to the person chosen (Assigned To, matched by work email where known) — not Removed, not under the absence Epic. Their Discussions are read from Azure DevOps when the page opens and kept for this page load; the review column says whether that person wrote a review comment for the chosen PI, and when. A review counts for the chosen PI only when it is headed “Feature Review for” that PI (e.g. “Feature Review for PI 26.4” counts for PI 26.4, not for PI 26.5) — whatever its date. A review for another PI shows as Not reviewed with its date and PI; choosing another PI recomputes the column. ${reviewHeadingNote} ${cutoffNote(cutoff)}`}>
+      : <TablePanel title={asOwner ? who ? `Features of the Epics of ${who} (Product Owner)` : 'Features of my Epics (as Product Owner)' : who ? `Features of ${who}` : 'My Features'} info={<>
+        <p>The Features of the chosen PI assigned to you — or, for a lead, to the person chosen in Person (Assigned To, matched by work email where known) — not Removed, not under the absence Epic. {offersEpics ? 'As an Epic’s Product Owner, choose My Epics (as Product Owner) at the top to list the Features of your Epics, whoever they are assigned to. ' : ''}Choosing another person needs “PI Review: post the review of a Feature” (a lead); without it you see your own Features — an Admin can change this in Admin → People & access → Role rights.</p>
+        <p>Their Discussions are read from Azure DevOps when the page opens and kept for this page load; the review column says whether that person wrote a review comment for the chosen PI, and when, and its filter shows only the Features with the review statuses ticked. A review counts for the chosen PI only when it is headed “Feature Review for” that PI (e.g. “Feature Review for PI 26.4” counts for PI 26.4, not for PI 26.5) — whatever its date. A review for another PI shows as Not reviewed with its date and PI; choosing another PI recomputes the column. {reviewHeadingNote} {cutoffNote(cutoff)}</p>
+        <p>Review… posts the review as a new comment in the Feature’s Discussion in Azure DevOps; Edit review… changes your own review of the chosen PI in place. Tick two or more Features and use Update review for … in the Actions heading to review them all in one table.</p>
+      </>}>
         <WriteBlocked reason={readBlocked || pageBlock} />
         {/* DSC-11: why Check now cannot run, as visible text; DSC-03, DSC-08: a store file not used; DSC-12: the backfill. */}
         {!reviewStore.off && !checking && rows.length > 0 && <WriteBlocked reason={checkBlock(poster.env)} />}

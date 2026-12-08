@@ -3194,7 +3194,7 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-16 The Feature's assignee writes and posts its review** — Req PIR-13, PIR-14, PIR-15, PIR-16, PIR-01, CON-113, IF-02 — **UAT** — E2E `pi-review-form.e2e.mjs` ("TC-PIR-16: the Feature’s assignee writes its review — prefilled, previewed, posted as a new comment, and read back into the table; another Feature is disabled with the reason": a Team Member, assignee of Feature 201, against a fake dev.azure.com that records the comment POST — the Assigned to filter and the search over the columns; Write review… on Ben's Feature 202 disabled with the reason; in the drawer Write review… prefilled from the latest review (Partly → No, said so) — with No, Moves to and the Reason hidden; "ⓘ How to fill in" holds what posting does, "Move to next PI is pre-selected No." and the fields' help, the Preview's ⓘ its explanation, none of them on the form (PIR-32); Yes shows Moves to PI 2026.5 and the reason read from the latest review; the advice required; the Preview shows the bulleted list — "Learnings of PI 2026.4:" with its numbered lines, Struggles, the Move bullet with its reason nested, the advice, Additional Remarks; Post → confirmation → the fake receives exactly the list HTML built, the person's <b> escaped; the Discussion read again shows it in the drawer's Latest comment and the table's Move to Next PI, Review mode, Additional Remarks and Reviewed PI (PI 2026.4); the Review mode filter; "Post review · #201" in Background jobs); UAT (day 4): on the released build the owner of a test Feature writes its review in PI Review, checks the preview, posts it, finds the comment in the Feature's Discussion in Azure DevOps and the new values in the table; a colleague who is not the assignee sees Write review… disabled with the reason; a correction is posted as a new review and wins.
 
-**TC-PIR-17 My PI Review: my Features and my review status** — Req PIR-17, PIR-13, PIR-24, NAV-17 — E2E `pi-review-form.e2e.mjs` ("TC-PIR-17: My PI Review lists my Features of the current PI with my review status, and Write review… posts from there": the current PI chosen; only my Features 201 and 205, Not reviewed; as a Team Member the Person control disabled with the reason line and Reset filters disabled; the review of 205 posted from the row; then Reviewed with its date, Move "No · to PI 2026.5", Offline Review, "1 of 2 reviewed"); L1 `pi-review-form.test.mjs` ("PIR-17: my latest review — the newest comment I wrote headed “Feature Review for PI …” (TC-PIR-17)": a comment of mine without the heading skipped, my review for the chosen PI, none headed for PI 26.5).
+**TC-PIR-17 My PI Review: my Features and my review status** — Req PIR-17, PIR-13, PIR-24, NAV-17 — E2E `pi-review-form.e2e.mjs` ("TC-PIR-17: My PI Review lists my Features of the current PI with my review status, and Write review… posts from there": the current PI chosen; only my Features 201 and 205, Not reviewed; as a Team Member the Person control disabled with the short reason line (PIR-213) and Reset filters disabled; the review of 205 posted from the row; then Reviewed with its date, Move "No · to PI 2026.5", Offline Review, "1 of 2 reviewed"); L1 `pi-review-form.test.mjs` ("PIR-17: my latest review — the newest comment I wrote headed “Feature Review for PI …” (TC-PIR-17)": a comment of mine without the heading skipped, my review for the chosen PI, none headed for PI 26.5).
 
 **TC-PIR-18 Closing a Feature posts its review first** — Req PIR-18, BKL-39, PIR-13, PIR-27 — **UAT** — E2E `pi-review-form.e2e.mjs` ("TC-PIR-18: closing a Feature asks its review — Move pre-selected No, the advice required — posts it first and closes only once it is posted": Close on my Feature 205 in My Tasks [Board] shows the PI review section with No pre-selected — Moves to hidden, the Preview's Move heading naming PI 2026.5 once the iterations are read (today's PI 2026.4, its undated PI 2026.5), "Posted as a new comment …" in its "ⓘ How to fill in" — and "No learnings or struggles" not ticked (PIR-27); without the advice nothing is sent; a failed post (500) closes nothing and offers Close without the review; again: the POST, then the PATCH to Closed, the comment as built, "Post review · #205" in Background jobs); UAT (day 4): a Feature owner closes a test Feature from My Tasks [Board], answers the review and finds the comment in its Discussion before the Feature is Closed.
 
@@ -3646,6 +3646,11 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 **TC-PIR-288 Release Classification of a Windchill row** — Req PIR-210, PIR-54 — L1 `pi-meeting-sources.test.mjs` ("PIR-210: a Windchill row’s Release Classification is "—" without a note; the Azure DevOps streams keep theirs (TC-PIR-288)"): S&S IT's figures with no classes, nothing unclassified and no note; a classified Azure DevOps stream and one without a Release Classification list unchanged; the slide's cells "S&S IT | 3 | —" and "Platform | 1 | Release 1" and the note's Windchill rule. The existing TC-PIR-57 (DP, IOCC) passes unchanged.
 
 **TC-PIR-289 My PI Review: the State filter** — Req PIR-211, PIR-24, PIR-36 — L1 `pi-review-form.test.mjs` ("PIR-211: the State filter of My PI Review — the distinct States of the Features listed, sorted; nothing ticked keeps every Feature, else only the ticked States (TC-PIR-289)"): the options sorted and once each, none for no Features; nothing ticked keeps every Feature, one or two States keep those, a State none has keeps nothing; E2E `pi-review-form.e2e.mjs` ("TC-PIR-289: My PI Review filters my Features by State — only the ticked States shown, counted and tickable; Reset filters shows them all again"): Rita's Features 201 (Active) and 205 (New) of PI 2026.4; State shows All and Reset filters is disabled; the list offers Active and New only (not Ben's Feature nor the other PI's); New ticked: only 205, "0 of 2 reviewed · 1 shown", Reset filters enabled; the heading's tick box ticks 1 Feature; another PI with the State still ticked: "No Feature matches the filters." / "Change the filters, or Reset filters."; Reset filters: the current PI, 201 and 205, State All, Reset filters disabled; nothing posted, no page error.
+
+**TC-PIR-290 My PI Review: the review filter** — Req PIR-212, PIR-211, PIR-24, PIR-36 — L1 `pi-review-form.test.mjs` ("PIR-212: the review filter of My PI Review — the review statuses of the Features listed in a fixed order (Reviewed, Not reviewed, for another PI, Not read, Reading…); nothing ticked keeps every Feature, else only the ticked statuses (TC-PIR-290)"): the options in the fixed order, each once, only those present, none for no Features; an error and a Discussion not read yet both "Not read"; nothing ticked keeps every Feature; "Not reviewed" keeps the Features without a review, not the one reviewed for another PI; two statuses keep both; a status none has keeps nothing; E2E `pi-review-form.e2e.mjs` ("TC-PIR-290: My PI Review filters my Features by the review column — Not reviewed shows only those, counted and tickable; Reset filters shows them all again"): Rita's 301 (Reviewed), 302 (reviewed for PI 2026.3) and 304 (no review) of PI 2026.4; "My review" right after State, All, Reset filters disabled; the list offers Reviewed, Not reviewed, Not reviewed — review for another PI in that order; Not reviewed ticked: only 304, "1 of 3 reviewed · 1 shown", Reset filters enabled; Select every row shown ticks 1 Feature; PI 2026.5 with the status still ticked: only its Not reviewed 305; Reset filters: the current PI, 301, 302 and 304, All, Reset filters disabled; nothing posted, no page error.
+
+**TC-PIR-291 My PI Review: a short intro, the switch at the top, the help in ⓘ Info** — Req PIR-213, PIR-71, PIR-24 — L1 `pi-review-form.test.mjs` ("PIR-213: the visible reason beside the disabled Person is the short one; where to change it is in the ⓘ Info (TC-PIR-291)"): the short reason, the whole reason (with "An Admin can change this …") for the tooltip, none for a lead; E2E `pi-review-form.e2e.mjs` ("TC-PIR-291: My PI Review’s top — a short intro, the My Epics switch at the top of the page, the help in ⓘ Info"): Rita is the Product Owner of Epic 100 (epic-setup.json in a fake GitHub); the intro is exactly "Your Features of a PI and whether their PI review is written."; the radiogroup Show is in the page's own row above the table panel and not in the table's filters, Features assigned to me checked; beside Person only the short reason; the table's ⓘ Info holds, once each, My Epics (as Product Owner) at the top, where an Admin grants it, Review… / Edit review…, ticking two or more and Update review for …, and the heading rule; My Epics (as Product Owner) clicked: Ben's 202 of her Epic listed, the title "Features of my Epics (as Product Owner)"; Reset filters goes back to Features assigned to me; nothing posted, no page error ; browser check: at 1440 px the intro, the switch and the page actions fit without the switch's labels wrapping.
+
 
 **TC-PIR-268 The new placeholders in the one list and the upload warning** — Req PIR-196, PIR-197, PIR-195, PIR-111 — L1 `pi-meeting-feature-texts.test.mjs` ("PIR-196, PIR-197: the placeholders are in the one list (the setup’s table, the upload check); a {Field:Name} the form does not have is named in the upload warning (TC-PIR-268)"): the six entries ({ReviewedOffline} of PIR-195 too) are in the list once; a template using {Field:Nope} is warned "Unknown placeholders, left as written: {Field:Nope}." with the form's fields, the others known.
 
@@ -5589,14 +5594,14 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | PIR-14 | TC-PIR-13, TC-PIR-16, TC-PIR-28, TC-PIR-29, TC-PIR-48 |
 | PIR-15 | TC-PIR-15, TC-PIR-16, TC-PIR-260 |
 | PIR-16 | TC-PIR-16 |
-| PIR-17 | TC-PIR-17, TC-PIR-26, TC-PIR-27, TC-PIR-35, TC-PIR-38, TC-PIR-50, TC-PIR-51, TC-PIR-62 |
+| PIR-17 | TC-PIR-17, TC-PIR-26, TC-PIR-27, TC-PIR-35, TC-PIR-38, TC-PIR-50, TC-PIR-51, TC-PIR-62, TC-PIR-291 |
 | PIR-18 | TC-PIR-14, TC-PIR-18, TC-PIR-25, TC-PIR-28, TC-PIR-33, TC-PIR-48 |
 | PIR-19 | TC-PIR-19, TC-PIR-22, TC-PIR-23, TC-PIR-30, TC-PIR-34 |
 | PIR-20 | TC-PIR-20, TC-PIR-23, TC-PIR-24, TC-PIR-33 |
 | PIR-21 | TC-PIR-21, TC-PIR-23, TC-PIR-28, TC-PIR-29 |
 | PIR-22 | TC-PIR-21, TC-PIR-23, TC-PIR-261, TC-PIR-269 |
 | PIR-23 | TC-PIR-24, TC-CON-71 |
-| PIR-24 | TC-PIR-26, TC-PIR-17, TC-PIR-27, TC-PIR-289 |
+| PIR-24 | TC-PIR-26, TC-PIR-17, TC-PIR-27, TC-PIR-289, TC-PIR-290, TC-PIR-291 |
 | PIR-25 | TC-PIR-25, TC-PIR-32, TC-PIR-34 |
 | PIR-26 | TC-PIR-27, TC-PIR-29, TC-PIR-34, TC-PIR-35 |
 | PIR-27 | TC-PIR-28, TC-PIR-141 |
@@ -5643,7 +5648,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | PIR-68 | TC-PIR-67, TC-PIR-68, TC-PIR-220, TC-PIR-224, TC-PIR-284 |
 | PIR-69 | TC-PIR-66, TC-PIR-68 |
 | PIR-70 | TC-PIR-65, TC-PIR-68 |
-| PIR-71 | TC-PIR-68 |
+| PIR-71 | TC-PIR-68, TC-PIR-291 |
 | PIR-75 | TC-PIR-75, TC-PIR-79 |
 | PIR-76 | TC-PIR-76, TC-PIR-79 |
 | PIR-77 | TC-PIR-77, TC-PIR-79 |
@@ -5745,7 +5750,9 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | PIR-208 | TC-PIR-285, TC-PIR-286 |
 | PIR-209 | TC-PIR-287 |
 | PIR-210 | TC-PIR-288 |
-| PIR-211 | TC-PIR-289 |
+| PIR-211 | TC-PIR-289, TC-PIR-290 |
+| PIR-212 | TC-PIR-290 |
+| PIR-213 | TC-PIR-291 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |
@@ -6046,7 +6053,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…145, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…30, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…289, TC-REC-16 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…291, TC-REC-16 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 | UC-42 | TC-PUB-01…13 |
 | UC-43 | TC-TOUR-01…06 |
