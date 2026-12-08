@@ -2,6 +2,17 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.47.1 — 2026-12-08
+
+**Fixed**
+- **Releases in the PI reads the Windchill exports** — the PI Review Meeting's Releases in the PI no longer says "Releases of Windchill exports are not read by the meeting": every ticked Windchill stream (S&S IT, ECP — each of its exports —, a custom Windchill stream) counts the releases of its imported export exactly as Pulse Check counts them for a month, each release once over the PI; a Windchill release goes by its months, kept when one of them is a month of the PI (the month whose 15th is inside the PI's dates). A stream without an imported export shows "—" with "No Windchill export imported for <stream>"; Releases per Epic lists the releases as Completed (PIR-208; PIR-54, PIR-161 changed).
+- **Content / Model Releases counts in the meeting as on its page** — its Azure DevOps and model releases together, each once, and S&S IT no longer counts the documents counted for Content / Model Releases (PIR-209).
+- **No Release Classification for a Windchill row** — the column shows "—" without a note; DP, CP and the other Azure DevOps streams are unchanged (PIR-210).
+
+DF-948, DF-949; SM-535; LIM-485 (LIM-216, LIM-311 updated); TC-PIR-285…TC-PIR-288 (E2E `pi-meeting-executive.e2e.mjs`).
+
+PR #115.
+
 ## v15.47.0 — 2026-12-08
 
 **Changed**
