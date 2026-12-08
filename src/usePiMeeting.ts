@@ -12,6 +12,10 @@ import { reviewStartLabel } from './piReviewStart'
 import { exportStamp } from './printExport'
 import { prepareMeeting, type MeetingContext, type MeetingRow, type RisksRead } from './piMeetingPrepare'
 import type { PiFormSetup } from './piReviewSetup'
+import type { ReviewEnv } from './reviewEnv'
+import { rateLimitWait } from './azureClient'
+import { readDiscussionInto } from './piReviewPost'
+import { discussionOf } from './piReview'
 
 // PIR-40…PIR-47 Conduct PI Meeting on PI Review: who may build it and why not, the build as one Background jobs entry
 // (read the Discussions not read yet, build the slides, download the file, then keep a copy in the Git data repository
@@ -111,7 +115,22 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
       return { risks: liveRisks(file).filter((risk) => risk.status === 'open').map((risk) => ({ id: risk.id, title: risk.title, description: hidden.includes('description') ? '' : risk.description, features: risk.features.map((feature) => ({ ...feature })), by: risk.by, at: risk.at })), ...(hidden.length ? { hidden } : {}) }
     } catch { return { risks: 'not-read', note: risksNotRead.failed('the risks file cannot be used') } }
   }
-  const prepareAt = (scoped: boolean) => prepareMeeting({ pi, rows, setup, start, config, pat, readBlocked, viewer, context, scope, risks: readRisks }, scoped)
+  // DSC-13: the PI review store's hooks (loaded on demand): the meeting's Features checked first, then read from the store.
+  // The check's reads refresh the Discussions of this page load (readDiscussionInto).
+  const storeOf = async () => {
+    const env = viewer.env as ReviewEnv | null
+    if (!env?.reviewGit) return undefined
+    const { meetingStore } = await import('./piReviewStore')
+    return meetingStore(env, pi, start, { rateWait: rateLimitWait, read: async (id) => {
+      const item = rows.find((row) => row.item.id === id)?.item
+      if (!item || !env.config) throw new Error('The Discussion was not read.')
+      await readDiscussionInto(env.config, env.pat, item, { fresh: true })
+      const entry = discussionOf(item.key)
+      if (entry?.state !== 'done') throw new Error('The Discussion was not read.')
+      return { comments: entry.comments, capped: entry.capped }
+    } })
+  }
+  const prepareAt = (scoped: boolean) => prepareMeeting({ pi, rows, setup, start, config, pat, readBlocked, viewer, context, scope, risks: readRisks, store: storeOf }, scoped)
   // PIR-183: a PI's saved slide arrangement (none without Git storage, with sample data or when it cannot be read —
   // the setup order is then used, with the reason; PM-46: on the deck also when none is read at all).
   const readsArrangement = Boolean(git?.readMeetingArrangement && git.connected && !git.isSample && !viewer.isSample)

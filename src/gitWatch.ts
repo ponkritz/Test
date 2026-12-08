@@ -129,6 +129,9 @@ export function pagesOfFile(path: string, planningPath: string, dashboardsReadin
   if (name === 'access.json') return { pages: ['admin:resources'], quiet: 'access', loader: 'access' }
   // GIT-28: qe-mapping.json is not read by the app (QE Mapping removed): a change to it never raises a notice.
   if (name === 'qe-mapping.json') return { pages: [], loader: 'none' }
+  // DSC-08: the PI review store (one file per person, written after every post and by the check) is read again when a
+  // page shows the PI: a change to it never raises a notice.
+  if (/^pi-review\/discussions\//.test(name)) return { pages: [], loader: 'none' }
   if (name === 'feature-setup.json' || /^feature-setup\/[^/]+\.json$/.test(name)) return { pages: featurePages, loader: 'featureSetup' }
   if (name === 'epic-setup.json') return { pages: epicSetupPages, loader: 'epicSetup' }
   if (name === 'custom-streams.json') return { pages: releasePages, loader: 'customStreams' }

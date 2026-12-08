@@ -2,6 +2,22 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v15.45.0 — 2026-12-08
+
+**Added**
+- **PI reviews stored in Git, one file per person** — the PI reviews are kept in the Git data repository (`pi-review/discussions/PI-<pi>/<name>.json`, display names only), written by every review posted from the app and by a check against Azure DevOps once a week or on **Check now** in My PI Review, so PI Review, My PI Review and the PI Review Meeting show them at once instead of reading every Discussion (DSC-01…DSC-14; changed SR-44, PIR-01, PIR-05, PIR-07, PIR-42; LIM-461…LIM-466).
+
+DF-930…DF-939, R-50, SM-520…SM-524; TC-DSC-01…TC-DSC-15 (TC-DSC-15 UAT); changed TC-PIR-06, TC-PIR-07, TC-PIR-42, TC-PIR-34, TC-PIR-46, TC-PIR-62.
+
+PR #112.
+
+## v15.44.1 — 2026-12-08
+
+**Fixed**
+- **Reading the Discussions is faster** — a Feature or User Story that has no comments (as the last fetch says) is no longer requested from Azure DevOps, and the others are read 6 at a time instead of 3; when Azure DevOps asks the app to slow down, the progress line now says how long it waits. This speeds up Read all Discussions, My PI Review and Conduct / Open PI Meeting (PIR-205, PIR-06; TC-PIR-282, TC-PIR-04; LIM-460; DF-910).
+
+PR #111.
+
 ## v15.44.0 — 2026-12-07
 
 **Added**
