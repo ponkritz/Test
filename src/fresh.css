@@ -1433,3 +1433,7 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 .risk-list td:last-child .button-row.rec-move{flex-direction:row;align-items:center;justify-content:center}
 /* AII-06: All AI initiatives has two columns more (Tool, Status, Benefit): narrower wrapping cells, so the actions stay in view at 1440 px */
 .risk-list-wide .risk-cell{min-width:96px;max-width:124px}.risk-list-wide .risk-cell-short{min-width:64px;max-width:84px}.risk-list-wide .risk-description{min-width:130px;max-width:180px}
+/* RCF-19, RCF-21: under a field of the Record pop-up and Change… only the picked value's Examples and a text's count. */
+.field-foot{display:flex;gap:12px;align-items:flex-start;margin-top:-4px}.field-examples{color:var(--text-2);font-size:12px}.field-count{margin-left:auto;color:var(--text-2);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}.field-count.at-limit{color:var(--danger-text)}
+/* RCF-18: a dropdown value and its Examples in the field editor. */
+.record-value{display:grid;gap:4px}.record-value textarea{min-height:0;width:100%}

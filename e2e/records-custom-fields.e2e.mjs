@@ -249,3 +249,125 @@ test('TC-RCF-12: a manager adds a Fixed dropdown, an Adaptive dropdown and a Dat
   assert.deepEqual(errors, [])
   await context.close()
 })
+
+// RCF-18…RCF-22, the UAT case TC-RCF-16: the Record form shows each field with only its character count; Tom Owner pastes
+// the risk categories with their examples (the product owner's table, e2e/fixtures/risk-categories.md) into the title's
+// values and gives a Fixed dropdown value examples; the open list and the field once a value is picked show them, in
+// the Record pop-up and in Change…; the file holds them and a later save keeps them. RCF_SHOTS=<folder> saves
+// record-plain, paste, editor, record-list and record-picked (scale 2). Every step waits for what it needs.
+test('TC-RCF-16: a manager pastes the risk categories with their examples; the Record pop-up and Change… show the examples in the list and under the field, with only a count under each text', async () => {
+  const gh = fakeGitHub({ files: { 'access.json': policy() } })
+  const { page, context, errors } = await openFor(app, gh, tom.uniqueName, { scale: shots ? 2 : undefined })
+  const table = readFileSync(new URL('./fixtures/risk-categories.md', import.meta.url), 'utf8')
+  const resource = 'Insufficient resources, workload imbalance, dependency on key specialists'
+
+  // RCF-21: the plain form — a count under each text, no help lines; one ⓘ for the pop-up.
+  {
+    const dialog = await openRecord(page, 'Record Risk', 'Record risk', 'The risk has no title.')
+    const counts = async () => (await dialog.locator('.field-count').allInnerTexts()).map((line) => line.trim())
+    assert.deepEqual(await counts(), ['0 / 120', '0 / 2,000'])
+    assert.doesNotMatch(await text(dialog), /Never a PAT|A paragraph, up to|One line, up to|applies to every PI|yours come first/)
+    assert.equal(await dialog.getByRole('button', { name: 'ⓘ About these fields' }).count(), 1)
+    await dialog.getByRole('textbox', { name: 'Risk 1: description' }).fill('Two calibration rigs share one slot')
+    await until(async () => (await counts())[1] === '35 / 2,000', 'the count of the description')
+    await shot(dialog, 'record-plain')
+    await dialog.getByRole('textbox', { name: 'Risk 1: description' }).fill('')
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await dialog.waitFor({ state: 'detached' })
+  }
+
+  // RCF-22: Paste values… with the table; RCF-18: examples typed for a Fixed value.
+  let { editor } = await openFields(page)
+  await editor.getByRole('button', { name: 'Edit Risk category…', exact: true }).click()
+  let field = page.getByRole('dialog', { name: 'Edit Risk category', exact: true })
+  await field.getByRole('combobox', { name: 'Type' }).selectOption({ label: 'Adaptive dropdown' })
+  await field.getByRole('button', { name: 'Paste values…' }).click()
+  const paste = page.getByRole('dialog', { name: 'Paste values of Risk category', exact: true })
+  await paste.getByRole('textbox', { name: 'Values and examples' }).fill(table)
+  await paste.getByRole('status').filter({ hasText: '12 values: 12 new, 0 examples updated' }).waitFor()
+  await shot(paste, 'paste')
+  await paste.getByRole('button', { name: 'Add values' }).click()
+  await paste.waitFor({ state: 'detached' })
+  assert.equal(await field.getByRole('textbox', { name: 'Value 12 of Risk category' }).inputValue(), 'Business Continuity')
+  assert.equal(await field.getByRole('textbox', { name: 'Examples for Resource & Capacity' }).inputValue(), resource)
+  // Pasted again with a changed line: the same name gets the new examples, nothing is added or removed.
+  await field.getByRole('button', { name: 'Paste values…' }).click()
+  await paste.getByRole('textbox', { name: 'Values and examples' }).fill('qms compliance — Process noncompliance, outdated procedures')
+  await paste.getByRole('status').filter({ hasText: '1 value: 0 new, 1 examples updated' }).waitFor()
+  await paste.getByRole('button', { name: 'Add values' }).click()
+  await paste.waitFor({ state: 'detached' })
+  assert.equal(await field.getByRole('textbox', { name: 'Examples for QMS Compliance' }).inputValue(), 'Process noncompliance, outdated procedures')
+  assert.equal(await field.getByRole('textbox', { name: 'Value 13 of Risk category' }).count(), 0)
+  await field.getByRole('textbox', { name: 'Name' }).scrollIntoViewIfNeeded()
+  await shot(field, 'editor')
+  await field.getByRole('button', { name: 'Change field' }).click()
+  await field.waitFor({ state: 'detached' })
+  await addField(page, editor, 'Severity', 'Fixed dropdown', ['Low', 'High'])
+  await editor.getByRole('button', { name: 'Edit Severity…', exact: true }).click()
+  field = page.getByRole('dialog', { name: 'Edit Severity', exact: true })
+  await field.getByRole('textbox', { name: 'Examples for Low' }).fill('Cosmetic, no customer impact')
+  await field.getByRole('button', { name: 'Change field' }).click()
+  await field.waitFor({ state: 'detached' })
+  await save(editor)
+  await until(() => fileOf(gh)?.setup?.fields.some((entry) => entry.label === 'Severity'), 'the fields in Git')
+  const values = fieldOf(gh, 'Risk category').values
+  assert.equal(values.length, 12)
+  assert.deepEqual(values[0], { key: values[0].key, label: 'Resource & Capacity', examples: resource })
+  assert.deepEqual(Object.keys(fieldOf(gh, 'Severity').values[1]), ['key', 'label'], 'a value without examples is written as before')
+
+  // RCF-19: Record risk — the examples under each value of the open list, then under the field once picked.
+  await page.locator('.sidebar nav button', { hasText: /^\W*Home$/ }).first().click()
+  {
+    const dialog = await openRecord(page, 'Record Risk', 'Record risk', 'The risk has no title.')
+    await dialog.getByRole('combobox', { name: 'Risk 1: title' }).click()
+    const list = dialog.getByRole('listbox', { name: 'Risk category values' })
+    const option = list.getByRole('option').filter({ hasText: 'Resource & Capacity' })
+    assert.equal(await text(option.locator('.search-select-detail')), resource)
+    assert.equal(await list.locator('.search-select-detail').count(), 12)
+    await shot(page, 'record-list')
+    await option.click()
+    await list.waitFor({ state: 'detached' })
+    const examples = dialog.locator('.field-examples', { hasText: `Examples: ${resource}` })
+    await examples.waitFor()
+    assert.match(await dialog.getByRole('combobox', { name: 'Risk 1: title' }).getAttribute('aria-describedby'), new RegExp(await examples.getAttribute('id')))
+    // A Fixed dropdown with examples is the searchable select.
+    await dialog.getByRole('combobox', { name: 'Risk 1: Severity' }).click()
+    const levels = dialog.getByRole('listbox', { name: 'Severity values' })
+    await levels.getByRole('option').filter({ hasText: 'Cosmetic, no customer impact' }).click()
+    await dialog.locator('.field-examples', { hasText: 'Examples: Cosmetic, no customer impact' }).waitFor()
+    await shot(dialog, 'record-picked')
+    await dialog.getByRole('button', { name: 'Save to Git' }).click()
+    await dialog.waitFor({ state: 'detached' })
+  }
+  await until(() => fileOf(gh).risks.length === 1, 'the risk in Git')
+  assert.equal(fileOf(gh).risks[0].title, 'Resource & Capacity')
+
+  // Change… shows them too; the page's columns do not.
+  const page2 = await openRecordsPage(page, 'Risks')
+  assert.doesNotMatch(await text(page2.locator('tbody')), /workload imbalance/)
+  await page2.getByRole('button', { name: 'Change Resource & Capacity…' }).click()
+  const change = page.getByRole('dialog', { name: 'Change risk', exact: true })
+  await change.locator('.field-examples', { hasText: `Examples: ${resource}` }).waitFor()
+  await change.locator('.field-examples', { hasText: 'Examples: Cosmetic, no customer impact' }).waitFor()
+  await change.getByRole('button', { name: 'Cancel' }).click()
+  await change.waitFor({ state: 'detached' })
+
+  // RCF-20: a later save of the fields (High renamed) keeps every example; the editor shows them as read from the file.
+  ;({ editor } = await openFields(page))
+  await editor.getByRole('button', { name: 'Edit Severity…', exact: true }).click()
+  field = page.getByRole('dialog', { name: 'Edit Severity', exact: true })
+  await field.getByRole('textbox', { name: 'Value 2 of Severity' }).fill('Major')
+  await field.getByRole('button', { name: 'Change field' }).click()
+  await field.waitFor({ state: 'detached' })
+  await save(editor)
+  await until(() => fieldOf(gh, 'Severity').values[1].label === 'Major', 'the rename in Git')
+  assert.equal(fieldOf(gh, 'Severity').values[0].examples, 'Cosmetic, no customer impact')
+  assert.deepEqual(fieldOf(gh, 'Risk category').values, values)
+  ;({ editor } = await openFields(page))
+  await editor.getByRole('button', { name: 'Edit Risk category…', exact: true }).click()
+  field = page.getByRole('dialog', { name: 'Edit Risk category', exact: true })
+  assert.equal(await field.getByRole('textbox', { name: 'Examples for Business Continuity' }).inputValue(), 'Loss of critical infrastructure, tools, services or organizational knowledge')
+  await field.getByRole('button', { name: 'Cancel' }).click()
+  assert.deepEqual(errors, [])
+  await context.close()
+})

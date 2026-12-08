@@ -52,6 +52,12 @@ a Notice as intro); the Windchill pages (S&S IT, ECP) have no `Page` wrapper.
   form in a pop-up (§4). Nothing shared is saved on a keystroke or a single tick: every shared change has a Save.
 - **Layout**: one column; per field its label above the input and its help (`<small>`) under it. Group fields with
   `form-row` only when two short fields belong together (From / To).
+- **Record forms — just the field and its count** (approved 2026-12-08): the Record pop-up and Change… of risks,
+  improvements and AI initiatives have **no help line** under a field: a text with a limit shows only its character
+  count, muted and right-aligned ("35 / 2,000", the error tone at the limit, tied with `aria-describedby`); other
+  fields nothing, except a picked dropdown value's **Examples** ("Examples: …"); errors stay visible as everywhere;
+  the rules the help lines gave are in **one** ⓘ of the pop-up. A dropdown whose values have examples shows them as a
+  second muted line of each option of the shared searchable select (`SearchSelect`, a Fixed dropdown included).
 - **Required and optional**: required fields carry the `required` attribute and no marker; an optional field's label
   ends with **(optional)**.
 - **Buttons**: bottom right, **Cancel** (ghost) first, the **main action** (primary) last — in pop-ups and inline forms
@@ -391,6 +397,7 @@ wrong for a real case as an Improvement to the standard.
 
 | Date | Change | Approved by |
 |---|---|---|
+| 2026-12-08 | §3 Forms: **Record forms — just the field and its count** ("I don't need additional details or wordings here — just the field and the char count"): no help line under the fields of the Record pop-up and Change…, a character count under a text with a limit, a picked value's Examples, one ⓘ for the rules; dropdown values with Examples shown as a second line in the searchable select (RCF-19, RCF-21). | Product owner, 2026-12-08 |
 | 2026-12-06 | §4c **Guided tour** added — `GuidedTour`: highlight with the rest dimmed, a pop-up next to the element (centred when the element is not shown), Step n of m, Skip tour / Back / Next / Finish, the page behind not operable, Finish / Skip tour / Escape end it without asking, focus as §4, the position the only inline style. First used by the guided tour (TOUR-01…TOUR-09). | Product owner, 2026-12-06 ("Approve new rule §4c") |
 | 2026-12-06 | §4c: a step points at the **exact button or field** it names (`findTourTarget`, TOUR-10), not a whole page; the tour only points. |
 | 2026-12-05 | §12 Pre-ticked — **an exception**: in Team overview's publish pop-up the **Tabs** (PUB-16) are **all ticked by default**, so the whole page is published unless the publisher unticks a tab; the publisher has already chosen to publish the page, and People's figures stay on the safe choices (Totals only, Hide figures from fewer than 3 people). | Product owner, 2026-12-05 ("When I publish them the complete dashboard had to be published.. all pages") |

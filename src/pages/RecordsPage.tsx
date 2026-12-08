@@ -4,7 +4,7 @@ import { runInBackground } from '../backgroundJobs'
 import { DataTable, type DataColumn } from '../components/DataTable'
 import { MultiSelect } from '../components/MultiSelect'
 import { ResultTabs } from '../components/ResultTabs'
-import { RecordFields, type Lists } from '../components/RecordDialog'
+import { FieldsInfo, RecordFields, type Lists } from '../components/RecordDialog'
 import { Modal, Notice, Page, TablePanel, WriteBlocked } from '../components/ui'
 import type { AzureWorkItem } from '../domain'
 import { formatDate, formatShortDate } from '../format'
@@ -241,6 +241,7 @@ function ChangeRecord({ kind, entry, store, name, manage, fields, setup, lists, 
   return <Modal eyebrow={`${spec.Many.toUpperCase()} · CHANGE`} title={`Change ${spec.one}`} onClose={onClose}>
     <form className="risk-form" onSubmit={(event) => { event.preventDefault(); save() }}>
       {entry.by.trim().toLowerCase() !== name.trim().toLowerCase() && <p className="muted">Recorded by {entry.by} on {formatDate(entry.at)}; it stays recorded by them, and the change is stored with your name.</p>}
+      <FieldsInfo kind={kind} setup={setup} />
       <fieldset className="risk-block plain-fieldset" disabled={saving}><RecordFields kind={kind} draft={draft} onChange={setDraft} lists={all} label={spec.One} setup={setup} /></fieldset>
       {error && <Notice tone="error">{error} Correct it and save again.</Notice>}
       <div className="modal-actions risk-actions">
