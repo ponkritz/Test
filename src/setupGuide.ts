@@ -1,4 +1,5 @@
 import type { SettingsTab } from './settingsTabs'
+import { streamLabel } from './streams.ts'
 
 // The "Get started" guide: the few things a first-time user configures, in order, each with a live status read from
 // the app. The four required steps make the app work for one person; the optional ones add the release streams and
@@ -31,7 +32,7 @@ export function setupSteps(facts: SetupFacts): SetupStep[] {
   const azureReady = facts.timeWriting && Boolean(facts.email) && facts.pat
   const views = [...facts.streams, ...(facts.dataSets ?? [])]
   const connected = views.filter((stream) => stream.connected).length
-  const missing = views.filter((stream) => !stream.connected).map((stream) => stream.name)
+  const missing = views.filter((stream) => !stream.connected).map((stream) => streamLabel(stream.name))
   return [
     {
       id: 'git', title: 'Connect Git storage', required: true, tab: 'my', section: 'servers', input: 'git-token', link: 'github',
