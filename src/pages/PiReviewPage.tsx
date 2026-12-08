@@ -9,7 +9,7 @@ import { listJobs, recordJob, runInBackground, subscribeJobs } from '../backgrou
 import { rateLimitWait, shownDateOf, type AzureConfig } from '../azureDevOps'
 import { capacityContext } from '../capacity'
 import { formatDate, formatDateTime } from '../format'
-import { discussionOf, discussionsVersion, epicOf, latestReviewFor, moveLabel, oneLine, piFeatures, piLabel, readDiscussions, waitingText, reviewHeadingNote, reviewHeadingOf, reviewModeLabel, reviewModes, reviewSplit, samePi, subscribeDiscussions, type ReviewSplit, type SplitFrom } from '../piReview'
+import { discussionOf, discussionsVersion, epicOf, latestReviewFor, moveLabel, oneLine, piFeatures, piLabel, stateOptionsOf, readDiscussions, waitingText, reviewHeadingNote, reviewHeadingOf, reviewModeLabel, reviewModes, reviewSplit, samePi, subscribeDiscussions, type ReviewSplit, type SplitFrom } from '../piReview'
 import { discussionReadBlock, isReviewLead, ownFeatures, ownReadBlock, readDiscussionInto as readInto, reviewPageBlock, reviewPostBlock } from '../piReviewPost'
 import { ReviewAction, ReviewDialog } from './PiReviewForm'
 import { PiSetupGear } from '../components/PiFormSetupPanel'
@@ -121,7 +121,7 @@ export function PiReviewPage({ azure, store, self, git, history, windchill }: { 
   // PIR-03: the PI's Features, with their Epic.
   const rows: Row[] = useMemo(() => { const byId = new Map(items.map((item) => [item.id, item])); return piFeatures(items, pi, { absenceEpicId, withStories }).map((item) => ({ item, epic: epicOf(items, item, byId) })) }, [items, pi, absenceEpicId, withStories])
   const epicOptions: [string, string][] = [...new Map(rows.map((row) => [row.epic ? String(row.epic.id) : '', row.epic ? row.epic.title || `#${row.epic.id}` : 'No Epic'])).entries()].sort((a, b) => a[1].localeCompare(b[1]))
-  const stateOptions: [string, string][] = [...new Set(rows.map((row) => row.item.state))].sort().map((state) => [state, state])
+  const stateOptions = stateOptionsOf(rows.map((row) => row.item))
   // PIR-16: the Assigned to filter, from the Features' Assigned To ('' for nobody).
   const personOptions: [string, string][] = [...new Set(rows.map((row) => row.item.assignedTo.trim()))].sort((a, b) => a.localeCompare(b)).map((name) => [name, name || 'Unassigned'])
 

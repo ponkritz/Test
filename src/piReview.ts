@@ -62,6 +62,10 @@ export function piFeatures(items: AzureWorkItem[], pi: string, { absenceEpicId, 
   const storyFeatures = new Set(withStories ? items.filter((item) => item.workItemType === 'User Story' && !isRemoved(item) && item.parentId != null && inPi(item)).map((item) => item.parentId!) : [])
   return items.filter((item) => counted(item) && (inPi(item) || storyFeatures.has(item.id))).sort((a, b) => a.id - b.id)
 }
+// PIR-211: the State filter of PI Review and My PI Review — the options are the distinct Azure DevOps States of the
+// Features listed, sorted; nothing chosen keeps every Feature, otherwise only those in a chosen State.
+export const stateOptionsOf = (items: readonly AzureWorkItem[]): [string, string][] => [...new Set(items.map((item) => item.state))].sort().map((state) => [state, state])
+export const inStates = <T extends AzureWorkItem>(items: readonly T[], states: readonly string[]): T[] => states.length ? items.filter((item) => states.includes(item.state)) : [...items]
 // PIR-03 (PIR-91 uses it too): a Feature that can be counted in a PI at all — a Feature, not Removed, not under the
 // absence Epic.
 export function reviewableFeature(items: AzureWorkItem[], absenceEpicId?: number): (item: AzureWorkItem) => boolean {
