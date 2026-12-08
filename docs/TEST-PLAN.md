@@ -4589,6 +4589,24 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 
 **TC-RCF-15 "Risk category"** — Req RCF-17 — L1 `records-fields.test.mjs` ("RCF-17: the risks' title is named Risk category by default; a name saved before is kept; the kind keeps its name (TC-RCF-15)"): the default title name of risks is Risk category, of improvements and AI initiatives unchanged; the kind's words stay; a setup saved with "Risk" keeps it; browser check (TC-RCF-12): the field list, the form, the page's column and the Risks slide say Risk category.
 
+### 6.46 Create Feature from records
+
+Test data for this section (TD-RFE): Git storage connected with a write token and `improvements/improvements.json` (and `ai-initiatives/ai-initiatives.json`) with one open entry each, recorded by a Team Member; the Time Writing connection on dev.azure.com fetched with a PAT that may create work items, its data holding at least two Epics (one of them for the improvements, with its own Area Path) and a current PI / Sprint; a holder of improvements.manage with `azure.write` (Tool Owner) and a Team Member. Synthetic names and texts only; the Features and User Stories created in a test project, removed afterwards.
+
+**TC-RFE-01 The create plan and its limits** — Req RFE-03, RFE-04 — L1 `record-feature.test.mjs` ("RFE-03, RFE-04: the create plan — the Feature under the Epic with the title, the DoD, the description and the back-reference; one User Story per line, assigned like the Feature, in the Sprint (TC-RFE-01)"; "RFE-03, RFE-04: the limits — title, assignee, Feature DoD, PI / Sprint, at most 30 User Stories of 255 characters, no secret; nothing is planned without them (TC-RFE-01)"): the Feature's parent, title, `Feature DoD: …` Description with the entry's description and "Created from Improvement <id> in the Demand Planning app" (AI Initiative for an AI initiative), PI and lower-cased assignee; one User Story per non-empty line in the Sprint; the count and button texts; the reasons in the order of the fields; the pre-filled assignee only from a shown Assigned To field the board knows.
+
+**TC-RFE-02 The Epic and the created Feature in the kind's file** — Req RFE-02, RFE-05, RFE-08 — L1 `record-feature.test.mjs` ("RFE-02, RFE-05, RFE-08: the Epic and the created Feature in the kind's file — schema 4, read strictly, written in one order; a file without them is written as before (TC-RFE-02)"; "RFE-05: the strict read of the Epic and the created Feature — anything else makes the file unusable with the reason (TC-RFE-02)"): schema 4 only with an Epic or a Feature, the key order, the same Feature linked twice is one link, another Feature refused, risks refuse schema 4; a Feature with a fractional ID, a time that is not a timestamp, an e-mail address or another key, and a schema-1 file holding a Feature, make the file unusable with the reason.
+
+**TC-RFE-03 Two saves meanwhile** — Req RFE-05 — L1 `record-feature.test.mjs` ("RFE-05: two saves meanwhile — a created Feature is never lost, the Epic merges as one entry (TC-RFE-03)"): a change saved by another browser meanwhile keeps the Feature linked here, and the Epic set on either side is kept.
+
+**TC-RFE-04 The User Stories progress** — Req RFE-06 — L1 `record-feature.test.mjs` ("RFE-06: the progress of the created Feature — its User Stories finished of those not Removed (TC-RFE-04)"): Closed, Resolved, Completed and Done count as closed, Removed ones are not counted, other children ignored, "No User Stories" without any.
+
+**TC-RFE-05 The offer to close** — Req RFE-07 — L1 `record-feature.test.mjs` ("RFE-07: the close offer — once the Feature is finished: Close for an improvement, Stopped (by its label) for an AI initiative; never while not finished or already ended (TC-RFE-05)"): Close… for an improvement, "Set to Stopped…" (or the renamed label) for an AI initiative, nothing while the Feature is not finished or the entry already ended.
+
+**TC-RFE-06 Why Create Feature is disabled** — Req RFE-01, RFE-02 — L1 `record-feature.test.mjs` ("RFE-01, RFE-02: why Create Feature is disabled — the right first, then the file, the sample, the connection, the Epic (with where to set it) (TC-RFE-06)"): the reasons in their order, the no-Epic reason naming ⚙ and the Admin path.
+
+**TC-RFE-07 A manager creates a Feature from an improvement and closes it once the Feature is Done** — Req RFE-01, RFE-02, RFE-03, RFE-04, RFE-05, RFE-06, RFE-07, RFE-08 — **UAT** — E2E `records-create-feature.e2e.mjs` ("TC-RFE-07: a manager sets the Epic for created Features, creates a Feature with 3 User Stories from an improvement, follows its ID, State and progress in the column Feature, and closes the improvement when the Feature is Done"): against a mocked GitHub and a fake dev.azure.com, also with `E2E_CPU_SLOWDOWN=4` — the disabled Create Feature… with the reason and the item ⚙; the Epic chosen with the Epic picker and saved (schema 4, audit, commit message); the pop-up with the title pre-filled, nobody assigned and the DoD empty, its reasons and live count; the Feature under the Epic in its Area Path and the PI with the Description of RFE-04 and three User Stories in the Sprint, nothing else written to Azure DevOps; the link in Git without an e-mail address; the column "#id · State · n of m closed" with the link; after the Feature is Done ↻ shows the offer, which closes the improvement only after the confirmation, nothing created twice. UAT with TD-RFE.
+
 ## 7. Requirements coverage matrix
 
 | Requirement | Test cases |
@@ -5971,6 +5989,14 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | RCF-15 | TC-RCF-13, TC-RCF-12 |
 | RCF-16 | TC-RCF-14, TC-RCF-12 |
 | RCF-17 | TC-RCF-15, TC-RCF-12 |
+| RFE-01 | TC-RFE-06, TC-RFE-07 |
+| RFE-02 | TC-RFE-02, TC-RFE-06, TC-RFE-07 |
+| RFE-03 | TC-RFE-01, TC-RFE-07 |
+| RFE-04 | TC-RFE-01, TC-RFE-07 |
+| RFE-05 | TC-RFE-02, TC-RFE-03, TC-RFE-07 |
+| RFE-06 | TC-RFE-04, TC-RFE-07 |
+| RFE-07 | TC-RFE-05, TC-RFE-07 |
+| RFE-08 | TC-RFE-02, TC-RFE-07 |
 
 ### Use-case coverage
 
@@ -6027,6 +6053,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | UC-49 | TC-REC-01…17 |
 | UC-50 | TC-CMR-01…12, TC-QV-16, TC-QV-26, TC-QV-33, TC-QV-45, TC-CNB-01, TC-STR-08, TC-PCK-01 |
 | UC-51 | TC-RCF-01…15, TC-REC-01 |
+| UC-52 | TC-RFE-01…07 |
 
 ## 8. Result record
 
