@@ -9,6 +9,7 @@ import { startApp } from './helpers.mjs'
 import { fakeGitHub } from './fakeGitHub.mjs'
 import { openFor, openRecordsPage, policy, tia, tom, until } from './recordFixture.mjs'
 import { riskRecords } from '../src/risks.ts'
+import { defaultPolicy, serializeAccess, setCell } from '../src/access.ts'
 import { builtInFieldSetup } from '../src/recordFields.ts'
 
 // The On-Demand features on the records pages (REC-10…REC-17, UC-49), the UAT cases TC-REC-11 and TC-REC-13: against a
@@ -139,6 +140,37 @@ test('TC-REC-13: a manager adds a chart on the Insights tab of Risks, saved in r
     await page.getByRole('tab', { name: 'Data' }).click()
     await page.locator('.record-count', { hasText: /^3 of 3 risks/ }).waitFor()
     assert.equal(await page.getByRole('button', { name: /^Move .* up$/ }).count(), 0)
+    assert.deepEqual(errors, [])
+    await context.close()
+  }
+})
+
+// CON-94 (changed 9 Dec 2026, the highest access applies): Tom Owner holds Tool Owner and Team Member, and the Team
+// Member role denies "Risks: change, close, reopen and remove anyone's risk" (risks.manage). The Tool Owner allows it,
+// so the Deny does not apply: the Risks page ⚙ lists Fields of risks. Tia Member (Team Member alone) has no page ⚙.
+test('TC-CON-58: a person with Tool Owner and Team Member, the Team Member denying risks.manage, sees Fields of risks in the Risks page ⚙; the Team Member alone does not', async () => {
+  const value = defaultPolicy(); value.defaultRole = 'Team Member'
+  value.members = { [tom.uniqueName]: ['Tool Owner', 'Team Member'], [tia.uniqueName]: ['Team Member'] }
+  setCell(value.roles['Team Member'], 'risks.manage', 'deny')
+  const gh = fakeGitHub({ files: { 'access.json': serializeAccess(value), 'risks/risks.json': risksFile() } })
+  {
+    const { page, context, errors } = await openFor(app, gh, tom.uniqueName, { scale: shots ? 2 : undefined })
+    await openRecordsPage(page, 'Risks')
+    const gear = page.getByRole('button', { name: 'Settings for Risks', exact: true })
+    await gear.click()
+    const dialog = page.getByRole('dialog', { name: 'Settings for Risks' })
+    const fields = dialog.locator('table.settings-list').getByRole('button', { name: 'Fields of risks', exact: true })
+    await fields.waitFor()
+    assert.equal(await fields.count(), 1, 'Fields of risks is listed')
+    await shot(dialog, 'risks-settings-tool-owner-team-member')
+    assert.deepEqual(errors, [])
+    await context.close()
+  }
+  {
+    const { page, context, errors } = await openFor(app, gh, tia.uniqueName)
+    await openRecordsPage(page, 'Risks')
+    await page.locator('.record-count', { hasText: /^3 of 3 risks/ }).waitFor()
+    assert.equal(await page.getByRole('button', { name: 'Settings for Risks', exact: true }).count(), 0, 'no page ⚙ for the Team Member alone')
     assert.deepEqual(errors, [])
     await context.close()
   }
