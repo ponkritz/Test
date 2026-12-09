@@ -31,7 +31,8 @@ import { activeFilters, canCollapseAll, canExpandAll, filterTableRows, groupedOr
 // UI-37: a table with Group by only (filterByColumn false) and its own filter bar (toolbar) draws Group by on the filters'
 // line, after them; defaultGroupBy is its built-in grouping until a view chooses one (Team Capacity, CAP-80).
 // UI-40: oneLine puts all the table's controls on one wrapping line — the filters (toolbar), Filter by column and Group by,
-// then Columns, Wrap text, density and Export on the right — at one control height (Risks, Improvements, AI Initiatives).
+// then Columns, Wrap text, density and Export on the right — at one control height (Risks, Improvements, AI Initiatives);
+// actions: the table's own actions (e.g. ↻ read again), first among them on the right (RFE-06).
 
 export interface DataColumn<T> {
   id: string
@@ -78,6 +79,7 @@ export interface DataTableProps<T> {
   rowKey: (row: T, index: number) => string
   exportName?: string // file name without extension; no name, no Export
   toolbar?: ReactNode // the table's own controls (search, filters), shown left of the table controls
+  actions?: ReactNode // the table's own actions (e.g. ↻ read again), first among the table controls on the right (UI-40)
   status?: ReactNode | ((shown: number) => ReactNode) // e.g. "12 of 40 items"; a function gets the rows left after the column filters
   limit?: number // rows drawn at most (all are exported)
   // The order of the exported rows when it differs from the sort (e.g. sections the page draws, ACT-33).
@@ -137,7 +139,7 @@ export interface DataTableProps<T> {
   publishPeople?: { kind: 'rows' | 'one'; column?: string }
 }
 
-export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName, toolbar, status, limit, defaultSort, sort: controlledSort, onSort, rowClassName, empty, footer, className = '', caption, expand, group, totals, subRows, onRowOpen, rowLabel, selection, groupFilter = false, filterByColumn = true, defaultGroupBy, oneLine = false, groupTotals, shownRef, onShown, exportOrder, publishPeople }: DataTableProps<T>) {
+export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName, toolbar, actions, status, limit, defaultSort, sort: controlledSort, onSort, rowClassName, empty, footer, className = '', caption, expand, group, totals, subRows, onRowOpen, rowLabel, selection, groupFilter = false, filterByColumn = true, defaultGroupBy, oneLine = false, groupTotals, shownRef, onShown, exportOrder, publishPeople }: DataTableProps<T>) {
   const defaults = useTableDefaults()
   // UI-20…UI-23: the viewer's own view (this browser), else the view for everyone (shared views defaults in Git), else
   // the table's built-in one.
@@ -341,6 +343,7 @@ export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName
       {groupInToolbar ? <div className="data-table-filter-line">{toolbar}{groupBar}</div> : toolbar}
       {statusText && <span className="muted data-table-status">{statusText}</span>}
       <span className="data-table-controls">
+        {actions}
         {(defaults.chooseColumns || defaults.reorder) && movable.length > 1 && <button type="button" className="ghost data-table-button" aria-expanded={picking} onClick={() => setPicking(!picking)}>Columns{hidden.length ? ` (${shownColumns.length - fixed.length} of ${movable.length})` : ''}</button>}
         {defaults.wrapToggle && <label className="check wrap-toggle"><input type="checkbox" checked={wrap} onChange={(event) => setLayout({ wrap: event.target.checked })} />Wrap text</label>}
         {defaults.densityToggle && <select className="data-table-density" aria-label="Row density" value={density} onChange={(event) => setLayout({ density: event.target.value as TableDensity })}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select>}
