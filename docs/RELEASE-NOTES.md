@@ -2,6 +2,17 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v18.2.1 — 2026-12-09
+
+**Fixed**
+- **E2E "TC-SPD-16: a failed fetch is shown as Last fetch failed" no longer fails when the stored failure time ends in .401 seconds.** The check that a failed fetch
+  stores the time only (no reason: no "401", "denied", PAT or host) searched the whole stored entry, its `failedAt`
+  time included, so a time such as `07:23:15.401Z` matched "401". The check now leaves the time out; the time itself
+  is still checked to be a plain ISO time. Test-only change (TC-SPD-11, SPD-32, CI-12). The release run of v18.2.0 failed
+  on it, so v18.2.0's web app was deployed but its tag and release were skipped.
+
+PR #130.
+
 ## v18.2.0 — 2026-12-09
 
 **Added**
