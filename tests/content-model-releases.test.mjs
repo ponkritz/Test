@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cachedModelReleases, dateColumn, locationFolders, modelFolderMatch, modelReleaseNumber, modelReleases, parseExportDate, windchillReleases, windchillSupported } from '../src/windchillReleases.ts'
-import { modelFilterSummary, modelFolderFilter, normalizeModelReleaseSettings, normalizeReleaseSourceSettings, plainReleaseTitle, releaseFeatureTitle, withModelReleaseSettings } from '../src/releaseSource.ts'
+import { readFileSync } from 'node:fs'
+import { betterModelDepth, cachedModelReleases, dateColumn, locationFolders, modelFolderMatch, modelReleaseNumber, modelReleases, parseExportDate, windchillReleases, windchillSupported } from '../src/windchillReleases.ts'
+import { depthLabel, modelFilterSummary, modelFolderFilter, modelReleaseDepth, normalizeModelReleaseSettings, releaseFolderPosition, normalizeReleaseSourceSettings, plainReleaseTitle, releaseFeatureTitle, withModelReleaseSettings } from '../src/releaseSource.ts'
 import { labelForView, labelOf, modelReleaseFilter, modelStream, setModelReleaseFilter, setWindchillLocationChoice, setWindchillSetupViews, sitExportRead, sitExportSource, streamLabel, streamNamed, streamNamedBy, windchillOptionsForView } from '../src/streams.ts'
 import { completedCount, defaultStreamReleases, modelMonth, modelPartOf } from '../src/releaseOverview.ts'
 import { boardMatchText, contentTitlePrefix, dpBoardCandidates, releaseBoardMatch } from '../src/dpBoardMatch.ts'
@@ -318,4 +319,85 @@ test('CMR-18: the model part reads the export, columns and Location column of th
   } finally { setWindchillLocationChoice('v-sit', ''); setWindchillSetupViews([]) }
   // Without the views (a plain function): by the export's name, as before.
   assert.equal(sitExportRead([other])?.source.viewId, 'v-old')
+})
+
+// CMR-19…CMR-21: the release folder N folders below the group folder (a grouping folder between them). Synthetic folder
+// names only ("Line A", "Alpha 2.1").
+const deepRows = [
+  row('Alpha plan', '/Org/Site/Area/Models/Line A/Alpha 2.1', '2026-10-02'),
+  row('Alpha report', '/Org/Site/Area/Models/Line A/Alpha 2.1/DHF', '2026-10-05'),
+  row('Beta plan', '/Org/Site/Area/Models/Line A/Beta 1.0/v1.1/Reports', '2026-10-07'),
+  row('Gamma plan', '/Org/Site/Area/Models/Line B/Gamma 3', '2026-11-03'),
+  row('Line note', '/Org/Site/Area/Models/Line B', '2026-10-09'),
+  row('Group note', '/Org/Site/Area/Models', '2026-10-10'),
+  row('Other', '/Org/Site/Area/Tools/Line C/Delta 1', '2026-10-11'),
+]
+const level4 = { level: 4, folders: ['Models'] }
+
+test('CMR-19: the release folder depth — a whole number 1–6, 1 by default and not stored, read strictly from Git; the folder of the Location it gives (TC-CMR-19)', () => {
+  assert.deepEqual(normalizeModelReleaseSettings({ level: 4, folders: ['Models'], depth: 2 }), { level: 4, folders: ['Models'], depth: 2 })
+  assert.deepEqual(normalizeModelReleaseSettings({ folders: ['Models'], depth: 1 }), { folders: ['Models'] }, 'depth 1 (the default) is not stored: setups saved before stay the same')
+  for (const depth of [0, -1, 1.5, 7, '2', null, true, Number.NaN]) assert.deepEqual(normalizeModelReleaseSettings({ folders: ['Models'], depth }), { folders: ['Models'] }, `${String(depth)}: dropped, depth 1`)
+  assert.equal(modelFolderFilter({ modelReleases: { depth: 2 } }), undefined, 'a depth alone is no filter: Azure DevOps only')
+  assert.deepEqual(modelFolderFilter({ modelReleases: { level: 4, folders: ['Models'], depth: 2 } }), { level: 4, folders: ['Models'], depth: 2 })
+  assert.deepEqual(modelFolderFilter({ modelReleases: { level: 4, folders: ['Models'], depth: 'two' } }), { level: 4, folders: ['Models'] }, 'an invalid stored value reads as depth 1')
+  assert.deepEqual([modelReleaseDepth(undefined), modelReleaseDepth(3), modelReleaseDepth(9)], [1, 3, 1])
+  assert.deepEqual([releaseFolderPosition(4, 2), releaseFolderPosition(4, undefined), releaseFolderPosition(2, 0)], [6, 5, 3], 'group level + depth')
+  assert.equal(depthLabel(2), '2 folders below the group folder')
+  assert.match(modelFilterSummary({ modelReleases: { level: 4, folders: ['Models'], depth: 2 } }), /4th folder of the Location: Models · release folder: 2 folders below the group folder \(folder 6 of the Location\)/)
+  assert.match(modelFilterSummary({ modelReleases: { folders: ['GRP-A'] } }), /release folder: 1 folder below the group folder \(folder 3 of the Location\)/)
+  // Saved with the shared release-source settings (Git, backups): the depth round-trips; depth 1 leaves no key.
+  const state = withModelReleaseSettings({ releaseSourceSettings: { matchThreshold: 70 }, audits: [] }, { level: 4, folders: ['Models'], depth: 2 }, 'test')
+  assert.deepEqual(normalizeReleaseSourceSettings(JSON.parse(JSON.stringify(state.releaseSourceSettings))), { matchThreshold: 70, modelReleases: { level: 4, folders: ['Models'], depth: 2 } })
+  assert.deepEqual(withModelReleaseSettings(state, { level: 4, folders: ['Models'], depth: 1 }, 'test').releaseSourceSettings.modelReleases, { level: 4, folders: ['Models'] })
+  // The setup dialog offers the depth with the folder of the Location it gives.
+  const dialog = readFileSync(new URL('../src/components/ModelReleases.tsx', import.meta.url), 'utf8')
+  assert.match(dialog, /aria-label="Release folder"/)
+  assert.match(dialog, /Releases are read from folder \{level \+ depth\} of the Location\./)
+})
+
+test('CMR-20: with depth 2 the folder below the group folder groups the releases and the next one is the release; its sub folder the number; documents above it are not a release; depth 1 unchanged (TC-CMR-20)', () => {
+  // Depth 1 (unchanged): the folder below the group folder is the release, the next one its number.
+  assert.deepEqual(modelFolderMatch('/Org/Site/Area/Models/Line A/Alpha 2.1', level4), { group: 'Models', model: 'Line A', number: 'Alpha2.1' })
+  assert.deepEqual(modelFolderMatch('/Org/Site/Area/Models/Line A/Alpha 2.1', { ...level4, depth: 1 }), { group: 'Models', model: 'Line A', number: 'Alpha2.1' }, 'depth 1 = no depth (the number as read before: spaces dropped)')
+  // Depth 2: the grouping folder is kept, not part of the release.
+  const two = { ...level4, depth: 2 }
+  assert.deepEqual(modelFolderMatch('/Org/Site/Area/Models/Line A/Alpha 2.1/DHF', two), { group: 'Models', grouping: 'Line A', model: 'Alpha 2.1', number: 'DHF' })
+  assert.deepEqual(modelFolderMatch('/Org/Site/Area/Models/Line A/Beta 1.0/v1.1/Reports', two), { group: 'Models', grouping: 'Line A', model: 'Beta 1.0', number: '1.1' }, 'the sub folder below the release folder is the number')
+  assert.deepEqual(modelFolderMatch('/Org/Site/Area/Models/Line B', two), { group: 'Models', grouping: 'Line B' }, 'in the grouping folder: counted, not a release')
+  assert.deepEqual(modelFolderMatch('/Org/Site/Area/Models', two), { group: 'Models' }, 'in the group folder: counted, not a release')
+  assert.deepEqual(modelFolderMatch('/a/G/x/y/Rel', { level: 2, folders: ['G'], depth: 3 }), { group: 'G', grouping: 'x/y', model: 'Rel' }, 'depth 3: two grouping folders')
+  assert.equal(modelFolderMatch('/Org/Site/Area/Tools/Line C/Delta 1', two), undefined, 'another group folder: not the stream\'s')
+  const result = modelReleases(deepRows, columns, two)
+  assert.deepEqual(result.releases.map((entry) => [entry.group, entry.name, entry.release, entry.documents.length].join('|')).sort(), ['Models|Alpha 2.1|DHF|1', 'Models|Alpha 2.1||1', 'Models|Beta 1.0|1.1|1', 'Models|Gamma 3||1'])
+  assert.deepEqual(result.documents.filter((document) => !document.model).map((document) => document.grouping ?? ''), ['Line B', ''], 'the grouping and group folder rows: not a release')
+  assert.deepEqual([result.funnel.inGroup, result.funnel.inModel], [6, 4])
+  // Two grouping folders with a release of the same name: one release (folder 6 alone names it).
+  const same = modelReleases([row('A', '/M/Line A/Alpha', '2026-10-01'), row('B', '/M/Line B/Alpha', '2026-10-02')], columns, { level: 1, folders: ['M'], depth: 2 })
+  assert.deepEqual(same.releases.map((entry) => [entry.name, entry.documents.length]), [['Alpha', 2]])
+  // Callers: S&S IT leaves out every row in the group folder, whatever the depth (CMR-11); the Release page, Pulse Check
+  // and the PI meeting read modelPartOf, which carries the depth.
+  assert.equal(windchillReleases(deepRows, columns, { excludeModels: two }).excluded, 6)
+  const part = modelPartOf({ releaseSourceSettings: { modelReleases: { level: 4, folders: ['Models'], depth: 2 } }, windchillSources: [{ viewId: 's', name: 'S&S IT', query: 'file:sns.csv', rows: deepRows, columns, fetchedAt: '2026-10-31T00:00:00Z' }] })
+  assert.deepEqual(part?.filter, two)
+  assert.deepEqual(modelMonth(part, '2026-10').map(({ release }) => release.name).sort(), ['Alpha 2.1', 'Alpha 2.1', 'Beta 1.0'])
+})
+
+test('CMR-21: the zero breakdown counts the releases every other depth would give and suggests the nearest that counts in the month (TC-CMR-21)', () => {
+  // Depth 3 is one too deep: documents in Models, none in a release folder; depth 2 would count 3 releases in October.
+  const deep = modelReleases(deepRows, columns, { ...level4, depth: 3 })
+  assert.deepEqual([deep.funnel.inGroup, deep.funnel.inModel, deep.releases.length], [6, 2, 2], 'only the rows with sub folders reach depth 3')
+  const tooDeep = modelReleases(deepRows.filter((entry) => !/DHF|Reports/.test(entry.Location)), columns, { ...level4, depth: 3 })
+  assert.deepEqual([tooDeep.funnel.inGroup, tooDeep.funnel.inModel], [4, 0])
+  assert.deepEqual(tooDeep.depths, [{ depth: 1, releases: 3, byMonth: { '2026-10': 2, '2026-11': 1 } }, { depth: 2, releases: 2, byMonth: { '2026-10': 1, '2026-11': 1 } }])
+  assert.deepEqual(betterModelDepth(tooDeep.depths, 3, '2026-10', true), { depth: 2, releases: 2, byMonth: { '2026-10': 1, '2026-11': 1 } }, 'the nearest depth with releases in the month')
+  assert.equal(betterModelDepth(tooDeep.depths, 3, '2025-01', false), undefined, 'none in the month and releases at the set depth: no hint')
+  assert.equal(betterModelDepth(tooDeep.depths, 3, '2025-01', true)?.depth, 2, 'no release at the set depth: the nearest depth with any release')
+  assert.equal(betterModelDepth([], 1, '2026-10', true), undefined)
+  // Depth 1 vs 2 on the same rows: each depth is counted on its own.
+  assert.deepEqual(modelReleases(deepRows, columns, level4).depths.map((entry) => [entry.depth, entry.releases]), [[1, 4], [2, 4], [3, 2], [4, 1]])
+  const breakdown = readFileSync(new URL('../src/components/ModelReleases.tsx', import.meta.url), 'utf8')
+  assert.match(breakdown, /but none has a folder/)
+  assert.match(breakdown, /would be counted in \$\{monthName\(month\)\}/)
+  assert.match(breakdown, /Set Release folder to/)
 })

@@ -4596,6 +4596,21 @@ Test data for this section (TD-CMR): the synthetic sample with a Content connect
 
 **TC-CMR-18 The same export, columns and Location column as the S&S IT page** — Req CMR-18, CMR-04 — L1 `content-model-releases.test.mjs` ("CMR-18: the model part reads the export, columns and Location column of the S&S IT page (TC-CMR-18)": the export of S&S IT's menu entry over another named S&S IT, the set-up columns when the import has none, the Location column chosen on the S&S IT page, a chosen column the export lacks ignored, by name without set-up exports); browser check: on the S&S IT page set Read from Location and choose another Location column; Content / Model Releases then counts by that column.
 
+**TC-CMR-19 The release folder depth: default 1, strict, with the folder of the Location** — Req CMR-19, CMR-03, CMR-12 — L1 `content-model-releases.test.mjs` ("CMR-19: the release folder depth — a whole number 1–6, 1 by default and not stored, read strictly from Git; the folder of the Location it gives (TC-CMR-19)": depth 2 kept, 1 not stored, 0, −1, 1.5, 7, "2", null, true and NaN dropped, a depth alone no filter, the filter with the depth, group level + depth, the Stream mapping summary "(folder 6 of the Location)", the round trip through the shared settings and a change back to 1, the dialog's Release folder field and its "Releases are read from folder …" line); E2E `content-model-releases.e2e.mjs` ("TC-CMR-20: …": 1 folder below by default; level 4th with 2 folders below shows "Releases are read from folder 6 of the Location." and the summary); browser check: a backup restored and Load from Git keep the depth.
+
+**TC-CMR-20 Releases two folders below the group folder (a grouping folder between)** — Req CMR-20, CMR-19, CMR-21, CMR-05, CMR-11 — **UAT** — E2E `content-model-releases.e2e.mjs` ("TC-CMR-20: the release folder two folders below the group folder (folder 6 of the Location) — the breakdown suggests it, then the releases are counted"); L1 `content-model-releases.test.mjs` ("CMR-20: with depth 2 the folder below the group folder groups the releases and the next one is the release; its sub folder the number; documents above it are not a release; depth 1 unchanged (TC-CMR-20)": depth 1 as before, depth 2 and 3 with grouping folders, the sub folder as number, documents in the grouping and group folder not a release, one release for the same release folder under two grouping folders, S&S IT leaving out every row in the group folder, modelPartOf and modelMonth with the depth); UAT with the fixture `e2e/fixtures/windchill-model-releases-depth.csv` (Locations "/Org/Site/Area/Models/Line A/Alpha 2.1" and the like: Models is folder 4, the product line folder 5, the release folder 6).
+- Pre: TD-CMR; signed in as Tool Owner; the sample loaded.
+- Steps:
+  1. Release Details → Import Windchill export: Name "S&S IT", choose `windchill-model-releases-depth.csv`; pick October 2026 in the header.
+  2. Admin → Streams → Stream mapping → Model releases from Windchill → Edit…: Folder level 4th, Folder names "Models", Release folder "3 folders below the group folder"; Save. Open Content / Model Releases.
+  3. Edit… again: Release folder "2 folders below the group folder"; Save. Open Content / Model Releases, then the tab Windchill documents.
+- Expected:
+  1. The export is imported; no page error.
+  2. The dialog says "Releases are read from folder 7 of the Location."; the tile counts 0 from Windchill; the warning reads "5 documents are in Models, but none has a folder 3 levels below it (folder 7 of the Location): no release." and "With the release folder 2 folders below the group folder (folder 6 of the Location), 3 releases would be counted in October 2026 (3 releases in all months)."
+  3. The dialog says "Releases are read from folder 6 of the Location."; the Stream mapping row names "(folder 6 of the Location)"; the tile counts 3 from Windchill — Alpha 2.1 (two documents), Beta 1.0, Gamma 3.0, Group "Models"; no release "Line A"; no breakdown; the Windchill documents tab has the columns Group, Grouping folder, Model folder, Release and says "1 directly in a group or grouping folder: not a release, not counted"; no page error.
+
+**TC-CMR-21 The breakdown counts what another depth would give** — Req CMR-21, CMR-14 — L1 `content-model-releases.test.mjs` ("CMR-21: the zero breakdown counts the releases every other depth would give and suggests the nearest that counts in the month (TC-CMR-21)": the releases per depth in all and per month, the nearest depth with releases in the month, no hint when the set depth has releases but none in the month, the nearest depth with any release when the set depth has none, the wording in `ModelReleases.tsx`); E2E `content-model-releases.e2e.mjs` ("TC-CMR-20: …": the hint at depth 3 names depth 2, folder 6 and 3 releases in October 2026).
+
 ### 6.45 Records custom fields
 
 Test data for this section (TD-RCF): Git storage connected with a write token and no `risks/risks.json` yet (or one written before this version, schema 1); the Time Writing connection fetched with Features of the current PI; a holder of risks.manage (Tool Owner, Admin or Product Owner) and a Team Member on two browsers; for TC-RCF-09 two browsers of managers. Synthetic names, suppliers and texts only.
@@ -6005,22 +6020,25 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | DSC-14 | TC-DSC-14 |
 | CMR-01 | TC-CMR-01, TC-CMR-06 |
 | CMR-02 | TC-CMR-02 |
-| CMR-03 | TC-CMR-03, TC-CMR-06 |
+| CMR-03 | TC-CMR-03, TC-CMR-06, TC-CMR-19 |
 | CMR-04 | TC-CMR-04, TC-CMR-06 |
-| CMR-05 | TC-CMR-05, TC-CMR-06 |
+| CMR-05 | TC-CMR-05, TC-CMR-06, TC-CMR-20 |
 | CMR-06 | TC-CMR-06 |
 | CMR-07 | TC-CMR-07, TC-CMR-06, TC-PIR-287 |
 | CMR-08 | TC-CMR-08 |
 | CMR-09 | TC-CMR-09, TC-PIR-287 |
 | CMR-10 | TC-CMR-10 |
-| CMR-11 | TC-CMR-11, TC-CMR-06, TC-PIR-287 |
-| CMR-12 | TC-CMR-12 |
+| CMR-11 | TC-CMR-11, TC-CMR-06, TC-PIR-287, TC-CMR-20 |
+| CMR-12 | TC-CMR-12, TC-CMR-19 |
 | CMR-13 | TC-CMR-13 |
-| CMR-14 | TC-CMR-14 |
+| CMR-14 | TC-CMR-14, TC-CMR-21 |
 | CMR-15 | TC-CMR-15, TC-CMR-14 |
 | CMR-16 | TC-CMR-16, TC-CMR-14 |
 | CMR-17 | TC-CMR-17, TC-CMR-14 |
 | CMR-18 | TC-CMR-18 |
+| CMR-19 | TC-CMR-19, TC-CMR-20 |
+| CMR-20 | TC-CMR-20 |
+| CMR-21 | TC-CMR-21, TC-CMR-20 |
 | RCF-01 | TC-RCF-01 |
 | RCF-02 | TC-RCF-06, TC-RCF-12 |
 | RCF-03 | TC-RCF-04, TC-RCF-12 |
@@ -6092,7 +6110,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | UC-47 | TC-IMP-01…06, TC-AII-01…07 |
 | UC-48 | TC-DSC-01…15 |
 | UC-49 | TC-REC-01…17 |
-| UC-50 | TC-CMR-01…18, TC-QV-16, TC-QV-26, TC-QV-33, TC-QV-45, TC-CNB-01, TC-STR-08, TC-PCK-01 |
+| UC-50 | TC-CMR-01…21, TC-QV-16, TC-QV-26, TC-QV-33, TC-QV-45, TC-CNB-01, TC-STR-08, TC-PCK-01 |
 | UC-51 | TC-RCF-01…15, TC-REC-01 |
 
 ## 8. Result record
