@@ -13,7 +13,7 @@ import { isFinishedState } from './workStates.ts'
 // Done — the offer to end the entry (RFE-07). Everything here is pure; the pop-up and the column are in the lazy Records
 // chunk (src/components/RecordFeatures.tsx).
 
-// At most 30 User Stories per Feature, each title at most 255 characters (Azure DevOps' title limit).
+// At most 30 action items (each one User Story) per Feature, each title at most 255 characters (Azure DevOps' title limit).
 export const maxFeatureStories = 30
 export const maxWorkItemTitle = 255
 export type FeatureKind = 'improvements' | 'initiatives'
@@ -29,11 +29,17 @@ export function announceFeatureEpic(kind: FeatureKind) {
 // RFE-04: the line under the entry's description in the Feature's Description — no e-mail address, no PAT.
 export const featureBackReference = (kind: FeatureKind, id: string) => `Created from ${kindName[kind]} ${id} in the Demand Planning app`
 
-// RFE-03: the User Stories typed in the pop-up — one per line that is not empty, spaces folded.
+// RFE-03: the action items typed in the pop-up — one per line that is not empty, spaces folded; each becomes a User Story.
 export const storyTitles = (text: string) => text.split(/\r?\n/).map((line) => line.replace(/\s+/g, ' ').trim()).filter(Boolean)
+// The created work items in Azure DevOps: "3 User Stories" (the job's result).
 export const storiesCountText = (count: number) => `${count} User ${count === 1 ? 'Story' : 'Stories'}`
-// The primary button of the pop-up: "Create Feature and 3 User Stories" (no stories: "Create Feature").
-export const createButtonText = (count: number) => count ? `Create Feature and ${storiesCountText(count)}` : 'Create Feature'
+// What the person types and counts in the pop-up: "3 action items".
+export const actionItemsText = (count: number) => `${count} action item${count === 1 ? '' : 's'}`
+// The primary button of the pop-up: "Create Feature and 3 action items" (none: "Create Feature").
+export const createButtonText = (count: number) => count ? `Create Feature and ${actionItemsText(count)}` : 'Create Feature'
+// RFE-01: Create Feature… is offered on an open entry without a Feature to the holders of the kind's manage permission
+// — not on an ended one (an improvement Closed, an AI initiative Stopped, by any label): the person reopens it first.
+export const offersCreateFeature = (input: { manage: boolean; hasFeature: boolean; ended: boolean }) => input.manage && !input.hasFeature && !input.ended
 
 export interface FeatureForm { title: string; dod: string; assignedTo: string; piPath: string; sprintPath: string; stories: string }
 // RFE-03, RFE-04: why the pop-up cannot create yet ('' = it can), in the order of its fields. A text that looks like a
@@ -46,9 +52,9 @@ export function formProblem(form: FeatureForm): string {
   if (!form.dod.trim().replace(/^feature\s+dod\s*:\s*/i, '').trim()) return missingDoDMessage
   if (!form.piPath || !form.sprintPath) return 'Choose the PI / Sprint.'
   const lines = storyTitles(form.stories)
-  if (lines.length > maxFeatureStories) return `At most ${maxFeatureStories} User Stories (there are ${lines.length}): one per line.`
+  if (lines.length > maxFeatureStories) return `At most ${maxFeatureStories} action items (there are ${lines.length}): one per line.`
   const long = lines.findIndex((line) => line.length > maxWorkItemTitle)
-  if (long >= 0) return `User Story ${long + 1} may be up to ${maxWorkItemTitle} characters (it has ${lines[long].length}).`
+  if (long >= 0) return `Action item ${long + 1} may be up to ${maxWorkItemTitle} characters (it has ${lines[long].length}).`
   const found = secretIn([title, form.dod, ...lines].join('\n'))
   if (found) return `The Feature holds what looks like ${found}: never put a PAT or a token in a work item.`
   return ''

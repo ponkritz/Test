@@ -5,7 +5,7 @@ import { improvementRecords as improvements } from '../src/improvements.ts'
 import { initiativeRecords as initiatives } from '../src/aiInitiatives.ts'
 import { riskRecords as risks } from '../src/risks.ts'
 import { builtInFieldSetup } from '../src/recordFields.ts'
-import { assigneeOf, closeOffer, createBlocked, createButtonText, createFeatureEyebrow, featureBackReference, featurePlan, formProblem, maxFeatureStories, storiesCountText, storyProgress, storyTitles } from '../src/recordFeature.ts'
+import { actionItemsText, assigneeOf, closeOffer, createBlocked, createButtonText, createFeatureEyebrow, featureBackReference, featurePlan, formProblem, maxFeatureStories, offersCreateFeature, storiesCountText, storyProgress, storyTitles } from '../src/recordFeature.ts'
 
 // Create Feature from an improvement or an AI initiative (RFE-01…RFE-08): the create plan, the Epic and the created
 // Feature in the kind's file (schema 4, read strictly, merged), the progress text and the close offer. Synthetic names
@@ -30,7 +30,9 @@ test('RFE-03, RFE-04: the create plan — the Feature under the Epic with the ti
   assert.equal(featureBackReference('improvements', iid(3)), `Created from Improvement ${iid(3)} in the Demand Planning app`)
   assert.equal(createFeatureEyebrow('improvements'), 'IMPROVEMENTS · CREATE FEATURE')
   assert.equal(createFeatureEyebrow('initiatives'), 'AI INITIATIVES · CREATE FEATURE')
-  assert.deepEqual([0, 1, 3].map(createButtonText), ['Create Feature', 'Create Feature and 1 User Story', 'Create Feature and 3 User Stories'])
+  // What the person types and counts are action items; the work items created are User Stories (the job's result).
+  assert.deepEqual([0, 1, 3].map(createButtonText), ['Create Feature', 'Create Feature and 1 action item', 'Create Feature and 3 action items'])
+  assert.deepEqual([0, 1, 5].map(actionItemsText), ['0 action items', '1 action item', '5 action items'])
   assert.deepEqual([0, 1, 5].map(storiesCountText), ['0 User Stories', '1 User Story', '5 User Stories'])
   assert.deepEqual(storyTitles('a\r\nb\n\n'), ['a', 'b'])
 })
@@ -44,8 +46,8 @@ test('RFE-03, RFE-04: the limits — title, assignee, Feature DoD, PI / Sprint, 
   assert.equal(formProblem(form({ dod: 'Feature DoD:  ' })), 'Enter the Acceptance Criteria (Feature DoD): a Feature is not created without it.', 'the label alone is no DoD')
   assert.equal(formProblem(form({ sprintPath: '' })), 'Choose the PI / Sprint.')
   assert.equal(formProblem(form({ stories: Array.from({ length: maxFeatureStories }, (_, n) => `Story ${n}`).join('\n') })), '')
-  assert.match(formProblem(form({ stories: Array.from({ length: maxFeatureStories + 1 }, (_, n) => `Story ${n}`).join('\n') })), /^At most 30 User Stories \(there are 31\)/)
-  assert.equal(formProblem(form({ stories: `ok\n${'y'.repeat(256)}` })), 'User Story 2 may be up to 255 characters (it has 256).')
+  assert.match(formProblem(form({ stories: Array.from({ length: maxFeatureStories + 1 }, (_, n) => `Story ${n}`).join('\n') })), /^At most 30 action items \(there are 31\)/)
+  assert.equal(formProblem(form({ stories: `ok\n${'y'.repeat(256)}` })), 'Action item 2 may be up to 255 characters (it has 256).')
   const problem = formProblem(form({ stories: 'token abcdefghijklmnopqrstuvwxyz234567abcdefghijklmnopqrst' }))
   assert.match(problem, /looks like/)
   assert.doesNotMatch(problem, /abcdefghij/, 'the secret is never shown')
@@ -199,4 +201,18 @@ test('RFE-01, RFE-02: why Create Feature is disabled — the right first, then t
   assert.ok(dialogs.indexOf('kind.linkFeature') < dialogs.indexOf('createUserStory(config'), 'the link is saved before the User Stories, so a retry never creates the Feature again')
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
   assert.doesNotMatch(app, /RecordFeature/, 'nothing of it in the main script')
+})
+
+test('RFE-01: Create Feature… only on an open entry without a Feature — not on a closed improvement or a Stopped AI initiative (any label) until it is reopened (TC-RFE-06)', () => {
+  const offered = (kind, entry, manage = true) => offersCreateFeature({ manage, hasFeature: Boolean(entry.feature), ended: kind.isEnded(entry) })
+  assert.equal(offered(improvements, improvement(1)), true)
+  assert.equal(offered(improvements, improvement(1), false), false, 'only for the holders of the manage permission')
+  assert.equal(offered(improvements, improvement(1, { feature: { id: 1001, at: at(2), by: tom } })), false, 'one Feature per entry')
+  assert.equal(offered(improvements, improvement(1, { status: 'closed', closedAt: at(3), closedBy: tom })), false, 'a closed improvement: reopen it first')
+  assert.equal(offered(improvements, improvement(1, { status: 'open' })), true, 'reopened: offered again')
+  assert.equal(offered(initiatives, initiative(2)), true)
+  assert.equal(offered(initiatives, initiative(2, { status: 'stopped' })), false, 'a Stopped AI initiative (the key, whatever its label)')
+  assert.equal(offered(initiatives, initiative(2, { status: 'in-use' })), true)
+  const page = readFileSync(new URL('../src/components/RecordFeatures.tsx', import.meta.url), 'utf8')
+  assert.match(page, /offersCreateFeature\(\{ manage, hasFeature: Boolean\(entry\.feature\), ended: kind\.isEnded\(entry\) \}\)/, 'the row action asks offersCreateFeature with the kind\'s end')
 })

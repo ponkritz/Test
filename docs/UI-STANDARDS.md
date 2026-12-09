@@ -156,8 +156,8 @@ Approved by the product owner on 2026-11-23.
   without a filter bar, keeps the Group by row under the toolbar.
 - **A table's controls on one line** (2026-12-08, UI-40): a table whose filters are its `toolbar` and that has Filter by
   column may set `oneLine` (first the records pages Risks, Improvements, AI Initiatives): filters → Search → Reset
-  filters → Filter by column → Group by (then by, Expand all / Collapse all) → Columns, Wrap text, density, Reset layout,
-  Export on the right — one line where it fits, wrapping where it does not, never a sideways scroll. Every control is
+  filters → Filter by column → Group by (then by, Expand all / Collapse all) → the table's own actions (`actions`, e.g. ↻
+  "Read the created Features again"), Columns, Wrap text, density, Reset layout, Export on the right — one line where it fits, wrapping where it does not, never a sideways scroll. Every control is
   `--control-height` (36 px) tall; a filter's label stands inside its button ("Status: All", `MultiSelect`
   `inlineLabel`), Group by's beside its pick list; the fields of that line are 12 px, as the table's buttons and the
   density list beside them (an exception to the 13 px of form fields, §11, for this line only). The groups keep their
@@ -409,6 +409,7 @@ wrong for a real case as an Improvement to the standard.
 
 | Date | Change | Approved by |
 |---|---|---|
+| 2026-12-09 | §5 Tables: on the one line of a table's controls (UI-40) **the table's own actions** (`DataTable` `actions`) stand first among its actions on the right — first ↻ "Read the created Features again" of Improvements and AI Initiatives, before on a line of its own above the table (RFE-06). | Product owner, 2026-12-09 |
 | 2026-12-08 | §5 Tables: **a table's controls on one line** (`DataTable` `oneLine`, first the records pages) — filters, Search, Reset filters, Filter by column, Group by, then the table's actions on the right, one wrapping line, a filter's label inside its button (`MultiSelect` `inlineLabel`), 12 px fields on that line; §11: **control height** `--control-height` (36 px). ("Fix the sizing, arrange it in 1 row." — UI-40, REC-10.) | Product owner, 2026-12-08 (asked for the one row on Risks; the rule written with it) |
 | 2026-12-08 | §3 Forms: **Record forms — just the field and its count** ("I don't need additional details or wordings here — just the field and the char count"): no help line under the fields of the Record pop-up and Change…, a character count under a text with a limit, a picked value's Examples, one ⓘ for the rules; dropdown values with Examples shown as a second line in the searchable select (RCF-19, RCF-21). | Product owner, 2026-12-08 |
 | 2026-12-06 | §4c **Guided tour** added — `GuidedTour`: highlight with the rest dimmed, a pop-up next to the element (centred when the element is not shown), Step n of m, Skip tour / Back / Next / Finish, the page behind not operable, Finish / Skip tour / Escape end it without asking, focus as §4, the position the only inline style. First used by the guided tour (TOUR-01…TOUR-09). | Product owner, 2026-12-06 ("Approve new rule §4c") |

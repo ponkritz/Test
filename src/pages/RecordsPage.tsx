@@ -192,7 +192,7 @@ function AllRecords({ kind, kindKey, azure, store, name, manage, manageReason, f
     } },
   ]
   const title = `All ${many}`
-  const info = `Every ${one} recorded by anyone, with who recorded it. ${spec.statuses ? 'Change… sets how far it is; removed' : `Closed ${many} stay in the list; removed`} ones leave it. The recorder changes their own; the holders of the right in Role rights change anyone’s. The columns are the fields set up for ${many}, in their order.`
+  const info = `Every ${one} recorded by anyone, with who recorded it. ${spec.statuses ? 'Change… sets how far it is; removed' : `Closed ${many} stay in the list; removed`} ones leave it. The recorder changes their own; the holders of the right in Role rights change anyone’s. The columns are the fields set up for ${many}, in their order.${features?.info ? ` ${features.info}` : ''}`
   // RSK-08: with sample data, without Git storage or while the file cannot be used the panel says so instead of a list.
   if (store.listNote) return <TablePanel title={title} info={info}>{store.reading ? <p className="muted" role="status">{store.listNote}</p> : <Notice tone="warning">{store.listNote}</Notice>}</TablePanel>
   const anyActions = all.some((entry) => { const rights = kind.rights(entry, { name, manage }); return rights.change || rights.remove })
@@ -205,7 +205,7 @@ function AllRecords({ kind, kindKey, azure, store, name, manage, manageReason, f
       {features?.note}
       {manage && !blocked && moveReason && all.length > 1 && <p className="muted">{moveReason}</p>}
       {gaps.length > 0 && <Notice tone="warning">{gaps.map((gap) => `${gap.count} ${gap.count === 1 ? one : many} without ${gap.field}`).join('; ')}: {gaps.length === 1 ? 'the field is' : 'these fields are'} required now. Fill {gaps.length === 1 ? 'it' : 'them'} with Change… — a change is saved only with every required field filled.</Notice>}
-      <DataTable id={`${spec.key}-page`} columns={columns} rows={rows} rowKey={(entry) => entry.id} exportName={spec.Many} groupFilter oneLine
+      <DataTable id={`${spec.key}-page`} columns={columns} rows={rows} rowKey={(entry) => entry.id} exportName={spec.Many} groupFilter oneLine actions={features?.tableAction}
         onShown={(visible, view) => setShown({ ids: visible.map((entry) => entry.id), ...view })} empty={all.length ? `No ${one} matches the filters.` : `No ${many} are recorded yet.`}
         toolbar={<div className="button-row" role="group" aria-label={`${spec.One} filters`}>
           {filterFields.map((field) => <MultiSelect key={field.key} label={field.label} search inlineLabel options={filterOptions(field, all)} value={chosen[field.key] ?? []} onChange={(value) => setChosen((current) => ({ ...current, [field.key]: value }))} />)}

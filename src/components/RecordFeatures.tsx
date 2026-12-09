@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { projectApiBase, readAzureWorkItems, readChildItems } from '../azureDevOps'
 import type { AzureWorkItem } from '../domain'
 import type { FieldSetup } from '../recordFields'
-import { closeOffer, createBlocked, featureEpicEvent, storyProgress, type FeatureKind } from '../recordFeature'
+import { closeOffer, createBlocked, featureEpicEvent, offersCreateFeature, storyProgress, type FeatureKind } from '../recordFeature'
 import type { AnyRecords, RecordItem } from '../records'
 import { useWriteBlock } from '../useCan'
 import type { AzureWorkspace } from '../useAzureWorkspace'
@@ -10,10 +10,10 @@ import { useSettingGear } from '../usePageSettingsGear'
 import type { RecordsStore } from '../useRecords'
 import type { DataColumn } from './DataTable'
 import { CreateFeatureDialog, EndFromFeature } from './RecordFeatureDialogs'
-import { WriteBlocked } from './ui'
+import { Notice, WriteBlocked } from './ui'
 
-// RFE-01…RFE-08 Create Feature on the pages Improvements and AI Initiatives (not Risks): per entry without a Feature the
-// row action Create Feature… for the holders of the kind's manage permission with the right to create work items
+// RFE-01…RFE-08 Create Feature on the pages Improvements and AI Initiatives (not Risks): per open entry without a Feature
+// the row action Create Feature… for the holders of the kind's manage permission with the right to create work items
 // (azure.write, CON-102) — the pop-up (RFE-03), the background job that creates the Feature and its User Stories by the
 // app's one write path and links the Feature to the entry in the kind's file (RFE-05) — and the column Feature with its
 // ID (a link to Azure DevOps), State and User Stories progress, read with the person's PAT (RFE-06), and the offer to
@@ -89,21 +89,31 @@ export function useRecordFeatures({ kindKey, kind, store, name, manage, setup, a
       </span>
     },
   }
-  const action = (entry: RecordItem): ReactNode => manage && !entry.feature
+  // RFE-01: only on an open entry without a Feature — an ended one (Closed, Stopped) is reopened first.
+  const action = (entry: RecordItem): ReactNode => offersCreateFeature({ manage, hasFeature: Boolean(entry.feature), ended: kind.isEnded(entry) })
     ? <button type="button" className="ghost" disabled={Boolean(reason)} title={reason || undefined} aria-label={`Create Feature for ${entry.title}…`} onClick={() => setCreating(entry)}>Create Feature…</button>
     : null
-  // One line above the table (UI-STANDARDS §5): why Create Feature… is disabled; without the Epic the item ⚙ sets it.
-  const note: ReactNode = manage && (reason || read?.error || linked.length > 0) ? <div className="button-row record-feature-note" role="group" aria-label="Created Features">
-    <WriteBlocked reason={reason ? `Create Feature: ${reason}` : ''} />
-    {!epic && !rightReason && gear('featureEpic')}
-    {read?.error && read.key === key && <small className="warning-text">The created Features could not be read: {read.error}</small>}
-    {connected && linked.length > 0 && <button type="button" className="ghost" aria-label="Read the created Features again" onClick={() => setRound((value) => value + 1)}>↻</button>}
-  </div> : null
+  // Above the table (UI-STANDARDS §5, §8): the one reason line of the row buttons — why Create Feature… is disabled, the
+  // item ⚙ that sets a missing Epic beside it — and a warning when the created Features cannot be read.
+  const failed = read?.error && read.key === key ? read.error : ''
+  const note: ReactNode = manage && (reason || failed) ? <>
+    {reason && <div className="button-row record-feature-note" role="group" aria-label="Created Features">
+      <WriteBlocked reason={`Create Feature: ${reason}`} />
+      {!epic && !rightReason && gear('featureEpic')}
+    </div>}
+    {failed && <Notice tone="warning">The created Features could not be read: {failed}</Notice>}
+  </> : null
+  // RFE-06 with UI-40: ↻ among the table's actions on its one line (DataTable actions), no longer a line of its own.
+  const tableAction: ReactNode = manage && connected && linked.length > 0
+    ? <button type="button" className="ghost" aria-label="Read the created Features again" title="Read the created Features again" onClick={() => setRound((value) => value + 1)}>↻</button>
+    : null
+  // The panel's ⓘ: what the column Feature shows and what ↻ does.
+  const info = `The column Feature shows each Feature created with Create Feature…: its ID (a link to Azure DevOps), its State and how many of its User Stories are closed, read with your PAT when the page opens; ↻ reads them again. Create Feature… is offered on open ${spec.many} without a Feature — ${spec.statuses ? `set an ended one to another status with Change… first` : 'reopen a closed one first'}.`
   const dialogs = <>
     {creating && epic && azure && config && <CreateFeatureDialog kind={kind} featureKind={featureKind} entry={creating} epicId={epic.id} store={store} name={name} setup={setup} azure={azure} stillBlocked={() => createBlocked({ rightReason, fileReason: store.blocked, isSample: azure.isSample, connected, epicId: epic.id, kind: featureKind })}
       onCreated={() => setRound((value) => value + 1)} onClose={() => setCreating(null)} />}
     {ending && <EndFromFeature kind={kind} entry={ending} store={store} name={name} manage={manage} setup={setup} state={ending.feature ? tracked(ending.feature.id).feature?.state : undefined} onClose={() => setEnding(null)} />}
   </>
   // The column once the kind is set up for Create Feature (an Epic) or holds a created Feature; else the page is as before.
-  return { column: epic || linked.length ? column : null, action, note, dialogs }
+  return { column: epic || linked.length ? column : null, action, note, tableAction: epic || linked.length ? tableAction : null, info: epic || linked.length ? info : '', dialogs }
 }

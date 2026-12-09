@@ -4,7 +4,7 @@ import { runInBackground } from '../backgroundJobs'
 import { boardPeople } from '../contentBulk'
 import type { AzureWorkItem } from '../domain'
 import type { FieldSetup } from '../recordFields'
-import { assigneeOf, closeOffer, createButtonText, createFeatureEyebrow, featureBackReference, featurePlan, formProblem, maxFeatureStories, maxWorkItemTitle, storiesCountText, storyTitles, type FeatureKind } from '../recordFeature'
+import { actionItemsText, assigneeOf, closeOffer, createButtonText, createFeatureEyebrow, featureBackReference, featurePlan, formProblem, maxFeatureStories, maxWorkItemTitle, storiesCountText, storyTitles, type FeatureKind } from '../recordFeature'
 import { recordReason, recordStamp, type AnyRecords, type RecordItem } from '../records'
 import type { RecordsStore } from '../useRecords'
 import type { RecordsAzure } from './RecordFeatures'
@@ -14,8 +14,9 @@ import { Modal, Notice, WriteBlocked } from './ui'
 // RFE-03…RFE-05, RFE-07: the pop-ups of Create Feature (useRecordFeatures, RecordFeatures.tsx) — part of the lazy Records chunk.
 // RFE-03, RFE-04: the pop-up — Feature title (the entry's), Assigned To (the entry's when the board knows the person),
 // Acceptance Criteria (Feature DoD, required, empty), the PI / Sprint (as DP Create Features: the current pairs, else the
-// future ones; chosen by the person when there are several), User Stories one per line with their count; Cancel, then
-// "Create Feature and n User Stories". Nothing is created for others without the person's choice.
+// future ones; chosen by the person when there are several), Action items one per line with their count — each becomes a
+// User Story under the Feature; Cancel, then "Create Feature and n action items". Nothing is created for others without
+// the person's choice.
 export function CreateFeatureDialog({ kind, featureKind, entry, epicId, store, name, setup, azure, stillBlocked, onCreated, onClose }: { kind: AnyRecords; featureKind: FeatureKind; entry: RecordItem; epicId: number; store: RecordsStore; name: string; setup: FieldSetup; azure: RecordsAzure; stillBlocked: () => string; onCreated: () => void; onClose: () => void }) {
   const { spec } = kind
   const people = useMemo(() => boardPeople(azure.items as AzureWorkItem[]), [azure.items])
@@ -95,8 +96,9 @@ export function CreateFeatureDialog({ kind, featureKind, entry, epicId, store, n
       </select></label>}
       {pairs && pairs.length === 1 && <p className="muted">PI / Sprint: {pairs[0].pi.name} / {pairs[0].sprint.name} — the Feature in the PI, its User Stories in the Sprint.</p>}
       {!pairs && !error && <p className="muted" role="status">Loading the PI / Sprint…</p>}
-      <label>User Stories (optional)<textarea rows={5} value={stories} placeholder={'Draft the checklist\nReview it with the team'} onChange={(event) => setStories(event.target.value)} /></label>
-      <small className="muted" aria-live="polite">{storiesCountText(lines.length)} — one per line, at most {maxFeatureStories}, each up to {maxWorkItemTitle} characters, assigned like the Feature.</small>
+      <label>Action items (optional)<textarea rows={5} value={stories} placeholder={'Draft the checklist\nReview it with the team'} onChange={(event) => setStories(event.target.value)} /></label>
+      <small className="muted">Each action item becomes a User Story under the Feature, assigned like the Feature.</small>
+      <small className="muted" aria-live="polite">{actionItemsText(lines.length)} — one per line, at most {maxFeatureStories}, each up to {maxWorkItemTitle} characters.</small>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="modal-actions risk-actions">
         <WriteBlocked reason={why} />

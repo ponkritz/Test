@@ -8,8 +8,8 @@ import { openRecordsPage, policy, tia, tom, until } from './recordFixture.mjs'
 // Create Feature from an improvement (RFE-01…RFE-08; TC-RFE-07, UAT): against a mocked GitHub (access.json and an
 // improvements file with one improvement by Tia Member) and a fake dev.azure.com that records every create and lets the
 // test change a work item's State, with one current PI / Sprint. Tom Owner (Tool Owner: improvements.manage, Create
-// Features) sets the Epic for created Features from the page's item ⚙, creates a Feature with three User Stories from the
-// improvement, sees its ID, State and progress in the column Feature, and — once the Feature is Done in the fake data —
+// Features) sets the Epic for created Features from the page's item ⚙, creates a Feature with three action items (User
+// Stories) from the improvement, sees its ID, State and progress in the column Feature, and — once the Feature is Done in the fake data —
 // the offer to close the improvement, which he confirms. Synthetic data only; every step waits for what it needs, never
 // for a time.
 let app
@@ -133,14 +133,17 @@ test('TC-RFE-07: a manager sets the Epic for created Features, creates a Feature
   await assignee.click()
   await assignee.fill('Rita')
   await page.getByRole('option', { name: 'Rita Gomez' }).click()
-  await dialog.getByLabel('User Stories (optional)').fill('Draft the week-one checklist\nReview it with the QE leads\n\nRoll it out in Sprint 3')
-  await dialog.getByText('3 User Stories — one per line').waitFor()
+  await dialog.getByLabel('Action items (optional)').fill('Draft the week-one checklist\nReview it with the QE leads\n\nRoll it out in Sprint 3')
+  await dialog.getByText('3 action items — one per line').waitFor()
+  await dialog.getByText('Each action item becomes a User Story under the Feature').waitFor()
   await dialog.locator('.write-blocked', { hasText: 'Enter the Acceptance Criteria (Feature DoD): a Feature is not created without it.' }).waitFor()
-  const primary = dialog.getByRole('button', { name: 'Create Feature and 3 User Stories' })
+  const primary = dialog.getByRole('button', { name: 'Create Feature and 3 action items' })
   assert.equal(await primary.isDisabled(), true)
   await shot(dialog, 'dialog')
   await dialog.getByLabel('Acceptance Criteria (Feature DoD)').fill('The checklist is used in week one of every sprint.')
-  await primary.and(page.locator(':enabled')).click()
+  await primary.and(page.locator(':enabled')).waitFor()
+  await shot(dialog, 'dialog-ready')
+  await primary.click()
   await dialog.waitFor({ state: 'detached' })
   const result = await finished(page, /Feature #1001 .* created under Epic #300 with 3 of 3 User Stories, and saved/)
   assert.doesNotMatch(result, /Not created/)
@@ -172,6 +175,21 @@ test('TC-RFE-07: a manager sets the Epic for created Features, creates a Feature
   await cell.filter({ hasText: '#1001 · New · 0 of 3 closed' }).waitFor()
   assert.equal(await cell.getByRole('link', { name: 'Open Feature #1001 in Azure DevOps' }).getAttribute('href'), 'https://dev.azure.com/example/Project/_workitems/edit/1001')
   assert.equal(await row.getByRole('button', { name: /^Create Feature for/ }).count(), 0)
+  // RFE-06 with UI-40: ↻ stands among the table's actions on the one line of its controls at 1440 px (before Columns,
+  // the same top within 3 px, 36 px tall) — no line of its own above the table.
+  const refresh = panel.getByRole('button', { name: 'Read the created Features again' })
+  const filters = panel.getByRole('group', { name: 'Improvement filters' })
+  const line = [filters.getByRole('button').first(), filters.getByRole('searchbox'), filters.getByRole('button', { name: 'Reset filters' }), panel.getByRole('button', { name: 'Filter by column' }),
+    panel.getByRole('combobox', { name: 'Group by' }), refresh, panel.getByRole('button', { name: /^Columns/ }), panel.getByRole('combobox', { name: 'Row density' }), panel.getByRole('button', { name: /^Export/ })]
+  const boxes = await Promise.all(line.map(async (control) => { await control.waitFor(); return control.boundingBox() }))
+  for (const [index, box] of boxes.entries()) {
+    assert.ok(Math.abs(box.y - boxes[0].y) <= 3, `control ${index} on the one line (top ${box.y} vs ${boxes[0].y})`)
+    assert.ok(Math.abs(box.height - 36) <= 1, `control ${index} is 36 px tall (${box.height})`)
+    if (index) assert.ok(box.x > boxes[index - 1].x, `control ${index} after control ${index - 1}`)
+  }
+  assert.equal(await panel.locator('.data-table-controls').getByRole('button', { name: 'Read the created Features again' }).count(), 1)
+  assert.equal(await panel.locator('.record-feature-note').count(), 0, 'no line above the table once Create Feature can be used')
+  await shot(panel.locator('.data-table-toolbar').first(), 'improvements-toolbar')
 
   // (4) RFE-07: the Feature is Done in Azure DevOps (two stories closed): read again, the offer to close appears.
   azure.setState(1001, 'Done'); azure.setState(1002, 'Closed'); azure.setState(1003, 'Closed')
