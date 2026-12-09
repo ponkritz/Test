@@ -6,8 +6,9 @@ import { formatDateTime } from '../format'
 import { isMine, type Me } from '../myWork'
 import { PersonPicker } from '../components/PersonPicker'
 import { MultiSelect } from '../components/MultiSelect'
-import { discussionOf, discussionStuck, discussionStuckAfterMs, discussionsVersion, moveLabel, oneLine, piFeatures, piLabel, inStates, inReviews, reviewOptionsOf, stateOptionsOf, reviewHeadingNote, type ReviewStatusState, reviewModeLabel, samePi, subscribeDiscussions, type ReviewSplit } from '../piReview'
-import { discussionReadBlock, readDiscussionInto, myReviewOf, otherPersonBlock, otherPersonShort, otherPiHint, personOf, reviewCountOf, reviewPageBlock, reviewPeriodOf, reviewPostBlock, type ReviewCount, type ReviewPeriod } from '../piReviewPost'
+import { discussionOf, discussionStuck, discussionStuckAfterMs, discussionsVersion, moveLabel, oneLine, piFeatures, piLabel, inStates, inReviews, reviewOptionsOf, stateOptionsOf, reviewHeadingNote, reviewModeLabel, samePi, subscribeDiscussions } from '../piReview'
+import { myPiReviewPiKey, myPiReviewShowKey, myReviewFeatures, reviewStatusOf, type ReviewStatus } from '../piReviewReminder'
+import { discussionReadBlock, readDiscussionInto, otherPersonBlock, otherPersonShort, otherPiHint, personOf, reviewPageBlock, reviewPeriodOf, reviewPostBlock, type ReviewPeriod } from '../piReviewPost'
 import { ReviewAction, ReviewDialog } from './PiReviewForm'
 import { BulkReviewDialog } from './BulkReviewDialog'
 import { PiSetupGear } from '../components/PiFormSetupPanel'
@@ -23,7 +24,7 @@ import { capacityContext } from '../capacity'
 import { teamPeople } from '../people'
 import type { HistoryFile } from '../history'
 import type { PageProps } from './types'
-import { shownDateOf, type WorkItemComment } from '../azureDevOps'
+import { shownDateOf } from '../azureDevOps'
 import type { AzureWorkItem } from '../domain'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import type { MyWork } from '../useMyWork'
@@ -32,7 +33,7 @@ import { ownedEpics, ownedFeatures } from '../epicOwners'
 import { epicOf } from '../piReview'
 import { convertBlock, convertTargetOf, oldFormatComments, oldFormatSearch } from '../piReviewOldFormat'
 import { ConvertButton, OldFormatFlag } from './OldFormatParts'
-import { backfillText, checkBlock, checkFeatures, checkJobKey, checkJobLabel, combinedComments, lastCheckedText, storeStatusLine, usePiReviewStore, type StoredComment } from '../piReviewStore'
+import { backfillText, checkBlock, checkFeatures, checkJobKey, checkJobLabel, lastCheckedText, storeStatusLine, usePiReviewStore, type StoredComment } from '../piReviewStore'
 import { rateLimitWait } from '../azureDevOps'
 import { isRunning, runInBackground } from '../backgroundJobs'
 
@@ -47,27 +48,15 @@ import { isRunning, runInBackground } from '../backgroundJobs'
 // PIR-49: a review counts for the PI chosen in the PI filter only when it is headed "Feature Review for <that PI>";
 // otherwise the Feature is Not reviewed (other: my latest review, headed for another PI, with its hint). A comment
 // without the heading is no review (PIR-50: older reviews included).
-const piKey = 'demand-planning-my-pi-review-pi-v1'
+const piKey = myPiReviewPiKey
 // PIR-71: which Features — assigned to me, or those of the Epics I am the Product Owner of; remembered in this browser.
 type Show = 'assigned' | 'epics'
-const showKey = 'demand-planning-my-pi-review-show-v1'
+const showKey = myPiReviewShowKey
 const readShow = (): Show => { try { return localStorage.getItem(showKey) === 'epics' ? 'epics' : 'assigned' } catch { return 'assigned' } }
 const writeShow = (value: Show) => { try { localStorage.setItem(showKey, value) } catch { /* this visit only */ } }
-type Status = { state: ReviewStatusState; comment?: WorkItemComment; split?: ReviewSplit; error?: string; count?: ReviewCount }
-// KB-140: now — a read still running after discussionStuckAfterMs is shown as not read (with Retry).
-// DSC-08: stored — the Feature's reviews in the PI review store: the status is filled from them until the Discussion is read.
-function statusOf(item: AzureWorkItem, name: string | undefined, period: ReviewPeriod, setup?: PiFormSetup, now = Date.now(), stored?: StoredComment[]): Status {
-  const entry = discussionOf(item.key)
-  if (entry && discussionStuck(entry, now)) return { state: 'error', error: `Azure DevOps did not answer within ${discussionStuckAfterMs / 1000} s.` }
-  if (entry?.state === 'error') return { state: 'error', error: entry.error }
-  const comments = combinedComments(entry, stored)
-  if (!comments) return { state: entry?.state === 'loading' ? 'loading' : 'unread' }
-  const newest = [...comments].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
-  const mine = myReviewOf(newest, name, setup, period.pi) ?? myReviewOf(newest, name, setup)
-  if (!mine) return { state: 'none' }
-  const count = reviewCountOf({ reviewedPi: mine.split.reviewedPi }, period)
-  return { state: count.counts ? 'reviewed' : 'other', ...mine, count }
-}
+// PIR-216: the status of a Feature — the one function the PI review reminder counts with (piReviewReminder.ts).
+type Status = ReviewStatus
+const statusOf = (item: AzureWorkItem, name: string | undefined, period: ReviewPeriod, setup?: PiFormSetup, now = Date.now(), stored?: StoredComment[]): Status => reviewStatusOf(discussionOf(item.key), name, period, setup, now, stored)
 const statusLabel: Record<Status['state'], string> = { unread: 'Not read', loading: 'Reading…', error: 'Not read', none: 'Not reviewed', reviewed: 'Reviewed', other: 'Not reviewed' }
 const statusText = (status: Status) => status.state === 'other' && status.comment && status.count ? `${statusLabel.other} — ${otherPiHint(status.comment.date, status.count)}` : statusLabel[status.state]
 
@@ -103,7 +92,7 @@ export function MyPiReviewPage({ azure, my, store, git, history }: { azure: Azur
   const owns = ownedEpics(epicFile, ownerEmail)
   const offersEpics = (epicFile?.epics ?? []).some((entry) => entry.productOwner)
   const asOwner = offersEpics && show === 'epics'
-  const rows = useMemo(() => !shownMe ? [] : asOwner ? ownedFeatures(epicFile, items, piRows, ownerEmail) : piRows.filter((item) => isMine(item, shownMe)), [piRows, shownMe, asOwner, epicFile, items, ownerEmail])
+  const rows = useMemo(() => !shownMe ? [] : asOwner ? ownedFeatures(epicFile, items, piRows, ownerEmail) : myReviewFeatures(items, pi, shownMe), [piRows, shownMe, asOwner, epicFile, items, ownerEmail, pi])
   // PIR-77: the filter Old format (n) — part of the filter row, cleared by Reset filters.
   const [oldOnly, setOldOnly] = useState(false)
   // PIR-211: the filter State — the distinct States of the Features listed (PI Review's rule); nothing ticked = all States.
