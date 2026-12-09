@@ -2,6 +2,17 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v18.1.0 — 2026-12-09
+
+**Changed**
+- **The highest access applies for a person with several roles** (product owner, 9 Dec 2026: "Highest role / Access should be applied") — a person gets every menu area and action that **any** of their roles allows; a role's **Deny** now removes a right only when **none** of the person's roles allows it (before, any role's Deny won). A Tool Owner who is also a Team Member therefore keeps editing the fields of risks (the **Fields of risks** row in the Risks page ⚙) when Team Member denies *Risks: change, close, reopen and remove anyone's risk*. A person with one role and the default role (email not listed) are unchanged; access.json is read and written as before (CON-94, CON-104, CON-130).
+- **Role rights says so** — the text above the matrix says that a person with several roles gets the most any of them allows and that a Deny applies only when no other role of the person allows the right; **Check access** names a Deny that does not apply ("Allowed by Tool Owner. The Deny of Team Member does not apply: another of their roles allows it.") (CON-94).
+- **Admins: review your Denies.** A Deny is no hard block any more for someone who holds another role that allows the right; to withhold a right from a person, take it from (or deny it on) every role they hold (LIM-510).
+
+DF-1000, DF-112; R-60, SM-570, SM-76, SM-502; LIM-510; TC-CON-58, TC-CON-90.
+
+PR #128.
+
 ## v18.0.0 — 2026-12-09
 
 **Added**
