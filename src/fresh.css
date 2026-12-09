@@ -1459,3 +1459,4 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 .field-foot{display:flex;gap:12px;align-items:flex-start;margin-top:-4px}.field-examples{color:var(--text-2);font-size:12px}.field-count{margin-left:auto;color:var(--text-2);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}.field-count.at-limit{color:var(--danger-text)}
 /* RCF-18: a dropdown value and its Examples in the field editor. */
 .record-value{display:grid;gap:4px}.record-value textarea{min-height:0;width:100%}
+.model-zero-steps{margin:8px 0;padding-left:20px;display:grid;gap:2px}.model-zero p{margin:6px 0 0}

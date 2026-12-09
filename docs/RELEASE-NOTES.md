@@ -2,6 +2,20 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v17.4.0 — 2026-12-09
+
+**Fixed**
+- **Model releases from Windchill showed 0 in every month** — Content / Model Releases now reads the same S&S IT export, columns and Location column as the S&S IT page (CMR-18); splits the Location on "/" and "\\" and compares folder names with their inner spaces collapsed, non-breaking spaces included (CMR-15).
+- **More Windchill date forms** — a zone in parentheses ("(UTC)"), an IANA name ("Etc/UTC", "Europe/…"), "+0000 UTC", "Coordinated Universal Time", "… at 9:15 AM" and "27-10-2026" are read, as written (no time-zone conversion); every value read before reads the same (CMR-16). The date reading is shared with S&S IT and ECP, so their exports read these forms too: the same logic everywhere.
+- **The date column** — a column named "Last Modified" dates the documents first; otherwise a modified or date column that is not a person or flag column ("Modified By", "Creator", "Modifier", "… User"), otherwise as before (CMR-17). This rule is shared with S&S IT and ECP too.
+
+**Added**
+- **Why no Windchill release is counted** — when the month's Windchill count is 0 while the export has documents, the Content / Model Releases page and its Windchill documents tab show where the documents drop out (read, with a Location, at the folder level, in a group folder, in a model folder, with a readable date, in the month), the most common folder names at the level, the months that do have releases and the date column, and say when the folder level may be one too deep (CMR-14).
+
+DF-971, DF-972, DF-973, SM-546; KB-255; TC-CMR-14…18.
+
+PR #127.
+
 ## v17.3.3 — 2026-12-09
 
 **Dependencies**

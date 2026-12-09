@@ -170,3 +170,68 @@ test('TC-CMR-13: model releases are counted in the month of their documents’ L
   assert.deepEqual(errors, [])
   await context.close()
 })
+
+// CMR-14…CMR-18 (TC-CMR-14): Model releases from Windchill showed 0 in every month. A first set-up with the folder
+// level one too deep counts no Windchill release, and the page says where the documents drop out (the steps, the
+// folders found at that level); after the level is corrected the releases are counted — Locations with "\" and a
+// non-breaking space, "Modified By" before "Last Modified" and dates written with "(UTC)", "Etc/UTC", "… at 9:15 AM"
+// and "27-10-2026". In a month without releases the Windchill documents tab names the months that have some.
+test('TC-CMR-14: Model releases from Windchill at 0 — the page shows where the documents drop out; after the folder level is corrected the releases are counted', async () => {
+  const { page, context, errors } = await openPage(app, { roles: true, init: (list) => { localStorage.setItem('demand-planning-azure-connection-profiles-v1', JSON.stringify(list)) }, initArg: profiles })
+  await context.route(/azure\.example\.com|dev\.azure\.com/, (route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }))
+  for (const name of ['Get started', 'Could not fetch from Azure DevOps']) {
+    const dialog = page.getByRole('dialog').filter({ hasText: name })
+    await page.addLocatorHandler(dialog, () => dialog.getByRole('button', { name: 'Close', exact: true }).last().click())
+  }
+  await loadSample(page)
+  await navigate(page, 'Import Windchill export')
+  await page.getByLabel('Name', { exact: true }).fill('S&S IT')
+  await page.locator('input[type=file]').first().setInputFiles(fixture('windchill-model-releases-zero.csv'))
+  await page.locator('.panel').filter({ has: page.locator('h2, h3', { hasText: /^Releases/ }) }).first().waitFor()
+  await page.locator('header.topbar input[type=month]').fill('2026-10')
+  await openContent(page)
+  const azureOnly = await tileCount(page)
+
+  // The folder filter set one level too deep: 3rd folder, the group folders' names.
+  const setFilter = async (level) => {
+    await navigate(page, /Streams$/)
+    const row = page.locator('tr.model-releases-row')
+    await row.getByRole('button', { name: 'Edit…' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Edit model releases from Windchill' })
+    await dialog.getByLabel('Folder level').selectOption(String(level))
+    await dialog.getByLabel('Folder names').fill('GRP-A\nGRP B')
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+    await dialog.waitFor({ state: 'detached' })
+    await row.getByText('Folder filter set').waitFor()
+  }
+  await setFilter(3)
+  await openContent(page)
+  const zero = page.locator('.notice.model-zero')
+  await zero.waitFor()
+  assert.equal(await tileCount(page), azureOnly, 'no Windchill release counted')
+  const said = await text(zero)
+  assert.match(said, /No document of the S&S IT export has the folder GRP-A, GRP B at level 3\./)
+  assert.match(said, /5 documents read; 5 with a Location\. 5 documents with a folder at level 3\. 0 documents in a group folder \(GRP-A, GRP B\)\./, 'the steps')
+  assert.match(said, /Most common folders at level 3: Model X \(2\), Model Y \(1\), Model Z \(1\), Release 3\.1 \(1\)\./, 'what is at the level')
+  assert.match(said, /Dated by: Last Modified\./, '"Last Modified", not "Modified By"')
+  await zero.getByRole('button', { name: 'What the steps count' }).waitFor()
+
+  // Corrected to the 2nd folder: Model X 1.0, Model Y (non-breaking space, Etc/UTC) and Model Z (27-10-2026) in October.
+  await setFilter(2)
+  await openContent(page)
+  await page.locator('.release-counts', { hasText: /3 from Windchill/ }).waitFor()
+  assert.equal(await tileCount(page), azureOnly + 3)
+  assert.equal(await zero.count(), 0, 'no breakdown while releases are counted')
+  const table = page.locator('.release-register')
+  assert.match(await text(table.locator('tbody tr', { hasText: 'Model X' }).filter({ hasText: 'Windchill' })), /Model X 1\.0 October 5, 2026 2 Windchill GRP-A/, '"\\" and "/" paths, "v1.0" and "1.0" one release')
+  assert.match(await text(table.locator('tbody tr', { hasText: 'Model Y' })), /October 1, 2026 1 Windchill GRP B/, '23:30 Etc/UTC stays on October 1')
+
+  // A month without releases: the breakdown on the page and in the Windchill documents tab names October.
+  await page.locator('header.topbar input[type=month]').fill('2025-01')
+  await zero.first().waitFor()
+  assert.match(await text(zero.first()), /No Windchill release in January 2025\. .*0 documents dated in January 2025\. .*Months with Windchill releases: October 2026 \(3\)\./)
+  await page.getByRole('tab', { name: /^Windchill documents \(4\)$/ }).click()
+  await page.getByRole('tabpanel').locator('.notice.model-zero', { hasText: 'Months with Windchill releases: October 2026 (3).' }).waitFor()
+  assert.deepEqual(errors, [])
+  await context.close()
+})

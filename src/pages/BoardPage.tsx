@@ -11,7 +11,7 @@ import { bulkEpicMissing } from '../bulkEpics'
 import { BulkEpicNotSet } from '../components/BulkEpicsPanel'
 import type { SettingsTab } from '../settingsTabs'
 import type { FeatureSetups } from '../featureSetup'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { EmptyState, Notice, Page, Panel, Pill, TablePanel, WriteBlocked } from '../components/ui'
 import type { PersonalViewsStore } from '../usePersonalViews'
 import { viewMetaKey } from '../personalViews'
@@ -39,7 +39,8 @@ import type { ModelPartView } from '../components/ReleaseView'
 import { ToolListTable, ValidationDocumentsTable } from '../components/ToolQueriesView'
 import { completionFieldOptions, fetchParentTitles, parentIdsToRead, selectColumns, toolMonthStatus, type ParentTitles } from '../toolQueries'
 import { cpAllMonths, defaultCpReportingSettings } from '../cpReporting'
-import { labelOf, sitStream, toolQueryHowLabel } from '../streams'
+import { labelOf, sitStream, streamsVersion, subscribeStreams, toolQueryHowLabel } from '../streams'
+import { ModelZeroBreakdown } from '../components/ModelReleases'
 import type { AzureWorkItem } from '../domain'
 import { ddtMonthOf, dpListedIn, dpMilestoneNames, dpMilestones, dpMilestoneText, dpMonthCounts, dpMonthText, dpPlannedMilestones } from '../dpMilestones'
 import type { DataColumn } from '../components/DataTable'
@@ -217,9 +218,14 @@ function ReadOnlyView({ id, name, role, azure, store, month, gitNote, otherView,
   // CMR-04…CMR-09: Content / Model Releases' Windchill part — the S&S IT export's rows in the folder filter's group folders.
   const isModels = Boolean(stream?.models && !stream.custom)
   const exportsData = store.state.windchillSources, sourceSettings = store.state.releaseSourceSettings
-  const modelPart = useMemo(() => isModels ? modelPartOf({ windchillSources: exportsData, releaseSourceSettings: sourceSettings }) : undefined, [isModels, exportsData, sourceSettings])
-  const modelView = useMemo<ModelPartView | undefined>(() => !modelPart ? undefined : { releases: modelPart.result ? allMonths ? modelPart.result.releases : releasesInMonth(modelPart.result.releases, month) : [], documents: modelPart.result?.documents ?? [], columns: modelPart.source?.columns ?? [], exportName: modelPart.source?.name ?? '', filter: modelPart.filter, dateColumn: modelPart.result?.dateColumn, undated: modelPart.result?.undated ?? 0, undatedExample: modelPart.result?.undatedExample ?? '' }, [modelPart, allMonths, month])
+  // CMR-18: read anew when the Windchill views or the S&S IT page's Location column change (streamsVersion).
+  const streamsAt = useSyncExternalStore(subscribeStreams, streamsVersion)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const modelPart = useMemo(() => isModels ? modelPartOf({ windchillSources: exportsData, releaseSourceSettings: sourceSettings }) : undefined, [isModels, exportsData, sourceSettings, streamsAt])
   const windchillMonth = useMemo(() => modelPart ? modelMonth(modelPart, month).length : 0, [modelPart, month])
+  // CMR-14: no Windchill release in the month while the export has documents — where they drop out.
+  const modelZero = useMemo(() => modelPart?.result && modelPart.result.funnel.documents > 0 && !windchillMonth ? <ModelZeroBreakdown result={modelPart.result} filter={modelPart.filter} month={month} exportName={modelPart.source?.name ?? ''} /> : undefined, [modelPart, windchillMonth, month])
+  const modelView = useMemo<ModelPartView | undefined>(() => !modelPart ? undefined : { releases: modelPart.result ? allMonths ? modelPart.result.releases : releasesInMonth(modelPart.result.releases, month) : [], documents: modelPart.result?.documents ?? [], columns: modelPart.columns ?? [], exportName: modelPart.source?.name ?? '', filter: modelPart.filter, dateColumn: modelPart.result?.dateColumn, undated: modelPart.result?.undated ?? 0, undatedExample: modelPart.result?.undatedExample ?? '', zero: modelZero }, [modelPart, allMonths, month, modelZero])
   const modelWhere = modelPart ? `${sitStream().name} export${modelPart.source ? ` “${modelPart.source.name}”` : ''}, group folders at level ${modelPart.filter.level}: ${modelPart.filter.folders.join(', ')}` : ''
   // PIR-69: the Product Owner filter of this Release Details page (remembered per page): a release row is kept when the
   // Epic of its QMS-0025 Feature has a chosen Product Owner. The counts stay the stream's.
@@ -408,7 +414,8 @@ function ReadOnlyView({ id, name, role, azure, store, month, gitNote, otherView,
       {!azure.isSample && gitNote?.tone === 'error' && <Notice tone="error">{gitNote.text}</Notice>}
       {/* CMR-09: what is missing of the Windchill part, below the source bar. */}
       {modelPart && !modelPart.source && <Notice tone="warning">The {sitStream().name} Windchill export is not imported: Model releases from Windchill are not included.{onOpenImport && <> <button type="button" className="text-button" onClick={onOpenImport}>Import the {sitStream().name} export →</button></>}</Notice>}
-      {modelPart?.result && !modelPart.result.documents.length && <Notice tone="warning">No document of the {sitStream().name} export has the folder {modelPart.filter.folders.join(', ')} at level {modelPart.filter.level}.</Notice>}
+      {modelPart?.result && !modelPart.result.documents.length && !modelZero && <Notice tone="warning">No document of the {sitStream().name} export has the folder {modelPart.filter.folders.join(', ')} at level {modelPart.filter.level}.</Notice>}
+      {modelZero}
       {stale && !busy && <Notice tone="warning">The saved data was fetched with different columns than the connection's query now has. Refresh from Azure to load every column's values.</Notice>}
     {/* TVL-23: on Tool Validations the counts show on the Master list tab only. */}
     {toolPage ? null : counts}
