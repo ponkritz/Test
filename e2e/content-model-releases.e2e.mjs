@@ -235,3 +235,74 @@ test('TC-CMR-14: Model releases from Windchill at 0 — the page shows where the
   assert.deepEqual(errors, [])
   await context.close()
 })
+
+// CMR-19…CMR-21 (TC-CMR-20): the group folder "Models" is the 4th folder of the Location, the 5th only a grouping folder
+// (a product line) and the 6th the release. With the release folder 3 folders below the group folder nothing is a
+// release and the breakdown says that 2 folders below (folder 6) would count 3 releases; set to 2, the releases are
+// counted, named by folder 6 alone, and the Windchill documents tab shows the grouping folder. Synthetic folder names.
+test('TC-CMR-20: the release folder two folders below the group folder (folder 6 of the Location) — the breakdown suggests it, then the releases are counted', async () => {
+  const { page, context, errors } = await openPage(app, { roles: true, init: (list) => { localStorage.setItem('demand-planning-azure-connection-profiles-v1', JSON.stringify(list)) }, initArg: profiles })
+  await context.route(/azure\.example\.com|dev\.azure\.com/, (route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }))
+  for (const name of ['Get started', 'Could not fetch from Azure DevOps']) {
+    const dialog = page.getByRole('dialog').filter({ hasText: name })
+    await page.addLocatorHandler(dialog, () => dialog.getByRole('button', { name: 'Close', exact: true }).last().click())
+  }
+  await loadSample(page)
+  await navigate(page, 'Import Windchill export')
+  await page.getByLabel('Name', { exact: true }).fill('S&S IT')
+  await page.locator('input[type=file]').first().setInputFiles(fixture('windchill-model-releases-depth.csv'))
+  await page.locator('.panel').filter({ has: page.locator('h2, h3', { hasText: /^Releases/ }) }).first().waitFor()
+  await page.locator('header.topbar input[type=month]').fill('2026-10')
+  await openContent(page)
+  const azureOnly = await tileCount(page)
+
+  // CMR-19: the setting, 1 folder below by default, with the folder of the Location it gives.
+  const setFilter = async (depth) => {
+    await navigate(page, /Streams$/)
+    const row = page.locator('tr.model-releases-row')
+    await row.getByRole('button', { name: 'Edit…' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Edit model releases from Windchill' })
+    await dialog.getByLabel('Folder level').selectOption('4')
+    await dialog.getByLabel('Folder names').fill('Models')
+    await dialog.getByLabel('Release folder').selectOption(String(depth))
+    await dialog.locator('.model-release-position', { hasText: `Releases are read from folder ${4 + depth} of the Location.` }).waitFor()
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+    await dialog.waitFor({ state: 'detached' })
+    await row.getByText(`release folder: ${depth} folder${depth === 1 ? '' : 's'} below the group folder (folder ${4 + depth} of the Location)`).waitFor()
+  }
+  await navigate(page, /Streams$/)
+  await page.locator('tr.model-releases-row').getByRole('button', { name: 'Edit…' }).click()
+  const fresh = page.getByRole('dialog', { name: 'Edit model releases from Windchill' })
+  assert.equal(await fresh.getByLabel('Release folder').inputValue(), '1', '1 folder below by default')
+  await fresh.getByRole('button', { name: 'Cancel' }).click()
+  await fresh.waitFor({ state: 'detached' })
+
+  // CMR-21: one folder too deep — the documents are in Models, none in a release folder; the breakdown names the fix.
+  await setFilter(3)
+  await openContent(page)
+  const zero = page.locator('.notice.model-zero')
+  await zero.waitFor()
+  assert.equal(await tileCount(page), azureOnly, 'no Windchill release counted')
+  const said = await text(zero)
+  assert.match(said, /5 documents are in Models, but none has a folder 3 levels below it \(folder 7 of the Location\): no release\./)
+  assert.match(said, /With the release folder 2 folders below the group folder \(folder 6 of the Location\), 3 releases would be counted in October 2026 \(3 releases in all months\)\./)
+
+  // CMR-20: set to 2 — Alpha 2.1 (two documents), Beta 1.0 and Gamma 3.0, named by folder 6 alone; Line A is a grouping folder.
+  await setFilter(2)
+  await openContent(page)
+  await page.locator('.release-counts', { hasText: /3 from Windchill/ }).waitFor()
+  assert.equal(await tileCount(page), azureOnly + 3)
+  assert.equal(await zero.count(), 0, 'no breakdown while releases are counted')
+  const table = page.locator('.release-register')
+  const alpha = table.locator('tbody tr', { hasText: 'Alpha 2.1' }).filter({ hasText: 'Windchill' })
+  await alpha.waitFor()
+  assert.match(await text(alpha), /Alpha 2\.1 .*2 Windchill Models/, 'two documents, one release, the group Models')
+  assert.equal(await table.locator('tbody tr', { hasText: 'Line A' }).count(), 0, 'the grouping folder is no release')
+  await page.getByRole('tab', { name: /^Windchill documents \(5\)$/ }).click()
+  const documents = page.getByRole('tabpanel')
+  await documents.getByText('not a release', { exact: true }).waitFor()
+  assert.deepEqual((await headersOf(documents.locator('table').first())).slice(0, 4), ['Group', 'Grouping folder', 'Model folder', 'Release'])
+  assert.match(await text(documents), /1 directly in a group or grouping folder: not a release, not counted/)
+  assert.deepEqual(errors, [])
+  await context.close()
+})

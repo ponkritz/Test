@@ -4,7 +4,7 @@ import { useCan, useWriteBlock } from '../useCan'
 import { ProductOwnerFilter } from '../components/ProductOwnerFilter'
 import { useOwnerFilter } from '../useOwnerFilter'
 import { featureOwner } from '../epicOwners'
-import { countStreams, monthReleaseCount, releaseRegister, timeWritingHours } from '../releaseSource'
+import { countStreams, monthReleaseCount, releaseFolderPosition, releaseRegister, timeWritingHours } from '../releaseSource'
 import { runInBackground } from '../backgroundJobs'
 import { useBulkEpic, useStreamEpics } from '../useStreamEpics'
 import { bulkEpicMissing } from '../bulkEpics'
@@ -226,7 +226,7 @@ function ReadOnlyView({ id, name, role, azure, store, month, gitNote, otherView,
   // CMR-14: no Windchill release in the month while the export has documents — where they drop out.
   const modelZero = useMemo(() => modelPart?.result && modelPart.result.funnel.documents > 0 && !windchillMonth ? <ModelZeroBreakdown result={modelPart.result} filter={modelPart.filter} month={month} exportName={modelPart.source?.name ?? ''} /> : undefined, [modelPart, windchillMonth, month])
   const modelView = useMemo<ModelPartView | undefined>(() => !modelPart ? undefined : { releases: modelPart.result ? allMonths ? modelPart.result.releases : releasesInMonth(modelPart.result.releases, month) : [], documents: modelPart.result?.documents ?? [], columns: modelPart.columns ?? [], exportName: modelPart.source?.name ?? '', filter: modelPart.filter, dateColumn: modelPart.result?.dateColumn, undated: modelPart.result?.undated ?? 0, undatedExample: modelPart.result?.undatedExample ?? '', zero: modelZero }, [modelPart, allMonths, month, modelZero])
-  const modelWhere = modelPart ? `${sitStream().name} export${modelPart.source ? ` “${modelPart.source.name}”` : ''}, group folders at level ${modelPart.filter.level}: ${modelPart.filter.folders.join(', ')}` : ''
+  const modelWhere = modelPart ? `${sitStream().name} export${modelPart.source ? ` “${modelPart.source.name}”` : ''}, group folders at level ${modelPart.filter.level}: ${modelPart.filter.folders.join(', ')}, releases at folder ${releaseFolderPosition(modelPart.filter.level, modelPart.filter.depth)}` : ''
   // PIR-69: the Product Owner filter of this Release Details page (remembered per page): a release row is kept when the
   // Epic of its QMS-0025 Feature has a chosen Product Owner. The counts stay the stream's.
   const owners = useOwnerFilter(`release:${id}`)
