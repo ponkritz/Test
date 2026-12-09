@@ -2,6 +2,18 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v17.3.2 — 2026-12-09
+
+**Fixed**
+- **E2E TC-GIT-28 no longer fails at random** — the scenario's mocked GitHub now answers from the first page load on
+  (a `routes` option of `openPage` in `e2e/helpers.mjs`), instead of being added after it and reloading. Before, the
+  first start's late requests reached the mock while the page reloaded, so its listing of the on-prem view data
+  (`azure-data`) satisfied the wait for the start-up reads, and the tested page's own listing could then land in the
+  window that must hold only Stream-mapping reads. The assertion (GIT-36: the load never reads `azure-data`) is
+  unchanged; test-only change (TC-GIT-28, CI-12).
+
+PR #124.
+
 ## v17.3.1 — 2026-12-08
 
 **Changed**
