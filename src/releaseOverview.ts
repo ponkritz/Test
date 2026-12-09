@@ -3,7 +3,7 @@ import { myPatternsVersion } from './myNamingPatterns.ts'
 import type { AppState, AzureWorkItem } from './domain'
 import type { AzureConnectionProfileSummary } from './azureCredentials.ts'
 import { releaseFor, releaseOf } from './releasePath.ts'
-import { allStreams, defaultStreams, profileForStream, profilesForStream, sitExportSource, streamArea, streamOfProfile, streamsVersion, toolQueries, type ReleaseRule } from './streams.ts'
+import { allStreams, defaultStreams, profileForStream, profilesForStream, sitExportRead, streamArea, streamOfProfile, streamsVersion, toolQueries, type ReleaseRule } from './streams.ts'
 import { statusLabelOf, statusText, toolMasterList, toolMasterVersion, toolMonthReport, toolMonthStatus, toolQueryIndex, type MasterTool } from './toolQueries.ts'
 import { cpMonthReport, cpNameIndex, cpSignatures, fieldReader } from './cpReporting.ts'
 import { countStreams, modelFolderFilter, normalizeReleaseSourceSettings, releaseRegister, streamPatterns, viewMonthOf, type EnteredCounts, type ModelFolderFilter } from './releaseSource.ts'
@@ -40,9 +40,10 @@ type ModelState = Partial<Pick<AppState, 'windchillSources' | 'releaseSourceSett
 export function modelPartOf(state: ModelState) {
   const filter = modelFolderFilter(state.releaseSourceSettings)
   if (!filter) return undefined
-  const source = sitExportSource(state.windchillSources)
-  if (!source) return { filter, source: undefined, result: undefined }
-  return { filter, source, result: cachedModelReleases(source.rows, source.columns, filter) }
+  // CMR-18: the export, columns and Location column the S&S IT page reads.
+  const read = sitExportRead(state.windchillSources)
+  if (!read) return { filter, source: undefined, result: undefined, columns: [] as string[] }
+  return { filter, source: read.source, columns: read.columns, result: cachedModelReleases(read.source.rows, read.columns, filter, { locationColumn: read.locationColumn }) }
 }
 // The month's Windchill releases (a document dated in the month, UTC, CON-73) and their documents dated in it.
 export function modelMonth(part: NonNullable<ReturnType<typeof modelPartOf>>, month: string) {

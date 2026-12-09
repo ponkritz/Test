@@ -4575,6 +4575,27 @@ Test data for this section (TD-CMR): the synthetic sample with a Content connect
 
 **TC-CMR-13 Model releases in the month of their documents’ date, as S&S IT; the date column shown** — Req CMR-13, CON-71 — L1 `content-model-releases.test.mjs` ("CMR-13: a model release is in every month one of its documents’ date is in — the same column and months as S&S IT; documents without a readable date counted and shown (TC-CMR-13)": Last Modified written with CEST, Z, UTC, a two-digit year and Java's date text gives Model X 1.0 October and November, Model Y October (23:30 UTC not shifted), Model W none; the same column and months as S&S IT's release of the same documents; two documents undated, the example "last week"; the October and November counts), `windchill-releases.test.mjs` ("export dates are read in the formats Windchill writes, and the list is newest first with unreadable dates last": every added format, the time-zone marker never shifting the day, and non-dates such as "1.6.10", "Release 3.1", "2026-13-01 UTC" and "20261001" not read); E2E `content-model-releases.e2e.mjs` ("TC-CMR-13: …": an S&S IT export with Last Modified as "2026-10-02 09:15:23 CEST", "10/5/26 9:15 AM", "Thu Oct 01 23:30:00 UTC 2026" — before the change S&S IT and Content / Model Releases counted 0 — S&S IT counts 2 in October; with the folder filter the tile counts 2 from Windchill, Model X 1.0 (2 documents, Approved October 5) and Model Y (October 1) are in the Releases table with Create Feature and Select, Model W ("last week") is not; the Windchill documents tab says "Dated by: Last Modified" and warns "1 document without a readable Last Modified date: not counted in any month — for example “last week”."; in January 2025 the tabs stay with 0 from Windchill); browser check with the user's export: the tab names the date column and, when the count stays 0, the warning's example shows the format to read.
 
+**TC-CMR-14 Model releases at 0: where the documents drop out, then counted after the correction** — Req CMR-14, CMR-15, CMR-16, CMR-17, CMR-09 — **UAT** — E2E `content-model-releases.e2e.mjs` ("TC-CMR-14: Model releases from Windchill at 0 — the page shows where the documents drop out; after the folder level is corrected the releases are counted"); L1 `content-model-releases.test.mjs` ("CMR-14: modelReleases says where the documents drop out — read, with a Location, at the level, in a group, in a model folder, dated, in the month; the folders at the level, the months with releases and the date column (TC-CMR-14)": the six counts, the folders at the level (at most 5, most documents first), the months with releases newest first, a wrong level, the level one too deep, no Location column); UAT with TD-CMR and the fixture `e2e/fixtures/windchill-model-releases-zero.csv` (Locations with "\\" and a non-breaking space, "Modified By" before "Last Modified", dates with "(UTC)", "Etc/UTC", "… at 9:15 AM", "27-10-2026", "+0000 UTC").
+- Pre: TD-CMR; signed in as Tool Owner; the sample loaded.
+- Steps:
+  1. Release Details → Import Windchill export: Name "S&S IT", choose `windchill-model-releases-zero.csv`; pick October 2026 in the header.
+  2. Admin → Streams → Stream mapping → Model releases from Windchill → Edit…: Folder level 3rd, names GRP-A and GRP B; Save. Open Content / Model Releases.
+  3. Edit… again: Folder level 2nd (same names); Save. Open Content / Model Releases.
+  4. Pick January 2025; open the tab Windchill documents.
+- Expected:
+  1. The export is imported; no page error.
+  2. The tile counts 0 from Windchill; a warning below the source bar reads "No document of the S&S IT export has the folder GRP-A, GRP B at level 3." with ⓘ What the steps count and the steps "5 documents read; 5 with a Location.", "5 documents with a folder at level 3.", "0 documents in a group folder (GRP-A, GRP B).", …; "Most common folders at level 3: Model X (2), Model Y (1), Model Z (1), Release 3.1 (1)."; "Dated by: Last Modified."; what to check first.
+  3. The tile counts 3 from Windchill (Model X 1.0 with its two documents, Model Y on October 1 — 23:30 Etc/UTC not shifted —, Model Z on October 27); no breakdown.
+  4. The page and the Windchill documents tab show "No Windchill release in January 2025." with "0 documents dated in January 2025." and "Months with Windchill releases: October 2026 (3)."; no page error.
+
+**TC-CMR-15 Folders split on "/" and "\\", spaces collapsed** — Req CMR-15, CMR-04 — L1 `content-model-releases.test.mjs` ("CMR-15: the Location is split on "/" and "\\"; inner spaces, non-breaking ones too, are collapsed before the names are compared (TC-CMR-15)": backslashes, mixed and doubled separators, a non-breaking space and double spaces in the Location and the set name; "GroupOne" is not "Group One"; "GRP-A 2" still not "GRP-A"; one release for the model folder written both ways); E2E `content-model-releases.e2e.mjs` ("TC-CMR-14: …": Model X under "\\" and "/" one release, Model Y in "GRP B" with a non-breaking space).
+
+**TC-CMR-16 More export date formats, read as written** — Req CMR-16, CON-71 — L1 `content-model-releases.test.mjs` ("CMR-16: export dates with a zone in parentheses, an IANA name, "+0000 UTC", "Coordinated Universal Time", "… at 9:15 AM" and day-month-year with dashes are read as written; values read before read the same (TC-CMR-16)"), `windchill-releases.test.mjs` ("export dates are read in the formats Windchill writes, and the list is newest first with unreadable dates last": every earlier format unchanged); E2E `content-model-releases.e2e.mjs` ("TC-CMR-14: …"); browser check: S&S IT's and an ECP export's page count the same months as before for an export with earlier formats.
+
+**TC-CMR-17 The date column: Last Modified, never a person column** — Req CMR-17, CON-73 — L1 `content-model-releases.test.mjs` ("CMR-17: the date column — "Last Modified" first, else a modified or date column that is not a person or flag column, else as before; shared by S&S IT (TC-CMR-17)": "Modified By" before "Last Modified", person columns skipped, "Last Modified By", only a person column, S&S IT and the model part on the same column); E2E `content-model-releases.e2e.mjs` ("TC-CMR-14: …": "Dated by: Last Modified.").
+
+**TC-CMR-18 The same export, columns and Location column as the S&S IT page** — Req CMR-18, CMR-04 — L1 `content-model-releases.test.mjs` ("CMR-18: the model part reads the export, columns and Location column of the S&S IT page (TC-CMR-18)": the export of S&S IT's menu entry over another named S&S IT, the set-up columns when the import has none, the Location column chosen on the S&S IT page, a chosen column the export lacks ignored, by name without set-up exports); browser check: on the S&S IT page set Read from Location and choose another Location column; Content / Model Releases then counts by that column.
+
 ### 6.45 Records custom fields
 
 Test data for this section (TD-RCF): Git storage connected with a write token and no `risks/risks.json` yet (or one written before this version, schema 1); the Time Writing connection fetched with Features of the current PI; a holder of risks.manage (Tool Owner, Admin or Product Owner) and a Team Member on two browsers; for TC-RCF-09 two browsers of managers. Synthetic names, suppliers and texts only.
@@ -4693,9 +4714,9 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | CON-68 | TC-CON-36 |
 | CON-69 | TC-CON-37 |
 | CON-70 | TC-CON-38 |
-| CON-71 | TC-CON-39, TC-CMR-13 |
+| CON-71 | TC-CON-39, TC-CMR-13, TC-CMR-16 |
 | CON-72 | TC-CON-40 |
-| CON-73 | TC-CON-41 |
+| CON-73 | TC-CON-41, TC-CMR-17 |
 | CON-74 | TC-ACC-03 |
 | CON-75 | TC-CON-43 |
 | CON-76 | TC-CON-44 |
@@ -5995,6 +6016,11 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | CMR-11 | TC-CMR-11, TC-CMR-06, TC-PIR-287 |
 | CMR-12 | TC-CMR-12 |
 | CMR-13 | TC-CMR-13 |
+| CMR-14 | TC-CMR-14 |
+| CMR-15 | TC-CMR-15, TC-CMR-14 |
+| CMR-16 | TC-CMR-16, TC-CMR-14 |
+| CMR-17 | TC-CMR-17, TC-CMR-14 |
+| CMR-18 | TC-CMR-18 |
 | RCF-01 | TC-RCF-01 |
 | RCF-02 | TC-RCF-06, TC-RCF-12 |
 | RCF-03 | TC-RCF-04, TC-RCF-12 |
@@ -6066,7 +6092,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | UC-47 | TC-IMP-01…06, TC-AII-01…07 |
 | UC-48 | TC-DSC-01…15 |
 | UC-49 | TC-REC-01…17 |
-| UC-50 | TC-CMR-01…13, TC-QV-16, TC-QV-26, TC-QV-33, TC-QV-45, TC-CNB-01, TC-STR-08, TC-PCK-01 |
+| UC-50 | TC-CMR-01…18, TC-QV-16, TC-QV-26, TC-QV-33, TC-QV-45, TC-CNB-01, TC-STR-08, TC-PCK-01 |
 | UC-51 | TC-RCF-01…15, TC-REC-01 |
 
 ## 8. Result record

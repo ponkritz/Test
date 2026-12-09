@@ -30,7 +30,7 @@ import { modelFolderFilter, normalizeReleaseSourceSettings, streamEpics, streamP
 import { viewSource } from './viewSources'
 import { cleanDays, ownersReason as toolOwnersReason, setToolMasterList } from './toolValidationsBasics'
 import { ToolValidationsContext, useToolValidations, type SourceData, type ToolValidationsEnv } from './useToolValidations'
-import { allStreams, dataSets, defaultMatchThreshold, defaultStreams, profileForDataSet, profileForStream, labelForView, releaseMenuEntries, setModelReleaseFilter, sitStream, setToolDocumentsQuery, streamNamedBy, windchillStreamExports } from './streams'
+import { allStreams, dataSets, defaultMatchThreshold, defaultStreams, profileForDataSet, profileForStream, labelForView, releaseMenuEntries, setModelReleaseFilter, setWindchillSetupViews, sitStream, setToolDocumentsQuery, streamNamedBy, windchillStreamExports } from './streams'
 import { CustomStreamsContext, useCustomStreams, useStreamsVersion } from './useCustomStreams'
 import { connectionPresets } from './connectionPresets'
 import { gitSyncedIds, markViewsSynced, removeDuplicateConnections } from './viewDefinitions'
@@ -193,6 +193,8 @@ export default function App() {
     },
   }
   const windchill = useWindchill(store, git)
+  // CMR-18: the Windchill exports of the menu, so that Content / Model Releases reads S&S IT's export as its page does.
+  setWindchillSetupViews(windchill.views.filter((entry) => entry.exportFile && entry.showInMenu))
   // Every fresh fetch of on-prem data (desktop app, or the browser where the server is reachable) is saved to Git
   // storage automatically, so everyone sees it.
   onFetched.current = (profile, source) => { if (git.connected && !git.readOnly && !azure.isSample && sharedThroughGit(profile)) void git.pushSnapshot(profile, source) }

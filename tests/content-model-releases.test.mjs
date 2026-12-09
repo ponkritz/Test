@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cachedModelReleases, modelFolderMatch, modelReleaseNumber, modelReleases, windchillReleases, windchillSupported } from '../src/windchillReleases.ts'
+import { cachedModelReleases, dateColumn, locationFolders, modelFolderMatch, modelReleaseNumber, modelReleases, parseExportDate, windchillReleases, windchillSupported } from '../src/windchillReleases.ts'
 import { modelFilterSummary, modelFolderFilter, normalizeModelReleaseSettings, normalizeReleaseSourceSettings, plainReleaseTitle, releaseFeatureTitle, withModelReleaseSettings } from '../src/releaseSource.ts'
-import { labelForView, labelOf, modelReleaseFilter, modelStream, setModelReleaseFilter, sitExportSource, streamLabel, streamNamed, streamNamedBy, windchillOptionsForView } from '../src/streams.ts'
-import { completedCount, defaultStreamReleases } from '../src/releaseOverview.ts'
+import { labelForView, labelOf, modelReleaseFilter, modelStream, setModelReleaseFilter, setWindchillLocationChoice, setWindchillSetupViews, sitExportRead, sitExportSource, streamLabel, streamNamed, streamNamedBy, windchillOptionsForView } from '../src/streams.ts'
+import { completedCount, defaultStreamReleases, modelMonth, modelPartOf } from '../src/releaseOverview.ts'
 import { boardMatchText, contentTitlePrefix, dpBoardCandidates, releaseBoardMatch } from '../src/dpBoardMatch.ts'
 import { customStreamProblem, parseCustomStreams, ruleOptions } from '../src/customStreams.ts'
 import { defaultPackSetup } from '../src/monthlyPackBasics.ts'
@@ -218,4 +218,104 @@ test('CMR-13: a model release is in every month one of its documents’ date is 
   assert.deepEqual([content('2026-10').models?.windchill, content('2026-10').models?.documents], [2, 3], 'their documents of the month: Plan, Report, Index')
   assert.deepEqual(content('2026-11').releases.map((entry) => `${entry.name} ${entry.release}`.trim()), ['Model X 1.0'], 'November: Model X 1.0 again (Notes)')
   assert.deepEqual(modelReleases(rows, ['Number', 'Name', 'Location'], filter).undated, 6, 'no date column: every document of a release is undated')
+})
+
+// CMR-14…CMR-18: Model releases from Windchill showed 0 in every month. Synthetic data: placeholder folders and names.
+
+test('CMR-14: modelReleases says where the documents drop out — read, with a Location, at the level, in a group, in a model folder, dated, in the month; the folders at the level, the months with releases and the date column (TC-CMR-14)', () => {
+  const rows = [
+    row('Plan', '/Models/GRP-A/Model X/1.0', '2026-10-02'),
+    row('Report', '/Models/GRP-A/Model X/1.0', '2026-11-05'),
+    row('Index', '/Models/GRP-B/Model Y', 'last week'),
+    row('Loose', '/Models/GRP-A', '2026-10-11'),
+    row('Other', '/Models/Service/Tool', '2026-10-12'),
+    row('Other 2', '/Models/Service', '2026-10-12'),
+    row('Short', '/Models', '2026-10-12'),
+    row('No location', '', '2026-10-12'),
+  ]
+  const result = modelReleases(rows, columns, filter)
+  assert.deepEqual(result.funnel, { documents: 8, withLocation: 7, atLevel: 6, inGroup: 4, inModel: 3, dated: 2, byMonth: { '2026-10': 1, '2026-11': 1 } })
+  assert.deepEqual(result.levelFolders, [{ name: 'GRP-A', documents: 3 }, { name: 'Service', documents: 2 }, { name: 'GRP-B', documents: 1 }], 'most documents first')
+  assert.deepEqual(result.releaseMonths, [{ month: '2026-11', releases: 1 }, { month: '2026-10', releases: 1 }], 'the months with a release, newest first')
+  assert.equal(result.dateColumn, 'Last Modified')
+  // At most five folder names at the level.
+  const many = Array.from({ length: 7 }, (_, index) => row(`D${index}`, `/Models/F${index}/Model`, '2026-10-01'))
+  assert.equal(modelReleases(many, columns, filter).levelFolders.length, 5)
+  // A wrong level: nothing in a group folder, the folders at that level show what is there.
+  const wrong = modelReleases(rows, columns, { level: 3, folders: ['GRP-A'] })
+  assert.deepEqual([wrong.funnel.atLevel, wrong.funnel.inGroup, wrong.levelFolders.map((entry) => entry.name)], [4, 0, ['Model X', 'Model Y', 'Tool']])
+  // The level one too deep (the names are model folders): every listed document is directly in its "group" folder.
+  const deep = modelReleases([row('A', '/Models/GRP-A/Model X', '2026-10-01'), row('B', '/Models/GRP-A/Model X', '2026-10-02')], columns, { level: 3, folders: ['Model X'] })
+  assert.deepEqual([deep.funnel.inGroup, deep.funnel.inModel, deep.releases.length], [2, 0, 0])
+  // No Location column: documents read, none with a Location.
+  assert.deepEqual(modelReleases(rows, ['Name', 'Last Modified'], filter).funnel, { documents: 8, withLocation: 0, atLevel: 0, inGroup: 0, inModel: 0, dated: 0, byMonth: {} })
+})
+
+test('CMR-15: the Location is split on "/" and "\\"; inner spaces, non-breaking ones too, are collapsed before the names are compared (TC-CMR-15)', () => {
+  assert.deepEqual(locationFolders('\\Models\\GRP-A\\Model X\\1.0'), ['Models', 'GRP-A', 'Model X', '1.0'])
+  assert.deepEqual(modelFolderMatch('\\Models\\GRP-A\\Model X\\v1.0', filter), { group: 'GRP-A', model: 'Model X', number: '1.0' }, 'backslashes')
+  assert.deepEqual(modelFolderMatch('/Models\\GRP-A//Model X', filter), { group: 'GRP-A', model: 'Model X' }, 'mixed and doubled separators')
+  const spaced = { level: 2, folders: ['Group  One'] }
+  assert.deepEqual(modelFolderMatch('/Models/Group\u00a0One/Model\u00a0\u00a0X/1.0', spaced), { group: 'Group One', model: 'Model X', number: '1.0' }, 'non-breaking and double spaces')
+  assert.deepEqual(modelFolderMatch('/Models/ group   one /Model X', spaced)?.group, 'Group One', 'letter case ignored as before')
+  assert.equal(modelFolderMatch('/Models/GroupOne/Model X', spaced), undefined, 'spaces are collapsed, not removed')
+  assert.equal(modelFolderMatch('/Models/GRP-A 2/Model X', filter), undefined, 'still no partial name')
+  // One release for the same model folder written with a non-breaking space.
+  const result = modelReleases([row('A', '/Models/GRP-A/Model X/1.0', '2026-10-01'), row('B', '\\Models\\GRP-A\\Model\u00a0X\\1.0', '2026-10-02')], columns, filter)
+  assert.deepEqual(result.releases.map((entry) => [entry.name, entry.release, entry.documents.length]), [['Model X', '1.0', 2]])
+})
+
+test('CMR-16: export dates with a zone in parentheses, an IANA name, "+0000 UTC", "Coordinated Universal Time", "… at 9:15 AM" and day-month-year with dashes are read as written; values read before read the same (TC-CMR-16)', () => {
+  const iso = (text) => { const at = parseExportDate(text); return at === undefined ? undefined : new Date(at).toISOString() }
+  for (const [text, want] of [
+    ['2026-10-27 09:15 (UTC)', '2026-10-27T09:15:00.000Z'], ['27-Oct-2026 09:15 (UTC)', '2026-10-27T09:15:00.000Z'], ['2026-10-27T09:15:00Z (UTC)', '2026-10-27T09:15:00.000Z'],
+    ['2026-10-27 09:15:00 Etc/UTC', '2026-10-27T09:15:00.000Z'], ['2026-10-27 23:30 Europe/Berlin', '2026-10-27T23:30:00.000Z'], ['2026-10-27 09:15 UTC (Etc/UTC)', '2026-10-27T09:15:00.000Z'],
+    ['Tue Oct 27 09:15:00 Etc/UTC 2026', '2026-10-27T09:15:00.000Z'], ['2026-10-27 09:15:00 +0000 UTC', '2026-10-27T09:15:00.000Z'],
+    ['2026-10-27 09:15 Coordinated Universal Time', '2026-10-27T09:15:00.000Z'], ['Oct 27, 2026 9:15 AM (Coordinated Universal Time)', '2026-10-27T09:15:00.000Z'],
+    ['October 27, 2026 at 9:15 AM', '2026-10-27T09:15:00.000Z'], ['27 Oct 2026 at 21:15', '2026-10-27T21:15:00.000Z'], ['10/27/2026 at 9:15 PM UTC', '2026-10-27T21:15:00.000Z'],
+    ['27-10-2026', '2026-10-27T00:00:00.000Z'], ['27-10-2026 09:15', '2026-10-27T09:15:00.000Z'], ['01-10-2026 23:30 (UTC)', '2026-10-01T23:30:00.000Z'],
+  ]) assert.equal(iso(text), want, text)
+  // Every value read before reads the same.
+  for (const [text, want] of [['2026-10-01', '2026-10-01T00:00:00.000Z'], ['27.10.2026', '2026-10-27T00:00:00.000Z'], ['10/1/26 9:15 AM', '2026-10-01T09:15:00.000Z'], ['2026-10-02 09:15:23 CEST', '2026-10-02T09:15:23.000Z'], ['Thu Oct 01 23:30:00 UTC 2026', '2026-10-01T23:30:00.000Z'], ['2026-10-01T23:15:23+01:00', '2026-10-01T23:15:23.000Z'], ['27-Oct-2026', '2026-10-27T00:00:00.000Z']]) assert.equal(iso(text), want, text)
+  for (const text of ['Etc/UTC', 'Europe/Berlin', '(UTC)', 'Coordinated Universal Time', '10-27-2026', '27-10-26', '31-02-2026', '2026-10-27 at', 'at 9:15 AM', '1.6.10', 'Release 3.1']) assert.equal(iso(text), undefined, `${text}: not a date`)
+})
+
+test('CMR-17: the date column — "Last Modified" first, else a modified or date column that is not a person or flag column, else as before; shared by S&S IT (TC-CMR-17)', () => {
+  assert.equal(dateColumn(['Name', 'Modified By', 'Last Modified']), 'Last Modified', '"Modified By" before "Last Modified"')
+  assert.equal(dateColumn(['Name', 'Created Date', 'last modified']), 'last modified', 'Last Modified wins over an earlier date column, letter case ignored')
+  assert.equal(dateColumn(['Name', 'Modified By', 'Creator', 'Modifier', 'Last User', 'Created Date']), 'Created Date', 'person columns skipped')
+  assert.equal(dateColumn(['Name', 'Last Modified By', 'Modified']), 'Modified')
+  assert.equal(dateColumn(['Released', 'Created Date']), 'Released', 'otherwise the first as before')
+  assert.equal(dateColumn(['Name', 'Modified By']), 'Modified By', 'only a person column: as before')
+  assert.equal(dateColumn(['Name', 'Location']), undefined)
+  // The model part and S&S IT read the same column.
+  const wide = ['Number', 'Name', 'Location', 'Modified By', 'Last Modified']
+  const rows = [{ Number: 'M-1', Name: 'Plan', Location: '/Models/GRP-A/Model X/1.0', 'Modified By': 'User A', 'Last Modified': '2026-10-02 09:15 (UTC)' }]
+  const model = modelReleases(rows, wide, filter)
+  assert.deepEqual([model.dateColumn, model.releases[0].months], ['Last Modified', ['2026-10']], 'counted in October, not 0 in every month')
+  assert.equal(windchillReleases(rows, wide, {}).dateColumn, 'Last Modified')
+})
+
+test('CMR-18: the model part reads the export, columns and Location column of the S&S IT page (TC-CMR-18)', () => {
+  const settings = { modelReleases: { folders: ['GRP-A'] } }
+  const folderRows = [{ Name: 'Plan', Path: '/Models/GRP-A/Model X/1.0', Location: 'Site 1', 'Last Modified': '2026-10-02' }]
+  const imported = { viewId: 'v-sit', name: 'S&S IT', fetchedAt: '2026-11-20T00:00:00Z', query: 'file:sns.csv', columns: [], rows: folderRows }
+  const other = { viewId: 'v-old', name: 'S&S IT', fetchedAt: '2026-11-20T00:00:00Z', query: 'file:old.csv', columns: ['Name', 'Location', 'Last Modified'], rows: [] }
+  const views = [{ id: 'v-sit', name: 'S&S IT', exportFile: 'sns.csv', columns: ['Name', 'Path', 'Location', 'Last Modified'] }, { id: 'v-old', name: 'S&S IT old', exportFile: 'old.csv', columns: [] }]
+  try {
+    setWindchillSetupViews(views)
+    const read = sitExportRead([other, imported])
+    assert.deepEqual([read?.source.viewId, read?.columns], ['v-sit', views[0].columns], 'the export of the S&S IT menu entry, with the view’s columns when the import has none')
+    assert.equal(read?.locationColumn, undefined, 'no Location column chosen')
+    const state = { releaseSourceSettings: settings, windchillSources: [other, imported] }
+    assert.equal(modelPartOf(state)?.result?.funnel.inGroup, 0, '"Location" found by name holds no folder')
+    setWindchillLocationChoice('v-sit', 'Path')
+    assert.equal(sitExportRead([other, imported])?.locationColumn, 'Path')
+    const part = modelPartOf(state)
+    assert.deepEqual([part?.result?.locationColumn, part?.result?.releases.map((entry) => entry.name), modelMonth(part, '2026-10').length], ['Path', ['Model X'], 1], 'the Location column chosen on the S&S IT page')
+    setWindchillLocationChoice('v-sit', 'Missing')
+    assert.equal(sitExportRead([other, imported])?.locationColumn, undefined, 'a column the export does not have is ignored')
+  } finally { setWindchillLocationChoice('v-sit', ''); setWindchillSetupViews([]) }
+  // Without the views (a plain function): by the export's name, as before.
+  assert.equal(sitExportRead([other])?.source.viewId, 'v-old')
 })
