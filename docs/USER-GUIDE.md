@@ -589,7 +589,7 @@ When someone else saves data that the page you are on uses, a notice appears on 
 
 ### What each role can do
 
-Your app roles are set in **Admin → People & access**. Someone with several roles gets everything any of them allows — unless one of their roles **denies** it: a denial always wins. Everyone without a role gets the **Everyone else** role.
+Your app roles are set in **Admin → People & access**. Someone with several roles gets everything any of them allows — the highest access applies; a **Deny** on one of their roles takes a right away only when none of their other roles allows it. Everyone without a role gets the **Everyone else** role.
 
 | Role | Sees | May |
 |---|---|---|
@@ -1769,7 +1769,7 @@ The reporting lines (the **Team tree**) are in **Admin → PO & Team mapping →
 ![Role rights](user-guide/images/role-rights.png)
 
 - **Members** lists who has each role (choose people by name).
-- A **Deny** wins over any Allow from another role. *Not set* means not allowed unless another role allows it.
+- A person with several roles gets the most any of them allows: **the highest access applies**. A **Deny** applies only when no other role of the person allows the right. *Not set* means not allowed unless another role allows it.
 - **Check access** picks a person and a permission and says whether it is allowed and why.
 - **Access for emails not in Azure DevOps** lists the app access of emails that nobody in Azure DevOps has. **Give access by email…** adds an email with its roles; **Remove…** on a row takes that access away after a confirmation. Both are saved to Git at once.
 - The roles are kept in Git as `access.json`, so changing them needs a GitHub token that can write. You cannot remove *Manage access* from yourself.
