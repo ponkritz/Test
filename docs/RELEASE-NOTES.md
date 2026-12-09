@@ -2,6 +2,17 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v18.4.0 — 2026-12-09
+
+**Added**
+- **PI Review meeting date** — the Scrum Master and the Tool Owner set the date of each PI's PI Review meeting on Admin → PI Review setup → Review start (PI Review meeting, Edit meeting dates…), saved to Git with the PI Review form setup; an app before this version drops the dates when it saves the form setup, so update everyone with Force Update (PIR-218, LIM-530).
+- **The reminder until the day before the meeting** — with a meeting date the PI review reminder goes on until the day before the meeting (also after the PI's end date) and shows both "PI X closes on … — in N days." and "PI Review meeting on … — in N days." (PIR-219).
+- **Move to the next PI after the meeting** — from the day after the meeting, a pop-up asks each person to move their Features whose own review for the PI says Move to next PI: Yes to the PI the review names; Move N Features sets the Iteration Path of each Feature and its open User Stories (nothing else), Later asks again on the next opening; needs "Move to another Sprint or PI", dev.azure.com only (PIR-220, PIR-221, PIR-222, LIM-531, LIM-532).
+
+DF-1040, DF-1041, DF-1042, DF-1043; R-61, SM-600, SM-601; LIM-530, LIM-531, LIM-532; TC-PIR-299…TC-PIR-308.
+
+PR #133.
+
 ## v18.3.1 — 2026-12-09
 
 **Changed**
