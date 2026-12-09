@@ -3653,6 +3653,20 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-291 My PI Review: a short intro, the switch at the top, the help in ⓘ Info** — Req PIR-213, PIR-71, PIR-24 — L1 `pi-review-form.test.mjs` ("PIR-213: the visible reason beside the disabled Person is the short one; where to change it is in the ⓘ Info (TC-PIR-291)"): the short reason, the whole reason (with "An Admin can change this …") for the tooltip, none for a lead; E2E `pi-review-form.e2e.mjs` ("TC-PIR-291: My PI Review’s top — a short intro, the My Epics switch at the top of the page, the help in ⓘ Info"): Rita is the Product Owner of Epic 100 (epic-setup.json in a fake GitHub); the intro is exactly "Your Features of a PI and whether their PI review is written."; the radiogroup Show is in the page's own row above the table panel and not in the table's filters, Features assigned to me checked; beside Person only the short reason; the table's ⓘ Info holds, once each, My Epics (as Product Owner) at the top, where an Admin grants it, Review… / Edit review…, ticking two or more and Update review for …, and the heading rule; My Epics (as Product Owner) clicked: Ben's 202 of her Epic listed, the title "Features of my Epics (as Product Owner)"; Reset filters goes back to Features assigned to me; nothing posted, no page error ; browser check: at 1440 px the intro, the switch and the page actions fit without the switch's labels wrapping.
 
+**TC-PIR-292 The reminder window and the closing PI** — Req PIR-216 — L1 `pi-review-reminder.test.mjs` ("PIR-216: the window — N+1 days before the end date no, N days before yes, the end date yes, after the end no; the local day (TC-PIR-292)"; "PIR-216: the closing PI — by the PI end date of the iteration tree, only dated PIs, not before "PI Review starts from", soonest end first (TC-PIR-292)"): with the end date 20 Dec 2026 and N 10: 9 Dec no, 10 Dec yes (10 days left), 20 Dec yes (0), 21 Dec no; N 1; across a year; the local calendar day; PI 26.4 ends with its last Sprint; an undated tree and no iterations give no closing PI; a PI before the start date none; two overlapping PIs soonest end first.
+
+**TC-PIR-293 The reminder counts what My PI Review shows** — Req PIR-216, PIR-17, PIR-49 — L1 `pi-review-reminder.test.mjs` ("PIR-216: the count is My PI Review’s — the Features assigned to me in the PI, each with the status the page shows; unknown while read, none after a failed read (TC-PIR-293)"): the Features are My PI Review's "Features assigned to me" (not Removed, not another person's, not another PI's; by name without an email); reviewed for the PI, none, a review by someone else and a review for another PI counted as on the page; a stored review fills the status (DSC-08); not read or being read: unknown; a failed read or one that did not answer: no count.
+
+**TC-PIR-294 The reminder's words** — Req PIR-214, PIR-215 — L1 `pi-review-reminder.test.mjs` ("PIR-214, PIR-215: the reminder’s words (TC-PIR-294)"): "3 Features to review for PI 26.4", "1 Feature …", "PI 26.4 closes on {date} — in 5 days.", "in 1 day", "today".
+
+**TC-PIR-295 The reminder days in the PI Review form setup** — Req PIR-217 — L1 `pi-review-reminder.test.mjs` ("PIR-217: the reminder days — 10 by default, a whole number 1–60 read strictly, an older file unchanged, a bad value never refuses the file, saved and merged (TC-PIR-295)"): 10 without the key; 1, 10, 14, 60 accepted, 0, 61, -3, 10.5, "14", null refused; an older file stays without the key; a bad value is left out and the form still loads; the editor's check names the range; two saves merge (each side's change kept; the later save wins when both changed it).
+
+**TC-PIR-296 The reminder on opening the tool and on every page** — Req PIR-214, PIR-215, PIR-216 — **UAT** — E2E `pi-review-reminder.e2e.mjs` ("TC-PIR-296: a person with Features to review, 5 days before the PI ends, gets the pop-up on opening the tool and the notice on every page; Later closes it, a page change does not bring it back, a reload does; Open My PI Review opens the closing PI; once reviewed, nothing"): the browser's clock fixed at 15 Dec 2026, PI 2026.4 ending 20 Dec; Rita's three Discussions read, the pop-up "3 Features to review for PI 2026.4" (Ben's Feature not counted) with "PI 2026.4 closes on December 20, 2026 — in 5 days.", Later then Open My PI Review (primary); the notice with the same count; Later closes it, PI Review still shows the notice and no pop-up; a reload asks again; Open My PI Review opens My PI Review on PI 2026.4 (not the PI 2027.1 remembered) with "0 of 3 reviewed"; once the three reviews are in Azure DevOps a reload shows "3 of 3 reviewed", no pop-up and no notice; no page error ; browser check: the notice and the pop-up in the light and dark theme at 1440 px and on a phone.
+
+**TC-PIR-297 Nobody else is reminded** — Req PIR-216 — E2E `pi-review-reminder.e2e.mjs` ("TC-PIR-297: nobody else is reminded — a person with no Feature to review, before the window and after the PI end date: no pop-up, no notice"): Ben (his only Feature reviewed) inside the window; Rita 15 days before the end (default 10 days); Rita on 22 Dec, after the end date — each time after the iterations were read and My PI Review shows the statuses: no pop-up, no notice.
+
+**TC-PIR-298 The Scrum Master sets the reminder days** — Req PIR-217, PIR-214 — **UAT** — E2E `pi-review-reminder.e2e.mjs` ("TC-PIR-298: the Scrum Master sets the reminder to 20 days in PI Review setup → Review start; 15 days before the end Rita is reminded"): the panel Review reminder shows "10 days (the default)"; Edit reminder… holds 10; 61 disables Save to Git with "Enter a whole number of days from 1 to 60."; 20 saved to Git (`reminderDays` 20, the form's fields kept), the summary "20 days"; 15 days before the end the pop-up comes ("— in 15 days."), Later, the notice stays; a reload asks again.
+
 
 **TC-PIR-268 The new placeholders in the one list and the upload warning** — Req PIR-196, PIR-197, PIR-195, PIR-111 — L1 `pi-meeting-feature-texts.test.mjs` ("PIR-196, PIR-197: the placeholders are in the one list (the setup’s table, the upload check); a {Field:Name} the form does not have is named in the upload warning (TC-PIR-268)"): the six entries ({ReviewedOffline} of PIR-195 too) are in the list once; a template using {Field:Nope} is warned "Unknown placeholders, left as written: {Field:Nope}." with the form's fields, the others known.
 
@@ -5833,6 +5847,10 @@ Test data for this section (TD-RFE): Git storage connected with a write token an
 | PIR-211 | TC-PIR-289, TC-PIR-290 |
 | PIR-212 | TC-PIR-290 |
 | PIR-213 | TC-PIR-291 |
+| PIR-214 | TC-PIR-294, TC-PIR-296, TC-PIR-298 |
+| PIR-215 | TC-PIR-294, TC-PIR-296 |
+| PIR-216 | TC-PIR-292, TC-PIR-293, TC-PIR-296, TC-PIR-297 |
+| PIR-217 | TC-PIR-295, TC-PIR-298 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |
@@ -6154,7 +6172,7 @@ Test data for this section (TD-RFE): Git storage connected with a write token an
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…145, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…30, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…291, TC-REC-16 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…298, TC-REC-16 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 | UC-42 | TC-PUB-01…13 |
 | UC-43 | TC-TOUR-01…06 |
