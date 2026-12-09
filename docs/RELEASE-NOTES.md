@@ -2,6 +2,16 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v18.3.0 — 2026-12-09
+
+**Added**
+- **PI review reminder** — when a PI is about to close (10 calendar days before its end date in Azure DevOps by default), everyone with Features assigned to them that are still Not reviewed on My PI Review for that PI gets a pop-up each time they open the tool ("3 Features to review for PI 26.4", Later / Open My PI Review) and a notice on every page, until their reviews for that PI are written; it stops after the PI's end date and shows nothing while the count is not known (PIR-214, PIR-215, PIR-216).
+- **Review reminder days** — the Scrum Master and the Tool Owner set the number of days (1–60) on Admin → PI Review setup → Review start, saved to Git with the PI Review form setup; an app before this version drops the value when it saves the form setup, so update everyone with Force Update (PIR-217, LIM-522).
+
+DF-1030, DF-1031, DF-1032, SM-590; LIM-520, LIM-521, LIM-522; TC-PIR-292…TC-PIR-298.
+
+PR #131.
+
 ## v18.2.1 — 2026-12-09
 
 **Fixed**
