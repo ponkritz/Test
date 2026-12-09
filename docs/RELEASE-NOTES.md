@@ -2,6 +2,44 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v18.1.0 — 2026-12-09
+
+**Changed**
+- **The highest access applies for a person with several roles** (product owner, 9 Dec 2026: "Highest role / Access should be applied") — a person gets every menu area and action that **any** of their roles allows; a role's **Deny** now removes a right only when **none** of the person's roles allows it (before, any role's Deny won). A Tool Owner who is also a Team Member therefore keeps editing the fields of risks (the **Fields of risks** row in the Risks page ⚙) when Team Member denies *Risks: change, close, reopen and remove anyone's risk*. A person with one role and the default role (email not listed) are unchanged; access.json is read and written as before (CON-94, CON-104, CON-130).
+- **Role rights says so** — the text above the matrix says that a person with several roles gets the most any of them allows and that a Deny applies only when no other role of the person allows the right; **Check access** names a Deny that does not apply ("Allowed by Tool Owner. The Deny of Team Member does not apply: another of their roles allows it.") (CON-94).
+- **Admins: review your Denies.** A Deny is no hard block any more for someone who holds another role that allows the right; to withhold a right from a person, take it from (or deny it on) every role they hold (LIM-510).
+
+DF-1000, DF-112; R-60, SM-570, SM-76, SM-502; LIM-510; TC-CON-58, TC-CON-90.
+
+PR #128.
+
+## v18.0.0 — 2026-12-09
+
+**Added**
+- **Examples for each dropdown value** — in Edit… of a dropdown field of risks, improvements or AI initiatives (the title's list, Fixed and Adaptive dropdowns, the Status, the Tool) every value has an optional Examples text (up to 300 characters; no e-mail address, no token). Record … and Change… show them under each value of the open list and, once a value is picked, as "Examples: …" under the field; a Fixed dropdown with examples is the searchable list. The page's table and CSV export are unchanged (RCF-18, RCF-19, RCF-20).
+- **Paste values…** — fills a dropdown's values and examples from a pasted Markdown table (header, separator and number column skipped), rows copied from Excel or Word, or "Value — Examples" lines; same names get the examples, new values are appended, nothing is removed; a preview counts both first (RCF-22).
+
+**Changed**
+- **Record pop-ups: just the field and its count** — the Record pop-up and Change… show no help sentences under the fields; a text with a limit shows its character count ("35 / 2,000"), the rules are in one ⓘ About these fields (RCF-21; RSK-02, RSK-04, IMP-02, AII-02, AII-03, RCF-04 changed; UI-STANDARDS §3).
+
+**Breaking**
+- **A kind whose dropdown values have Examples cannot be opened by v17.3.1 and older** (they write nothing over it): update every web and desktop client first. A list without examples is written as before (RCF-20, RCF-09 changed; LIM-504).
+
+DF-990…DF-994, SM-560, R-51, LIM-504; TC-RCF-16 (UAT), TC-RCF-17, TC-RCF-18, TC-RCF-19.
+
+PR #125.
+
+**Added**
+- **Create Feature from an improvement or an AI initiative** — the managers of improvements and of AI initiatives who may create work items set the **Epic for created Features** once per kind (the item ⚙ on the page, or Admin → Pages & reports → Risks, improvements, AI initiatives, with the Epic picker) and then use **Create Feature…** on an entry: the Feature under that Epic, titled like the entry, assigned to the person chosen, its Description the **Feature DoD** typed, the entry's description and "Created from Improvement <id> in the Demand Planning app", with one User Story per **action item** typed in the pop-up (the field **Action items (optional)**, the button **Create Feature and 3 action items**); Create Feature… is offered on open entries only — a closed improvement or a Stopped AI initiative is reopened first; writes go to dev.azure.com only (RFE-01…RFE-05).
+- **The column Feature** — the created Feature's ID (a link), its State and "n of m closed" for its User Stories; once the Feature is Closed or Done the managers are offered **Close…** (AI initiatives: **Set to Stopped…**), which ends the entry only after they confirm (RFE-06, RFE-07). **↻ Read the created Features again** stands among the table's buttons on the one row of its controls, before Columns / density / Export (`DataTable` `actions`, UI-40, RFE-06).
+
+**Changed**
+- **Data format (breaking):** a kind's file holding the Epic or a created Feature is written as **schema 4**; an app version before this one cannot open it (LIM-500). Files without them are written as before (RFE-08).
+
+UC-52, UR-49, SR-56, UI-40; DF-980…985, R-55, SM-550…553, LIM-500…503; TC-RFE-01…07.
+
+PR #125.
+
 ## v17.4.0 — 2026-12-09
 
 **Fixed**

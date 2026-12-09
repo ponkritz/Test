@@ -38,6 +38,8 @@ export interface RecordSpec {
   // A Feature title that holds an e-mail address is refused, at the save and at the read. Not for risks/risks.json:
   // its read is released as it is (RSK-05), so this version must not refuse a file a released version wrote.
   featureMail?: boolean
+  // RFE-01: an entry can be turned into work — Create Feature under the kind's Epic (improvements, AI initiatives).
+  createFeature?: boolean
 }
 
 export interface RecordFeature { id: number; title: string }
@@ -46,7 +48,10 @@ export interface RecordItem {
   tool?: string; benefit?: string; changedAt?: string; changedBy?: string; closedAt?: string; closedBy?: string
   // RCF-01: the values of the custom fields, by the field's key (a Fixed dropdown value by its value's key).
   values?: EntryValues
+  // RFE-05: the Feature created from the entry in Azure DevOps (its ID, when and by whom; display name only).
+  feature?: RecordCreatedFeature
 }
+export interface RecordCreatedFeature { id: number; at: string; by: string }
 export interface RemovedRecord { id: string; removedAt: string; removedBy: string }
 // RCF-04: values — the custom fields as typed, by the field's key (a Fixed dropdown value by its value's key).
 export interface RecordDraft { title: string; description: string; features: RecordFeature[]; tool?: string; status?: string; benefit?: string; values?: Record<string, string> }
@@ -57,7 +62,10 @@ export type RecordSave = 'recorded' | 'changed' | 'closed' | 'reopened' | 'remov
 // row), both with who changed them last and when.
 export interface RecordOrder { ids: string[]; changedAt: string; changedBy: string }
 export interface RecordInsights { charts: Insight[]; colors?: ColorPins; filters?: InsightFilterSetup; changedAt: string; changedBy: string }
-export interface RecordViewParts { order?: RecordOrder; insights?: RecordInsights }
+// RFE-02 (schema 4): the Epic the kind's Create Feature creates its Features under, set by the holders of the kind's
+// manage permission, with who set it and when.
+export interface RecordFeatureEpic { id: number; changedAt: string; changedBy: string }
+export interface RecordViewParts { order?: RecordOrder; insights?: RecordInsights; featureEpic?: RecordFeatureEpic }
 // REC-13: the charts and tables of a kind's Insights tab, at most as many as an On-Demand page has (40).
 export const maxRecordCharts = 40
 export interface RecordSuggestion { title: string; count: number }
@@ -77,6 +85,12 @@ const timePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
 const emailPattern = /[^\s@]+@[^\s@]+\.[^\s@]+/
 const bytesOf = (text: string) => new TextEncoder().encode(text).length
 const isTime = (value: unknown): value is string => typeof value === 'string' && timePattern.test(value) && !Number.isNaN(Date.parse(value))
+const isWorkItemId = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+// RFE-05: a created Feature as stored — { id, at, by } and nothing else.
+const isCreatedFeature = (value: unknown): value is RecordCreatedFeature => {
+  const feature = value as Record<string, unknown> | null
+  return Boolean(feature && typeof feature === 'object' && !Array.isArray(feature) && onlyKeys(feature, ['id', 'at', 'by']) && isWorkItemId(feature.id) && isTime(feature.at) && isRecordName(feature.by))
+}
 const onlyKeys = (value: Record<string, unknown>, keys: string[]) => Object.keys(value).every((key) => keys.includes(key))
 const line = (text: string | undefined) => (text ?? '').replace(/\s+/g, ' ').trim()
 const person = (name: string) => line(name).toLowerCase()
@@ -163,7 +177,7 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
   // RCF-01: the field setup the file holds (null: none — schema 1, the fields as released).
   const fileSetup = (file: F | null | undefined): FieldSetup | null => (file as { setup?: FieldSetup } | null | undefined)?.setup ?? null
   // REC-11, REC-13: the order and the charts the file holds (none: absent).
-  const partsOf = (file: F | null | undefined): RecordViewParts => { const parts = file as RecordViewParts | null | undefined; return { ...(parts?.order ? { order: parts.order } : {}), ...(parts?.insights ? { insights: parts.insights } : {}) } }
+  const partsOf = (file: F | null | undefined): RecordViewParts => { const parts = file as RecordViewParts | null | undefined; return { ...(parts?.order ? { order: parts.order } : {}), ...(parts?.insights ? { insights: parts.insights } : {}), ...(parts?.featureEpic ? { featureEpic: parts.featureEpic } : {}) } }
   // The file as written. REC-11: the order keeps only the ids of entries that are not removed (a removal takes its
   // entry out of the order), once each; an empty order and Insights without charts, colours and filter row are left
   // out. Schema 3 only with an order or charts — else schema 2 with a setup, else schema 1 (as released).
@@ -173,6 +187,9 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
     const order = parts.order && ids.length ? { ids, changedAt: parts.order.changedAt, changedBy: parts.order.changedBy } : undefined
     const view = parts.insights
     const insights = view && (view.charts.length || view.colors || view.filters) ? { charts: view.charts, ...(view.colors ? { colors: view.colors } : {}), ...(view.filters ? { filters: view.filters } : {}), changedAt: view.changedAt, changedBy: view.changedBy } : undefined
+    // RFE-02, RFE-05: schema 4 only with an Epic for created Features or an entry with a created Feature.
+    const featureEpic = parts.featureEpic
+    if (featureEpic || entries.some((entry) => !isRemovedRecord(entry) && entry.feature)) return { schema: 4, kind: spec.kind, ...(setup ? { setup: setupForFile(setup) } : {}), ...(order ? { order } : {}), ...(insights ? { insights } : {}), ...(featureEpic ? { featureEpic: { id: featureEpic.id, changedAt: featureEpic.changedAt, changedBy: featureEpic.changedBy } } : {}), [spec.list]: entries } as unknown as F
     if (order || insights) return { schema: 3, kind: spec.kind, ...(setup ? { setup: setupForFile(setup) } : {}), ...(order ? { order } : {}), ...(insights ? { insights } : {}), [spec.list]: entries } as unknown as F
     return (setup ? { schema: 2, kind: spec.kind, setup: setupForFile(setup), [spec.list]: entries } : { schema: 1, kind: spec.kind, [spec.list]: entries }) as unknown as F
   }
@@ -185,13 +202,15 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
   const live = (file: F): E[] => entriesOf(file).filter((entry): entry is E => !isRemovedRecord(entry))
   const newId = (random?: (count: number) => ArrayLike<number>) => newRecordId(spec.prefix, random)
 
-  function entryProblem(value: unknown, setup: FieldSetup | null): string {
+  function entryProblem(value: unknown, setup: FieldSetup | null, withFeature = false): string {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return `an entry is not ${a}`
     const entry = value as Record<string, unknown>
     if (typeof entry.id !== 'string' || !idPattern.test(entry.id)) return `${a} has no usable id`
     if ('removedAt' in entry || 'removedBy' in entry) return onlyKeys(entry, ['id', 'removedAt', 'removedBy']) && isTime(entry.removedAt) && isRecordName(entry.removedBy) ? '' : `the removed ${one} ${entry.id} is not usable`
     const where = `${one} ${entry.id}`
-    if (!onlyKeys(entry, setup ? [...baseKeys, 'values'] : baseKeys)) return `${where} holds a field the file does not have`
+    if (!onlyKeys(entry, [...baseKeys, ...(setup ? ['values'] : []), ...(withFeature ? ['feature'] : [])])) return `${where} holds a field the file does not have`
+    // RFE-05: the created Feature — its ID, when and by whom (a display name).
+    if (entry.feature !== undefined && !isCreatedFeature(entry.feature)) return `${where} names a created Feature that is not usable`
     if (typeof entry.title !== 'string' || !entry.title.trim() || entry.title.length > maxRecordTitle) return `${where} needs a title of 1 to ${maxRecordTitle} characters`
     if ([entry.title, entry.description, entry.tool, entry.benefit].some((text) => typeof text === 'string' && emailPattern.test(text))) return `${where} holds an e-mail address`
     if (typeof entry.description !== 'string' || entry.description.length > maxRecordDescription) return `${where} has a description of more than ${thousands(maxRecordDescription)} characters`
@@ -223,6 +242,7 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
     ...(withTool ? { tool: entry.tool, status: entry.status, benefit: entry.benefit } : {}), by: entry.by, at: entry.at, ...(withTool ? {} : { status: entry.status }),
     ...(entry.changedAt ? { changedAt: entry.changedAt, changedBy: entry.changedBy } : {}), ...(!statuses && entry.status === 'closed' ? { closedAt: entry.closedAt, closedBy: entry.closedBy } : {}),
     ...(entry.values && Object.keys(entry.values).length ? { values: Object.fromEntries(Object.entries(entry.values).sort(([x], [y]) => x.localeCompare(y))) } : {}),
+    ...(entry.feature ? { feature: { id: entry.feature.id, at: entry.feature.at, by: entry.feature.by } } : {}),
   } as E
   const timeOf = (entry: Entry) => isRemovedRecord(entry) ? entry.removedAt : entry.at
 
@@ -237,24 +257,32 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
     try { value = JSON.parse(text) } catch { throw new Error('it is not JSON') }
     const file = value as Record<string, unknown> | null
     if (!file || typeof file !== 'object' || Array.isArray(file)) throw new Error(`it is not ${aFile}`)
-    if (file.schema !== 1 && file.schema !== 2 && file.schema !== 3) throw new Error('it has another schema (this app reads schema 1, 2 and 3)')
+    if (file.schema !== 1 && file.schema !== 2 && file.schema !== 3 && !(file.schema === 4 && spec.createFeature)) throw new Error(`it has another schema (this app reads schema 1, 2${spec.createFeature ? ', 3 and 4' : ' and 3'})`)
     if (file.schema === 2 && file.setup === undefined) throw new Error('it has another schema (schema 2 without its setup of the fields)')
     if (file.schema === 3 && file.order === undefined && file.insights === undefined) throw new Error('it has another schema (schema 3 without its order or charts)')
     if (file.kind !== spec.kind) throw new Error(`it is not of the kind "${spec.kind}"`)
     const list = file[spec.list]
-    if (!onlyKeys(file, file.schema === 3 ? ['schema', 'kind', 'setup', 'order', 'insights', spec.list] : file.schema === 2 ? ['schema', 'kind', 'setup', spec.list] : ['schema', 'kind', spec.list]) || !Array.isArray(list)) throw new Error(`it has no list of ${many}`)
+    if (!onlyKeys(file, file.schema === 4 ? ['schema', 'kind', 'setup', 'order', 'insights', 'featureEpic', spec.list] : file.schema === 3 ? ['schema', 'kind', 'setup', 'order', 'insights', spec.list] : file.schema === 2 ? ['schema', 'kind', 'setup', spec.list] : ['schema', 'kind', spec.list]) || !Array.isArray(list)) throw new Error(`it has no list of ${many}`)
+    if (file.schema === 4 && file.featureEpic === undefined && !(list as unknown[]).some((entry) => entry && typeof entry === 'object' && 'feature' in entry)) throw new Error('it has another schema (schema 4 without an Epic or a created Feature)')
     if (list.length > maxRecords) throw new Error(`it holds more than ${thousands(maxRecords)} entries`)
     const setup = file.schema !== 1 && file.setup !== undefined ? parseFieldSetup(file.setup, spec) : null
     const ids = new Set<string>()
     for (const entry of list as unknown[]) {
-      const problem = entryProblem(entry, setup)
+      const problem = entryProblem(entry, setup, file.schema === 4)
       if (problem) throw new Error(problem)
       const id = (entry as Entry).id
       if (ids.has(id)) throw new Error(`the id ${id} is there twice`)
       ids.add(id)
     }
     const liveIds = new Set((list as Entry[]).filter((entry) => !isRemovedRecord(entry)).map((entry) => entry.id))
-    return fileOf((list as Entry[]).map(ordered), setup, { ...(file.order !== undefined ? { order: parseOrder(file.order, liveIds) } : {}), ...(file.insights !== undefined ? { insights: parseCharts(file.insights) } : {}) })
+    return fileOf((list as Entry[]).map(ordered), setup, { ...(file.order !== undefined ? { order: parseOrder(file.order, liveIds) } : {}), ...(file.insights !== undefined ? { insights: parseCharts(file.insights) } : {}), ...(file.featureEpic !== undefined ? { featureEpic: parseFeatureEpic(file.featureEpic) } : {}) })
+  }
+  // RFE-02: the Epic for created Features read strictly — an Epic ID with who set it and when.
+  function parseFeatureEpic(raw: unknown): RecordFeatureEpic {
+    const epic = raw as Record<string, unknown> | null
+    if (!epic || typeof epic !== 'object' || Array.isArray(epic) || !onlyKeys(epic, ['id', 'changedAt', 'changedBy']) || !isWorkItemId(epic.id)) throw new Error('its Epic for created Features is not { id, changedAt, changedBy }')
+    if (!isTime(epic.changedAt) || !isRecordName(epic.changedBy)) throw new Error('its Epic for created Features does not say who set it and when')
+    return { id: epic.id, changedAt: epic.changedAt, changedBy: epic.changedBy }
   }
   // REC-11: the order read strictly — the ids of entries of the file that are not removed, each once, with who set it.
   function parseOrder(raw: unknown, live: Set<string>): RecordOrder {
@@ -311,6 +339,13 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
       const gone = [theirsById[id], mineById[id]].find((entry) => entry && isRemovedRecord(entry))
       if (gone) merged[id] = gone
     }
+    // RFE-06: a created Feature, once linked, is never lost by a save made meanwhile — where the side the merge keeps has
+    // none, the other side's link is kept (the entry not removed); where both sides linked one, the kept side's stays.
+    for (const [id, entry] of Object.entries(merged)) {
+      if (isRemovedRecord(entry) || entry.feature) continue
+      const linked = [mineById[id], theirsById[id]].find((side) => side && !isRemovedRecord(side) && side.feature) as E | undefined
+      if (linked?.feature) merged[id] = { ...entry, feature: linked.feature }
+    }
     const entries = Object.values(merged).map((entry) => setup && !isRemovedRecord(entry) ? cleanEntry(entry as E, setup, spec, withTool) : entry)
     return serialize(fileOf(entries, setup, mergeParts(base ? partsOf(base) : null, partsOf(mine), partsOf(theirs), mineLater)))
   }
@@ -331,7 +366,9 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
       const later = mine.insights.changedAt >= theirs.insights.changedAt ? mine.insights : theirs.insights
       insights = { charts: merged.insights, ...(merged.colors ? { colors: merged.colors } : {}), ...(merged.insightFilters ? { filters: merged.insightFilters } : {}), changedAt: later.changedAt, changedBy: later.changedBy }
     }
-    return { ...(order ? { order } : {}), ...(insights ? { insights } : {}) }
+    // RFE-06: the Epic for created Features is one entry, as the order: the side that changed it, the later save's where both did.
+    const featureEpic = merge3(base?.featureEpic, mine.featureEpic, theirs.featureEpic, mineLater)
+    return { ...(order ? { order } : {}), ...(insights ? { insights } : {}), ...(featureEpic ? { featureEpic } : {}) }
   }
 
   // ---- recording and changing ----
@@ -520,6 +557,31 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
     if (problem) throw new Error(`Not saved: ${problem.replace(/^its Insights/, 'the Insights')}.`)
     return checked(fileOf(entriesOf(file), fileSetup(file), { ...partsOf(file), insights: { charts, ...(colors ? { colors } : {}), ...(filters ? { filters } : {}), changedAt: at, changedBy: who } }))
   }
+  // ---- Create Feature (RFE-02…RFE-07) ----
+  const featureOnly = () => { if (!spec.createFeature) throw new Error(`Not saved: ${many} have no Create Feature.`) }
+  const featureEpicOf = (file: F | null | undefined) => partsOf(file).featureEpic ?? null
+  // RFE-02: the file with the Epic for created Features set (an Epic ID) or cleared (null), by a holder of the manage permission.
+  function setFeatureEpic(file: F, epicId: number | null, by: string, at: string): F {
+    featureOnly()
+    const who = nameOf(by)
+    if (epicId !== null && !isWorkItemId(epicId)) throw new Error('Not saved: choose an Epic.')
+    const { featureEpic: _before, ...rest } = partsOf(file)
+    return checked(fileOf(entriesOf(file), fileSetup(file), epicId === null ? rest : { ...rest, featureEpic: { id: epicId, changedAt: at, changedBy: who } }))
+  }
+  // RFE-05: the entry with the Feature created from it (its ID, when, by whom). The same Feature again changes nothing; an
+  // entry that already names another Feature is refused, so one entry never has two.
+  const linkFeature = (file: F, id: string, featureId: number, by: string, at: string): F => {
+    featureOnly()
+    if (!isWorkItemId(featureId)) throw new Error('Not saved: the Feature has no usable ID.')
+    const who = nameOf(by)
+    const found = live(file).find((entry) => entry.id === id)
+    if (found?.feature?.id === featureId) return file
+    if (found?.feature) throw new Error(`Not saved: this ${one} already has Feature #${found.feature.id}.`)
+    return withEntry(file, id, (entry) => ({ ...entry, feature: { id: featureId, at, by: who } }))
+  }
+  // RFE-07: the entry ended once its Feature is Closed or Done — Close (with who and when), or for a kind with statuses
+  // of its own the status that ends it (Stopped), with who changed it and when.
+  const endFromFeature = (file: F, id: string, by: string, at: string): F => statuses ? withEntry(file, id, (entry) => ({ ...entry, status: ended, changedAt: at, changedBy: nameOf(by) })) : close(file, id, by, at)
   const openCount = (file: F) => live(file).filter((entry) => !isEnded(entry)).length
   // The label of a status in the setup in force (RCF-05: a renamed status keeps its key and its meaning).
   const statusLabel = (status: string, file?: F | null, fields?: Fields) => valueLabel(fieldOf(setupOf(file, fields), 'status'), status) || statuses?.find(([value]) => value === status)?.[1] || (status === 'closed' ? 'Closed' : 'Open')
@@ -557,7 +619,7 @@ function build<E extends RecordItem, F extends object>(spec: RecordSpec) {
     if (env.fileError) return `The ${many} file in Git storage cannot be used (${env.fileError}).`
     return env.loaded ? '' : `Reading the ${many} from Git storage…`
   }
-  return { inOrder, orderOf, chartsOf, setOrder, setCharts, spec, withTool, empty, live, newId, parse, serialize, mergeText, setupOf, fileSetup, emptyDraft, draftHasText, draftsProblem, featuresMissing, withHidden, countText, add, change, close, reopen, remove, commitMessage, setFields, fieldsMessage, gapsOf, rights, isEnded, listed, openCount, statusLabel, titleSuggestions, toolSuggestions, adaptiveOf, suggestionHint, blocked, listNote, startStatus: (file: F | null, fields?: Fields) => first(setupOf(file, fields)) }
+  return { featureEpicOf, setFeatureEpic, linkFeature, endFromFeature, inOrder, orderOf, chartsOf, setOrder, setCharts, spec, withTool, empty, live, newId, parse, serialize, mergeText, setupOf, fileSetup, emptyDraft, draftHasText, draftsProblem, featuresMissing, withHidden, countText, add, change, close, reopen, remove, commitMessage, setFields, fieldsMessage, gapsOf, rights, isEnded, listed, openCount, statusLabel, titleSuggestions, toolSuggestions, adaptiveOf, suggestionHint, blocked, listNote, startStatus: (file: F | null, fields?: Fields) => first(setupOf(file, fields)) }
 }
 const typeValue = (value: unknown) => value === undefined || value === null ? undefined : String(value)
 // A kind with its own types erased: what the shared hook and pop-up work with, whatever the kind.

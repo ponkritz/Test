@@ -972,7 +972,7 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-CON-57 Stream mapping locked to the Tool Owner** — Req CON-93, CON-42 — L1 `access.test.mjs` ("CON-93: the Tool Owner role alone changes the stream mapping; while none exists, those who manage access may; only a Tool Owner changes who holds it (TC-CON-57)"); browser check with access.json in Git: as an Admin without the Tool Owner role, Settings → Azure DevOps → Stream mapping shows the mapping read-only (no Edit, no Save stream mapping to Git, naming patterns read-only); give yourself Tool Owner in Role rights while no Tool Owner exists — saved; as that Tool Owner the mapping is editable; as an Admin, adding another Tool Owner is refused; removing the last Tool Owner is refused. Changed by CMR-03 (CON-93): the Windchill folder filter of Content / Model Releases is part of the stream mapping, changed only with streams.manage (TC-CMR-03).
 
-**TC-CON-58 Role rights as a permission matrix** — Req CON-94, CON-42, CON-89 — L1 `access.test.mjs` ("CON-94: every permission is Allow, Deny or Not set per role; a denial wins; older files keep what they allowed; Check access explains (TC-CON-58)"); E2E `shell.e2e.mjs` ("TC-CON-58: Role rights is a matrix of Allow, Deny and Not set per permission, grouped and searchable; a denial hides what it denies and Check access explains why"); browser check with access.json in Git: Settings → People & access → Role rights shows each permission with Allow / Deny / Not set per role in groups; set Deny on *Export tables* for one of your roles while another allows it — after Save to Git the Export buttons are gone; Check access names the denying role; an access.json saved before v7.27.0 keeps every person's rights.
+**TC-CON-58 Role rights as a permission matrix; the highest access applies** — Req CON-94, CON-42, CON-89 — L1 `access.test.mjs` ("CON-94: every permission is Allow, Deny or Not set per role; the highest access applies; older files keep what they allowed; Check access explains (TC-CON-58)", "CON-94 (changed 9 Dec 2026): the highest access applies — Tool Owner + Team Member keeps risks.manage that Team Member denies; a Deny with no role allowing it still removes; one role and the default role unchanged; areas alike (TC-CON-58)"); E2E `shell.e2e.mjs` ("TC-CON-58: Role rights is a matrix of Allow, Deny and Not set per permission, grouped and searchable; a denial hides what no other role of the person allows and Check access explains why"), `records-on-demand.e2e.mjs` ("TC-CON-58: a person with Tool Owner and Team Member, the Team Member denying risks.manage, sees Fields of risks in the Risks page ⚙; the Team Member alone does not"); browser check with access.json in Git: Settings → People & access → Role rights shows each permission with Allow / Deny / Not set per role in groups, and the text above the matrix says that a person with several roles gets the most any of them allows and that a Deny applies only when no other role of the person allows the right; give a person Tool Owner and Team Member and set Team Member: *Risks: change, close, reopen and remove anyone’s risk* to Deny — after Save to Git that person still sees **Fields of risks** in the Risks page ⚙, and Check access says "Allowed by Tool Owner. The Deny of Team Member does not apply …"; a person with Team Member alone (or the default role Team Member) has no Fields of risks and Check access says "Denied by Team Member; none of their roles allows it"; an access.json saved before v7.27.0 keeps every person's rights.
 
 **TC-CON-59 Feature setup layers** — Req CON-95 — L1 `feature-setup-inheritance.test.mjs` ("Feature setup layers: Mine → Epic (shared) → All Epics → Built in, per field (CON-95, TC-CON-59)"; "Feature setup layers: round trip, DoD rules and Enable for everyone keep the defaults (CON-95, TC-CON-59)").
 
@@ -1172,7 +1172,7 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-CON-80 Remove one of my Other views** — Req CON-124, CON-112 — E2E `own-other-views.e2e.mjs` ("TC-CON-79: …": Ana removes Ana Local — the pop-up, her file without it, the removal marker) ; E2E `remove-views-for-everyone.e2e.mjs` ("TC-CON-68: …": the Tool Owner's Remove for everyone takes the view out of his file; Restore brings it back into his file) ; browser check: Remove on a row of Other views opens the pop-up `OTHER VIEWS · YOURS IN GIT`; after Remove the view is gone here and from the file, and a second computer with the same work email drops it at its next start.
 
-**TC-CON-90 A Deny counts for the Tool Owner** — Req CON-130, CON-93, CON-106 — L1 `admin-access-fixes.test.mjs` ("CON-130: a Deny of “Change the stream mapping” counts — holders come from effective rights (AR-004, TC-CON-90)") ; browser check with access.json in Git: as an Admin, Role rights → set Team Member: Change the stream mapping to Deny while the Tool Owner also has Team Member → Save is refused with "Only a Tool Owner …"; as the Tool Owner the same is refused with "Keep at least one Tool Owner".
+**TC-CON-90 A Deny counts for the Tool Owner** — Req CON-130, CON-93, CON-106, CON-94 — L1 `admin-access-fixes.test.mjs` ("CON-130: a Deny of “Change the stream mapping” counts — holders come from effective rights (AR-004, TC-CON-90)") ; browser check with access.json in Git: as an Admin, Role rights → set Team Member: Change the stream mapping to Deny while the Tool Owner also has Team Member → saved, and the Tool Owner still holds the stream mapping (the highest access applies, CON-94 changed 9 Dec 2026); set Tool Owner: Change the stream mapping to Deny → Save is refused with "Only a Tool Owner …"; as the Tool Owner the same is refused with "Keep at least one Tool Owner".
 
 **TC-CON-91 One rule on every save of access.json** — Req CON-131, CON-93 — L1 `admin-access-fixes.test.mjs` ("CON-131: one rule on every save of access.json — the Tool Owner rule and Manage access kept (AR-003, TC-CON-91)") ; E2E `people.e2e.mjs` ("TC-CON-91 / TC-CON-94: an Admin (not the Tool Owner) is refused making themselves Tool Owner in People; a leaver's access is removed under Role rights") ; browser check: as an Admin who is not the Tool Owner, People → own drawer → Edit → tick Tool Owner → Save shows "App access roles not saved: Not saved: Only a Tool Owner …"; the bulk Set access role… with Tool Owner is refused the same way; access.json is unchanged.
 
@@ -4342,7 +4342,7 @@ Test data for this section (TD-RSK): Git storage connected with a write token an
 
 Test data for this section (TD-IMP): Git storage connected with a write token and neither `improvements/improvements.json` nor `ai-initiatives/ai-initiatives.json` yet; the Time Writing connection fetched, with Features assigned to the tester and to others; two people on two browsers — a Team Member, and a holder of the kind's manage permission (`improvements.manage`, `initiatives.manage`, REC-05: Tool Owner, Admin or Product Owner). Synthetic names and texts only.
 
-**TC-IMP-01 Record Improvement on Home: a scope for improvement recorded, its title suggested, everyone seeing it, closed and removed by a holder of improvements.manage** — Req IMP-01, IMP-02, IMP-03, IMP-04, IMP-05, IMP-06, RSK-01 — **UAT** — E2E `record-improvement.e2e.mjs` ("TC-IMP-01: Record Improvement on Home — a scope for improvement with a Feature is saved to improvements/improvements.json and never to the risks file, its title is then suggested, the page Improvements shows it with the recorder's name; a holder of improvements.manage closes and removes it; the monthly question stays about risks"): against a mocked GitHub (no improvements file and no risks file yet) and a fake dev.azure.com; UAT with TD-IMP.
+**TC-IMP-01 Record Improvement on Home: a scope for improvement recorded, its title suggested, everyone seeing it, closed and removed by a holder of improvements.manage** — Req IMP-01, IMP-02, IMP-03, IMP-04, IMP-05, IMP-06, RSK-01, RFE-01 — **UAT** — E2E `record-improvement.e2e.mjs` ("TC-IMP-01: Record Improvement on Home — a scope for improvement with a Feature is saved to improvements/improvements.json and never to the risks file, its title is then suggested, the page Improvements shows it with the recorder's name; a holder of improvements.manage closes and removes it; the monthly question stays about risks"): against a mocked GitHub (no improvements file and no risks file yet) and a fake dev.azure.com; the closed improvement has no Create Feature… (Change…, Reopen, Remove…) and gets it back after Reopen (RFE-01); UAT with TD-IMP.
 - Pre: TD-IMP; the Team Member has not been asked the monthly risk question this month in this browser.
 - Steps:
   1. As the Team Member open the app; read the buttons in the head of Home; type a search text that matches no tile; press Not now in the question "Do you see any risks in the projects you work on?".
@@ -4660,6 +4660,47 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 
 **TC-RCF-15 "Risk category"** — Req RCF-17 — L1 `records-fields.test.mjs` ("RCF-17: the risks' title is named Risk category by default; a name saved before is kept; the kind keeps its name (TC-RCF-15)"): the default title name of risks is Risk category, of improvements and AI initiatives unchanged; the kind's words stay; a setup saved with "Risk" keeps it; browser check (TC-RCF-12): the field list, the form, the page's column and the Risks slide say Risk category.
 
+**TC-RCF-16 The risk categories pasted with their examples; the examples shown while recording, only a count under each text** — Req RCF-18, RCF-19, RCF-20, RCF-21, RCF-22 — **UAT** — E2E `records-custom-fields.e2e.mjs` ("TC-RCF-16: a manager pastes the risk categories with their examples; the Record pop-up and Change… show the examples in the list and under the field, with only a count under each text"): against a mocked GitHub and a fake dev.azure.com, also with `E2E_CPU_SLOWDOWN=4`; the pasted text is the product owner's table `e2e/fixtures/risk-categories.md` (12 categories, synthetic); UAT with TD-RCF.
+- Pre: TD-RCF; signed in as the holder of risks.manage; the product owner's table of risk categories (a Markdown table "| No. | Category | Example risks |") to hand.
+- Steps:
+  1. On Home press Record Risk; look under each field; type a description; open ⓘ About these fields; empty the description and press Cancel.
+  2. Admin → Pages & reports → Risks, improvements, AI initiatives → Risks → Edit fields…; Edit… on Risk category, Type Adaptive dropdown, press Paste values…, paste the table, read the line under the box, press Add values. Press Paste values… again and paste "qms compliance — Process noncompliance, outdated procedures"; Add values. Press Change field.
+  3. Add the field "Severity", Fixed dropdown, values Low and High; Edit… on Severity, type the Examples for Low "Cosmetic, no customer impact", Change field; Save to Git.
+  4. On Home press Record Risk; click Risk category and look at the list; pick Resource & Capacity; open Severity and pick Low; press Save to Git.
+  5. Data Insights → Risks: look at the table; press Change… on the risk; Cancel.
+  6. Edit fields…, Edit… on Severity, rename High to "Major", Change field, Save to Git; open Edit… on Risk category again.
+- Expected:
+  1. Under Risk category only "0 / 120", under Description only "0 / 2,000" (after typing "35 / 2,000"), nothing under Features; no help sentence ("One line, up to …", "A paragraph, …", "Never a PAT …", "… applies to every PI"); one ⓘ About these fields names what they said.
+  2. The line reads "12 values: 12 new, 0 examples updated"; the list then holds the 12 categories in the table's order (no "No.", "Category" or "---" value), each with its examples in the box under it (Resource & Capacity: "Insufficient resources, workload imbalance, dependency on key specialists"); the second paste reads "1 value: 0 new, 1 examples updated", changes the examples of QMS Compliance and adds no value.
+  3. `risks/risks.json` holds the 12 values with `examples`; High is written `{ key, label }` only; no "@" and no token.
+  4. Every category in the open list shows its examples under it in smaller muted text; after picking, "Examples: Insufficient resources, …" stands under the field (left) with "19 / 120" (right); Severity is a searchable list whose Low shows its examples, and after picking "Examples: Cosmetic, no customer impact" stands under it; the risk is saved with the title "Resource & Capacity".
+  5. The table shows no examples; Change… shows both "Examples: …" lines under their fields.
+  6. The file keeps every example (the categories' and Low's) with High renamed Major; the editor shows the examples as read from the file. No page error.
+
+**TC-RCF-17 Examples stored, read strictly, merged** — Req RCF-18, RCF-20, RCF-10 — L1 `records-fields.test.mjs` ("RCF-18, RCF-20: a dropdown value may carry Examples — read strictly, written only when there are any, kept by a rename, removed with the value, merged as the value (TC-RCF-17)"): examples read and written back the same; a value without them written `{ key, label }` exactly as before; empty, over 300 characters, padded, on two lines, not a string, with an e-mail address or a token refused with the reason; another member of a value still refused; a Fixed value with examples accepted; a rename keeps them, a change is reported ("Examples of … changed") and deletes nothing, a removed value takes them along; two saves meanwhile: one side's change kept, both sides refused naming the field; the CSV text of a value unchanged.
+
+**TC-RCF-18 Examples in the list and under the field; only a count under each text** — Req RCF-19, RCF-21 — L1 `records-fields.test.mjs` ("RCF-19, RCF-21: the Record pop-up and Change… show a value's Examples in the open list and under the field once picked; under a field only its count, no help lines (TC-RCF-18)"): the shared `SearchSelect` shows an option's detail under it; the title, Adaptive and Fixed lists carry the examples; a Fixed dropdown with examples is the searchable select; "Examples: …" under the field; the count "n / max"; no help line left in the form; the one ⓘ in the Record pop-up and Change…; browser check (TC-RCF-16).
+
+**TC-RCF-19 Paste values…** — Req RCF-22 — L1 `records-fields.test.mjs` ("RCF-22: Paste values… reads a Markdown table (header, separator and number column skipped), tab-separated lines and "Value — Examples"; same names get their examples, new ones are appended, nothing removed (TC-RCF-19)"): the product owner's table gives 12 values with their examples and no header, separator or number; tab-separated lines with and without a "No." header; "Value — Examples" and "Value – Examples" lines, empty lines skipped; merged into a list: same names (letter case, spaces) get the examples with their keys and names kept, new ones appended with new keys, nothing removed, the counts for the preview; the result passes the strict reader; browser check (TC-RCF-16).
+
+### 6.46 Create Feature from records
+
+Test data for this section (TD-RFE): Git storage connected with a write token and `improvements/improvements.json` (and `ai-initiatives/ai-initiatives.json`) with one open entry each, recorded by a Team Member; the Time Writing connection on dev.azure.com fetched with a PAT that may create work items, its data holding at least two Epics (one of them for the improvements, with its own Area Path) and a current PI / Sprint; a holder of improvements.manage with `azure.write` (Tool Owner) and a Team Member. Synthetic names and texts only; the Features and User Stories created in a test project, removed afterwards.
+
+**TC-RFE-01 The create plan and its limits** — Req RFE-03, RFE-04 — L1 `record-feature.test.mjs` ("RFE-03, RFE-04: the create plan — the Feature under the Epic with the title, the DoD, the description and the back-reference; one User Story per line, assigned like the Feature, in the Sprint (TC-RFE-01)"; "RFE-03, RFE-04: the limits — title, assignee, Feature DoD, PI / Sprint, at most 30 User Stories of 255 characters, no secret; nothing is planned without them (TC-RFE-01)"): the limits worded as action items ("At most 30 action items…", "Action item 2 may be up to 255 characters…"); the Feature's parent, title, `Feature DoD: …` Description with the entry's description and "Created from Improvement <id> in the Demand Planning app" (AI Initiative for an AI initiative), PI and lower-cased assignee; one User Story per non-empty line in the Sprint; the count and button texts ("n action items", "Create Feature and 3 action items"; "n User Stories" for the created work items); the reasons in the order of the fields; the pre-filled assignee only from a shown Assigned To field the board knows.
+
+**TC-RFE-02 The Epic and the created Feature in the kind's file** — Req RFE-02, RFE-05, RFE-08, RCF-20 — L1 `record-feature.test.mjs` ("RFE-02, RFE-05, RFE-08: the Epic and the created Feature in the kind's file — schema 4, read strictly, written in one order; a file without them is written as before (TC-RFE-02)"; "RFE-08, RCF-20: schema 4 with dropdown values that carry Examples — read strictly, written as read, merged with a link saved meanwhile (TC-RFE-02)"; "RFE-05: the strict read of the Epic and the created Feature — anything else makes the file unusable with the reason (TC-RFE-02)"): schema 4 only with an Epic or a Feature, the key order, the same Feature linked twice is one link, another Feature refused, risks refuse schema 4; a schema-4 file whose title values carry Examples keeps them (a value without them written `{ key, label }`), is written as read, refuses planted examples with an e-mail address, and keeps both a Feature linked and examples changed meanwhile; a Feature with a fractional ID, a time that is not a timestamp, an e-mail address or another key, and a schema-1 file holding a Feature, make the file unusable with the reason.
+
+**TC-RFE-03 Two saves meanwhile** — Req RFE-05 — L1 `record-feature.test.mjs` ("RFE-05: two saves meanwhile — a created Feature is never lost, the Epic merges as one entry (TC-RFE-03)"): a change saved by another browser meanwhile keeps the Feature linked here, and the Epic set on either side is kept.
+
+**TC-RFE-04 The User Stories progress** — Req RFE-06 — L1 `record-feature.test.mjs` ("RFE-06: the progress of the created Feature — its User Stories finished of those not Removed (TC-RFE-04)"): Closed, Resolved, Completed and Done count as closed, Removed ones are not counted, other children ignored, "No User Stories" without any.
+
+**TC-RFE-05 The offer to close** — Req RFE-07 — L1 `record-feature.test.mjs` ("RFE-07: the close offer — once the Feature is finished: Close for an improvement, Stopped (by its label) for an AI initiative; never while not finished or already ended (TC-RFE-05)"): Close… for an improvement, "Set to Stopped…" (or the renamed label) for an AI initiative, nothing while the Feature is not finished or the entry already ended.
+
+**TC-RFE-06 Why Create Feature is disabled** — Req RFE-01, RFE-02 — L1 `record-feature.test.mjs` ("RFE-01, RFE-02: why Create Feature is disabled — the right first, then the file, the sample, the connection, the Epic (with where to set it) (TC-RFE-06)"; "RFE-01: Create Feature… only on an open entry without a Feature — not on a closed improvement or a Stopped AI initiative (any label) until it is reopened (TC-RFE-06)"): the reasons in their order, the no-Epic reason naming ⚙ and the Admin path; Create Feature… offered only to a manager on an open entry without a Feature — not on a closed improvement or a Stopped AI initiative, again once reopened; also E2E `record-improvement.e2e.mjs` (TC-IMP-01): hidden on the closed improvement, back after Reopen.
+
+**TC-RFE-07 A manager creates a Feature from an improvement and closes it once the Feature is Done** — Req RFE-01, RFE-02, RFE-03, RFE-04, RFE-05, RFE-06, RFE-07, RFE-08 — **UAT** — E2E `records-create-feature.e2e.mjs` ("TC-RFE-07: a manager sets the Epic for created Features, creates a Feature with 3 User Stories from an improvement, follows its ID, State and progress in the column Feature, and closes the improvement when the Feature is Done"): against a mocked GitHub and a fake dev.azure.com, also with `E2E_CPU_SLOWDOWN=4` — the disabled Create Feature… with the reason and the item ⚙; the Epic chosen with the Epic picker and saved (schema 4, audit, commit message); the pop-up with the title pre-filled, nobody assigned and the DoD empty, its reasons, the field **Action items (optional)** with the line "Each action item becomes a User Story under the Feature", the live "3 action items" count and **Create Feature and 3 action items**; the Feature under the Epic in its Area Path and the PI with the Description of RFE-04 and three User Stories in the Sprint, nothing else written to Azure DevOps; the link in Git without an e-mail address; the column "#id · State · n of m closed" with the link; ↻ "Read the created Features again" among the table's actions on the one line of its controls at 1440 px (filters, Search, Reset filters, Filter by column, Group by, ↻, Columns, density, Export: the same top within 3 px, each 36 px tall, in this order; UI-40) and no line above the table; after the Feature is Done ↻ shows the offer, which closes the improvement only after the confirmation, nothing created twice. UAT with TD-RFE.
+
 ## 7. Requirements coverage matrix
 
 | Requirement | Test cases |
@@ -4752,7 +4793,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | CON-91 | TC-ACC-04 |
 | CON-92 | TC-ACC-04, TC-ACC-05 |
 | CON-93 | TC-CON-57, TC-CMR-03 |
-| CON-94 | TC-CON-58, TC-OND-06, TC-CON-70, TC-CON-71, TC-PUB-01, TC-REC-04 |
+| CON-94 | TC-CON-58, TC-OND-06, TC-CON-70, TC-CON-71, TC-PUB-01, TC-REC-04, TC-CON-90 |
 | CON-95 | TC-CON-59, TC-CON-60 |
 | CON-96 | TC-CON-60 |
 | CON-97 | TC-CON-60 |
@@ -5111,7 +5152,7 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | UI-37 | TC-UI-33, TC-CAP-50, TC-CAP-51, TC-UI-36 |
 | UI-38 | TC-UI-34 |
 | UI-39 | TC-UI-35 |
-| UI-40 | TC-UI-36 |
+| UI-40 | TC-UI-36, TC-RFE-07 |
 | CI-01…04 | TC-INS-04, TC-CI-01 |
 | CI-05 | TC-UPD-01 |
 | CI-06 | TC-CI-02 |
@@ -6056,6 +6097,19 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | RCF-15 | TC-RCF-13, TC-RCF-12 |
 | RCF-16 | TC-RCF-14, TC-RCF-12 |
 | RCF-17 | TC-RCF-15, TC-RCF-12 |
+| RCF-18 | TC-RCF-16, TC-RCF-17 |
+| RCF-19 | TC-RCF-16, TC-RCF-18 |
+| RCF-20 | TC-RCF-16, TC-RCF-17, TC-RFE-02 |
+| RCF-21 | TC-RCF-16, TC-RCF-18 |
+| RCF-22 | TC-RCF-16, TC-RCF-19 |
+| RFE-01 | TC-RFE-06, TC-RFE-07, TC-IMP-01 |
+| RFE-02 | TC-RFE-02, TC-RFE-06, TC-RFE-07 |
+| RFE-03 | TC-RFE-01, TC-RFE-07 |
+| RFE-04 | TC-RFE-01, TC-RFE-07 |
+| RFE-05 | TC-RFE-02, TC-RFE-03, TC-RFE-07 |
+| RFE-06 | TC-RFE-04, TC-RFE-07 |
+| RFE-07 | TC-RFE-05, TC-RFE-07 |
+| RFE-08 | TC-RFE-02, TC-RFE-07 |
 
 ### Use-case coverage
 
@@ -6106,12 +6160,13 @@ Test data for this section (TD-RCF): Git storage connected with a write token an
 | UC-43 | TC-TOUR-01…06 |
 | UC-44 | TC-SPD-01…16 |
 | UC-45 | TC-DMS-01…17 |
-| UC-46 | TC-RSK-01…12, TC-PIR-279, TC-PIR-280, TC-PIR-281 |
+| UC-46 | TC-RSK-01…12, TC-PIR-279, TC-PIR-280, TC-PIR-281, TC-RCF-16 |
 | UC-47 | TC-IMP-01…06, TC-AII-01…07 |
 | UC-48 | TC-DSC-01…15 |
 | UC-49 | TC-REC-01…17 |
 | UC-50 | TC-CMR-01…21, TC-QV-16, TC-QV-26, TC-QV-33, TC-QV-45, TC-CNB-01, TC-STR-08, TC-PCK-01 |
-| UC-51 | TC-RCF-01…15, TC-REC-01 |
+| UC-51 | TC-RCF-01…19, TC-REC-01 |
+| UC-52 | TC-RFE-01…07 |
 
 ## 8. Result record
 
