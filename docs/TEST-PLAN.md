@@ -3667,6 +3667,26 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-298 The Scrum Master sets the reminder days** — Req PIR-217, PIR-214 — **UAT** — E2E `pi-review-reminder.e2e.mjs` ("TC-PIR-298: the Scrum Master sets the reminder to 20 days in PI Review setup → Review start; 15 days before the end Rita is reminded"): the panel Review reminder shows "10 days (the default)"; Edit reminder… holds 10; 61 disables Save to Git with "Enter a whole number of days from 1 to 60."; 20 saved to Git (`reminderDays` 20, the form's fields kept), the summary "20 days"; 15 days before the end the pop-up comes ("— in 15 days."), Later, the notice stays; a reload asks again.
 
+**TC-PIR-299 The reminder window with a meeting date** — Req PIR-219, PIR-216 — L1 `pi-review-reminder.test.mjs` ("PIR-219: with a meeting date the window goes on until the meeting − 1 — meeting − 1 yes, the meeting day no; it starts N days before the end or the meeting, whichever comes first; without one, as before (TC-PIR-299)"): end 20 Dec, meeting 23 Dec, N 10: 9 Dec no, 10 Dec yes, 20 Dec yes, 21 Dec yes, 22 Dec (meeting − 1) yes, 23 Dec (meeting day) no, 24 Dec no; a meeting before the end (8 Dec, N 3): 4 Dec no, 5 Dec yes, 7 Dec yes, 8 Dec no, 18 Dec no; without a meeting date: as PIR-216; the closing PI carries its meeting and days to it, and after the end date it is closing until meeting − 1.
+
+**TC-PIR-300 The reminder's two lines** — Req PIR-219, PIR-214, PIR-215 — L1 `pi-review-reminder.test.mjs` ("PIR-219: the reminder’s two lines — the PI closes (or closed) and the PI Review meeting (TC-PIR-300)"): "PI 26.4 closes on {11 Dec 2026} — in 2 days.", "PI Review meeting on {15 Dec 2026} — in 6 days.", "in 1 day", and after the end date "PI 26.4 closed on {date}.".
+
+**TC-PIR-301 The meeting dates in the PI Review form setup** — Req PIR-218 — L1 `pi-review-reminder.test.mjs` ("PIR-218: the meeting dates in the PI Review form setup — read strictly (a PI key, a real day), never refusing the file, written, merged PI by PI, matched by the PI number (TC-PIR-301)"): keys "PI 26.4", "PI 2026.4" accepted, "26.4", "PI26.4", "pi 26.4", "PI 26", "Sprint 1" refused; an older file without the key read and written without it; a set date written and read back, found for PI 26.4 and PI 2026.4; a bad day (30 Feb, 15.06.2027, a number), a bad key and a value that is not an object left out with the form still in use; the editor's check names a bad entry; two saves merged PI by PI, the later save winning on the same PI, a cleared date staying cleared.
+
+**TC-PIR-302 Which PI is offered for the move** — Req PIR-220 — L1 `pi-review-move.test.mjs` ("PIR-220: which PI — the latest meeting that has passed (from the day after it, local day), holding my Features (TC-PIR-302)"): the meeting day no, the day after yes; none without a meeting date or without my Features; two meetings held: the later one.
+
+**TC-PIR-303 Which Features move, and where** — Req PIR-220 — L1 `pi-review-move.test.mjs` ("PIR-220: which Features — only mine, only my own latest review for the PI saying Yes, Moves to known, not already moved (TC-PIR-303)"; "PIR-220: where to — the PI node by its number; with several, the one beside the Feature’s own PI; unknown or ambiguous: none (TC-PIR-303)"): of seven Features only the one whose own latest review says Yes is offered — not No, not Partly, not another person's review, not another person's Feature, not when my later review says No, not a Moves to PI that is not known, not a review for another PI, not a Feature already in the PI; Moves to "PI 2027.1" is PI 27.1; the target is the PI node, not a Sprint; with two PI nodes of the number the one beside the Feature's PI, otherwise none; the open User Stories (not Closed, Removed or already moved) whoever they belong to; a Discussion being read: not known; a failed read: left out; a stored review counts; without my name nothing is known.
+
+**TC-PIR-304 The move pop-up's words and one start pop-up at a time** — Req PIR-221, PIR-219 — L1 `pi-review-move.test.mjs` ("PIR-221: the words and the start slot shared with the reminder (TC-PIR-304)"): "Move 1 Feature to PI 27.1", "Move 1 Feature", "Move 2 Features to their next PI"; the slot taken by the reminder refuses the move pop-up until it is freed.
+
+**TC-PIR-305 The move writes only the Iteration Path** — Req PIR-222 — L1 `pi-review-move.test.mjs` ("PIR-222: the write — each Feature then its open User Stories, Iteration Path only, read again first; a failed Feature keeps its stories; the result (TC-PIR-305)"): the writes in order Feature 201, stories 301, 302, Feature 206 — each `{ iterationPath: 'Q\\PI 27.1' }` only; 206 failing is named with "Its User Stories were not moved."; "Moved 1 Feature and 2 User Stories to PI 27.1 (#201, #301, #302)."; a Feature moved meanwhile (read again) and a story Closed meanwhile are left alone, nothing written.
+
+**TC-PIR-306 The Scrum Master sets the PI Review meeting date** — Req PIR-218 — **UAT** — E2E `pi-review-meeting.e2e.mjs` ("TC-PIR-306: the Scrum Master sets the PI Review meeting date of PI 2026.4 in PI Review setup → Review start"): the panel PI Review meeting lists PI 2027.1 and PI 2026.4 "Not set"; Edit meeting dates… shows an empty date per PI with "PI 2026.4 ends on December 20, 2026."; Save to Git disabled with "Nothing changed yet."; 23 Dec 2026 saved to Git (`meetingDates` {"PI 2026.4": "2026-12-23"}, the five form fields kept); the summary shows the date.
+
+**TC-PIR-307 The reminder names the meeting and stops on the meeting day** — Req PIR-219, PIR-214, PIR-215 — **UAT** — E2E `pi-review-meeting.e2e.mjs` ("TC-PIR-307: with the meeting on 23 Dec the reminder shows when the PI closes and when the meeting is, goes on after the end date until the day before the meeting and stops on the meeting day"): the browser's clock fixed; 15 Dec: the pop-up "5 Features to review for PI 2026.4" with exactly "PI 2026.4 closes on December 20, 2026 — in 5 days." and "PI Review meeting on December 23, 2026 — in 8 days.", the notice with both; 22 Dec (after the end date): "PI 2026.4 closed on December 20, 2026." and "— in 1 day."; 23 Dec: no pop-up, no notice, no move pop-up (My PI Review's statuses read).
+
+**TC-PIR-308 The move after the meeting** — Req PIR-220, PIR-221, PIR-222 — **UAT** — E2E `pi-review-meeting.e2e.mjs` ("TC-PIR-308: the day after the meeting Rita is asked to move only her Features her review says Yes for; Later, asked again on the next opening; Move writes the Feature and its open User Stories, then nothing is asked"): 24 Dec, meeting 23 Dec; the pop-up "Move 2 Features to PI 2027.1" lists #201 (2 open User Stories) and #206 (0) — not No, Partly, Ben's review of Rita's Feature nor Ben's Feature; no reminder; Later writes nothing; a reload asks again; Move 2 Features sends four PATCHes to dev.azure.com (201, 401, 402, 206), each only `/fields/System.IterationPath` = `Project\PI 2027.1` (the Closed story 403 and the other Feature's story 404 untouched); Background jobs says "Moved 2 Features and 2 User Stories to PI 2027.1 (#201, #401, #402, #206)."; after a reload and the fetch, nothing is asked.
+
 
 **TC-PIR-268 The new placeholders in the one list and the upload warning** — Req PIR-196, PIR-197, PIR-195, PIR-111 — L1 `pi-meeting-feature-texts.test.mjs` ("PIR-196, PIR-197: the placeholders are in the one list (the setup’s table, the upload check); a {Field:Name} the form does not have is named in the upload warning (TC-PIR-268)"): the six entries ({ReviewedOffline} of PIR-195 too) are in the list once; a template using {Field:Nope} is warned "Unknown placeholders, left as written: {Field:Nope}." with the form's fields, the others known.
 
@@ -5847,10 +5867,15 @@ Test data for this section (TD-RFE): Git storage connected with a write token an
 | PIR-211 | TC-PIR-289, TC-PIR-290 |
 | PIR-212 | TC-PIR-290 |
 | PIR-213 | TC-PIR-291 |
-| PIR-214 | TC-PIR-294, TC-PIR-296, TC-PIR-298 |
-| PIR-215 | TC-PIR-294, TC-PIR-296 |
-| PIR-216 | TC-PIR-292, TC-PIR-293, TC-PIR-296, TC-PIR-297 |
+| PIR-214 | TC-PIR-294, TC-PIR-296, TC-PIR-298, TC-PIR-300, TC-PIR-307 |
+| PIR-215 | TC-PIR-294, TC-PIR-296, TC-PIR-300, TC-PIR-307 |
+| PIR-216 | TC-PIR-292, TC-PIR-293, TC-PIR-296, TC-PIR-297, TC-PIR-299 |
 | PIR-217 | TC-PIR-295, TC-PIR-298 |
+| PIR-218 | TC-PIR-301, TC-PIR-306 |
+| PIR-219 | TC-PIR-299, TC-PIR-300, TC-PIR-304, TC-PIR-307 |
+| PIR-220 | TC-PIR-302, TC-PIR-303, TC-PIR-308 |
+| PIR-221 | TC-PIR-304, TC-PIR-308 |
+| PIR-222 | TC-PIR-305, TC-PIR-308 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |
@@ -6172,7 +6197,7 @@ Test data for this section (TD-RFE): Git storage connected with a write token an
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…145, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…30, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…298, TC-REC-16 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…308, TC-REC-16 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 | UC-42 | TC-PUB-01…13 |
 | UC-43 | TC-TOUR-01…06 |
