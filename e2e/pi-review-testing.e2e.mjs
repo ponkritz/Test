@@ -1,198 +1,285 @@
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync } from 'node:fs'
-import { loadSample, navigate, openPage, startApp, text } from './helpers.mjs'
+import { mkdirSync, readFileSync } from 'node:fs'
+import { loadSample, openPage, startApp, text } from './helpers.mjs'
 import { fakeGitHub } from './fakeGitHub.mjs'
-import { azureWrites, openFor, policy, reload, tia, tom, until } from './recordFixture.mjs'
+import { syntheticDeckTemplate } from './deckTemplate.mjs'
+import { defaultPolicy, serializeAccess } from '../src/access.ts'
 import { buildReviewComment } from '../src/piReviewPost.ts'
+import { builtInFormSetup, serializePiFormSetup } from '../src/piReviewSetup.ts'
+import { unzip } from '../src/xlsx.ts'
 
-// PI Review Testing (preview; PRT-01…PRT-14, UC-53): against a mocked GitHub (access.json; no pi-review-testing file
-// yet) and a fake dev.azure.com (the Features 205…207 in PI 2026.4, and their Discussions). Tom Owner (Tool Owner) opens
-// the preview page from Data Insights, reads the Discussions (GETs only), steps through the nine slides, writes an
-// Action, a focus area and an action list entry and saves them: pi-review-testing/PI-2026.4.json holds them with
-// display names only, nothing else is written to Git or Azure DevOps. Tia Member (Team Member) does not see the page.
-// With the synthetic sample the missing figures say why and nothing can be saved. Synthetic data only; every step waits
-// for what it needs, never for a time. PI_TESTING_SHOTS=<folder>: screenshots of the page at device scale 2.
+// PI Review Testing (preview; PRT-01…PRT-21, UC-53; TC-PRT-01 UAT) against a mocked GitHub (access.json, pi-review-form.json
+// with the start date, the team's PowerPoint template in Storage; no pi-review-testing file yet) and a fake dev.azure.com
+// dated around today (the Features 201…203 of PI 2026.4 and their Discussions). Rita Gomez is the Scrum Master; Ken Ito a
+// Team Member. Rita opens the real PI Review Meeting on PI Review and then PI Review Testing's: the same slides, with the
+// question → action slides added; she writes an Action, moves a slide, writes a focus area and an action, downloads the
+// HTML and the .pptx (nothing written to Git) and saves (pi-review-testing/PI-2026.4.json only, nothing in the real
+// meeting's folder). Synthetic data only; every step waits for what it needs (the dialog, the counter, the slide, the
+// file in Git, the download), never for a time. PI_TESTING_SHOTS=<folder>: screenshots at device scale 2.
 let app
 before(async () => { app = await startApp() })
 after(async () => { await app.stop() })
 const shots = process.env.PI_TESTING_SHOTS
-const shot = async (page, name) => { if (!shots) return; mkdirSync(shots, { recursive: true }); await page.locator('section.content').screenshot({ path: `${shots}/pi-testing-${name}.png` }) }
-const path = 'pi-review-testing/PI-2026.4.json'
-const today = new Date().toISOString().slice(0, 10)
-const review = (id, form) => ({ id, text: buildReviewComment({ struggles: 'None', move: 'No', moveReason: '', movePi: 'PI 2027.1', remarks: '', reviewedPi: 'PI 2026.4', mode: '', ...form }), createdBy: tom, createdDate: `${today}T09:00:00Z` })
-const discussions = {
-  205: [review(51, { learnings: 'Book the rig early', struggles: 'Vendor was late' })],
-  206: [review(61, { learnings: 'Book the rig early\nPair on the audit pack', move: 'Yes', moveReason: 'Waiting for the vendor' })],
-  207: [review(71, { learnings: 'Label printer works', struggles: 'Vendor was late' })],
-}
-const comments = (reads) => (route) => {
-  const found = /\/_apis\/wit\/workItems\/(\d+)\/comments$/.exec(decodeURIComponent(new URL(route.request().url()).pathname))
-  if (!found) return route.fallback()
-  reads.push(Number(found[1]))
-  const list = discussions[Number(found[1])] ?? []
-  return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ comments: list, count: list.length }) })
-}
-const menu = (page) => page.locator('.sidebar nav button', { hasText: /^\W*PI Review Testing$/ })
-async function openTesting(page) {
-  await menu(page).click()
-  await page.locator('header.topbar h1', { hasText: 'PI Review Testing' }).waitFor()
-  const stage = page.locator('.prt-stage')
-  await stage.waitFor()
-  return stage
-}
-const slideTitle = (page) => text(page.locator('.prt-slide .prt-title'))
-const next = (page) => page.locator('.prt-nav').getByRole('button', { name: 'Next →' }).click()
-const tiles = async (page) => (await page.locator('.prt-tile').all()).map((tile) => tile)
-async function tileOf(page, label) {
-  const tile = page.locator('.prt-tile', { has: page.locator('.prt-tile-label', { hasText: label }) })
-  return { value: await text(tile.locator('.prt-tile-value')), detail: await text(tile.locator('small')) }
-}
+const shot = async (target, name) => { if (!shots) return; mkdirSync(shots, { recursive: true }); await target.evaluate((modal) => { const stage = modal.querySelector('.pir-deck-stage'); if (stage) stage.scrollTop = 0 }); await target.screenshot({ path: `${shots}/pi-testing-full-${name}.png` }) }
 
-test('TC-PRT-01: PI Review Testing (preview) — a Tool Owner reads the Discussions, steps through the nine slides, writes an Action, a focus area and an action and saves them to pi-review-testing/PI-2026.4.json; a Team Member does not see the page', async () => {
-  const gh = fakeGitHub({ files: { 'access.json': policy() } })
-  const scale = shots ? 2 : undefined
-  const { page, context, errors, calls } = await openFor(app, gh, tom.uniqueName, { scale })
-  const reads = []
-  await context.route('https://dev.azure.com/**', comments(reads))
-  // PRT-01: under Data Insights, right after PI Review; the title with the Preview pill; the intro says it is a trial.
+const dayFromToday = (offset) => { const now = new Date(); return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offset)).toISOString().slice(0, 10) }
+const start = dayFromToday(-65)
+const rita = { displayName: 'Rita Gomez', uniqueName: 'rita.gomez@example.com' }, ken = { displayName: 'Ken Ito', uniqueName: 'ken.ito@example.com' }
+const raw = (id, type, title, iterationPath, parent, assignee = rita) => ({ id, rev: 1, fields: { 'System.TeamProject': 'Project', 'System.WorkItemType': type, 'System.Title': title, 'System.State': 'Active', 'System.AreaPath': 'Project\\Quality', 'System.IterationPath': iterationPath, ...(parent ? { 'System.Parent': parent } : {}), 'System.AssignedTo': assignee } })
+const world = () => [raw(100, 'Epic', 'DP releases', 'Project'), raw(201, 'Feature', 'Lab rig upgrade', 'Project\\PI 2026.4', 100), raw(202, 'Feature', 'Supplier audit pack', 'Project\\PI 2026.4', 100, ken), raw(203, 'Feature', 'Fixture library refresh', 'Project\\PI 2026.4', 100)]
+const span = (from, to) => ({ startDate: `${from}T00:00:00Z`, finishDate: `${to}T00:00:00Z` })
+const node = (path, children = [], attributes) => ({ name: path.split('\\').at(-1) || 'Project', path: `\\Project\\Iteration${path ? `\\${path}` : ''}`, ...(attributes ? { attributes } : {}), children })
+const tree = () => node('', [
+  node('PI 2026.3', [], span(dayFromToday(-160), dayFromToday(-66))),
+  node('PI 2026.4', [node('PI 2026.4\\Sprint 1', [], span(start, dayFromToday(-30))), node('PI 2026.4\\Sprint 2', [], span(dayFromToday(-29), dayFromToday(25)))]),
+  node('PI 2027.1', [], span(dayFromToday(26), dayFromToday(115))),
+])
+const review = (id, offset, form, author = rita) => ({ id, text: buildReviewComment({ struggles: 'None', move: 'No', moveReason: '', movePi: 'PI 2027.1', remarks: '', reviewedPi: 'PI 2026.4', ...form }), createdBy: author, createdDate: `${dayFromToday(offset)}T10:00:00Z` })
+const comments = () => ({
+  201: [review(12, -5, { learnings: 'Calibrate first', struggles: 'Vendor was late', mode: 'Discuss during Meeting' })],
+  202: [review(21, -4, { learnings: 'Book the auditor early', mode: '' }, ken)],
+  203: [review(31, -3, { learnings: 'Refresh the library monthly', mode: '' })],
+})
+function fakeAzure(state) {
+  return (route) => {
+    const request = route.request(), url = new URL(request.url()), path = decodeURIComponent(url.pathname)
+    const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
+    if (request.method() !== 'GET' && !path.endsWith('/_apis/wit/workitemsbatch') && !path.endsWith('/_apis/wit/wiql')) state.writes.push(`${request.method()} ${path}`)
+    if (path.endsWith('/_apis/work/teamsettings/teamfieldvalues')) return json({ field: { referenceName: 'System.AreaPath' }, values: [{ value: 'Project\\Quality', includeChildren: true }] })
+    if (path.endsWith('/_apis/work/backlogs/Microsoft.EpicCategory/workItems')) return json({ workItems: state.world.filter((item) => item.fields['System.WorkItemType'] === 'Epic').map((item) => ({ target: { id: item.id } })) })
+    if (path.endsWith('/_apis/wit/workitemsbatch')) { const ids = JSON.parse(request.postData() ?? '{}').ids ?? []; return json({ value: state.world.filter((item) => ids.includes(item.id)) }) }
+    if (path.endsWith('/_apis/wit/wiql')) {
+      const query = JSON.parse(request.postData() ?? '{}').query ?? ''
+      const parents = (/\[System\.Parent\] IN \(([\d,]+)\)/.exec(query)?.[1] ?? '').split(',').map(Number), after = Number(/\[System\.Id\] > (\d+)/.exec(query)?.[1] ?? 0)
+      return json({ workItems: state.world.filter((item) => parents.includes(item.fields['System.Parent']) && item.id > after).map((item) => ({ id: item.id })) })
+    }
+    if (path.endsWith('/_apis/work/teamsettings/iterations')) return json({ value: [] })
+    if (path.endsWith('/_apis/wit/classificationnodes/iterations')) return json(tree())
+    if (/\/teams\/[^/]+\/members/.test(path)) return json({ value: [] })
+    const found = /\/_apis\/wit\/workItems\/(\d+)\/comments$/.exec(path)
+    if (found) { const list = state.comments[Number(found[1])] ?? []; return json({ comments: list, count: list.length }) }
+    return json({ value: [] })
+  }
+}
+// The team's template in Storage (bytes, read raw); every other request goes on to the shared fake.
+function templateStore(bytes) {
+  return (route) => {
+    const request = route.request(), accept = request.headers().accept ?? ''
+    if (request.method() !== 'GET') return route.fallback()
+    if (/raw/.test(accept)) return route.fulfill({ status: 200, contentType: 'application/octet-stream', body: Buffer.from(bytes) })
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'file', name: 'pi-meeting-template.pptx', path: 'pi-meeting-template.pptx', size: bytes.length, encoding: 'none', content: '', sha: 'a'.repeat(40) }) })
+  }
+}
+const policy = () => { const value = defaultPolicy(); value.defaultRole = 'Team Member'; value.members = { 'rita.gomez@example.com': ['Scrum Master'] }; return serializeAccess(value) }
+async function open(gh, email, template) {
+  const state = { world: world(), comments: comments(), writes: [] }
+  const profile = { id: 'tw-prt', url: 'https://dev.azure.com/example/Project/_backlogs/backlog/Team%20A/Features', reason: 'Time Writing', token: 'x'.repeat(52), role: 'time-tracking', creatorEmail: email }
+  const { page, context, errors } = await openPage(app, { width: 1440, height: 900, scale: shots ? 2 : undefined, init: ({ connection, mail }) => {
+    localStorage.setItem('demand-planning-azure-connection-profiles-v1', JSON.stringify([connection]))
+    localStorage.setItem('demand-planning-git-storage-v1', JSON.stringify({ owner: 'example', repo: 'storage', branch: 'main', path: 'planning-data.json' }))
+    localStorage.setItem('demand-planning-git-token-v1', 'test-token')
+    localStorage.setItem('demand-planning-work-email-v1', mail)
+  }, initArg: { connection: profile, mail: email } })
+  await page.emulateMedia({ colorScheme: 'light' })
+  await context.route('https://api.github.com/**', gh.route)
+  if (template) await context.route(/^https:\/\/api\.github\.com\/repos\/example\/storage\/contents\/pi-meeting-template\.pptx/, templateStore(template))
+  await context.route('https://dev.azure.com/**', fakeAzure(state))
+  const guide = page.getByRole('dialog').filter({ hasText: 'Could not fetch from Azure DevOps' })
+  await page.addLocatorHandler(guide, () => guide.getByRole('button', { name: 'Close', exact: true }).last().click())
+  await page.reload()
+  await page.locator('.sidebar nav').waitFor()
+  return { page, context, errors, state }
+}
+const until = async (check, what) => { for (const end = Date.now() + 60000; Date.now() < end;) { if (await check()) return; await new Promise((resolve) => setTimeout(resolve, 50)) } assert.fail(`timed out waiting for ${what}`) }
+const menu = (page, label) => page.locator('.sidebar nav button', { hasText: new RegExp(`^\\W*${label}$`) })
+async function go(page, label) {
+  await menu(page, label).click()
+  await page.locator('header.topbar h1', { hasText: label }).waitFor()
+  await page.locator('.page-loading').waitFor({ state: 'detached' })
+}
+// The slide on screen: its label without "n of N: " and its text (drawn in a shadow root).
+async function slideNow(dialog) {
+  const counter = await dialog.locator('.pir-deck-counter').innerText(), [at, total] = counter.split(' / ').map(Number)
+  const slide = dialog.locator(`.pir-deck-slide[aria-label^="${at} of ${total}: "]`)
+  await slide.locator('section.slide').waitFor()
+  return { at, total, label: (await slide.getAttribute('aria-label')).replace(/^\d+ of \d+: /, ''), text: await slide.evaluate((host) => host.shadowRoot.querySelector('section.slide').innerText.replace(/\s+/g, ' ').trim()) }
+}
+// Every slide's label, stepping with Next and waiting for the counter and the slide each time.
+async function labelsShown(dialog) {
+  const counter = dialog.locator('.pir-deck-counter')
+  await dialog.locator('.pir-deck-stage').focus()
+  await dialog.page().keyboard.press('Home')
+  await counter.filter({ hasText: /^1 \/ \d+$/ }).waitFor()
+  const total = Number((await counter.innerText()).split(' / ')[1]), labels = []
+  for (let at = 1; at <= total; at += 1) {
+    await counter.filter({ hasText: `${at} / ${total}` }).waitFor()
+    const slide = dialog.locator(`.pir-deck-slide[aria-label^="${at} of ${total}: "]`)
+    await slide.waitFor()
+    labels.push((await slide.getAttribute('aria-label')).replace(/^\d+ of \d+: /, ''))
+    if (at < total) await dialog.getByRole('button', { name: 'Next', exact: true }).click()
+  }
+  return labels
+}
+// Step to the slide with this label (from the first slide on).
+async function slideTo(dialog, label) {
+  await dialog.locator('.pir-deck-stage').focus()
+  await dialog.page().keyboard.press('Home')
+  const counter = dialog.locator('.pir-deck-counter')
+  await counter.filter({ hasText: /^1 \/ \d+$/ }).waitFor()
+  const total = Number((await counter.innerText()).split(' / ')[1])
+  for (let at = 1; at <= total; at += 1) {
+    await counter.filter({ hasText: `${at} / ${total}` }).waitFor()
+    const slide = dialog.locator(`.pir-deck-slide[aria-label^="${at} of ${total}: "]`)
+    await slide.waitFor()
+    if ((await slide.getAttribute('aria-label')).endsWith(`: ${label}`)) return
+    if (at < total) await dialog.getByRole('button', { name: 'Next', exact: true }).click()
+  }
+  assert.fail(`no slide ${label}`)
+}
+const questions = ['Did we serve the teams, within our capacity?', 'Did we do what we committed to?', 'Is quality getting better or worse?', 'What do we keep, what do we change?', 'Which risks need a decision?', 'Which improvements do we take on?', 'Focus areas for the next PI', 'Action list']
+const path = 'pi-review-testing/PI-2026.4.json'
+
+test('TC-PRT-01: PI Review Testing (preview) — the Scrum Master opens the full PI Review Meeting with the question → action slides in the team template, writes an Action, moves an action slide, writes a focus area and an action, downloads the HTML and the .pptx (not saved to Git) and saves to pi-review-testing/PI-2026.4.json only; a Team Member does not see the page', async () => {
+  const gh = fakeGitHub({ files: { 'access.json': policy(), 'pi-review-form.json': serializePiFormSetup({ ...builtInFormSetup(), reviewStart: start }) } })
+  const template = syntheticDeckTemplate({ look: true })
+  const { page, context, errors, state } = await open(gh, rita.uniqueName, template)
+  // PRT-01: under Data Insights, right after PI Review; the Preview pill.
   const names = (await page.locator('.sidebar nav button').allInnerTexts()).map((label) => label.replace(/^\W+/, '').trim())
   assert.equal(names[names.indexOf('PI Review') + 1], 'PI Review Testing')
-  const stage = await openTesting(page)
-  assert.equal(await text(page.locator('header.topbar h1')), 'PI Review Testing Preview')
-  assert.match(await text(page.locator('.page-toolbar > p')), /^Preview\. A trial PI Review presentation beside the existing PI Review Meeting/)
-  // PRT-02, PRT-03: the title slide of the current PI.
+
+  // The real PI Review Meeting of PI 2026.4 (PI Review → Open PI Meeting): its slides, for comparison.
+  await go(page, 'PI Review')
+  await page.locator('.pir-table tr[data-row-key="example/project/203"]').waitFor()
+  await page.getByRole('button', { name: 'Open PI Meeting', exact: true }).click()
+  const real = page.getByRole('dialog', { name: /^PI Review Meeting — PI 2026\.4 · / })
+  await real.locator('.pir-deck-slide').waitFor()
+  const meetingLabels = await labelsShown(real)
+  await real.locator('.modal-actions').getByRole('button', { name: 'Close', exact: true }).click()
+  await real.waitFor({ state: 'detached' })
+
+  // PRT-15: PI Review Testing → Open PI Meeting builds the same meeting, with the question → action slides added.
+  await go(page, 'PI Review Testing')
+  assert.match(await text(page.locator('header.topbar h1')), /^PI Review Testing Preview$/)
   assert.equal(await page.getByRole('combobox', { name: 'PI' }).inputValue().then((value) => value.endsWith('PI 2026.4')), true)
-  assert.equal(await slideTitle(page), 'PI 2026.4 review — Quality')
-  assert.match(await text(page.locator('.prt-cover')), /Meeting date: not set .* Team: Project/)
-  assert.equal(await text(page.locator('.prt-counter')), '1 / 9')
-  assert.match(await text(page.locator('.prt-footer')), /^1 PI 2026\.4 review — Quality Source:/)
-  // PRT-13: the Discussions read — GETs only.
-  await page.getByRole('button', { name: '↻ Read the Discussions' }).click()
-  await until(async () => new Set(reads).size === 3 && (await page.getByRole('button', { name: '↻ Read the Discussions' }).isEnabled()), `the three Discussions read (${reads.join(',')})`)
-  // PRT-04: Service and capacity — three tiles; the stream most over plan is Not available with why.
-  await stage.press('ArrowRight')
-  assert.equal(await slideTitle(page), 'Did we serve the teams, within our capacity?')
-  assert.equal((await tiles(page)).length, 3)
-  const over = await tileOf(page, 'Stream most over plan')
-  assert.equal(over.value, 'Not available')
-  assert.match(over.detail, /no planned hours per stream/)
-  // PRT-05: Our objectives — from the reviews just read (205 and 207: Move = No; 206: Yes).
-  await next(page)
-  assert.equal(await slideTitle(page), 'Did we do what we committed to?')
-  await until(async () => (await tileOf(page, 'Features achieved')).value === '2', 'the reviews counted')
-  assert.equal((await tileOf(page, 'Features to move')).value, '1')
-  await page.getByRole('textbox', { name: 'Action of our objectives' }).fill('Finish the audit pack before PI 2027.1 planning')
-  await page.locator('.page-actions', { hasText: 'Changes not saved yet' }).waitFor()
-  await shot(page, 'objectives')
-  // PRT-06: Quality health — not in the tool yet, no figures.
-  await next(page)
-  assert.equal(await slideTitle(page), 'Is quality getting better or worse?')
-  assert.match(await text(page.locator('.prt-body')), /^Not in the tool yet\./)
-  assert.equal(await page.locator('.prt-tile').count(), 0)
-  // PRT-07: Learnings — the themes, once per Feature, the most frequent first.
-  await next(page)
-  assert.deepEqual((await page.locator('.prt-columns > div').first().locator('li').allInnerTexts()).map((line) => line.trim()), ['Book the rig early (2 Features)', 'Pair on the audit pack (1 Feature)', 'Label printer works (1 Feature)'])
-  assert.deepEqual((await page.locator('.prt-columns > div').nth(1).locator('li').allInnerTexts()).map((line) => line.trim()), ['Vendor was late (2 Features)'])
-  await shot(page, 'learnings')
-  // PRT-08: Risks — none yet; Record risk… opens the app's own pop-up.
-  await next(page)
-  assert.equal(await slideTitle(page), 'Which risks need a decision?')
-  await page.locator('.prt-body', { hasText: 'No open risks.' }).waitFor()
-  await page.getByRole('button', { name: 'Record risk…' }).click()
-  const risk = page.getByRole('dialog', { name: 'Record risk', exact: true })
-  await risk.waitFor()
-  await risk.getByRole('button', { name: 'Cancel' }).click()
-  await risk.waitFor({ state: 'detached' })
-  // PRT-08: Improvements and AI initiatives — none yet; Record improvement… is offered.
-  await next(page)
-  await page.locator('.prt-body', { hasText: 'No open improvements.' }).waitFor()
-  await page.getByRole('button', { name: 'Record improvement…' }).waitFor()
-  // PRT-09: a focus area and an action of the action list (owner: me, a QMS-0025 item linked).
-  await stage.press('ArrowRight')
-  assert.equal(await slideTitle(page), 'Focus areas for the next PI')
-  await page.getByRole('textbox', { name: 'Focus area 1' }).fill('Shorter rig bookings')
-  await stage.press('End')
-  assert.equal(await slideTitle(page), 'Action list')
-  await page.getByRole('button', { name: '＋ Add action…' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Add action' })
-  assert.equal(await text(dialog.locator('.modal-actions .write-blocked')), 'Write the action.')
-  await dialog.getByRole('textbox', { name: 'Action' }).fill('Book the rig for PI 2027.1')
-  await dialog.getByLabel('Due date (optional)').fill('2027-01-15')
-  await dialog.getByRole('textbox', { name: 'QMS-0025 item ID (optional)' }).fill('206')
-  await dialog.getByRole('button', { name: 'Add', exact: true }).click()
-  await dialog.waitFor({ state: 'detached' })
-  const row = page.locator('.prt-table tbody tr')
-  assert.match(await text(row), /^Book the rig for PI 2027\.1 Tom Owner .*2027.* #206 Change… Remove…$/)
-  assert.equal(await row.getByRole('link', { name: 'Open #206 in Azure DevOps' }).getAttribute('href'), 'https://dev.azure.com/example/Project/_workitems/edit/206')
-  await shot(page, 'actions')
-  // PRT-10…PRT-12: Save to Git — its own file, display names only.
-  await page.getByRole('button', { name: 'Save to Git' }).click()
+  const opener = page.locator('.page-actions').getByRole('button', { name: 'Open PI Meeting', exact: true })
+  await until(() => opener.isEnabled(), 'Open PI Meeting enabled')
+  await opener.click()
+  const dialog = page.getByRole('dialog', { name: /^PI Review Meeting — PI 2026\.4 · / })
+  await dialog.locator('.pir-deck-slide').waitFor()
+  assert.equal(await text(dialog.locator('.modal-heading .eyebrow')), 'PI REVIEW TESTING · REVIEW')
+  assert.equal(await dialog.getByRole('radio', { name: 'Review', exact: true }).getAttribute('aria-checked'), 'true')
+  const labels = await labelsShown(dialog)
+  assert.deepEqual(labels.filter((label) => !questions.includes(label)), meetingLabels, 'the meeting’s own slides, in its order')
+  for (const question of questions) assert.equal(labels.filter((label) => label === question).length, 1, question)
+  // PRT-16: Focus areas and the Action list before the template’s closing slide (the last slide of the meeting).
+  assert.deepEqual(labels.slice(-3, -1), ['Focus areas for the next PI', 'Action list'])
+  assert.equal(labels.at(-1), meetingLabels.at(-1))
+
+  await slideTo(dialog, 'Summary')
+  await shot(dialog, '2-meeting-slide')
+  // PRT-16: an Action written under its slide shows on the slide.
+  await slideTo(dialog, 'Did we serve the teams, within our capacity?')
+  const service = await slideNow(dialog)
+  assert.match(service.text, /On the meeting’s slides: .*Action No action written yet\./i)
+  await dialog.getByRole('textbox', { name: 'Action of service and capacity' }).fill('Ask for two more testers')
+  await until(async () => /Action Ask for two more testers/i.test((await slideNow(dialog)).text), 'the Action on the slide')
+  await shot(dialog, '3-action-slide')
+
+  // PRT-17: Conduct — the arrangement list with the action slides as their own sections; the Action list moved above
+  // Focus areas (this page's arrangement only).
+  await dialog.getByRole('radio', { name: 'Conduct', exact: true }).click()
+  const arrange = dialog.locator('section[aria-label="Arrange slides"]')
+  await arrange.waitFor()
+  assert.equal(await arrange.locator('.pill', { hasText: /^Action$/ }).count(), 8)
+  await arrange.getByRole('button', { name: 'Move Action list up', exact: true }).click()
+  await until(async () => { const rows = (await arrange.locator('.pir-deck-list > li .pir-deck-name').allInnerTexts()).map((row) => row.trim()); return rows.indexOf('Action list') === rows.indexOf('Focus areas for the next PI') - 1 }, 'the Action list above Focus areas')
+  await dialog.evaluate((modal) => { modal.scrollTop = 0; modal.scrollLeft = 0; modal.querySelector('.pir-deck-arrange').scrollLeft = 0 })
+  await shot(dialog, '1-review-arrange')
+  // PRT-18: a focus area and an action of the action list.
+  await arrange.getByRole('button', { name: 'Focus areas for the next PI', exact: true }).click()
+  await dialog.getByRole('textbox', { name: 'Focus area 1' }).fill('Shorter rig bookings')
+  await arrange.getByRole('button', { name: 'Action list', exact: true }).click()
+  await dialog.getByRole('button', { name: '＋ Add action…' }).click()
+  const add = page.getByRole('dialog', { name: 'Add action' })
+  await add.getByRole('textbox', { name: 'Action' }).fill('Book the rig for PI 2027.1')
+  await add.getByLabel('Due date (optional)').fill('2027-01-15')
+  await add.getByRole('textbox', { name: 'QMS-0025 item ID (optional)' }).fill('201')
+  await add.getByRole('button', { name: 'Add', exact: true }).click()
+  await add.waitFor({ state: 'detached' })
+  await until(async () => { const now = await slideNow(dialog); return now.label === 'Action list' && now.text.includes('Book the rig for PI 2027.1') }, 'the action on the Action list slide')
+  await shot(dialog, '4-action-list')
+  const arranged = await labelsShown(dialog)
+  assert.deepEqual(arranged.slice(-3), ['Action list', 'Focus areas for the next PI', meetingLabels.at(-1)])
+
+  // PRT-19: Download HTML and .pptx — this page's arrangement and the typed texts; nothing written to Git.
+  const writesBefore = gh.writes.length
+  const [html] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Download HTML', exact: true }).click()])
+  assert.match(html.suggestedFilename(), /^PI-Review-Testing-PI-2026\.4-.*\.html$/)
+  const htmlText = readFileSync(await html.path(), 'utf8')
+  for (const typed of ['Ask for two more testers', 'Shorter rig bookings', 'Book the rig for PI 2027.1']) assert.ok(htmlText.includes(typed), typed)
+  const sections = [...htmlText.matchAll(/<section class="slide ([^"]*)"[^>]*aria-label="\d+ of \d+: ([^"]*)"/g)].map((found) => ({ kind: found[1], label: found[2] }))
+  assert.deepEqual(sections.slice(-3, -1).map((section) => section.label), ['Action list', 'Focus areas for the next PI'])
+  assert.match(sections.at(-1).kind, /tpl-closing/, 'the closing slide last')
+  const [pptx] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Download .pptx', exact: true }).click()])
+  assert.match(pptx.suggestedFilename(), /^PI-Review-Testing-PI-2026\.4-.*\.pptx$/)
+  const files = await unzip(new Uint8Array(readFileSync(await pptx.path())))
+  const xml = [...files].filter(([name]) => /^ppt\/slides\/slide\d+\.xml$/.test(name)).map(([, bytes]) => new TextDecoder().decode(bytes)).join('')
+  for (const typed of ['Ask for two more testers', 'Shorter rig bookings', 'Book the rig for PI 2027.1']) assert.ok(xml.includes(typed), typed)
+  assert.ok(!/Record risk|Create Feature/.test(xml) && !/Record risk|Create Feature/.test(htmlText), 'the on-screen buttons are not in the downloads')
+  assert.equal(gh.writes.length, writesBefore, 'the downloads write nothing to Git')
+
+  // PRT-10…PRT-12, PRT-17: Save to Git — its own file: Actions, focus areas, action list and this page's arrangement.
+  await dialog.locator('.modal-actions').getByRole('button', { name: 'Save to Git', exact: true }).click()
   await until(() => Boolean(gh.files()[path]), `${path} written`)
-  await page.locator('.page-actions', { hasText: 'Changes not saved yet' }).waitFor({ state: 'detached' })
   const saved = gh.files()[path], file = JSON.parse(saved)
-  assert.deepEqual({ ...file, items: file.items.map(({ id, ...item }) => (assert.match(id, /^t-[a-z0-9]{12}$/), item)), changedAt: typeof file.changedAt }, { schema: 1, kind: 'pi-review-testing', pi: 'PI 2026.4', actions: { objectives: 'Finish the audit pack before PI 2027.1 planning' }, focus: ['Shorter rig bookings'], items: [{ action: 'Book the rig for PI 2027.1', owner: 'Tom Owner', due: '2027-01-15', feature: 206 }], changedBy: 'Tom Owner', changedAt: 'string' })
+  assert.deepEqual(file.actions, { service: 'Ask for two more testers' })
+  assert.deepEqual(file.focus, ['Shorter rig bookings'])
+  assert.deepEqual(file.items.map(({ id: _id, ...item }) => item), [{ action: 'Book the rig for PI 2027.1', owner: 'Rita Gomez', due: '2027-01-15', feature: 201 }])
+  assert.ok(file.arrangement.sections.indexOf('testing:actions') < file.arrangement.sections.indexOf('testing:focus'), 'the arrangement saved with the notes')
   assert.ok(!/@|test-token|x{52}/.test(saved), 'no e-mail address, no token')
-  // PRT-14: nothing else is written by this page — no other Git file (the app's own weekly check of the PI reviews,
-  // DSC-10, stores pi-review/discussions/ at app start on any page), nothing to Azure DevOps.
-  assert.deepEqual(Object.keys(gh.files()).filter((file) => !file.startsWith('pi-review/discussions/')).sort(), ['access.json', path])
-  assert.deepEqual(gh.writes.filter((write) => write.paths?.some((file) => !file.startsWith('pi-review/discussions/'))).map((write) => write.paths), [[path]])
-  assert.deepEqual(azureWrites(calls), [])
-  // Read back after a reload.
-  await reload(page)
-  await openTesting(page)
-  await next(page); await next(page)
-  await until(async () => (await page.getByRole('textbox', { name: 'Action of our objectives' }).inputValue()) === 'Finish the audit pack before PI 2027.1 planning', 'the saved Action read back')
+  // PRT-21: the real meeting's files are untouched — nothing in pi-review/meetings/; nothing written to Azure DevOps.
+  const written = [...new Set(gh.writes.flatMap((write) => write.paths ?? []))]
+  assert.deepEqual(written.filter((file) => file.startsWith('pi-review/meetings/') || file.startsWith('pi-review-testing/')), [path])
+  assert.deepEqual(state.writes, [])
+  await dialog.locator('.modal-actions').getByRole('button', { name: 'Close', exact: true }).click()
+  await dialog.waitFor({ state: 'detached' })
+  // PRT-20: the overview on the page.
+  await page.locator('.prt-overview', { hasText: 'Ask for two more testers' }).waitFor()
   assert.deepEqual(errors, [])
   await context.close()
 
-  // PRT-01: a Team Member does not see the page by default.
-  const member = await openFor(app, gh, tia.uniqueName)
-  // Until the roles file is read every menu area shows (CON-101); then only the Team Member's.
-  await until(async () => (await menu(member.page).count()) === 0 && (await member.page.locator('.sidebar nav button', { hasText: /^\W*Team Capacity$/ }).count()) === 0, 'the Team Member menu')
-  await member.page.locator('.sidebar nav button', { hasText: /^\W*Risks$/ }).waitFor()
+  // PRT-01: a Team Member does not see the page (until the roles file is read every menu area shows, CON-101).
+  const member = await open(gh, ken.uniqueName)
+  await until(async () => (await menu(member.page, 'PI Review Testing').count()) === 0 && (await menu(member.page, 'Team Capacity').count()) === 0, 'the Team Member menu')
   assert.deepEqual(member.errors, [])
   await member.context.close()
 })
 
-test('TC-PRT-02: PI Review Testing with the synthetic sample — figures not worked out say why, Quality health is not in the tool, nothing is saved', async () => {
-  const { page, context, errors } = await openPage(app, { roles: true, width: 1440, height: 900, scale: shots ? 2 : undefined })
+test('TC-PRT-02: PI Review Testing with the synthetic sample — the meeting with its action slides on screen, nothing can be saved (and says why)', async () => {
+  const { page, context, errors } = await openPage(app, { roles: true, width: 1440, height: 900 })
   await page.emulateMedia({ colorScheme: 'light' })
   await loadSample(page)
-  await navigate(page, 'PI Review Testing')
-  const stage = page.locator('.prt-stage')
-  await stage.waitFor()
-  assert.match(await slideTitle(page), / review — Quality$/)
-  await shot(page, 'title')
-  await stage.press('ArrowRight')
-  // PRT-04: each figure has a value or Not available with why — never a made-up number.
-  await page.locator('.prt-tile').nth(2).waitFor()
-  for (const tile of await page.locator('.prt-tile').all()) {
-    const value = await text(tile.locator('.prt-tile-value')), detail = await text(tile.locator('small'))
-    assert.ok(detail.length > 0, 'a detail or a reason')
-    if (value === 'Not available') assert.ok(detail.length > 10, detail)
+  await go(page, 'PI Review Testing')
+  const opener = page.locator('.page-actions').getByRole('button', { name: 'Open PI Meeting', exact: true })
+  await until(async () => (await opener.isEnabled()) || (await page.locator('.page-actions .write-blocked').count()) > 0, 'Open PI Meeting enabled or why not')
+  if (!(await opener.isEnabled())) {
+    // A PI before "PI Review starts from", or without Features: the reason is shown.
+    assert.match(await text(page.locator('.page-actions .write-blocked').first()), /before PI Review starts|No Features in this PI|None of the Features/)
+  } else {
+    await opener.click()
+    const dialog = page.getByRole('dialog', { name: /^PI Review Meeting — / })
+    await dialog.locator('.pir-deck-slide').waitFor()
+    await slideTo(dialog, 'Did we do what we committed to?')
+    await dialog.getByRole('textbox', { name: 'Action of our objectives' }).fill('Try it out')
+    await until(async () => (await slideNow(dialog)).text.includes('Try it out'), 'the Action on the slide')
+    const save = dialog.locator('.modal-actions').getByRole('button', { name: 'Save to Git', exact: true })
+    assert.equal(await save.isDisabled(), true)
+    assert.equal(await text(dialog.locator('.modal-actions .write-blocked')), 'Synthetic sample data is loaded. Saving to Git is disabled.')
+    await dialog.locator('.modal-actions').getByRole('button', { name: 'Close', exact: true }).click()
+    await dialog.waitFor({ state: 'detached' })
+    await page.locator('.prt-overview', { hasText: 'Try it out' }).waitFor()
   }
-  await shot(page, 'service')
-  await stage.press('ArrowRight')
-  const achieved = await tileOf(page, 'Features achieved')
-  if (achieved.value === 'Not available') assert.match(achieved.detail, /Synthetic sample data is loaded|No Features in this PI/)
-  // PRT-12: an Action typed with the sample loaded cannot be saved, and says why.
-  await page.getByRole('textbox', { name: 'Action of our objectives' }).fill('Try it out')
-  assert.equal(await page.getByRole('button', { name: 'Save to Git' }).isDisabled(), true)
-  assert.equal(await text(page.locator('.page-actions .write-blocked')), 'Synthetic sample data is loaded. Saving to Git is disabled.')
-  // PRT-09: another PI with unsaved changes asks first.
-  await stage.press('Home')
-  const choices = await page.getByRole('combobox', { name: 'PI' }).locator('option').evaluateAll((options) => options.map((option) => option.value))
-  if (choices.length > 1) {
-    const now = await page.getByRole('combobox', { name: 'PI' }).inputValue()
-    await page.getByRole('combobox', { name: 'PI' }).selectOption(choices.find((value) => value !== now))
-    const asking = page.getByRole('dialog', { name: 'Discard the changes not saved?' })
-    await asking.getByRole('button', { name: 'Keep editing' }).click()
-    await asking.waitFor({ state: 'detached' })
-    assert.equal(await page.getByRole('combobox', { name: 'PI' }).inputValue(), now)
-  }
-  await stage.press('ArrowRight'); await stage.press('ArrowRight'); await stage.press('ArrowRight')
-  assert.match(await text(page.locator('.prt-body')), /^Not in the tool yet\./)
   assert.deepEqual(errors, [])
   await context.close()
 })

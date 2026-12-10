@@ -1,25 +1,32 @@
-import { useContext, useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
-import { EmptyState, Modal, Notice, Page, Panel, WriteBlocked } from '../components/ui'
+import { useContext, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react'
+import { EmptyState, Modal, Notice, Page, Panel, Pill, Segmented, WriteBlocked } from '../components/ui'
 import { PersonPicker } from '../components/PersonPicker'
 import { useRecordFeatures, type RecordsAzure } from '../components/RecordFeatures'
 import { listJobs, runInBackground, subscribeJobs } from '../backgroundJobs'
-import { projectApiBase } from '../azureClient'
+import { projectApiBase, rateLimitWait } from '../azureClient'
 import { capacityContext } from '../capacity'
-import { formatDate } from '../format'
+import { formatDate, formatShortDate } from '../format'
 import { GitConflictError, loadGitToken, readTextFile, siblingConfig, writeTextFile } from '../gitStorage'
-import { discussionsVersion, epicOf, piFeatures, piLabel, samePi, subscribeDiscussions } from '../piReview'
-import { discussionReadBlock } from '../piReviewPost'
-import { meetingDateOf } from '../piReviewReminder'
-import { reviewStartOf } from '../piReviewStart'
+import { discussionOf, discussionsVersion, epicOf, piFeatures, piLabel, samePi, subscribeDiscussions } from '../piReview'
+import { discussionReadBlock, readDiscussionInto } from '../piReviewPost'
+import { reviewStartLabel, reviewStartOf, shownFrom } from '../piReviewStart'
 import { formSetupOf, useReviewViewer } from '../piReviewWriter'
-import { prepareMeeting, type MeetingContext, type MeetingRow } from '../piMeetingPrepare'
-import type { Meeting } from '../piMeeting'
-import { actionKeys, deckTitle, emptyNotes, itemLink, learningThemes, maxActionText, maxFocus, maxFocusText, maxItemText, maxItems, newItemId, notAvailable, notesPath, notesProblem, notesSaveBlock, objectiveFigures, parseNotes, sameNotes, saveNotes, serviceFigures, slideKeys, slideTitles, type ActionItem, type ActionKey, type Figure, type PiNotes, type SlideKey, type Theme } from '../piReviewTesting'
+import { prepareMeeting, type MeetingContext, type MeetingRow, type RisksRead } from '../piMeetingPrepare'
+import { buildMeetingHtml, canConductMeeting, deckSlides, maxRiskSlideFields, meetingSlides, meetingStageStyle, meetingTitle, risksNotRead, setupHiddenKinds, type Meeting } from '../piMeeting'
+import { arrangeRows, deckModel, emptyArrangement, hasFullScope, inScope, isEmptyArrangement, moveItem, moveSection, scopeText, showItem, showSection, unitOf, type ArrangeRow, type MeetingArrangement, type MeetingScope, type Unit } from '../piMeetingArrange'
+import { arrangedPlan, buildMeetingPptx } from '../piMeetingPptx'
+import { meetingLook } from '../piMeetingHtmlTemplate'
+import { slideKindLabel } from '../piMeetingSlides'
+import { downloadHtml } from '../publishTarget'
+import { downloadPptx } from '../download'
+import { ownedEpics } from '../epicOwners'
+import type { ReviewEnv } from '../reviewEnv'
+import type { Risk } from '../risks'
+import { actionKeys, arrangementOf, emptyNotes, isTestingSection, itemLink, maxActionText, maxEntries, maxFocus, maxFocusText, maxItemText, maxItems, newItemId, noActionYet, notInGit, notesPath, notesProblem, notesSaveBlock, parseNotes, sameNotes, saveNotes, slideTitles, testingFileName, testingKeyOf, testingSlides, type ActionItem, type ActionKey, type KindList, type PiNotes, type SlideKey } from '../piReviewTesting'
 import { recordStamp, recordReason, type AnyRecords, type RecordItem, type RecordFields } from '../records'
 import { riskRecords } from '../risks'
 import { improvementRecords } from '../improvements'
 import { initiativeRecords } from '../aiInitiatives'
-import { entryValue, valueText } from '../recordFields'
 import { useRecords } from '../useRecords'
 import { useEpicSetupFile } from '../useEpicSetup'
 import { OwnerPeopleContext } from '../usePageNames'
@@ -32,14 +39,16 @@ import type { WindchillInput } from '../cumulativeReleases'
 import type { PageProps } from './types'
 import '../piReviewTesting.css'
 
-// PRT-01…PRT-14 PI Review Testing (preview): a trial beside the PI Review Meeting — nine slides for a chosen PI, one
-// question each, at most three figures, each ending in an Action box. The figures come from the PI Review Meeting's own
-// build (prepareMeeting, read only: built here without any read, or with the Discussions read by "Read the
-// Discussions" — GETs only); nothing of PI Review, the PI Review Meeting, the PI review store or the records is changed.
-// What the team types (the Actions, up to three focus areas, the action list) is saved to its own file per PI in Git
-// (pi-review-testing/PI-<pi>.json, PRT-10…PRT-12). Record risk / Record improvement open the app's existing pop-ups;
-// Create Feature… is the Improvements page's own (RFE-01…RFE-08). Loaded on demand (its own chunk).
+// PRT-01…PRT-21 PI Review Testing (preview): the FULL PI Review Meeting of the chosen PI — built as PI Review → Open PI
+// Meeting / Conduct PI Meeting builds it (prepareMeeting: the same Features, Discussions, PI review store, executive
+// figures, risks, team template, groups, Slides order and hidden kinds) — plus the team's question → action slides,
+// added through the meeting's one extension point (Meeting.extra, PRT-15). Review / Conduct, Download HTML and Download
+// .pptx as in the meeting, in this page's OWN arrangement (kept in pi-review-testing/PI-<pi>.json with the Actions, focus
+// areas and action list — never the real meeting's arrangement.json, PRT-17); the downloads are not saved to Git
+// (PRT-19). Record risk / Record improvement open the app's existing pop-ups; Create Feature… is the Improvements page's
+// own (RFE-01…RFE-08); they are on screen only. Loaded on demand (its own chunk).
 const piKey = 'demand-planning-pi-review-testing-pi-v1'
+const jobKey = 'pitesting:meeting'
 type Kinds = 'risks' | 'improvements' | 'initiatives'
 export interface PiReviewTestingProps {
   azure: AzureWorkspace; store: PageProps['store']; git: GitStorage; history?: HistoryFile | null; windchill?: WindchillInput
@@ -47,65 +56,128 @@ export interface PiReviewTestingProps {
   records: Record<Kinds, { on: boolean; fields: RecordFields }>; manage: Record<Kinds, boolean>
   onRecordRisk: () => void; onRecordImprovement: () => void
 }
-const sources: Record<SlideKey, string> = {
-  title: 'Source: PI Review form setup (meeting date)',
-  service: 'Source: PI Review Meeting figures',
-  objectives: 'Source: the Features’ PI reviews',
-  quality: 'Source: not in the tool yet',
-  learnings: 'Source: the PI reviews',
-  risks: 'Source: Risks (Git)',
-  improvements: 'Source: Improvements and AI Initiatives (Git)',
-  focus: 'Source: this page (Git)',
-  actions: 'Source: this page (Git)',
-}
 interface FileState { key: string; loaded: boolean; base: PiNotes; error: string }
+// PRT-15: the meeting as built (a snapshot at the click, PIR-42), for the PI it was built for.
+interface TestingDeck { pi: string; meeting: Meeting; at: Date; readNote: string; full: boolean; template: Uint8Array | null }
+type RecordStore = ReturnType<typeof useRecords>
+
+// REC-07, PIR-204, RCF-13: the risks of the Risks slide, read at the click exactly as the PI Review Meeting reads them
+// (the meeting hook's own read of the risks): none with sample data or without Git storage, a file that cannot be used named.
+async function hiddenRiskFields(read?: () => Promise<{ text: string | null }>): Promise<('description' | 'features')[]> {
+  if (!read) return []
+  try {
+    const { text } = await read()
+    if (!text?.trim()) return []
+    const { parseRecordsSetup, setupOf } = await import('../recordsSetup')
+    const fields = setupOf(parseRecordsSetup(text)).risks.fields
+    return (['description', 'features'] as const).filter((field) => fields[field] === 'hidden')
+  } catch { return [] }
+}
+function risksReader(git: GitStorage, isSample: boolean): RisksRead {
+  return async () => {
+    if (isSample || git.isSample) return { risks: 'not-read', note: risksNotRead.sample }
+    if (!git.readRisks || !git.connected) return { risks: 'not-read', note: risksNotRead.noGit }
+    try {
+      const { parseRisks, liveRisks } = await import('../risks')
+      let text: string | null
+      try { text = (await git.readRisks()).text } catch { return { risks: 'not-read', note: risksNotRead.failed('the read failed') } }
+      const file = parseRisks(text)
+      const hidden = await hiddenRiskFields(git.readRecordSetup)
+      const { valueText, entryValue, modeIn, fieldOf } = await import('../recordFields')
+      const setup = riskRecords.setupOf(file, Object.fromEntries(hidden.map((field) => [field, 'hidden'])))
+      const shown = setup.fields.filter((field) => field.mode !== 'hidden' && field.key !== 'title' && (field.key !== 'status' || (field.values?.length ?? 0) > 2))
+      const others = shown.filter((field) => field.key !== 'description' && field.key !== 'features')
+      const textOf = (risk: Risk, key: string) => { const field = setup.fields.find((entry) => entry.key === key); return key === 'status' ? riskRecords.statusLabel(risk.status, file) : field?.type === 'date' ? formatShortDate(String(entryValue(risk, key) ?? ''), '') : valueText(field, entryValue(risk, key)) }
+      return {
+        risks: (riskRecords.orderOf(file) ? riskRecords.inOrder(file) : liveRisks(file)).filter((risk) => risk.status !== 'closed').map((risk) => ({ id: risk.id, title: risk.title, description: modeIn(setup, 'description') === 'hidden' ? '' : risk.description, features: risk.features.map((feature) => ({ ...feature })), by: risk.by, at: risk.at,
+          ...(others.length ? { values: Object.fromEntries(others.slice(0, maxRiskSlideFields).map((field) => [field.key, textOf(risk, field.key)]).filter(([, value]) => value)) } : {}) })),
+        ...(hidden.length ? { hidden } : {}), ...(riskRecords.orderOf(file) ? { ordered: true } : {}),
+        fields: shown.map((field) => ({ key: field.key, label: field.label, type: field.type })), title: fieldOf(setup, 'title')?.label ?? 'Risk',
+      }
+    } catch { return { risks: 'not-read', note: risksNotRead.failed('the risks file cannot be used') } }
+  }
+}
+
+// PRT-18: the open improvements / AI initiatives for the Improvements slide (only a kind switched on, REC-06).
+function kindList(kind: AnyRecords, store: RecordStore, fields: RecordFields): KindList {
+  const { spec } = kind
+  if (store.listNote) return { label: spec.Many, one: spec.One, note: store.listNote, rows: [], total: 0 }
+  if (!store.ready) return { label: spec.Many, one: spec.One, note: `The ${spec.many} were not read yet.`, rows: [], total: 0 }
+  const setup = kind.setupOf(store.file, fields)
+  const open = kind.inOrder(store.file).filter((entry) => !kind.isEnded(entry))
+  return { label: spec.Many, one: spec.One, rows: open.slice(0, maxEntries).map((entry) => ({ title: entry.title, status: kind.statusLabel(entry.status, store.file, setup), ...(entry.feature ? { feature: entry.feature.id } : {}) })), total: open.length }
+}
 
 export function PiReviewTestingPage(props: PiReviewTestingProps) {
-  const { azure, store, git, history, windchill, name, viewingAs, isSample } = props
+  const { azure, store, git, history, windchill, name, viewingAs, isSample, records } = props
   const { config, pat, items } = azure
   const poster = useReviewViewer()
   const setup = formSetupOf(poster.env)
   const start = reviewStartOf(setup)
-  const discussions = useSyncExternalStore(subscribeDiscussions, discussionsVersion)
+  useSyncExternalStore(subscribeDiscussions, discussionsVersion)
   const jobs = useSyncExternalStore(subscribeJobs, listJobs)
-  const { iterations, options, current, pi, choose } = usePiChoice(azure, piKey, start)
+  const { iterations, options, cutoff, current, pi, choose } = usePiChoice(azure, piKey, start)
   const capacity = capacityContext(store.state)
   const absenceEpicId = capacity.absenceEpicId
   const epicFile = useEpicSetupFile()
   const people = useContext(OwnerPeopleContext)
   const readBlocked = discussionReadBlock({ isSample: azure.isSample, config, pat })
   const block = useWriteBlock()
+  const label = piLabel(pi)
 
-  // PRT-04…PRT-07: the PI Review Meeting's build of the PI (all its Features), without any read — the Discussions read in
-  // this page load (here, on PI Review or My PI Review) are used as they are.
+  // PRT-15: the meeting's own build of the PI (all its Features; PIR-42 snapshot at the click), its rules kept: the PI
+  // from "PI Review starts from" on (PIR-33), the Review scope (PIR-181), the reads GETs only (PIR-43).
   const rows: MeetingRow[] = useMemo(() => { const byId = new Map(items.map((item) => [item.id, item])); return pi ? piFeatures(items, pi, { absenceEpicId, withStories: false }).map((item) => ({ item, epic: epicOf(items, item, byId) })) : [] }, [items, pi, absenceEpicId])
   const context: MeetingContext = { items, iterations: iterations.list, capacity, absenceEpicId, withStories: false, history: history ?? null, releaseState: store.state, profiles: azure.connectionProfiles, epicFile, team: config?.project ?? '', people, ...(windchill ? { windchill } : {}) }
-  const input = (withReads: boolean) => ({ pi, rows, setup, start, config: withReads ? config : null, pat: withReads ? pat : '', readBlocked: withReads ? readBlocked : (readBlocked || 'Read the Discussions on this page first'), viewer: poster, context, scope: { full: true } as const })
-  const buildKey = `${pi}#${items.length}#${discussions}#${iterations.done}#${rows.length}`
-  const [built, setBuilt] = useState<{ key: string; meeting: Meeting | null; error: string } | null>(null)
-  const build = useEffectEvent((key: string, active: () => boolean) => {
-    if (!pi) return
-    void prepareMeeting(input(false), false).prepare(() => {})
-      .then(({ meeting }) => { if (active()) setBuilt({ key, meeting, error: '' }) })
-      .catch((failure: unknown) => { if (active()) setBuilt({ key, meeting: null, error: failure instanceof Error ? failure.message : String(failure) }) })
-  })
-  useEffect(() => { let on = true; build(buildKey, () => on); return () => { on = false } }, [buildKey])
-  const meeting = built?.key === buildKey ? built.meeting : null
-  const building = Boolean(pi) && built?.key !== buildKey
-  const readJob = `pitesting:read:${pi}`
-  const reading = jobs.some((job) => job.key === readJob && job.state === 'running')
-  // PRT-13: Read the Discussions — the PI Review Meeting's own reads (GETs only: the Discussions not read yet, the
-  // histories of moved Features); nothing is written, the PI review store is not used.
-  const readAll = () => runInBackground(readJob, `PI Review Testing · read the Discussions · ${piLabel(pi)}`, async (progress) => {
-    try {
-      const { readNote } = await prepareMeeting(input(true), false).prepare(progress)
-      return { text: `Discussions of ${piLabel(pi)} read.${readNote}` }
-    } catch (failure) { return { text: `Not read: ${failure instanceof Error ? failure.message : String(failure)}`, failed: true } }
-  })
+  const ownEmail = poster.email || ''
+  const scope: MeetingScope = hasFullScope(poster.can) ? { full: true } : { full: false, email: ownEmail, name: poster.env?.name ?? name, epics: ownedEpics(epicFile, ownEmail) }
+  const conductor = canConductMeeting(poster.can)
+  const building = jobs.some((job) => job.key === jobKey && job.state === 'running')
+  const inRange = !pi || shownFrom(pi, cutoff)
+  const openWhy = !pi ? 'Choose a PI first.' : !inRange ? `${label} is before PI Review starts (${reviewStartLabel(start)}).` : !rows.length ? 'No Features in this PI.' : building ? 'Building the PI Review Meeting — see Background jobs.'
+    : !scope.full && !rows.some((row) => inScope(scope, row.item, row.epic?.id)) ? `None of the Features of ${label} is assigned to you or under an Epic you are the Product Owner of.` : ''
+  // DSC-13: the PI review store, as the meeting's build uses it.
+  const storeOf = async () => {
+    const env = poster.env as ReviewEnv | null
+    if (!env?.reviewGit) return undefined
+    const { meetingStore } = await import('../piReviewStore')
+    return meetingStore(env, pi, start, { rateWait: rateLimitWait, read: async (id) => {
+      const item = rows.find((row) => row.item.id === id)?.item
+      if (!item || !env.config) throw new Error('The Discussion was not read.')
+      await readDiscussionInto(env.config, env.pat, item, { fresh: true })
+      const entry = discussionOf(item.key)
+      if (entry?.state !== 'done') throw new Error('The Discussion was not read.')
+      return { comments: entry.comments, capped: entry.capped }
+    } })
+  }
+  const [deck, setDeck] = useState<TestingDeck | null>(null)
+  const chosen = useRef(label)
+  useEffect(() => { chosen.current = label }, [label])
+  // PM-01: a deck built for another PI is never shown, saved or downloaded on this PI's page.
+  if (deck && deck.pi !== label) setDeck(null)
+  const opener = useRef<HTMLButtonElement>(null)
+  const openDeck = () => {
+    if (openWhy) return
+    const scoped = !scope.full, at = new Date(), forPi = label
+    const { prepare } = prepareMeeting({ pi, rows, setup, start, config, pat, readBlocked, viewer: poster, context, scope, risks: risksReader(git, isSample || azure.isSample), store: storeOf }, scoped, at)
+    runInBackground(jobKey, `PI Review Testing · ${forPi} · on screen`, async (progress) => {
+      try {
+        const { meeting, readNote } = await prepare(progress)
+        let template: Uint8Array | null = null, templateNote = ''
+        if (git.readMeetingTemplate && git.connected && !git.isSample && !isSample) {
+          try { template = await git.readMeetingTemplate() } catch (failure) { templateNote = ` The template could not be read from Storage (${failure instanceof Error ? failure.message : String(failure)}): the built-in look is used.` }
+        }
+        if (chosen.current !== forPi) return { text: `${meetingTitle(forPi)} was built but not opened: ${chosen.current || 'another PI'} is chosen on the page now.`, failed: true }
+        setDeck({ pi: forPi, meeting, at, readNote: readNote + templateNote, full: !scoped, template })
+        return { text: `Opened ${meetingTitle(forPi)} with the question → action slides on screen (PI Review Testing${scoped ? ', your slides only' : ''}).${readNote}${templateNote}` }
+      } catch (failure) { return { text: `Not opened: ${failure instanceof Error ? failure.message : String(failure)}`, failed: true } }
+    })
+  }
 
-  // PRT-10…PRT-12: the notes of the PI — read from its own file in Git, held as a draft until Save to Git.
+  // PRT-10…PRT-12, PRT-17: the notes of the PI (and this page's arrangement) — read from its own file in Git, held as a
+  // draft until Save to Git.
   const token = git.connected ? loadGitToken() : ''
-  const target = git.config && !isSample && !git.isSample && pi ? siblingConfig(git.config, notesPath(piLabel(pi))) : null
+  const target = git.config && !isSample && !git.isSample && pi ? siblingConfig(git.config, notesPath(label)) : null
   const fileKey = target && token ? `${target.owner}/${target.repo}@${target.branch}:${target.path}` : ''
   const [file, setFile] = useState<FileState | null>(null)
   const [draft, setDraft] = useState<PiNotes | null>(null)
@@ -113,15 +185,15 @@ export function PiReviewTestingPage(props: PiReviewTestingProps) {
     if (!target || !token) return
     void readTextFile(target, token).then((read) => {
       if (!active()) return
-      try { setFile({ key, loaded: true, base: read.text ? parseNotes(read.text, piLabel(pi)) : emptyNotes(piLabel(pi)), error: '' }) }
-      catch (failure) { setFile({ key, loaded: true, base: emptyNotes(piLabel(pi)), error: failure instanceof Error ? failure.message : String(failure) }) }
-    }).catch((failure: unknown) => { if (active()) setFile({ key, loaded: true, base: emptyNotes(piLabel(pi)), error: `it could not be read: ${failure instanceof Error ? failure.message : String(failure)}` }) })
+      try { setFile({ key, loaded: true, base: read.text ? parseNotes(read.text, label) : emptyNotes(label), error: '' }) }
+      catch (failure) { setFile({ key, loaded: true, base: emptyNotes(label), error: failure instanceof Error ? failure.message : String(failure) }) }
+    }).catch((failure: unknown) => { if (active()) setFile({ key, loaded: true, base: emptyNotes(label), error: `it could not be read: ${failure instanceof Error ? failure.message : String(failure)}` }) })
   })
   useEffect(() => { let on = true; if (fileKey) readFile(fileKey, () => on); return () => { on = false } }, [fileKey])
   const current_ = file?.key === fileKey && fileKey ? file : null
-  const base = current_?.base ?? emptyNotes(piLabel(pi))
-  const notes = draft && draft.pi === piLabel(pi) ? draft : base
-  const dirty = Boolean(draft && draft.pi === piLabel(pi) && !sameNotes(draft, base))
+  const base = current_?.base ?? emptyNotes(label)
+  const notes = draft && draft.pi === label ? draft : base
+  const dirty = Boolean(draft && draft.pi === label && !sameNotes(draft, base))
   const change = (next: (value: PiNotes) => PiNotes) => setDraft(next(notes))
   const rightWhy = block.noteFor('on this page', 'pireview.conduct')
   const saveBlock = notesSaveBlock({ isSample: isSample || git.isSample, viewingAs, connected: git.connected && Boolean(token), readOnly: git.readOnly, rightWhy, fileError: current_?.error ?? '', loaded: Boolean(current_?.loaded) })
@@ -131,7 +203,7 @@ export function PiReviewTestingPage(props: PiReviewTestingProps) {
   const save = () => {
     if (!target || saveBlock || problem || !dirty) return
     const sent = notes, from = base, at = recordStamp(), key = fileKey, where = target
-    runInBackground(saveJob, `PI Review Testing · save · ${piLabel(pi)}`, async (progress) => {
+    runInBackground(saveJob, `PI Review Testing · save · ${label}`, async (progress) => {
       progress('Saving to Git…')
       try {
         // PRT-12: the right is checked again before the write.
@@ -139,150 +211,248 @@ export function PiReviewTestingPage(props: PiReviewTestingProps) {
         const saved = await saveNotes({ read: () => readTextFile(where, loadGitToken()), write: (text, sha, message) => writeTextFile(where, loadGitToken(), text, sha, message), isConflict: (failure) => failure instanceof GitConflictError }, from, sent, name, at)
         setFile((value) => value && value.key === key ? { ...value, base: saved, error: '' } : value)
         setDraft((value) => value && sameNotes(value, sent) ? null : value)
-        return { text: `Saved to Git (${notesPath(sent.pi)}): the Actions, focus areas and action list of ${sent.pi}, for everyone.` }
+        return { text: `Saved to Git (${notesPath(sent.pi)}): the Actions, focus areas, action list and slide arrangement of ${sent.pi} for PI Review Testing, for everyone.` }
       } catch (failure) { return { text: recordReason(failure), failed: true } }
     })
   }
+  const saveWhy = !dirty ? 'Nothing changed yet' : saveBlock || problem || (saving ? 'Saving — see Background jobs.' : '')
+
+  // PRT-18: the improvements and AI initiatives (read once here, for the slide and its on-screen table).
+  const improvementStore = useRecords(git, { name, viewingAs, isSample }, improvementRecords.any)
+  const initiativeStore = useRecords(git, { name, viewingAs, isSample }, initiativeRecords.any)
+  const { reload: reloadImprovements } = improvementStore, { reload: reloadInitiatives } = initiativeStore
+  useEffect(() => { if (props.version) { void reloadImprovements(); void reloadInitiatives() } }, [props.version, reloadImprovements, reloadInitiatives])
+  const lists = { ...(records.improvements.on ? { improvements: kindList(improvementRecords.any, improvementStore, records.improvements.fields) } : {}), ...(records.initiatives.on ? { initiatives: kindList(initiativeRecords.any, initiativeStore, records.initiatives.fields) } : {}) }
 
   // PRT-09: a change of PI with unsaved changes asks first.
   const [askPi, setAskPi] = useState('')
   const pick = (value: string) => { if (dirty) setAskPi(value); else choose(value) }
-  const [at, setAt] = useState(0)
-  const slide = slideKeys[at]
-  const go = (to: number) => setAt(Math.max(0, Math.min(slideKeys.length - 1, to)))
-  const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const tag = (event.target as HTMLElement).tagName
-    if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT' || (event.target as HTMLElement).isContentEditable) return
-    const to = event.key === 'ArrowRight' || event.key === 'PageDown' ? at + 1 : event.key === 'ArrowLeft' || event.key === 'PageUp' ? at - 1 : event.key === 'Home' ? 0 : event.key === 'End' ? slideKeys.length - 1 : null
-    if (to === null) return
-    event.preventDefault(); go(to)
-  }
-
-  const title = deckTitle(piLabel(pi))
-  const meetingDate = pi ? meetingDateOf(setup, pi) : undefined
-  const unreadWhy = readBlocked || 'use Read the Discussions (above) to read them.'
-  const actionBox = (key: ActionKey) => <label className="prt-action"><span>Action</span>
-    <textarea aria-label={`Action of ${slideTitles[key].eyebrow.toLowerCase()}`} maxLength={maxActionText} value={notes.actions[key] ?? ''} placeholder="What do we do about it — who, by when?" onChange={(event) => change((value) => ({ ...value, actions: { ...value.actions, [key]: event.target.value } }))} />
-  </label>
-  const body: Record<SlideKey, ReactNode> = {
-    title: null,
-    service: <Tiles figures={serviceFigures(meeting)} />,
-    objectives: <Tiles figures={objectiveFigures(meeting, unreadWhy)} />,
-    quality: <Notice tone="info"><strong>Not in the tool yet.</strong> The quality health figures (for example deviations, CAPAs or audit findings over time) are not read by this tool, so no figures are shown here. Talk it through and write the Action below.</Notice>,
-    learnings: <Learnings meeting={meeting} unreadWhy={unreadWhy} />,
-    risks: <RisksSlide {...props} />,
-    improvements: <ImprovementsSlide {...props} />,
-    focus: <FocusSlide notes={notes} change={change} />,
-    actions: <ActionsSlide notes={notes} change={change} people={props.people} name={name} items={items} base={config ? projectApiBase(config) : ''} />,
-  }
   const blockedNote = dirty && (saveBlock || problem)
-  return <Page className="prt-page" intro={<><strong>Preview.</strong> A trial PI Review presentation beside the existing PI Review Meeting (which stays as it is): one question per slide, the figures the meeting already works out, and the team’s Actions, focus areas and action list saved to Git in a file of their own.</>}
+  const saveButton = <button type="button" className="primary" disabled={Boolean(saveWhy)} title={saveWhy || undefined} onClick={save}>{saving ? 'Saving…' : 'Save to Git'}</button>
+  return <Page className="prt-page" intro={<><strong>Preview.</strong> A trial of the PI Review Meeting with the team’s questions and actions: the whole PI Review Meeting of the PI, as PI Review builds it (which stays as it is), plus a question → action slide per topic, the focus areas and the action list — saved to Git in a file of their own, with this page’s own slide arrangement.</>}
     bar={<label className="inline-select">PI<select aria-label="PI" value={pi} onChange={(event) => pick(event.target.value)}>
       {!options.length && <option value="">No PI</option>}
       {options.map((entry) => <option key={entry} value={entry}>{piLabel(entry)}{samePi(entry, current) ? ' (current)' : ''}</option>)}
     </select></label>}
     actions={<>
-      <button type="button" className="ghost" disabled={Boolean(readBlocked) || reading || !pi} title={readBlocked || undefined} onClick={readAll}>↻ Read the Discussions</button>
+      <button ref={opener} type="button" className="ghost" disabled={Boolean(openWhy)} title={openWhy || 'Build the PI Review Meeting of this PI with the question → action slides and show it: Review (look only) or Conduct (arrange, hide, download).'} onClick={openDeck}>Open PI Meeting</button>
+      {openWhy && !building && openWhy !== 'Choose a PI first.' && <WriteBlocked reason={openWhy} />}
       {dirty && <small className="muted" role="status">Changes not saved yet</small>}
       {blockedNote && <WriteBlocked reason={saveBlock || problem} />}
-      <button type="button" className="primary" disabled={!dirty || Boolean(saveBlock) || Boolean(problem) || saving} title={!dirty ? 'Nothing changed yet' : saveBlock || problem || undefined} onClick={save}>{saving ? 'Saving…' : 'Save to Git'}</button>
+      {saveButton}
     </>}>
     {!pi ? <EmptyState title="No PI to show" detail={iterations.done ? 'Load the Time Writing data (or the synthetic sample) to list the PIs.' : 'Reading the PIs…'} />
-      : <Panel title={`Slide ${at + 1} of ${slideKeys.length}`} titleHidden>
-        <div className="prt-deck">
-          {(building || reading) && <p className="muted" role="status">{reading ? 'Reading the Discussions…' : 'Working out the figures…'}</p>}
-          {built?.error && built.key === buildKey && <Notice tone="warning">The figures could not be worked out: {built.error}</Notice>}
-          {current_?.error && <Notice tone="warning">The file of this PI ({notesPath(piLabel(pi))}) cannot be used, so nothing is saved over it: {current_.error}</Notice>}
-          <div className="prt-stage" tabIndex={0} role="group" aria-roledescription="slides" aria-label={`${title} — use the arrow keys to move between slides`} onKeyDown={keyDown}>
-            <section className="prt-slide" aria-label={`Slide ${at + 1} of ${slideKeys.length}: ${slide === 'title' ? title : slideTitles[slide].question}`}>
-              {slide === 'title' ? <div className="prt-cover">
-                <p className="prt-eyebrow">{slideTitles.title.eyebrow}</p>
-                <h2 className="prt-title">{title}</h2>
-                <p>Meeting date: {meetingDate ? formatDate(meetingDate) : 'not set (Admin → PI Review setup → Meeting dates)'}</p>
-                <p>Team: {meeting?.team || config?.project || notAvailable}</p>
-              </div> : <>
-                <p className="prt-eyebrow">{slideTitles[slide].eyebrow}</p>
-                <h2 className="prt-title">{slideTitles[slide].question}</h2>
-                <div className="prt-body">{body[slide]}</div>
-                {(actionKeys as readonly string[]).includes(slide) && actionBox(slide as ActionKey)}
-              </>}
-              <footer className="prt-footer"><span>{at + 1}</span><span>{title}</span><span>{sources[slide]}</span></footer>
-            </section>
-          </div>
-          <div className="button-row prt-nav" role="group" aria-label="Slides">
-            <button type="button" className="ghost" disabled={at === 0} onClick={() => go(at - 1)}>Previous</button>
-            <span className="prt-counter" aria-live="polite">{at + 1} / {slideKeys.length}</span>
-            <button type="button" className="ghost" disabled={at === slideKeys.length - 1} onClick={() => go(at + 1)}>Next →</button>
-          </div>
-        </div>
+      : <Panel title={`The team’s actions of ${label}`} info="The question → action slides added to the PI Review Meeting on this page, with what is typed in them. Open PI Meeting shows them among the meeting’s slides, where the Actions, focus areas and action list are written; Save to Git keeps them, with this page’s slide arrangement, in pi-review-testing/ in the Git data repository (never in the real meeting’s files).">
+        {current_?.error && <Notice tone="warning">The file of this PI ({notesPath(label)}) cannot be used, so nothing is saved over it: {current_.error}</Notice>}
+        <ActionsOverview notes={notes} />
       </Panel>}
+    {deck && <DeckView key={deck.at.getTime()} deck={deck} notes={notes} change={change} lists={lists} canConduct={Boolean(deck.full && conductor)} conductWhy={!conductor ? 'Conduct is for people with the “PI Review Meeting: conduct” right (by default Scrum Master, Admin, Tool Owner and People Manager).' : !deck.full ? 'This deck holds your slides only: Conduct needs the whole deck.' : ''}
+      scope={scope} saveButton={saveButton} saveWhy={dirty ? saveBlock || problem : ''} dirty={dirty} onClose={() => setDeck(null)} restoreFocus={() => opener.current}
+      editors={{ ...props, base: config ? projectApiBase(config) : '', improvementStore, initiativeStore }} />}
     {askPi && <Modal eyebrow="PI REVIEW TESTING" title="Discard the changes not saved?" form={false} onClose={() => setAskPi('')}>
-      <p>The Actions, focus areas or action list of {piLabel(pi)} have changes not saved to Git yet.</p>
-      <div className="modal-actions"><button type="button" className="ghost" onClick={() => setAskPi('')}>Keep editing</button><button type="button" className="danger" onClick={() => { const next = askPi; setAskPi(''); setDraft(null); choose(next) }}>Discard changes</button></div>
+      <p>The Actions, focus areas, action list or slide arrangement of {label} have changes not saved to Git yet.</p>
+      <div className="modal-actions"><button type="button" className="ghost" onClick={() => setAskPi('')}>Keep editing</button><button type="button" className="danger-button" onClick={() => { const next = askPi; setAskPi(''); setDraft(null); choose(next) }}>Discard changes</button></div>
     </Modal>}
   </Page>
 }
 
-// PRT-04, PRT-05: at most three figures, each with its value or "Not available" and why.
-function Tiles({ figures }: { figures: Figure[] }) {
-  return <div className="prt-tiles">{figures.slice(0, 3).map((figure) => <div key={figure.label} className="prt-tile">
-    <span className="prt-tile-label">{figure.label}</span>
-    <strong className={`prt-tile-value${figure.value == null ? ' missing' : ''}`}>{figure.value ?? notAvailable}</strong>
-    <small>{figure.detail}</small>
-  </div>)}</div>
+// PRT-20: what is typed, at a glance — each question with its Action, the focus areas, the size of the action list.
+function ActionsOverview({ notes }: { notes: PiNotes }) {
+  const focus = notes.focus.filter((entry) => entry.trim())
+  return <dl className="prt-overview">
+    {actionKeys.map((key) => <div key={key}><dt>{slideTitles[key].question}</dt><dd className={notes.actions[key]?.trim() ? undefined : 'muted'}>{notes.actions[key]?.trim() || noActionYet}</dd></div>)}
+    <div><dt>{slideTitles.focus.question}</dt><dd className={focus.length ? undefined : 'muted'}>{focus.length ? focus.join(' · ') : 'None written yet.'}</dd></div>
+    <div><dt>{slideTitles.actions.question}</dt><dd className={notes.items.length ? undefined : 'muted'}>{notes.items.length ? `${notes.items.length} ${notes.items.length === 1 ? 'action' : 'actions'}` : 'No actions yet.'}</dd></div>
+    {notes.arrangement && <div><dt>Slide arrangement</dt><dd>This page’s own (not the real meeting’s)</dd></div>}
+  </dl>
 }
 
-// PRT-07: the top themes of Learnings (keep) and Struggles (change), simply listed.
-function Learnings({ meeting, unreadWhy }: { meeting: Meeting | null; unreadWhy: string }) {
-  const themes = learningThemes(meeting)
-  const list = (entries: Theme[]) => entries.length ? <ol className="prt-list">{entries.map((theme) => <li key={theme.text}>{theme.text} <small>({theme.features.length === 1 ? '1 Feature' : `${theme.features.length} Features`})</small></li>)}</ol> : <p className="muted">None written.</p>
-  return <>
-    {!themes.reviewed && <Notice tone="info">{!themes.total ? 'No Features in this PI.' : themes.unread === themes.total ? `None of the Discussions is read: ${unreadWhy}` : 'No Feature has a review for this PI yet.'}</Notice>}
-    <div className="prt-columns">
-      <div><h3>Keep (Learnings)</h3>{list(themes.keep)}</div>
-      <div><h3>Change (Struggles)</h3>{list(themes.change)}</div>
+// ---- the deck on screen (UI-STANDARDS §4b; the parts of MeetingDeck, PIR-180…PIR-189) ----
+type Mode = 'review' | 'conduct'
+type Size = 'fit' | 'actual'
+interface Shown { style: string; slides: { html: string; label: string }[]; units: (Unit | undefined)[] }
+// PIR-189: the slides on screen are the slides of the HTML file itself, each in a shadow root with the file's own styles.
+async function shownOf(meeting: Meeting, template: Uint8Array | null): Promise<Shown> {
+  const look = template ? (await meetingLook(meeting, template)).look : undefined
+  const html = await buildMeetingHtml(meeting, look), doc = new DOMParser().parseFromString(html, 'text/html')
+  const units: (Unit | undefined)[] = look ? arrangedPlan(meeting).map((entry) => entry.unit) : meetingSlides(meeting).map(unitOf)
+  return { units, style: meetingStageStyle(doc.querySelector('style')?.textContent ?? ''), slides: [...doc.querySelectorAll('section.slide')].map((section) => ({ html: section.outerHTML, label: section.getAttribute('aria-label') ?? '' })) }
+}
+const frameStyle = ':host{display:block}.stage{position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(var(--deck-scale,.5))}.stage .slide{margin:0}'
+function SlideFrame({ style, html, label, actual }: { style: string; html: string; label: string; actual: boolean }) {
+  const host = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = host.current
+    if (!element) return
+    const root = element.shadowRoot ?? element.attachShadow({ mode: 'open' })
+    root.innerHTML = `<style>${style}${frameStyle}</style><div class="stage">${html}</div>`
+  }, [style, html])
+  useEffect(() => {
+    const element = host.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const fit = () => element.style.setProperty('--deck-scale', String(element.clientWidth / 1280))
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+  return <div ref={host} className={`pir-deck-slide${actual ? ' actual' : ''}`} role="group" aria-roledescription="slide" aria-label={label} />
+}
+
+// PRT-15…PRT-19: the meeting with the question → action slides (from the typed notes) in this page's arrangement.
+const withActions = (meeting: Meeting, notes: PiNotes, lists: { improvements?: KindList; initiatives?: KindList }, arrangement: MeetingArrangement): Meeting =>
+  ({ ...meeting, arrangement, extra: testingSlides(notes, { labels: slideKindLabel, ...lists }) })
+interface Editors extends PiReviewTestingProps { base: string; improvementStore: RecordStore; initiativeStore: RecordStore }
+function DeckView({ deck, notes, change, lists, canConduct, conductWhy, scope, saveButton, saveWhy, dirty, onClose, restoreFocus, editors }: { deck: TestingDeck; notes: PiNotes; change: (next: (value: PiNotes) => PiNotes) => void; lists: { improvements?: KindList; initiatives?: KindList }; canConduct: boolean; conductWhy: string; scope: MeetingScope; saveButton: ReactNode; saveWhy: string; dirty: boolean; onClose: () => void; restoreFocus: () => HTMLElement | null; editors: Editors }) {
+  const [mode, setMode] = useState<Mode>('review')
+  const [size, setSize] = useState<Size>('fit')
+  const [at, setAt] = useState(0)
+  const [open, setOpen] = useState<string[]>([])
+  const conducting = mode === 'conduct' && canConduct
+  const arrangement = arrangementOf(notes)
+  const setArrangement = (value: MeetingArrangement) => change((before) => { const next = { ...before }; if (isEmptyArrangement(value)) delete next.arrangement; else next.arrangement = value; return next })
+  // The slides follow what is typed (rebuilt when the typing pauses for React: a deferred value, never a timer).
+  const typed = useDeferredValue(notes)
+  const arranged = useMemo(() => withActions(deck.meeting, typed, lists, arrangementOf(typed)), [deck.meeting, typed, lists])
+  const [shown, setShown] = useState<Shown | null>(null)
+  const [failed, setFailed] = useState('')
+  useEffect(() => {
+    let alive = true
+    void shownOf(arranged, deck.template).then((value) => { if (alive) { setFailed(''); setShown(value); setAt((now) => Math.min(now, Math.max(0, value.slides.length - 1))) } }, (failure: unknown) => { if (alive) setFailed(failure instanceof Error ? failure.message : String(failure)) })
+    return () => { alive = false }
+  }, [arranged, deck.template])
+  const model = useMemo(() => deckModel(deckSlides(withActions(deck.meeting, notes, lists, emptyArrangement())), unitOf, (slide) => slide.title), [deck.meeting, notes, lists])
+  const rows = arrangeRows(model, arrangement, setupHiddenKinds(deck.meeting))
+  const total = shown?.slides.length ?? 0, current = shown?.slides[at], unit = shown?.units[at]
+  const key = unit && isTestingSection(unit.section) ? testingKeyOf(unit.section) : undefined
+  const go = (index: number) => setAt(Math.max(0, Math.min(total - 1, index)))
+  const goTo = (section: string, item?: string) => { const index = (shown?.units ?? []).findIndex((entry) => entry?.section === section && (!item || entry.item === item)); if (index >= 0) setAt(index) }
+  const keys = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return
+    if (event.key === 'ArrowRight' || event.key === 'PageDown') go(at + 1)
+    else if (event.key === 'ArrowLeft' || event.key === 'PageUp') go(at - 1)
+    else if (event.key === 'Home') go(0)
+    else if (event.key === 'End') go(total - 1)
+    else return
+    event.preventDefault()
+  }
+  const toggle = (section: string) => setOpen((list) => list.includes(section) ? list.filter((entry) => entry !== section) : [...list, section])
+  const rowLabel = (row: ArrangeRow) => { const testing = testingKeyOf(row.section); return testing ? slideTitles[testing].question : row.label }
+  // PRT-19: Download HTML / .pptx in Conduct — the same snapshot with the typed text, in this page's arrangement; never
+  // saved to Git (neither the real meeting's folder nor pi-review-testing/).
+  const jobs = useSyncExternalStore(subscribeJobs, listJobs)
+  const downloading = jobs.some((job) => job.key === 'pitesting:download' && job.state === 'running')
+  const download = (format: 'html' | 'pptx') => {
+    const meeting = withActions(deck.meeting, notes, lists, arrangement), file = testingFileName(deck.pi, deck.at), template = deck.template
+    runInBackground('pitesting:download', `PI Review Testing · ${deck.pi}${format === 'pptx' ? ' · .pptx' : ''}`, async (progress) => {
+      try {
+        if (format === 'pptx') {
+          progress('Building the PowerPoint deck…')
+          const built = await buildMeetingPptx(meeting, template, deck.at)
+          downloadPptx(built.bytes, `${file}.pptx`)
+          return { text: `Downloaded ${file}.pptx (${built.slides} slides, ${built.builtIn ? 'the built-in layout' : 'the team template'}). ${notInGit}${deck.readNote}` }
+        }
+        const drawn = template ? await meetingLook(meeting, template) : { notes: [] as string[] }
+        const html = await buildMeetingHtml(meeting, drawn.look)
+        downloadHtml(html, file)
+        return { text: `Downloaded ${file}.html (${drawn.look?.pages.length ?? meetingSlides(meeting).length} slides${drawn.look ? ', in the team template' : ''}).${drawn.notes.length ? ` ${drawn.notes.join(' ')}` : ''} ${notInGit}${deck.readNote}` }
+      } catch (failure) { return { text: `Not downloaded: ${failure instanceof Error ? failure.message : String(failure)}`, failed: true } }
+    })
+  }
+  const rowControls = (row: ArrangeRow, index: number) => row.fixed ? <small className="muted">always first and shown</small> : <span className="button-row">
+    <button type="button" className="text-button" aria-label={`Move ${rowLabel(row)} up`} disabled={index <= 1} onClick={() => setArrangement(moveSection(model, arrangement, row.section, -1))}>↑</button>
+    <button type="button" className="text-button" aria-label={`Move ${rowLabel(row)} down`} disabled={index === rows.length - 1} onClick={() => setArrangement(moveSection(model, arrangement, row.section, 1))}>↓</button>
+    <label className="check"><input type="checkbox" aria-label={`Show ${rowLabel(row)}`} checked={!row.hidden} onChange={(event) => setArrangement(showSection(arrangement, row.section, event.target.checked, row.bySetup))} />Show</label>
+  </span>
+  const sum = (row: ArrangeRow) => row.items.reduce((count, item) => count + item.slides, 0)
+  return <Modal eyebrow={`PI REVIEW TESTING · ${conducting ? 'CONDUCT' : 'REVIEW'}`} title={`${meetingTitle(deck.meeting.pi)} · ${deck.meeting.builtAt}`} full onClose={onClose} restoreFocus={restoreFocus}>
+    <div className="pir-deck-body prt-deck">
+      <div className="pir-deck-mode" role="group" aria-label="Meeting mode">
+        <Segmented label="Mode" value={mode} onChange={setMode} options={[{ key: 'review', label: 'Review' }, { key: 'conduct', label: 'Conduct', disabled: !canConduct, title: conductWhy || undefined }]} />
+        <small className="muted">{conducting ? 'Conduct: move and hide the meeting’s sections, single slides and the question → action slides for this page; Save to Git keeps this arrangement in PI Review Testing only — the real meeting’s arrangement is not changed.' : `Review: the slides, and the Action of each question → action slide written under it. ${deck.full ? 'The whole deck, in this page’s arrangement.' : scopeText(scope)}`}</small>
+        <WriteBlocked reason={conductWhy} />
+      </div>
+      {deck.readNote && <Notice tone="warning">{deck.readNote.trim()}</Notice>}
+      <div className={`pir-deck${conducting ? ' conducting' : ''}`}>
+        {conducting && <section className="pir-deck-arrange" aria-label="Arrange slides">
+          <h3>Arrange slides</h3>
+          <small className="muted">{isEmptyArrangement(arrangement) ? 'The setup order, with the question → action slides near their topic.' : 'This page’s arrangement (not the real meeting’s).'}{dirty ? ' Changes not saved yet: shown here and used by Download.' : ''}</small>
+          <ol className="pir-deck-list">
+            {rows.map((row, index) => <li key={row.section} className={row.hidden ? 'hidden' : undefined}>
+              <div className="pir-deck-row">
+                {row.items.length > 1 ? <button type="button" className="text-button" aria-expanded={open.includes(row.section)} aria-label={`${open.includes(row.section) ? 'Collapse' : 'Expand'} ${rowLabel(row)}`} onClick={() => toggle(row.section)}>{open.includes(row.section) ? '▾' : '▸'}</button> : <span className="pir-deck-pad" />}
+                <button type="button" className="text-button pir-deck-name" title={rowLabel(row)} disabled={row.hidden} onClick={() => goTo(row.section)}>{rowLabel(row)}</button>
+                {isTestingSection(row.section) && <Pill tone="info">Action</Pill>}
+                <small className="muted">{sum(row) === 1 ? '1 slide' : `${sum(row)} slides`}</small>
+                {row.hidden && <Pill tone="neutral">Hidden</Pill>}
+                {rowControls(row, index)}
+              </div>
+              {open.includes(row.section) && <ol className="pir-deck-items" aria-label={`Slides of ${rowLabel(row)}`}>
+                {row.items.map((item, place) => <li key={item.item} className={item.hidden ? 'hidden' : undefined}><div className="pir-deck-row">
+                  <button type="button" className="text-button pir-deck-name" disabled={row.hidden || item.hidden} onClick={() => goTo(row.section, item.item)}>{item.label}</button>
+                  {item.hidden && <Pill tone="neutral">Hidden</Pill>}
+                  <span className="button-row">
+                    <button type="button" className="text-button" aria-label={`Move ${item.label} up`} disabled={place === 0} onClick={() => setArrangement(moveItem(model, arrangement, row.section, item.item, -1))}>↑</button>
+                    <button type="button" className="text-button" aria-label={`Move ${item.label} down`} disabled={place === row.items.length - 1} onClick={() => setArrangement(moveItem(model, arrangement, row.section, item.item, 1))}>↓</button>
+                    <label className="check"><input type="checkbox" aria-label={`Show ${item.label}`} checked={!item.hidden} onChange={(event) => setArrangement(showItem(arrangement, row.section, item.item, event.target.checked))} />Show</label>
+                  </span>
+                </div></li>)}
+              </ol>}
+            </li>)}
+          </ol>
+          <div className="button-row"><button type="button" className="ghost" disabled={isEmptyArrangement(arrangement)} title={isEmptyArrangement(arrangement) ? 'Already the setup order.' : undefined} onClick={() => setArrangement(emptyArrangement())}>Reset to setup order</button></div>
+        </section>}
+        <div className="pir-deck-stage" tabIndex={0} role="region" aria-label="Slides" onKeyDown={keys}>
+          {failed ? <Notice tone="error">The slides could not be built: {failed} Close and open the meeting again; if it fails again, check the team template in Storage (Admin → PI Review setup → PowerPoint template).</Notice> : !shown ? <p className="muted" role="status">Building the slides…</p> : current ? <SlideFrame key={at} style={shown.style} html={current.html} label={current.label} actual={size === 'actual'} /> : <p className="muted">Every slide is hidden.</p>}
+          <div className="button-row pir-deck-nav">
+            <button type="button" className="ghost" disabled={at <= 0} onClick={() => go(at - 1)}>Previous</button>
+            <span className="pir-deck-counter">{total ? `${at + 1} / ${total}` : '0 / 0'}</span>
+            <button type="button" className="ghost" disabled={at >= total - 1} onClick={() => go(at + 1)}>Next</button>
+            <span className="sr-only" aria-live="polite">{current ? `Slide ${current.label}` : ''}</span>
+            <Segmented label="Slide size" value={size} onChange={setSize} options={[{ key: 'fit', label: 'Fit to window' }, { key: 'actual', label: 'Actual size' }]} />
+            <small className="muted">← → Home End move between slides while the slides have the focus. Actual size: browser zoom enlarges the slide.</small>
+          </div>
+          {key && <ActionEditor slide={key} notes={notes} change={change} editors={editors} />}
+        </div>
+      </div>
+      <div className="modal-actions">
+        <button type="button" className="ghost" onClick={onClose}>Close</button>
+        {conducting && <>
+          <button type="button" className="ghost" disabled={downloading} onClick={() => download('pptx')}>Download .pptx</button>
+          <button type="button" className="ghost" disabled={downloading} onClick={() => download('html')}>Download HTML</button>
+          <small className="muted">{notInGit}</small>
+        </>}
+        <WriteBlocked reason={saveWhy} />
+        {saveButton}
+      </div>
     </div>
-    <p className="muted">From {themes.reviewed} reviewed of {themes.total} Features{themes.unread ? ` (${themes.unread} not read)` : ''}; the same point in several reviews is counted once per Feature.</p>
-  </>
+  </Modal>
 }
 
-// PRT-08: the open risks with their decision fields (the shown fields of risks after the title), in the managers' order;
-// Record risk opens the app's own pop-up.
-const maxRisks = 5, maxRiskFields = 3
-function RisksSlide({ git, name, viewingAs, isSample, records, version, onRecordRisk }: PiReviewTestingProps) {
-  const kind = riskRecords.any
-  const store = useRecords(git, { name, viewingAs, isSample }, kind)
-  const { reload } = store
-  useEffect(() => { if (version) void reload() }, [version, reload])
-  const setup = useMemo(() => kind.setupOf(store.ready ? store.file : null, records.risks.fields), [kind, store.ready, store.file, records.risks.fields])
-  const open = kind.inOrder(store.file).filter((entry) => !kind.isEnded(entry))
-  const fields = setup.fields.filter((field) => field.mode !== 'hidden' && !['title', 'description', 'features', 'status'].includes(field.key)).slice(0, maxRiskFields)
-  return <>
-    {store.listNote ? <Notice tone="info">{store.listNote}</Notice> : store.reading ? <p className="muted" role="status">Reading the risks…</p>
-      : !open.length ? <p className="muted">No open risks.</p>
-      : <div className="prt-table-wrap"><table className="prt-table">
-        <thead><tr><th scope="col">Risk</th>{fields.map((field) => <th key={field.key} scope="col">{field.label}</th>)}<th scope="col">Recorded by</th></tr></thead>
-        <tbody>{open.slice(0, maxRisks).map((entry) => <tr key={entry.id}><td>{entry.title}</td>{fields.map((field) => <td key={field.key}>{valueText(field, entryValue(entry, field.key)) || '—'}</td>)}<td>{entry.by}</td></tr>)}</tbody>
-      </table></div>}
-    {open.length > maxRisks && <p className="muted">The first {maxRisks} of {open.length} open risks, in the order on the Risks page.</p>}
-    {records.risks.on && <div className="button-row"><button type="button" className="ghost" onClick={onRecordRisk}>Record risk…</button></div>}
-  </>
+// PRT-16…PRT-18: under a question → action slide, what is written into it (on screen only: the slide shows the text).
+function ActionEditor({ slide, notes, change, editors }: { slide: SlideKey; notes: PiNotes; change: (next: (value: PiNotes) => PiNotes) => void; editors: Editors }) {
+  const { records, onRecordRisk, onRecordImprovement } = editors
+  return <section className="prt-editor" aria-label={`Write into ${slideTitles[slide].question}`}>
+    <h3>{slideTitles[slide].question}</h3>
+    {slide === 'focus' ? <FocusEditor notes={notes} change={change} />
+      : slide === 'actions' ? <ActionsEditor notes={notes} change={change} people={editors.people} name={editors.name} items={editors.azure.items} base={editors.base} />
+        : <>
+          {slide === 'improvements' && <>
+            {records.improvements.on && <KindTable {...editors} kindStore={editors.improvementStore} kindKey="improvements" kind={improvementRecords.any} />}
+            {records.initiatives.on && <KindTable {...editors} kindStore={editors.initiativeStore} kindKey="initiatives" kind={initiativeRecords.any} />}
+          </>}
+          <label className="prt-action"><span>Action</span>
+            <textarea aria-label={`Action of ${slideTitles[slide].eyebrow.toLowerCase()}`} maxLength={maxActionText} value={notes.actions[slide as ActionKey] ?? ''} placeholder="What do we do about it — who, by when?" onChange={(event) => { const text = event.target.value; change((value) => ({ ...value, actions: { ...value.actions, [slide]: text } })) }} />
+          </label>
+          {slide === 'risks' && records.risks.on && <div className="button-row"><button type="button" className="ghost" onClick={onRecordRisk}>Record risk…</button></div>}
+          {slide === 'improvements' && records.improvements.on && <div className="button-row"><button type="button" className="ghost" onClick={onRecordImprovement}>Record improvement…</button></div>}
+        </>}
+  </section>
 }
 
-// PRT-08: the open improvements and AI initiatives, with the Improvements page's own Create Feature… and its column
-// Feature (ID, State, User Stories progress); Record improvement opens the app's own pop-up.
-function ImprovementsSlide(props: PiReviewTestingProps) {
-  return <>
-    <KindTable {...props} kindKey="improvements" kind={improvementRecords.any} />
-    <KindTable {...props} kindKey="initiatives" kind={initiativeRecords.any} />
-    {props.records.improvements.on && <div className="button-row"><button type="button" className="ghost" onClick={props.onRecordImprovement}>Record improvement…</button></div>}
-  </>
-}
-const maxEntries = 6
-function KindTable({ git, name, viewingAs, isSample, records, manage, version, azure, kindKey, kind }: PiReviewTestingProps & { kindKey: 'improvements' | 'initiatives'; kind: AnyRecords }) {
-  const store = useRecords(git, { name, viewingAs, isSample }, kind)
-  const { reload } = store
-  useEffect(() => { if (version) void reload() }, [version, reload])
+// PRT-18: the open improvements and AI initiatives, with the Improvements page's own Create Feature… and its column
+// Feature (ID, State, User Stories progress) — on screen only.
+function KindTable({ name, records, manage, azure, kindKey, kind, kindStore: store }: Editors & { kindKey: 'improvements' | 'initiatives'; kind: AnyRecords; kindStore: RecordStore }) {
   const setup = useMemo(() => kind.setupOf(store.ready ? store.file : null, records[kindKey].fields), [kind, store.ready, store.file, records, kindKey])
   const features = useRecordFeatures({ kindKey, kind, store, name, manage: manage[kindKey], setup, azure: azure as RecordsAzure })
   const open: RecordItem[] = kind.inOrder(store.file).filter((entry) => !kind.isEnded(entry))
@@ -293,7 +463,7 @@ function KindTable({ git, name, viewingAs, isSample, records, manage, version, a
     {store.listNote ? <Notice tone="info">{store.listNote}</Notice> : store.reading ? <p className="muted" role="status">Reading the {spec.many}…</p>
       : !open.length ? <p className="muted">No open {spec.many}.</p>
       : <div className="prt-table-wrap"><table className="prt-table">
-        <thead><tr><th scope="col">{spec.One}</th><th scope="col">Status</th><th scope="col">Feature</th><th scope="col">Recorded by</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+        <thead><tr><th scope="col">{spec.One}</th><th scope="col">Status</th><th scope="col">Feature</th><th scope="col">Recorded by</th><th scope="col">Actions</th></tr></thead>
         <tbody>{open.slice(0, maxEntries).map((entry) => <tr key={entry.id}>
           <td>{entry.title}</td><td>{kind.statusLabel(entry.status, store.file, setup)}</td>
           <td>{features?.column?.render?.(entry) ?? (entry.feature ? `#${entry.feature.id}` : '—')}</td>
@@ -307,7 +477,7 @@ function KindTable({ git, name, viewingAs, isSample, records, manage, version, a
 }
 
 // PRT-09: up to three focus areas for the next PI.
-function FocusSlide({ notes, change }: { notes: PiNotes; change: (next: (value: PiNotes) => PiNotes) => void }) {
+function FocusEditor({ notes, change }: { notes: PiNotes; change: (next: (value: PiNotes) => PiNotes) => void }) {
   const set = (at: number, text: string) => change((value) => { const focus = [...value.focus]; while (focus.length <= at) focus.push(''); focus[at] = text; while (focus.length && !focus[focus.length - 1]) focus.pop(); return { ...value, focus } })
   return <div className="prt-focus">{Array.from({ length: maxFocus }, (_, at) => <label key={at}>Focus area {at + 1}{at ? ' (optional)' : ''}
     <input type="text" maxLength={maxFocusText} value={notes.focus[at] ?? ''} onChange={(event) => set(at, event.target.value)} />
@@ -315,25 +485,25 @@ function FocusSlide({ notes, change }: { notes: PiNotes; change: (next: (value: 
 }
 
 // PRT-09: the action list — action, owner (a display name), due date and the QMS-0025 item (a link).
-function ActionsSlide({ notes, change, people, name, items, base }: { notes: PiNotes; change: (next: (value: PiNotes) => PiNotes) => void; people: string[]; name: string; items: readonly { id: number; url?: string }[]; base: string }) {
+function ActionsEditor({ notes, change, people, name, items, base }: { notes: PiNotes; change: (next: (value: PiNotes) => PiNotes) => void; people: string[]; name: string; items: readonly { id: number; url?: string }[]; base: string }) {
   const [editing, setEditing] = useState<ActionItem | 'new' | null>(null)
   const [removing, setRemoving] = useState<ActionItem | null>(null)
   const full = notes.items.length >= maxItems
   return <>
     {!notes.items.length ? <p className="muted">No actions yet.</p> : <div className="prt-table-wrap"><table className="prt-table">
-      <thead><tr><th scope="col">Action</th><th scope="col">Owner</th><th scope="col">Due</th><th scope="col">QMS-0025 item</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+      <thead><tr><th scope="col">Action</th><th scope="col">Owner</th><th scope="col">Due</th><th scope="col">QMS-0025 item</th><th scope="col">Actions</th></tr></thead>
       <tbody>{notes.items.map((item) => { const link = item.feature ? itemLink(item.feature, items, base) : ''; return <tr key={item.id}>
         <td>{item.action}</td><td>{item.owner}</td><td>{item.due ? formatDate(item.due) : '—'}</td>
         <td>{item.feature ? link ? <a href={link} target="_blank" rel="noreferrer" aria-label={`Open #${item.feature} in Azure DevOps`}>#{item.feature}</a> : `#${item.feature}` : '—'}</td>
         <td className="prt-row-actions"><div className="button-row"><button type="button" className="text-button" aria-label={`Change ${item.action}…`} onClick={() => setEditing(item)}>Change…</button><button type="button" className="text-button" aria-label={`Remove ${item.action}…`} onClick={() => setRemoving(item)}>Remove…</button></div></td>
       </tr> })}</tbody>
     </table></div>}
-    <div className="button-row"><button type="button" className="ghost" disabled={full} title={full ? `At most ${maxItems} actions.` : undefined} onClick={() => setEditing('new')}>＋ Add action…</button></div>
+    <div className="button-row"><button type="button" className="ghost" disabled={full} title={full ? `At most ${maxItems} actions.` : undefined} onClick={() => setEditing('new')}>＋ Add action…</button>{full && <WriteBlocked reason={`At most ${maxItems} actions.`} />}</div>
     {editing && <ItemDialog item={editing === 'new' ? null : editing} people={people} name={name} onClose={() => setEditing(null)}
       onDone={(item) => { change((value) => ({ ...value, items: value.items.some((entry) => entry.id === item.id) ? value.items.map((entry) => entry.id === item.id ? item : entry) : [...value.items, item] })); setEditing(null) }} />}
     {removing && <Modal eyebrow="PI REVIEW TESTING · ACTION LIST" title="Remove this action?" form={false} onClose={() => setRemoving(null)}>
       <p>“{removing.action}” is taken out of the action list when you save to Git.</p>
-      <div className="modal-actions"><button type="button" className="ghost" onClick={() => setRemoving(null)}>Cancel</button><button type="button" className="danger" onClick={() => { const id = removing.id; change((value) => ({ ...value, items: value.items.filter((entry) => entry.id !== id) })); setRemoving(null) }}>Remove</button></div>
+      <div className="modal-actions"><button type="button" className="ghost" onClick={() => setRemoving(null)}>Cancel</button><button type="button" className="danger-button" onClick={() => { const id = removing.id; change((value) => ({ ...value, items: value.items.filter((entry) => entry.id !== id) })); setRemoving(null) }}>Remove</button></div>
     </Modal>}
   </>
 }
