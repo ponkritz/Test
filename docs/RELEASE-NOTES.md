@@ -2,6 +2,16 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v18.6.0 — 2026-12-10
+
+**Added**
+- **Summary of review completion on PI Review** — PI Review now has two tabs: **Features** (the page as before, shown first) and **Summary**. For the PI of the page's PI picker the Summary shows four tiles (Review completion (%), Features reviewed, People with pending reviews, Days to the PI Review meeting) and the table **Review completion by person** — one row per Assigned To with Features, Reviewed, Pending, Not read, Complete (%), Moves to next PI (Yes) and Last review, a Total row, sort, Columns and Export. A review counts by the same rule as My PI Review and the PI review reminder; a Feature not read yet is shown as Not read, never guessed (PIR-223, PIR-224).
+- **Charts on the Summary** — the Tool Owner and the roles allowed "Build On-Demand Dashboards" add charts over the Summary's rows with ＋ Add chart…, change them with ⋯ and Arrange on the page, as on Team Capacity; saved for everyone in `dashboards/builtin-pireviewsummary.json` (settings only, no names or figures) and shown to everyone who sees PI Review (PIR-225, PIR-226).
+
+DF-1053, DF-1054, DF-1055, SM-613, LIM-545, LIM-546; TC-PIR-310…TC-PIR-315.
+
+PR #137.
+
 ## v18.5.0 — 2026-12-10
 
 **Added**
