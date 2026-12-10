@@ -4737,6 +4737,32 @@ Test data for this section (TD-RFE): Git storage connected with a write token an
 
 **TC-RFE-07 A manager creates a Feature from an improvement and closes it once the Feature is Done** — Req RFE-01, RFE-02, RFE-03, RFE-04, RFE-05, RFE-06, RFE-07, RFE-08 — **UAT** — E2E `records-create-feature.e2e.mjs` ("TC-RFE-07: a manager sets the Epic for created Features, creates a Feature with 3 User Stories from an improvement, follows its ID, State and progress in the column Feature, and closes the improvement when the Feature is Done"): against a mocked GitHub and a fake dev.azure.com, also with `E2E_CPU_SLOWDOWN=4` — the disabled Create Feature… with the reason and the item ⚙; the Epic chosen with the Epic picker and saved (schema 4, audit, commit message); the pop-up with the title pre-filled, nobody assigned and the DoD empty, its reasons, the field **Action items (optional)** with the line "Each action item becomes a User Story under the Feature", the live "3 action items" count and **Create Feature and 3 action items**; the Feature under the Epic in its Area Path and the PI with the Description of RFE-04 and three User Stories in the Sprint, nothing else written to Azure DevOps; the link in Git without an e-mail address; the column "#id · State · n of m closed" with the link; ↻ "Read the created Features again" among the table's actions on the one line of its controls at 1440 px (filters, Search, Reset filters, Filter by column, Group by, ↻, Columns, density, Export: the same top within 3 px, each 36 px tall, in this order; UI-40) and no line above the table; after the Feature is Done ↻ shows the offer, which closes the improvement only after the confirmation, nothing created twice. UAT with TD-RFE.
 
+### 6.47 PI Review Testing (preview)
+
+Test data for this section (TD-PRT): synthetic only — Git storage connected with a write token and `access.json` (Tom Owner: Tool Owner; Tia Member: Team Member), no `pi-review-testing/` file yet; the Time Writing connection on a fake dev.azure.com with the Epic 100 and the Features 205, 206, 207 in PI 2026.4 and their Discussions (205 and 207 reviewed with Move to next PI = No, 206 with Yes; Learnings "Book the rig early" twice); for TC-PRT-02 the synthetic sample. The existing PI Review Meeting tests (`pi-meeting*.test.mjs`, `pi-meeting*.e2e.mjs`, `pi-review*.e2e.mjs`) run unchanged and stay green (PRT-14).
+
+**TC-PRT-01 A Tool Owner runs the preview PI Review Testing for a PI and saves the team's Actions** — Req PRT-01, PRT-02, PRT-03, PRT-04, PRT-05, PRT-06, PRT-07, PRT-08, PRT-09, PRT-10, PRT-12, PRT-13, PRT-14 — **UAT** — E2E `pi-review-testing.e2e.mjs` ("TC-PRT-01: PI Review Testing (preview) — a Tool Owner reads the Discussions, steps through the nine slides, writes an Action, a focus area and an action and saves them to pi-review-testing/PI-2026.4.json; a Team Member does not see the page"); browser check: the page right after PI Review with the pill Preview and the intro "Preview. A trial …"; ↻ Read the Discussions reads the three Discussions (GETs only); the nine slides with ← → End and Next →; Stream most over plan Not available with why; Features achieved 2, to move 1; Quality health "Not in the tool yet"; the themes "Book the rig early (2 Features)"; Record risk… opens the existing pop-up; an Action, a focus area and an action with owner Tom Owner, due date and #206 as a link; Save to Git writes only `pi-review-testing/PI-2026.4.json` with display names and no e-mail address or token, nothing to Azure DevOps; read back after a reload; Tia Member has no menu entry.
+
+**TC-PRT-02 The preview with the synthetic sample: reasons instead of numbers, nothing saved** — Req PRT-04, PRT-05, PRT-06, PRT-09, PRT-12 — E2E `pi-review-testing.e2e.mjs` ("TC-PRT-02: PI Review Testing with the synthetic sample — figures not worked out say why, Quality health is not in the tool, nothing is saved"); browser check: each tile a value or Not available with a reason; Save to Git disabled with "Synthetic sample data is loaded. Saving to Git is disabled."; another PI asks Keep editing / Discard changes.
+
+**TC-PRT-03 The nine slides and the deck title** — Req PRT-02, PRT-03 — L1 `pi-review-testing.test.mjs` ("PRT-02, PRT-03: nine slides in order, six with an Action, the deck title (TC-PRT-03)").
+
+**TC-PRT-04 Service and capacity from the meeting, Not available with the reason** — Req PRT-04 — L1 `pi-review-testing.test.mjs` ("PRT-04: Service and capacity — releases and utilization from the meeting; Not available with the reason, never invented (TC-PRT-04)").
+
+**TC-PRT-05 Our objectives** — Req PRT-05 — L1 `pi-review-testing.test.mjs` ("PRT-05: Our objectives — achieved (Move = No), to move (Move = Yes) and the repeat carry-overs; Not available while no Discussion is read (TC-PRT-05)").
+
+**TC-PRT-06 The themes of Learnings and Struggles** — Req PRT-07 — L1 `pi-review-testing.test.mjs` ("PRT-07: Learnings — the top themes of Learnings and Struggles, once per Feature, None left out, no AI (TC-PRT-06)").
+
+**TC-PRT-07 Built from the meeting's own build without a read** — Req PRT-04, PRT-05, PRT-07, PRT-13, PRT-14 — L1 `pi-review-testing.test.mjs` ("PRT-04, PRT-05, PRT-07, PRT-13, PRT-14: built from the PI Review Meeting’s own build without any read — nothing is fetched (TC-PRT-07)").
+
+**TC-PRT-08 The file of the PI: path, strict read, stable write** — Req PRT-10, PRT-11 — L1 `pi-review-testing.test.mjs` ("PRT-10, PRT-11: the file of the PI — its own path, strict read, stable write, display names only (TC-PRT-08)").
+
+**TC-PRT-09 Save: merge, one retry on a conflict, refusals** — Req PRT-12 — L1 `pi-review-testing.test.mjs` ("PRT-12: a save merges with what someone else saved, retries once on a conflict, and refuses where nothing may be saved (TC-PRT-09)").
+
+**TC-PRT-10 The QMS-0025 item link** — Req PRT-09 — L1 `pi-review-testing.test.mjs` ("PRT-09: a QMS-0025 item links to its work item (TC-PRT-10)").
+
+**TC-PRT-11 The menu area and its starting matrix; the meeting files untouched** — Req PRT-01, PRT-14 — L1 `pi-review-testing.test.mjs` ("PRT-01, PRT-14: the menu area — Tool Owner, Admin and Scrum Master by default; an older access.json gives it to those it lists; the PI Review Meeting files are not touched (TC-PRT-11)"); `access.test.mjs`, `format.test.mjs` (the Data Insights order).
+
 ## 7. Requirements coverage matrix
 
 | Requirement | Test cases |
@@ -6155,6 +6181,20 @@ Test data for this section (TD-RFE): Git storage connected with a write token an
 | RFE-06 | TC-RFE-04, TC-RFE-07 |
 | RFE-07 | TC-RFE-05, TC-RFE-07 |
 | RFE-08 | TC-RFE-02, TC-RFE-07 |
+| PRT-01 | TC-PRT-01, TC-PRT-11 |
+| PRT-02 | TC-PRT-01, TC-PRT-03 |
+| PRT-03 | TC-PRT-01, TC-PRT-03 |
+| PRT-04 | TC-PRT-01, TC-PRT-02, TC-PRT-04, TC-PRT-07 |
+| PRT-05 | TC-PRT-01, TC-PRT-02, TC-PRT-05, TC-PRT-07 |
+| PRT-06 | TC-PRT-01, TC-PRT-02 |
+| PRT-07 | TC-PRT-01, TC-PRT-06, TC-PRT-07 |
+| PRT-08 | TC-PRT-01 |
+| PRT-09 | TC-PRT-01, TC-PRT-02, TC-PRT-10 |
+| PRT-10 | TC-PRT-01, TC-PRT-08 |
+| PRT-11 | TC-PRT-08 |
+| PRT-12 | TC-PRT-01, TC-PRT-02, TC-PRT-09 |
+| PRT-13 | TC-PRT-01, TC-PRT-07 |
+| PRT-14 | TC-PRT-01, TC-PRT-07, TC-PRT-11 |
 
 ### Use-case coverage
 
@@ -6212,6 +6252,7 @@ Test data for this section (TD-RFE): Git storage connected with a write token an
 | UC-50 | TC-CMR-01…21, TC-QV-16, TC-QV-26, TC-QV-33, TC-QV-45, TC-CNB-01, TC-STR-08, TC-PCK-01 |
 | UC-51 | TC-RCF-01…19, TC-REC-01 |
 | UC-52 | TC-RFE-01…07 |
+| UC-53 | TC-PRT-01…11 |
 
 ## 8. Result record
 
