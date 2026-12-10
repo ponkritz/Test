@@ -3689,6 +3689,18 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-308 The move after the meeting** — Req PIR-220, PIR-221, PIR-222 — **UAT** — E2E `pi-review-meeting.e2e.mjs` ("TC-PIR-308: the day after the meeting Rita is asked to move only her Features her review says Yes for; Later, asked again on the next opening; Move writes the Feature and its open User Stories, then nothing is asked"): 24 Dec, meeting 23 Dec; the pop-up "Move 2 Features to PI 2027.1" lists #201 (2 open User Stories) and #206 (0) — not No, Partly, Ben's review of Rita's Feature nor Ben's Feature; no reminder; Later writes nothing; a reload asks again; Move 2 Features sends four PATCHes to dev.azure.com (201, 401, 402, 206), each only `/fields/System.IterationPath` = `Project\PI 2027.1` (the Closed story 403 and the other Feature's story 404 untouched); Background jobs says "Moved 2 Features and 2 User Stories to PI 2027.1 (#201, #401, #402, #206)."; after a reload and the fetch, nothing is asked.
 
+**TC-PIR-310 One row per person by the shared rule** — Req PIR-223, PIR-224 — L1 `pi-review-summary.test.mjs` ("PIR-223, PIR-224: one row per person by the shared rule — Reviewed, Pending (none or another PI), Not read; the totals (TC-PIR-310)"): Rita's four Features — her own review headed for PI 26.4 (Move Yes), Ben's review of her Feature (Pending: not her own), only a review for PI 26.3 (Pending), not read — and "rita gomez " one row with Rita Gomez; Ben 2 of 2 (Partly is not Yes; the updated date shown); a failed read Not read; rows by name; totals 7 / 3 / 2 / 2, no share while Not read, 1 of 3 people pending; the same Pending as the reminder's count (`pendingReviewsOf`); a stored review counts (DSC-08).
+
+**TC-PIR-311 Edge cases of the Summary** — Req PIR-223 — L1 `pi-review-summary.test.mjs` ("PIR-223: edge cases — no Features, nobody assigned, all reviewed, a read still running (TC-PIR-311)"): no Features: no rows, no share; nobody assigned: one Unassigned row last, Pending, not counted as a person; all reviewed: 100 %, nobody pending; a read under way: Not read, "—"; whole per cent (33, 67).
+
+**TC-PIR-312 Days to the PI Review meeting** — Req PIR-224, PIR-218 — L1 `pi-review-summary.test.mjs` ("PIR-224: the days to the PI Review meeting (TC-PIR-312)"): 13 days, Today, Held, Not set.
+
+**TC-PIR-313 The Summary rows as a chart source and the chart file** — Req PIR-225, PIR-226, PGB-39 — L1 `pi-review-summary.test.mjs` ("PIR-225: the Summary rows as a chart source, its builders and its file — the chart settings only (TC-PIR-313)"): the source `builtin:pireviewsummary` with its eight columns and cells ("" for no share), the file `builtin-pireviewsummary`, built by the Tool Owner and "Build On-Demand Dashboards" only (not in View as); a block over it is kept and the file holds no name.
+
+**TC-PIR-314 The Summary is a read-only tab of PI Review** — Req PIR-223, PIR-226 — L1 `pi-review-summary.test.mjs` ("PIR-223, PIR-226: the Summary is a tab of PI Review, its counts from the shared rule, read only (TC-PIR-314)"): `SectionTabs` with Features first, the Summary loaded on demand; the counts from `reviewStatusOf`, no review logic or write of its own; Metrics / Metric, DataTable in TablePanel and the Insights panel used.
+
+**TC-PIR-315 The Summary of review completion, end to end** — Req PIR-223, PIR-224, PIR-225, PIR-226 — **UAT** — E2E `pi-review-summary.e2e.mjs` ("TC-PIR-315: the Summary tab of PI Review counts each person’s reviews for the PI, ↻ Read all Discussions completes it, the Tool Owner adds a chart that everyone sees"): the clock on 5 Dec 2026, meeting 23 Dec; Features first and selected; on Summary Rita's own row read (3, 1, 2, 0, 33 %, 1 Yes), Ben's 2 Not read with "—" and the warning; ↻ Read all Discussions: Ben 2 of 2 (100 %), Unassigned 1 Pending, Total 6 / 3 / 3 / 0 / 50 %; the tiles "50", "3 of 6", "1 of 2 people", "18 · December 23, 2026"; ＋ Add chart… (Pending by Person, bar) saved to `dashboards/builtin-pireviewsummary.json` with no name in it; after a reload the Summary tab and its chart come back; the Scrum Master sees the chart with ＋ Add chart… disabled and the reason.
+
 
 **TC-PIR-268 The new placeholders in the one list and the upload warning** — Req PIR-196, PIR-197, PIR-195, PIR-111 — L1 `pi-meeting-feature-texts.test.mjs` ("PIR-196, PIR-197: the placeholders are in the one list (the setup’s table, the upload check); a {Field:Name} the form does not have is named in the upload warning (TC-PIR-268)"): the six entries ({ReviewedOffline} of PIR-195 too) are in the list once; a template using {Field:Nope} is warned "Unknown placeholders, left as written: {Field:Nope}." with the form's fields, the others known.
 
@@ -5904,6 +5916,10 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | PIR-220 | TC-PIR-302, TC-PIR-303, TC-PIR-308 |
 | PIR-221 | TC-PIR-304, TC-PIR-308 |
 | PIR-222 | TC-PIR-305, TC-PIR-308 |
+| PIR-223 | TC-PIR-310, TC-PIR-311, TC-PIR-314, TC-PIR-315 |
+| PIR-224 | TC-PIR-310, TC-PIR-312, TC-PIR-315 |
+| PIR-225 | TC-PIR-313, TC-PIR-315 |
+| PIR-226 | TC-PIR-313, TC-PIR-314, TC-PIR-315 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |
@@ -6239,7 +6255,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…145, TC-CHT-01…42, TC-CHT-50…72, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-PGB-01…30, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-DSH-01…23, TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-TVL-12, TC-TVL-23 |
 | UC-39 | TC-TVL-01…33 |
-| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…309, TC-REC-16 |
+| UC-40 | TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-EPS-10, TC-UI-27, TC-UI-29, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-CON-110, TC-CON-111, TC-PIR-260…315, TC-REC-16 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99 |
 | UC-42 | TC-PUB-01…13 |
 | UC-43 | TC-TOUR-01…06 |
