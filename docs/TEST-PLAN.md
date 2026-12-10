@@ -4739,29 +4739,31 @@ Test data for this section (TD-RFE): Git storage connected with a write token an
 
 ### 6.47 PI Review Testing (preview)
 
-Test data for this section (TD-PRT): synthetic only — Git storage connected with a write token and `access.json` (Tom Owner: Tool Owner; Tia Member: Team Member), no `pi-review-testing/` file yet; the Time Writing connection on a fake dev.azure.com with the Epic 100 and the Features 205, 206, 207 in PI 2026.4 and their Discussions (205 and 207 reviewed with Move to next PI = No, 206 with Yes; Learnings "Book the rig early" twice); for TC-PRT-02 the synthetic sample. The existing PI Review Meeting tests (`pi-meeting*.test.mjs`, `pi-meeting*.e2e.mjs`, `pi-review*.e2e.mjs`) run unchanged and stay green (PRT-14).
+Test data for this section (TD-PRT): synthetic only — Git storage connected with a write token, `access.json` (Rita Gomez: Scrum Master; Ken Ito: Team Member), `pi-review-form.json` with "PI Review starts from" before PI 2026.4, the team's PowerPoint template in Storage (the synthetic template with its look), no `pi-review-testing/` file yet; the Time Writing connection on a fake dev.azure.com dated around today with the Epic 100 and the Features 201, 202, 203 in PI 2026.4 and their Discussions (201 to Discuss during Meeting); for TC-PRT-02 the synthetic sample. The existing PI Review Meeting tests (`pi-meeting*.test.mjs`, `meeting-writes.test.mjs`, `pi-meeting*.e2e.mjs`, `pi-review*.e2e.mjs`) run unedited and stay green (PRT-21).
 
-**TC-PRT-01 A Tool Owner runs the preview PI Review Testing for a PI and saves the team's Actions** — Req PRT-01, PRT-02, PRT-03, PRT-04, PRT-05, PRT-06, PRT-07, PRT-08, PRT-09, PRT-10, PRT-12, PRT-13, PRT-14 — **UAT** — E2E `pi-review-testing.e2e.mjs` ("TC-PRT-01: PI Review Testing (preview) — a Tool Owner reads the Discussions, steps through the nine slides, writes an Action, a focus area and an action and saves them to pi-review-testing/PI-2026.4.json; a Team Member does not see the page"); browser check: the page right after PI Review with the pill Preview and the intro "Preview. A trial …"; ↻ Read the Discussions reads the three Discussions (GETs only); the nine slides with ← → End and Next →; Stream most over plan Not available with why; Features achieved 2, to move 1; Quality health "Not in the tool yet"; the themes "Book the rig early (2 Features)"; Record risk… opens the existing pop-up; an Action, a focus area and an action with owner Tom Owner, due date and #206 as a link; Save to Git writes only `pi-review-testing/PI-2026.4.json` with display names and no e-mail address or token, nothing to Azure DevOps; read back after a reload; Tia Member has no menu entry.
+**TC-PRT-01 The Scrum Master runs the full PI Review Meeting with the question → action slides and saves the team's Actions** — Req PRT-01, PRT-06, PRT-09, PRT-10, PRT-12, PRT-15, PRT-16, PRT-17, PRT-18, PRT-19, PRT-20, PRT-21 — **UAT** — E2E `pi-review-testing.e2e.mjs` ("TC-PRT-01: PI Review Testing (preview) — the Scrum Master opens the full PI Review Meeting with the question → action slides in the team template, writes an Action, moves an action slide, writes a focus area and an action, downloads the HTML and the .pptx (not saved to Git) and saves to pi-review-testing/PI-2026.4.json only; a Team Member does not see the page"); browser check: the page right after PI Review with the pill Preview; PI Review → Open PI Meeting and PI Review Testing → Open PI Meeting show the same slides of PI 2026.4 in the team template, the Testing deck with the eight question → action slides added (Focus areas and Action list before the closing slide); the Action typed under "Did we serve the teams, within our capacity?" shows on the slide; Conduct lists eight sections with the pill Action and Move Action list up puts it above Focus areas; a focus area and an action (owner Rita Gomez, due date, #201); Download HTML and Download .pptx are named PI-Review-Testing-PI-2026.4-… and hold the typed texts, the closing slide last, without Record risk / Create Feature, and nothing is written to Git; Save to Git writes only `pi-review-testing/PI-2026.4.json` (Actions, focus, items, arrangement; display names, no e-mail address or token), nothing in `pi-review/meetings/`, nothing to Azure DevOps; the panel shows the Action; Ken Ito (Team Member) has no menu entry.
 
-**TC-PRT-02 The preview with the synthetic sample: reasons instead of numbers, nothing saved** — Req PRT-04, PRT-05, PRT-06, PRT-09, PRT-12 — E2E `pi-review-testing.e2e.mjs` ("TC-PRT-02: PI Review Testing with the synthetic sample — figures not worked out say why, Quality health is not in the tool, nothing is saved"); browser check: each tile a value or Not available with a reason; Save to Git disabled with "Synthetic sample data is loaded. Saving to Git is disabled."; another PI asks Keep editing / Discard changes.
+**TC-PRT-02 The preview with the synthetic sample: the deck on screen, nothing saved** — Req PRT-09, PRT-12, PRT-15, PRT-20 — E2E `pi-review-testing.e2e.mjs` ("TC-PRT-02: PI Review Testing with the synthetic sample — the meeting with its action slides on screen, nothing can be saved (and says why)"); browser check: Open PI Meeting builds the sample PI's meeting (or says why it cannot); an Action typed shows on its slide and in the panel; Save to Git disabled with "Synthetic sample data is loaded. Saving to Git is disabled."; another PI asks Keep editing / Discard changes.
 
-**TC-PRT-03 The nine slides and the deck title** — Req PRT-02, PRT-03 — L1 `pi-review-testing.test.mjs` ("PRT-02, PRT-03: nine slides in order, six with an Action, the deck title (TC-PRT-03)").
+**TC-PRT-03 The question → action slides, their texts and places** — Req PRT-06, PRT-16 — L1 `pi-review-testing.test.mjs` ("PRT-06, PRT-16: the question → action slides — six questions with an Action, Focus areas and the Action list, each near its topic (TC-PRT-03)").
 
-**TC-PRT-04 Service and capacity from the meeting, Not available with the reason** — Req PRT-04 — L1 `pi-review-testing.test.mjs` ("PRT-04: Service and capacity — releases and utilization from the meeting; Not available with the reason, never invented (TC-PRT-04)").
+**TC-PRT-04 The meeting stays byte for byte the same without extra slides** — Req PRT-15, PRT-21 — L1 `pi-review-testing.test.mjs` ("PRT-15: the extension point — with no extra slides (left out, undefined or none) the deck, the HTML file, the template look and the .pptx are byte for byte the same (TC-PRT-04)"); the existing meeting tests (`pi-meeting*.test.mjs`, `meeting-writes.test.mjs`) pass unedited.
 
-**TC-PRT-05 Our objectives** — Req PRT-05 — L1 `pi-review-testing.test.mjs` ("PRT-05: Our objectives — achieved (Move = No), to move (Move = Yes) and the repeat carry-overs; Not available while no Discussion is read (TC-PRT-05)").
+**TC-PRT-05 The full meeting with the action slides, in HTML and .pptx** — Req PRT-15, PRT-16, PRT-19 — L1 `pi-review-testing.test.mjs` ("PRT-15, PRT-16: the full meeting with the action slides — after their topic in the setup order (hidden kinds too), Focus areas and the Action list last, before the template’s closing slide; in the HTML, on screen and in the .pptx (TC-PRT-05)").
 
-**TC-PRT-06 The themes of Learnings and Struggles** — Req PRT-07 — L1 `pi-review-testing.test.mjs` ("PRT-07: Learnings — the top themes of Learnings and Struggles, once per Feature, None left out, no AI (TC-PRT-06)").
+**TC-PRT-06 This page's own arrangement** — Req PRT-11, PRT-17 — L1 `pi-review-testing.test.mjs` ("PRT-17: this page’s own arrangement — the action slides move and hide like any slide, the meeting’s sections too; the setup order by default (TC-PRT-06)").
 
-**TC-PRT-07 Built from the meeting's own build without a read** — Req PRT-04, PRT-05, PRT-07, PRT-13, PRT-14 — L1 `pi-review-testing.test.mjs` ("PRT-04, PRT-05, PRT-07, PRT-13, PRT-14: built from the PI Review Meeting’s own build without any read — nothing is fetched (TC-PRT-07)").
+**TC-PRT-07 Built from the meeting's own build without a read** — *(Retired — see TC-PRT-04)* Req PRT-04, PRT-05, PRT-07, PRT-13, PRT-14 — L1 `pi-review-testing.test.mjs` ("PRT-04, PRT-05, PRT-07, PRT-13, PRT-14: built from the PI Review Meeting’s own build without any read — nothing is fetched (TC-PRT-07)").
 
-**TC-PRT-08 The file of the PI: path, strict read, stable write** — Req PRT-10, PRT-11 — L1 `pi-review-testing.test.mjs` ("PRT-10, PRT-11: the file of the PI — its own path, strict read, stable write, display names only (TC-PRT-08)").
+**TC-PRT-08 The file of the PI: path, strict read, stable write** — Req PRT-10, PRT-11 — L1 `pi-review-testing.test.mjs` ("PRT-10, PRT-11: the file of the PI — its own path, strict read, stable write, display names only; a file without an arrangement as before (TC-PRT-08)").
 
 **TC-PRT-09 Save: merge, one retry on a conflict, refusals** — Req PRT-12 — L1 `pi-review-testing.test.mjs` ("PRT-12: a save merges with what someone else saved, retries once on a conflict, and refuses where nothing may be saved (TC-PRT-09)").
 
 **TC-PRT-10 The QMS-0025 item link** — Req PRT-09 — L1 `pi-review-testing.test.mjs` ("PRT-09: a QMS-0025 item links to its work item (TC-PRT-10)").
 
-**TC-PRT-11 The menu area and its starting matrix; the meeting files untouched** — Req PRT-01, PRT-14 — L1 `pi-review-testing.test.mjs` ("PRT-01, PRT-14: the menu area — Tool Owner, Admin and Scrum Master by default; an older access.json gives it to those it lists; the PI Review Meeting files are not touched (TC-PRT-11)"); `access.test.mjs`, `format.test.mjs` (the Data Insights order).
+**TC-PRT-11 The menu area and its starting matrix; the meeting files untouched** — Req PRT-01, PRT-21 — L1 `pi-review-testing.test.mjs` ("PRT-01, PRT-21: the menu area — Tool Owner, Admin and Scrum Master by default; the page never writes the real meeting’s files (TC-PRT-11)"); `access.test.mjs`, `format.test.mjs` (the Data Insights order).
+
+**TC-PRT-12 The downloads' names, not saved to Git** — Req PRT-19 — L1 `pi-review-testing.test.mjs` ("PRT-19: the downloads are named apart from the real meeting’s files and are not saved to Git (TC-PRT-12)").
 
 ## 7. Requirements coverage matrix
 
@@ -6182,19 +6184,26 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | RFE-07 | TC-RFE-05, TC-RFE-07 |
 | RFE-08 | TC-RFE-02, TC-RFE-07 |
 | PRT-01 | TC-PRT-01, TC-PRT-11 |
-| PRT-02 | TC-PRT-01, TC-PRT-03 |
-| PRT-03 | TC-PRT-01, TC-PRT-03 |
-| PRT-04 | TC-PRT-01, TC-PRT-02, TC-PRT-04, TC-PRT-07 |
-| PRT-05 | TC-PRT-01, TC-PRT-02, TC-PRT-05, TC-PRT-07 |
-| PRT-06 | TC-PRT-01, TC-PRT-02 |
-| PRT-07 | TC-PRT-01, TC-PRT-06, TC-PRT-07 |
-| PRT-08 | TC-PRT-01 |
+| PRT-02 | retired: see PRT-15, PRT-16 |
+| PRT-03 | retired: see PRT-15 |
+| PRT-04 | retired: see PRT-16 |
+| PRT-05 | retired: see PRT-16 |
+| PRT-06 | TC-PRT-01, TC-PRT-03 |
+| PRT-07 | retired: see PRT-16 |
+| PRT-08 | retired: see PRT-18 |
 | PRT-09 | TC-PRT-01, TC-PRT-02, TC-PRT-10 |
 | PRT-10 | TC-PRT-01, TC-PRT-08 |
-| PRT-11 | TC-PRT-08 |
+| PRT-11 | TC-PRT-06, TC-PRT-08 |
 | PRT-12 | TC-PRT-01, TC-PRT-02, TC-PRT-09 |
-| PRT-13 | TC-PRT-01, TC-PRT-07 |
-| PRT-14 | TC-PRT-01, TC-PRT-07, TC-PRT-11 |
+| PRT-13 | retired: see PRT-15 |
+| PRT-14 | retired: see PRT-21 |
+| PRT-15 | TC-PRT-01, TC-PRT-02, TC-PRT-04, TC-PRT-05 |
+| PRT-16 | TC-PRT-01, TC-PRT-03, TC-PRT-05 |
+| PRT-17 | TC-PRT-01, TC-PRT-06 |
+| PRT-18 | TC-PRT-01 |
+| PRT-19 | TC-PRT-01, TC-PRT-05, TC-PRT-12 |
+| PRT-20 | TC-PRT-01, TC-PRT-02 |
+| PRT-21 | TC-PRT-01, TC-PRT-04, TC-PRT-11 |
 
 ### Use-case coverage
 
@@ -6252,7 +6261,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | UC-50 | TC-CMR-01…21, TC-QV-16, TC-QV-26, TC-QV-33, TC-QV-45, TC-CNB-01, TC-STR-08, TC-PCK-01 |
 | UC-51 | TC-RCF-01…19, TC-REC-01 |
 | UC-52 | TC-RFE-01…07 |
-| UC-53 | TC-PRT-01…11 |
+| UC-53 | TC-PRT-01…12 |
 
 ## 8. Result record
 

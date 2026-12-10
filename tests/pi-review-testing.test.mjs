@@ -1,116 +1,164 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { actionKeys, deckTitle, emptyNotes, isNotesPath, itemLink, learningThemes, maxFocus, maxItems, mergeNotes, newItemId, noExec, notAvailable, notesPath, notesProblem, notesSaveBlock, objectiveFigures, overPlanWhy, parseNotes, sameNotes, saveNotes, serializeNotes, serviceFigures, slideKeys, slideTitles } from '../src/piReviewTesting.ts'
-import { prepareMeeting } from '../src/piMeetingPrepare.ts'
-import { setDiscussion } from '../src/piReview.ts'
+import { actionKeys, actionPlace, actionTopics, addedKind, emptyNotes, isNotesPath, isTestingSection, itemLink, maxEntries, maxFocus, maxItems, mergeNotes, newItemId, noActionYet, notInGit, notesPath, notesProblem, notesSaveBlock, parseNotes, qualityNote, sameNotes, saveNotes, serializeNotes, slideKeys, slideTitles, testingFileName, testingKeyOf, testingSection, testingSlides } from '../src/piReviewTesting.ts'
+import { buildMeetingHtml, deckSlides, meetingFeatures, meetingSlides, setupHiddenKinds } from '../src/piMeeting.ts'
+import { arrangedPlan, buildMeetingPptx, deckPlan } from '../src/piMeetingPptx.ts'
+import { meetingLook } from '../src/piMeetingHtmlTemplate.ts'
+import { arrangeRows, deckModel, emptyArrangement, moveSection, showSection, unitOf } from '../src/piMeetingArrange.ts'
+import { slideKindLabel, hiddenKindsOf } from '../src/piMeetingSlides.ts'
 import { builtInFormSetup } from '../src/piReviewSetup.ts'
 import { defaultMeetingSettings } from '../src/piMeetingSettings.ts'
+import { unzip } from '../src/xlsx.ts'
+import { syntheticDeckTemplate } from '../e2e/deckTemplate.mjs'
 import { areas, defaultPolicy, parseAccess, serializeAccess } from '../src/access.ts'
 import { pages } from '../src/pages/registry.ts'
 
-// PRT-01…PRT-14 PI Review Testing (preview; TC-PRT-03…TC-PRT-11): the slides' figures and themes worked out from the PI
-// Review Meeting's own build (read only), the file of the PI (pi-review-testing/PI-<pi>.json: strict read, stable write,
-// merge, refusals), the menu area and its starting matrix. Synthetic data only.
+// PRT-01…PRT-21 PI Review Testing (preview; TC-PRT-03…TC-PRT-16): the full PI Review Meeting with the question → action
+// slides added through the meeting's one extension point (Meeting.extra, none by default: the meeting is byte for byte
+// the same), their places and texts, this page's own arrangement, the file of the PI (pi-review-testing/PI-<pi>.json:
+// strict read, stable write, merge, refusals), the downloads' names, the menu area. Synthetic data only.
 
-const execOf = (extra = {}) => ({ releases: [], releasesWhy: '', utilization: { actual: 0, capacity: 0, percent: null, why: 'No Time Writing hours.' }, spanWhy: '', streaks: [], longInPi: [], ...extra })
-const feature = (id, status, review) => ({ id, status, ...(review ? { review } : {}) })
+const base = { organization: 'o', project: 'p', areaPath: 'p', tags: '', url: '', syncedAt: '' }
+const wi = (id, workItemType, title, extra = {}) => ({ ...base, key: `o/prt/${id}`, id, workItemType, title, state: 'Active', assignedTo: 'Rita Gomez', iterationPath: 'p\\PI 26.4', ...extra })
+const tools = wi(100, 'Epic', 'Tools')
+const rows = [wi(201, 'Feature', 'Calibrate rig', { parentId: 100 }), wi(202, 'Feature', 'Audit plan', { parentId: 100, assignedTo: 'Ken Ito' })].map((item) => ({ item, epic: tools }))
+const review = { state: 'done', comments: [{ id: 1, date: '2026-11-02T09:00:00Z', author: 'Rita Gomez', text: 'Feature Review for PI 26.4\nLearnings of PI 26.4:\n- book the rig early\nStruggles of PI 26.4:\n- vendor late\nWhether the feature needs to be shifted to PI 27.1:\nNo\nReview meeting:\nDiscuss during Meeting' }], capped: false, readAt: '2026-11-26T10:00:00Z' }
+const start = '2026-09-01'
+const meetingOf = (settings = {}, extra = {}) => ({ pi: 'PI 26.4', builtAt: '30 Nov 2026, 10:00 CET', builtBy: 'Rita Gomez', start, features: meetingFeatures(rows, () => review, builtInFormSetup(), start, 'PI 26.4'), settings: { ...defaultMeetingSettings(), hiddenSlides: [], ...settings }, ...extra })
+const typed = () => ({ ...emptyNotes('PI 26.4'), actions: { service: 'Ask for two more testers', objectives: '<b>Finish</b> the audit pack', risks: 'Decide on the vendor by 15 Jan' }, focus: ['Shorter rig bookings'], items: [{ id: 't-aaaaaaaaaaaa', action: 'Book the rig for PI 27.1', owner: 'Rita Gomez', due: '2027-01-15', feature: 4711 }] })
+const lists = { labels: slideKindLabel, improvements: { label: 'Improvements', one: 'Improvement', rows: [{ title: 'Faster rig booking', status: 'Open', feature: 900 }], total: 1 }, initiatives: { label: 'AI Initiatives', one: 'AI Initiative', note: 'Synthetic sample data is loaded: the AI initiatives are not read from Git.', rows: [], total: 0 } }
+const withExtra = (meeting, notes = typed()) => ({ ...meeting, extra: testingSlides(notes, lists) })
+const titles = (slides) => slides.map((slide) => slide.title)
+const now = new Date('2026-11-30T09:00:00Z')
 
-test('PRT-02, PRT-03: nine slides in order, six with an Action, the deck title (TC-PRT-03)', () => {
-  assert.deepEqual([...slideKeys], ['title', 'service', 'objectives', 'quality', 'learnings', 'risks', 'improvements', 'focus', 'actions'])
+test('PRT-06, PRT-16: the question → action slides — six questions with an Action, Focus areas and the Action list, each near its topic (TC-PRT-03)', () => {
+  assert.deepEqual([...slideKeys], ['service', 'objectives', 'quality', 'learnings', 'risks', 'improvements', 'focus', 'actions'])
   assert.deepEqual([...actionKeys], ['service', 'objectives', 'quality', 'learnings', 'risks', 'improvements'])
   assert.equal(slideTitles.service.question, 'Did we serve the teams, within our capacity?')
   assert.equal(slideTitles.objectives.question, 'Did we do what we committed to?')
   assert.equal(slideTitles.quality.question, 'Is quality getting better or worse?')
   assert.equal(slideTitles.learnings.question, 'What do we keep, what do we change?')
-  for (const key of slideKeys) assert.equal(slideTitles[key].eyebrow, slideTitles[key].eyebrow.toUpperCase(), key)
-  assert.equal(deckTitle('PI 2026.4'), 'PI 2026.4 review — Quality')
+  assert.deepEqual(actionPlace, { service: 'utilization', objectives: 'repeat', quality: 'long-running', learnings: 'struggles', risks: 'risks', improvements: 'risks', focus: 'end', actions: 'end' })
+  // PRT-16: the meeting's own slides are named, not drawn again.
+  assert.deepEqual(actionTopics.service, ['releases', 'hours', 'utilization'])
+  assert.deepEqual(actionTopics.quality, [])
+  const extra = testingSlides(typed(), lists)
+  assert.deepEqual([...new Set(extra.map((entry) => unitOf(entry.slide).section))], slideKeys.map(testingSection))
+  assert.ok(extra.every((entry) => entry.slide.kind === addedKind && isTestingSection(entry.slide.section)))
+  assert.equal(testingKeyOf('testing:focus'), 'focus'); assert.equal(testingKeyOf('kind:summary'), undefined)
+  const bodyOf = (key) => extra.filter((entry) => entry.slide.section === testingSection(key)).map((entry) => entry.slide.body).join('\n')
+  assert.match(bodyOf('service'), /On the meeting’s slides: Releases in the PI, Hours per Epic, Utilization\./)
+  assert.match(bodyOf('service'), /<h3>Action<\/h3><p[^>]*>Ask for two more testers<\/p>/)
+  assert.match(bodyOf('objectives'), /&lt;b&gt;Finish&lt;\/b&gt; the audit pack/, 'typed text is escaped, never markup')
+  assert.match(bodyOf('quality'), new RegExp(qualityNote.slice(0, 30)))
+  assert.match(bodyOf('learnings'), new RegExp(noActionYet))
+  assert.match(bodyOf('improvements'), /Faster rig booking[\s\S]*#900[\s\S]*Synthetic sample data is loaded: the AI initiatives/)
+  assert.match(bodyOf('focus'), /Shorter rig bookings/)
+  assert.match(bodyOf('actions'), /Book the rig for PI 27\.1[\s\S]*Rita Gomez[\s\S]*#4711/)
+  // PRT-18: at most six of each kind, the rest named.
+  const many = testingSlides(emptyNotes('PI 26.4'), { labels: slideKindLabel, improvements: { label: 'Improvements', one: 'Improvement', rows: Array.from({ length: 9 }, (_, at) => ({ title: `I${at}`, status: 'Open' })), total: 9 } })
+  const improvementText = many.filter((entry) => entry.slide.section === 'testing:improvements').map((entry) => entry.slide.body).join('')
+  assert.ok(improvementText.includes('I5') && !improvementText.includes('I6'))
+  assert.match(improvementText, new RegExp(`The first ${maxEntries} of 9 open improvements`))
 })
 
-test('PRT-04: Service and capacity — releases and utilization from the meeting; Not available with the reason, never invented (TC-PRT-04)', () => {
-  // No build (no Time Writing data): all three Not available with why.
-  const none = serviceFigures(null)
-  assert.equal(none.length, 3)
-  assert.ok(none.every((figure) => figure.value === null && figure.detail))
-  assert.equal(none[0].detail, noExec)
-  // The stream most over plan is never worked out by the meeting.
-  const exec = execOf({ releases: [{ stream: 'DP', releases: 4, why: '' }, { stream: 'CP', releases: 2, why: '' }, { stream: 'IOCC', releases: null, why: 'not read' }], utilization: { actual: 1234.4, capacity: 1500, percent: 82.3, why: '' } })
-  const [releases, capacity, over] = serviceFigures({ exec })
-  assert.deepEqual(releases, { label: 'Releases supported in the PI', value: '6', detail: '2 streams: DP 4, CP 2 (1 not read)' })
-  assert.deepEqual(capacity, { label: 'Hours used of capacity', value: '82 %', detail: '1,234 h actual ÷ 1,500 h available' })
-  assert.deepEqual(over, { label: 'Stream most over plan', value: null, detail: overPlanWhy })
-  // No release-based stream chosen, or none read; no capacity.
-  const empty = serviceFigures({ exec: execOf({ releasesWhy: 'No streams ticked' }) })
-  assert.equal(empty[0].value, null); assert.match(empty[0].detail, /^No streams ticked/)
-  assert.equal(empty[1].value, null); assert.equal(empty[1].detail, 'No Time Writing hours.')
-  const unread = serviceFigures({ exec: execOf({ releases: [{ stream: 'DP', releases: null, why: 'Release Details not loaded' }] }) })
-  assert.equal(unread[0].value, null); assert.equal(unread[0].detail, 'Release Details not loaded')
+test('PRT-15: the extension point — with no extra slides (left out, undefined or none) the deck, the HTML file, the template look and the .pptx are byte for byte the same (TC-PRT-04)', async () => {
+  const template = syntheticDeckTemplate({ look: true })
+  for (const settings of [{}, { hiddenSlides: ['team', 'summary'] }]) {
+    const plain = meetingOf(settings)
+    for (const same of [{ ...plain, extra: undefined }, { ...plain, extra: [] }]) {
+      assert.deepEqual(deckSlides(same), deckSlides(plain))
+      assert.deepEqual(meetingSlides(same), meetingSlides(plain))
+      assert.deepEqual(arrangedPlan(same), arrangedPlan(plain))
+      assert.equal(await buildMeetingHtml(same), await buildMeetingHtml(plain))
+      assert.equal(await buildMeetingHtml(same, (await meetingLook(same, template)).look), await buildMeetingHtml(plain, (await meetingLook(plain, template)).look))
+      assert.deepEqual((await buildMeetingPptx(same, null, now)).bytes, (await buildMeetingPptx(plain, null, now)).bytes)
+      assert.deepEqual((await buildMeetingPptx(same, template, now)).bytes, (await buildMeetingPptx(plain, template, now)).bytes)
+    }
+  }
 })
 
-test('PRT-05: Our objectives — achieved (Move = No), to move (Move = Yes) and the repeat carry-overs; Not available while no Discussion is read (TC-PRT-05)', () => {
-  const settings = defaultMeetingSettings()
-  const features = [feature(1, 'reviewed', { moveValue: 'No' }), feature(2, 'reviewed', { moveValue: 'Yes' }), feature(3, 'reviewed', { moveValue: 'No' }), feature(4, 'none'), feature(5, 'unread')]
-  const exec = execOf({ streaks: [{ id: 9, title: 'Long one', epic: 'Tools', assignedTo: 'Rita Gomez', pis: ['PI 26.2', 'PI 26.3', 'PI 26.4'] }] })
-  const [achieved, move, repeat] = objectiveFigures({ features, exec, settings }, 'why')
-  assert.deepEqual(achieved, { label: 'Features achieved', value: '2', detail: 'Move to next PI = No of 5 Features · 3 reviewed · 1 not read' })
-  assert.equal(move.value, '1')
-  assert.equal(repeat.value, '1')
-  const unread = objectiveFigures({ features: [feature(1, 'unread'), feature(2, 'error')], settings }, 'Synthetic sample data is loaded.')
-  assert.equal(unread[0].value, null); assert.equal(unread[0].detail, 'None of the 2 Discussions is read: Synthetic sample data is loaded.')
-  assert.equal(unread[2].value, null); assert.equal(unread[2].detail, noExec)
-  assert.equal(objectiveFigures(null, 'x')[0].detail, 'No Features in this PI.')
+test('PRT-15, PRT-16: the full meeting with the action slides — after their topic in the setup order (hidden kinds too), Focus areas and the Action list last, before the template’s closing slide; in the HTML, on screen and in the .pptx (TC-PRT-05)', async () => {
+  const plain = meetingOf(), meeting = withExtra(plain)
+  const slides = meetingSlides(meeting), all = titles(slides)
+  // Every slide of the meeting is there, in its order; the action slides in between.
+  assert.deepEqual(all.filter((title) => !slideTitles[slideKeys.find((key) => slideTitles[key].question === title.replace(/ \(\d+ of \d+\)$/, ''))]), titles(meetingSlides(plain)))
+  const at = (title) => all.indexOf(title), lastOf = (kind) => slides.map((slide) => slide.kind).lastIndexOf(kind)
+  assert.equal(at(slideTitles.service.question), lastOf('utilization') + 1)
+  assert.equal(at(slideTitles.objectives.question), lastOf('repeat') + 1)
+  assert.equal(at(slideTitles.learnings.question), lastOf('struggles') + 1)
+  assert.equal(at(slideTitles.risks.question), lastOf('risks') + 1)
+  assert.equal(at(slideTitles.improvements.question), at(slideTitles.risks.question) + 1)
+  assert.deepEqual(all.slice(-2), [slideTitles.focus.question, slideTitles.actions.question])
+  // The setup's own order moves them with their topic; a kind hidden by the setup does not hide its question.
+  const moved = meetingSlides(withExtra(meetingOf({ slideOrder: ['title', 'risks', 'summary'], hiddenSlides: ['utilization'] })))
+  assert.equal(titles(moved).indexOf(slideTitles.risks.question), moved.map((slide) => slide.kind).lastIndexOf('risks') + 1)
+  assert.ok(titles(moved).includes(slideTitles.service.question))
+  assert.ok(!moved.some((slide) => slide.kind === 'utilization'))
+  // A scoped Review (PIR-181): the questions whose topic is not in the deck go to the end.
+  const scoped = meetingSlides(withExtra(meetingOf({}, { only: ['title', 'team', 'person-themes', 'not-reviewed', 'risks'] })))
+  assert.deepEqual(titles(scoped).slice(-6), [slideTitles.service.question, slideTitles.objectives.question, slideTitles.quality.question, slideTitles.learnings.question, slideTitles.focus.question, slideTitles.actions.question])
+  // The HTML file: the typed texts, escaped.
+  const html = await buildMeetingHtml(meeting)
+  assert.ok(html.includes('Ask for two more testers') && html.includes('&lt;b&gt;Finish&lt;/b&gt;') && !html.includes('<b>Finish'))
+  assert.equal((html.match(/<section class="slide /g) ?? []).length, slides.length)
+  // The team template: its Title, dividers and Feature slides; the action slides in the deck's own look; the closing slide last.
+  const template = syntheticDeckTemplate({ look: true })
+  const look = (await meetingLook(meeting, template)).look
+  const labels = look.pages.map((page) => 'template' in page ? `${page.template}:${page.label}` : page.title)
+  assert.equal(labels.at(-1).startsWith('closing:'), true)
+  assert.deepEqual(labels.slice(-3, -1), [slideTitles.focus.question, slideTitles.actions.question])
+  assert.ok(labels.some((label) => label.startsWith('feature:')) && labels.some((label) => label.startsWith('divider:')))
+  // The .pptx: as many slides as the plan (and the closing slide), the typed text on its native slides.
+  const plain_ = await buildMeetingPptx(plain, template, now), deck = await buildMeetingPptx(meeting, template, now)
+  assert.equal(deck.slides, plain_.slides + testingSlides(typed(), lists).length)
+  assert.equal(deckPlan(meeting).length, deckPlan(plain).length + testingSlides(typed(), lists).length)
+  const files = await unzip(deck.bytes), text = [...files].filter(([name]) => /^ppt\/slides\/slide\d+\.xml$/.test(name)).map(([, bytes]) => new TextDecoder().decode(bytes)).join('')
+  for (const typedText of ['Ask for two more testers', 'Decide on the vendor by 15 Jan', 'Shorter rig bookings', 'Book the rig for PI 27.1']) assert.ok(text.includes(typedText), typedText)
 })
 
-test('PRT-07: Learnings — the top themes of Learnings and Struggles, once per Feature, None left out, no AI (TC-PRT-06)', () => {
-  const features = [
-    feature(1, 'reviewed', { learnings: '- Book the rig early.\n- Pair on audits', struggles: 'None' }),
-    feature(2, 'reviewed', { learnings: '* book the rig  early\n* book the rig early', struggles: '1. Vendor late' }),
-    feature(3, 'reviewed', { learnings: 'n/a', struggles: 'vendor late;' }),
-    feature(4, 'unread'),
-  ]
-  const themes = learningThemes({ features })
-  assert.deepEqual(themes.keep, [{ text: 'Book the rig early.', features: [1, 2] }, { text: 'Pair on audits', features: [1] }])
-  assert.deepEqual(themes.change, [{ text: 'Vendor late', features: [2, 3] }])
-  assert.deepEqual([themes.reviewed, themes.total, themes.unread], [3, 4, 1])
-  assert.equal(learningThemes({ features: Array.from({ length: 8 }, (_, at) => feature(at + 1, 'reviewed', { learnings: `point ${at}` })) }).keep.length, 5, 'at most five')
+test('PRT-17: this page’s own arrangement — the action slides move and hide like any slide, the meeting’s sections too; the setup order by default (TC-PRT-06)', () => {
+  const meeting = withExtra(meetingOf()), slides = deckSlides(meeting), model = deckModel(slides, unitOf, (slide) => slide.title)
+  const rows_ = arrangeRows(model, emptyArrangement(), setupHiddenKinds(meeting))
+  assert.ok(rows_.filter((row) => isTestingSection(row.section)).every((row) => !row.hidden && !row.bySetup), 'never hidden by the setup')
+  let value = moveSection(model, emptyArrangement(), testingSection('actions'), -1)
+  value = showSection(value, testingSection('quality'), false, false)
+  value = showSection(value, 'kind:summary', false, false)
+  const shown = titles(meetingSlides({ ...meeting, arrangement: value }))
+  assert.deepEqual(shown.slice(-2), [slideTitles.actions.question, slideTitles.focus.question])
+  assert.ok(!shown.includes(slideTitles.quality.question) && !shown.includes('Summary'))
+  // Kept in the notes of the PI, written only when not empty, read back strictly, merged.
+  const notes = { ...typed(), arrangement: value }
+  assert.deepEqual(parseNotes(serializeNotes(notes), 'PI 26.4').arrangement, value)
+  assert.ok(!('arrangement' in JSON.parse(serializeNotes({ ...typed(), arrangement: emptyArrangement() }))))
+  const bad = (arrangement, why) => assert.throws(() => parseNotes(JSON.stringify({ ...JSON.parse(serializeNotes(typed())), arrangement }), 'PI 26.4'), why)
+  bad({ sections: 'x' }, /slide arrangement cannot be used/)
+  bad({ sections: ['a', 'a'] }, /slide arrangement/)
+  bad({ order: [] }, /slide arrangement/)
+  bad(JSON.parse('{"items":{"__proto__":["x"]}}'), /slide arrangement/)
+  bad({ hidden: ['x'.repeat(401)] }, /slide arrangement/)
+  const merged = mergeNotes(typed(), { ...typed(), arrangement: value }, { ...typed(), focus: ['Theirs'] })
+  assert.deepEqual([merged.arrangement, merged.focus], [value, ['Theirs']], 'mine changed, theirs kept elsewhere')
+  assert.equal(mergeNotes(typed(), typed(), { ...typed(), arrangement: value }).arrangement, value, 'theirs kept when I did not change it')
+  // The setup's hidden kinds stay as they are (the default hides the sections per person).
+  assert.deepEqual(hiddenKindsOf(undefined), ['team'])
 })
 
-test('PRT-04, PRT-05, PRT-07, PRT-13, PRT-14: built from the PI Review Meeting’s own build without any read — nothing is fetched (TC-PRT-07)', async () => {
-  const base = { organization: 'o', project: 'p', areaPath: 'p', tags: '', url: '', syncedAt: '', state: 'Active', createdDate: '2026-08-01T00:00:00Z' }
-  const wi = (id, workItemType, title, extra = {}) => ({ ...base, key: `o/prt/${id}`, id, workItemType, title, iterationPath: 'p', assignedTo: '', ...extra })
-  const epic = wi(100, 'Epic', 'Tools')
-  const inPi = [wi(301, 'Feature', 'Rig', { parentId: 100, iterationPath: 'p\\PI 26.4', assignedTo: 'Rita Gomez' }), wi(302, 'Feature', 'Audit', { parentId: 100, iterationPath: 'p\\PI 26.4', assignedTo: 'Ken Ito' })]
-  const node = (path, start, end) => ({ name: path, path: `p\\${path}`, attributes: { startDate: `${start}T00:00:00Z`, finishDate: `${end}T00:00:00Z` } })
-  const context = { items: [epic, ...inPi], iterations: [node('PI 26.4', '2026-09-07', '2026-11-29')], capacity: { absenceEpicId: 999, hoursPerDay: 8 }, absenceEpicId: 999, withStories: false, history: null, releaseState: { azureSources: [], releaseSource: { kind: 'none' } }, profiles: [], epicFile: null, team: 'Quality' }
-  const text = (move, learn) => `Feature Review for PI 26.4\nLearnings of PI 26.4:\n- ${learn}\nStruggles of PI 26.4:\n- vendor late\nWhether the feature needs to be shifted to PI 27.1:\n${move}\nReview meeting:\nOffline Review`
-  setDiscussion('o/prt/301', { state: 'done', comments: [{ id: 1, date: '2026-11-02T09:00:00Z', author: 'Rita Gomez', text: text('No', 'book the rig early') }], capped: false, readAt: '2026-11-26T10:00:00Z' })
-  setDiscussion('o/prt/302', { state: 'done', comments: [{ id: 2, date: '2026-11-03T09:00:00Z', author: 'Ken Ito', text: text('Yes', 'book the rig early') }], capped: false, readAt: '2026-11-26T10:00:00Z' })
-  const fetched = []
-  const before = globalThis.fetch
-  globalThis.fetch = async (url) => { fetched.push(String(url)); throw new Error('no network in this test') }
-  try {
-    const { meeting } = await prepareMeeting({ pi: 'p\\PI 26.4', rows: inPi.map((item) => ({ item, epic })), setup: builtInFormSetup(), start: '2026-09-01', config: null, pat: '', readBlocked: 'Read the Discussions on this page first', viewer: { env: { name: 'Rita Gomez' } }, context, scope: { full: true } }, false, new Date('2026-11-26T10:00:00Z')).prepare(() => {})
-    const [achieved, move] = objectiveFigures(meeting, 'why')
-    assert.equal(achieved.value, '1'); assert.equal(move.value, '1')
-    assert.deepEqual(learningThemes(meeting).keep, [{ text: 'book the rig early', features: [301, 302] }])
-    assert.equal(serviceFigures(meeting)[2].value, null)
-  } finally { globalThis.fetch = before; setDiscussion('o/prt/301', undefined); setDiscussion('o/prt/302', undefined) }
-  assert.deepEqual(fetched, [], 'nothing is read')
-})
-
-test('PRT-10, PRT-11: the file of the PI — its own path, strict read, stable write, display names only (TC-PRT-08)', () => {
+test('PRT-10, PRT-11: the file of the PI — its own path, strict read, stable write, display names only; a file without an arrangement as before (TC-PRT-08)', () => {
   assert.equal(notesPath('PI 2026.4'), 'pi-review-testing/PI-2026.4.json')
   assert.ok(isNotesPath(notesPath('PI 26.4')))
-  for (const bad of ['pi-review/meetings/PI-26.4.json', 'pi-review-testing/../access.json', 'pi-review-testing/PI-.json', 'risks.json']) assert.equal(isNotesPath(bad), false, bad)
+  for (const bad of ['pi-review/meetings/PI-26.4.json', 'pi-review/meetings/PI-26.4/arrangement.json', 'pi-review-testing/../access.json', 'pi-review-testing/PI-.json', 'risks.json']) assert.equal(isNotesPath(bad), false, bad)
   const notes = { ...emptyNotes('PI 26.4'), actions: { service: '  Ask for two more testers ', quality: '' }, focus: ['Audits', 'Rig time'], items: [{ id: 't-abcdefabcdef', action: 'Book the rig', owner: 'Rita Gomez', due: '2027-01-15', feature: 4711 }], changedBy: 'Ken Ito', changedAt: '2026-12-10T09:00:00Z' }
   const text = serializeNotes(notes)
   assert.equal(serializeNotes(parseNotes(text, 'PI 26.4')), text, 'round trip')
+  assert.deepEqual(Object.keys(JSON.parse(text)), ['schema', 'kind', 'pi', 'actions', 'focus', 'items', 'changedBy', 'changedAt'], 'the v18.5.0 keys only, without an arrangement')
   assert.deepEqual(JSON.parse(text).actions, { service: 'Ask for two more testers' }, 'empty Actions left out, texts trimmed')
   assert.ok(!/@/.test(text))
-  // Refused: not this kind, another PI, unknown keys, an e-mail address, a bad owner / date / ID, too many.
   const refuse = (value, why) => assert.throws(() => parseNotes(typeof value === 'string' ? value : JSON.stringify(value), 'PI 26.4'), why)
   refuse('not json', /not valid JSON/)
   refuse({ schema: 1, kind: 'records', pi: 'PI 26.4' }, /not a PI Review Testing file/)
+  refuse({ schema: 2, kind: 'pi-review-testing', pi: 'PI 26.4' }, /schema 1/)
   refuse({ schema: 1, kind: 'pi-review-testing', pi: 'PI 26.3' }, /for PI 26.3, not PI 26.4/)
   refuse({ schema: 1, kind: 'pi-review-testing', pi: 'PI 26.4', token: 'x' }, /unknown entry/)
   refuse('{"schema":1,"kind":"pi-review-testing","pi":"PI 26.4","actions":{"__proto__":"x"}}', /actions/)
@@ -127,26 +175,24 @@ test('PRT-10, PRT-11: the file of the PI — its own path, strict read, stable w
 })
 
 test('PRT-12: a save merges with what someone else saved, retries once on a conflict, and refuses where nothing may be saved (TC-PRT-09)', async () => {
-  const base = { ...emptyNotes('PI 26.4'), actions: { service: 'A' }, focus: ['F1'], items: [{ id: 't-aaaaaaaaaaaa', action: 'one', owner: 'Rita' }, { id: 't-bbbbbbbbbbbb', action: 'two', owner: 'Ken' }] }
-  const mine = { ...base, actions: { service: 'A', risks: 'mine' }, items: [{ id: 't-aaaaaaaaaaaa', action: 'one changed', owner: 'Rita' }, { id: 't-cccccccccccc', action: 'three', owner: 'Ana' }] }
-  const theirs = { ...base, actions: { service: 'B' }, focus: ['F1', 'F2'], items: [...base.items, { id: 't-dddddddddddd', action: 'four', owner: 'Lee' }] }
-  const merged = mergeNotes(base, mine, theirs)
+  const base_ = { ...emptyNotes('PI 26.4'), actions: { service: 'A' }, focus: ['F1'], items: [{ id: 't-aaaaaaaaaaaa', action: 'one', owner: 'Rita' }, { id: 't-bbbbbbbbbbbb', action: 'two', owner: 'Ken' }] }
+  const mine = { ...base_, actions: { service: 'A', risks: 'mine' }, items: [{ id: 't-aaaaaaaaaaaa', action: 'one changed', owner: 'Rita' }, { id: 't-cccccccccccc', action: 'three', owner: 'Ana' }] }
+  const theirs = { ...base_, actions: { service: 'B' }, focus: ['F1', 'F2'], items: [...base_.items, { id: 't-dddddddddddd', action: 'four', owner: 'Lee' }] }
+  const merged = mergeNotes(base_, mine, theirs)
   assert.deepEqual(merged.actions, { service: 'B', risks: 'mine' })
   assert.deepEqual(merged.focus, ['F1', 'F2'])
   assert.deepEqual(merged.items.map((item) => item.action), ['one changed', 'four', 'three'], 'mine changed, mine removed taken out, theirs added kept')
-  // The write: read, merged, written with the version read; a conflict is read and merged once more.
   const files = [{ text: serializeNotes(theirs), sha: 's1' }, { text: serializeNotes(theirs), sha: 's2' }]
   const writes = []
   class Conflict extends Error {}
   const io = { read: async () => files.shift(), write: async (text, sha, message) => { writes.push({ text, sha, message }); if (writes.length === 1) throw new Conflict('409') }, isConflict: (failure) => failure instanceof Conflict }
-  const saved = await saveNotes(io, base, mine, 'Ken Ito', '2026-12-10T09:00:00Z')
+  const saved = await saveNotes(io, base_, mine, 'Ken Ito', '2026-12-10T09:00:00Z')
   assert.deepEqual(writes.map((write) => write.sha), ['s1', 's2'])
   assert.equal(writes[1].message, 'PI Review Testing PI 26.4: actions saved by Ken Ito')
   assert.equal(saved.changedBy, 'Ken Ito')
   assert.deepEqual(parseNotes(writes[1].text, 'PI 26.4'), saved)
-  await assert.rejects(saveNotes(io, base, mine, 'ken.ito@example.com', '2026-12-10T09:00:00Z'), /display name is not known/)
-  await assert.rejects(saveNotes({ ...io, read: async () => ({ text: null, sha: null }) }, base, { ...mine, actions: { risks: 'mail ken.ito@example.com' } }, 'Ken Ito', '2026-12-10T09:00:00Z'), /^Error: Not saved: .*e-mail address/)
-  // Refusals, in order.
+  await assert.rejects(saveNotes(io, base_, mine, 'ken.ito@example.com', '2026-12-10T09:00:00Z'), /display name is not known/)
+  await assert.rejects(saveNotes({ ...io, read: async () => ({ text: null, sha: null }) }, base_, { ...mine, actions: { risks: 'mail ken.ito@example.com' } }, 'Ken Ito', '2026-12-10T09:00:00Z'), /^Error: Not saved: .*e-mail address/)
   const ok = { isSample: false, viewingAs: false, connected: true, readOnly: false, rightWhy: '', fileError: '', loaded: true }
   assert.equal(notesSaveBlock(ok), '')
   assert.match(notesSaveBlock({ ...ok, viewingAs: true }), /^Viewing as/)
@@ -165,7 +211,14 @@ test('PRT-09: a QMS-0025 item links to its work item (TC-PRT-10)', () => {
   assert.equal(itemLink(8, [], ''), '')
 })
 
-test('PRT-01, PRT-14: the menu area — Tool Owner, Admin and Scrum Master by default; an older access.json gives it to those it lists; the PI Review Meeting files are not touched (TC-PRT-11)', () => {
+test('PRT-19: the downloads are named apart from the real meeting’s files and are not saved to Git (TC-PRT-12)', () => {
+  const name = testingFileName('PI 26.4', new Date(2026, 10, 30, 9, 5))
+  assert.equal(name, 'PI-Review-Testing-PI-26.4-2026-11-30-0905')
+  assert.ok(!/^PI-Review-Meeting-/.test(name))
+  assert.match(notInGit, /not saved to Git/)
+})
+
+test('PRT-01, PRT-21: the menu area — Tool Owner, Admin and Scrum Master by default; the page never writes the real meeting’s files (TC-PRT-11)', () => {
   assert.deepEqual(areas.find((area) => area.key === 'pitesting'), { key: 'pitesting', label: 'PI Review Testing (preview)', since: 15 })
   const policy = defaultPolicy()
   assert.deepEqual(Object.entries(policy.roles).filter(([, rights]) => rights.areas.includes('pitesting')).map(([role]) => role), ['Tool Owner', 'Admin', 'Scrum Master'])
@@ -174,15 +227,17 @@ test('PRT-01, PRT-14: the menu area — Tool Owner, Admin and Scrum Master by de
   delete v14.roles.Admin
   const read = parseAccess(JSON.stringify(v14))
   assert.deepEqual(Object.entries(read.roles).filter(([, rights]) => rights.areas.includes('pitesting')).map(([role]) => role), ['Tool Owner', 'Scrum Master'], 'a role the file does not list gets nothing')
-  // Saved again (permissions 15), a role it was taken from keeps that.
   read.roles['Scrum Master'].areas = read.roles['Scrum Master'].areas.filter((area) => area !== 'pitesting')
   assert.ok(!parseAccess(serializeAccess(read)).roles['Scrum Master'].areas.includes('pitesting'))
-  // The page sits in Data Insights right after PI Review.
   const insights = pages.filter((page) => page.group === 'Data Insights').map((page) => page.id)
   assert.equal(insights[insights.indexOf('pireview') + 1], 'pitesting')
-  // PRT-14: additive — the page imports the PI Review Meeting read only and writes only its own file.
+  // PRT-21: the page builds the meeting from its exported functions and writes only its own file — never a saved meeting,
+  // the real arrangement.json, the records or Azure DevOps.
   const page = readFileSync(new URL('../src/pages/PiReviewTestingPage.tsx', import.meta.url), 'utf8'), pure = readFileSync(new URL('../src/piReviewTesting.ts', import.meta.url), 'utf8')
-  for (const write of ['writeMeeting', 'writeRecords', 'writeRisks', 'piReviewGit', 'usePiMeeting', 'addComment', 'requestAzure']) assert.ok(!page.includes(write) && !pure.includes(write), write)
+  for (const write of ['writeMeeting', 'writeMeetingArrangement', 'readMeetingArrangement', 'saveDeckArrangementTo', 'arrangementPath', 'meetingPath', 'writeRecords', 'writeRisks', 'piReviewGit', 'usePiMeeting', 'addComment', 'requestAzure']) assert.ok(!page.includes(write) && !pure.includes(write), write)
   assert.equal((page.match(/writeTextFile\(/g) ?? []).length, 1, 'one write: the file of the PI')
   assert.match(page, /siblingConfig\(git\.config, notesPath\(/)
+  // PRT-15: the one extension point of the meeting modules is additive (an optional field, none by default).
+  const meeting = readFileSync(new URL('../src/piMeeting.ts', import.meta.url), 'utf8')
+  assert.match(meeting, /export interface Meeting \{ extra\?: readonly ExtraSlide\[\];/)
 })
