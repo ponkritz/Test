@@ -1,0 +1,42 @@
+/* PRT-02, PRT-03: the PI Review Testing (preview) slides — the look of the PI Review Meeting slides (a plain slide, the
+   blue title, the grey uppercase eyebrow, tiles with a light border, a grey table header band, the footer
+   "slide number · deck title · source"), drawn with the app's tokens so they follow light and dark. Loaded with the
+   page's own chunk only. */
+.prt-deck{display:flex;flex-direction:column;gap:10px;min-width:0}
+.prt-stage{min-width:0}
+.prt-stage:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.prt-slide{display:flex;flex-direction:column;gap:12px;min-height:520px;padding:28px 40px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text)}
+.prt-eyebrow{margin:0;font-size:12px;line-height:16px;letter-spacing:.08em;font-weight:600;color:var(--text-2);text-transform:uppercase}
+.prt-slide .prt-title{margin:0;font-size:24px;line-height:30px;color:var(--accent-text)}
+.prt-cover{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.prt-cover p{margin:0;font-size:16px;color:var(--text-2)}
+.prt-body{flex:1 1 auto;display:flex;flex-direction:column;gap:12px;min-width:0}
+.prt-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.prt-tile{display:flex;flex-direction:column;gap:4px;padding:10px 16px;border:1px solid var(--card-border);border-radius:8px;background:var(--surface-2);min-width:0}
+.prt-tile-label{font-size:12px;font-weight:600;color:var(--text-2)}
+.prt-tile-value{font-size:24px;line-height:30px;color:var(--text)}
+.prt-tile-value.missing{font-size:16px;line-height:30px;color:var(--text-3)}
+.prt-tile small{font-size:12px;color:var(--text-2);overflow-wrap:anywhere}
+.prt-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.prt-subhead{margin:4px 0 6px;font-size:14px;color:var(--text)}
+.prt-columns h3{margin:0 0 6px;font-size:14px;color:var(--text)}
+.prt-list{margin:0;padding-left:20px;display:grid;gap:4px;font-size:13px}
+.prt-list small{color:var(--text-2)}
+.prt-table-wrap{overflow:auto;max-width:100%}
+.prt-table{width:100%;border-collapse:collapse;font-size:13px}
+.prt-table thead th{padding:6px 8px;font-size:12px;font-weight:600;color:var(--text-2);background:var(--surface-2);text-align:left;white-space:nowrap}
+.prt-table td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.prt-table td.prt-row-actions{white-space:nowrap;text-align:right}
+.prt-table td.prt-row-actions .button-row{justify-content:flex-end;flex-wrap:nowrap}
+.prt-focus{display:grid;gap:10px;max-width:760px}
+.prt-focus label{display:grid;gap:4px;font-size:13px;font-weight:600}
+.prt-action{display:grid;gap:4px;margin-top:auto;padding:10px 12px;border:1px solid var(--card-border);border-radius:8px;background:var(--surface-2)}
+.prt-action>span{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-2)}
+.prt-action textarea{min-height:56px;resize:vertical}
+.prt-footer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:24px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;color:var(--text-3)}
+.prt-footer span:nth-child(2){text-align:center}
+.prt-footer span:last-child{text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prt-nav{align-items:center;flex-wrap:wrap}
+.prt-counter{font-size:13px;font-variant-numeric:tabular-nums;color:var(--text)}
+@media(max-width:760px){.prt-slide{padding:16px}.prt-tiles,.prt-columns{grid-template-columns:1fr}}
+.prt-page>.page-toolbar-bar{flex-wrap:wrap;row-gap:8px}.prt-page>.page-toolbar-bar>p{flex:1 1 100%}.prt-page>.page-toolbar-bar>.page-bar{flex:0 0 auto}
