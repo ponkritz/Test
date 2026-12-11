@@ -1,6 +1,6 @@
+import '../preactCompat'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '../preactCompat'
 import '../index.css'
 import '../App.css'
 import '../fresh.css'

@@ -108,7 +108,7 @@ The CSA guidance asks for a **risk-based** choice of assurance activities, for u
 | Determine the risk-based approach | Per feature: features that **write to the controlled record** (Time Writing saves (formerly Monthly Time Writing), state and iteration changes, work-item creation) and that **handle credentials** are high process risk; reading, dashboards, documents and exports are not |
 | Assurance activities for high process risk features | Scripted testing with expected results (TEST-PLAN.md §6 MON, ATM, BKL, CON-50…56, CON-68, NFR-04, NFR-05 cases), automated L1 tests of the write set, read-back confirmation of every write (NFR-04), and UAT by users on the Azure DevOps test project (TD-02) |
 | Assurance activities for the other features | Automated L1 tests, the E2E suite and **unscripted / exploratory** testing during UAT (UAT-PLAN.md feedback record), with ad-hoc testing by the developer recorded in the pull request |
-| Leverage of existing evidence | SOUP vendors' own release testing (React, Electron, Vite) is leveraged; the project adds the `pnpm audit` check and version pinning (SOFTWARE-COMPONENTS.md §2, §4); GitHub Actions and Pages are used as infrastructure with their vendor's assurance |
+| Leverage of existing evidence | SOUP vendors' own release testing (Preact — the UI library since NFR-10, Electron, Vite) is leveraged; the project adds the `pnpm audit` check and version pinning (SOFTWARE-COMPONENTS.md §2, §4); GitHub Actions and Pages are used as infrastructure with their vendor's assurance |
 | Record | The CI log of the build, the TEST-PLAN.md §8 result record, the UAT sign-off and the Validation Package of the build, as listed in VERIFICATION-PLAN.md; the record states what was tested, by whom, with which result, and the build number |
 
 ## 7. Risk management file
@@ -131,7 +131,7 @@ Problems are recorded in KNOWN-ISSUES.md: **KB** known bugs (behaviour against a
 
 ## 10. Training and competence
 
-The developer and reviewers know this process, the CLAUDE.md working rules, TypeScript/React and the Azure DevOps REST API; UAT participants are the intended users with a short walkthrough (UAT-PLAN.md participants). Where an AI coding assistant is used, its output is reviewed by a human before merge like any other change, and it does not hold credentials or approve releases.
+The developer and reviewers know this process, the CLAUDE.md working rules, TypeScript/React (the app is written against the React API and rendered with Preact, NFR-10) and the Azure DevOps REST API; UAT participants are the intended users with a short walkthrough (UAT-PLAN.md participants). Where an AI coding assistant is used, its output is reviewed by a human before merge like any other change, and it does not hold credentials or approve releases.
 
 ## 11. Gaps against the standards (as of this revision)
 
