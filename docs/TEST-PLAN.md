@@ -3170,6 +3170,11 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 - Pre: Tool Owner; a table page that is an owners' tab of Tool Validations.
 - Steps: Setup → Sources → ＋ Add source… → Manual list, the same page, Tool List; open its tab; remove the source.
 - Expected: the tab row shows the page once, as the source's tab; that tab shows the source part first (Edit mapping…, Merge into master list…) and below it the page's table with its rows and ＋ Add row; after removing the source the page is an owners' tab again.
+
+**TC-TVL-35 A manual list on a new table page from ＋ Add source…** — Req TVL-38, TVL-37, TVL-07 — L1 `tool-validations.test.mjs` ("TVL-15, TVL-16: the owners’ tabs in tool-validations.json — validated strictly (page id, name, page type; twice refused), written only when there are some; after the source tabs and before Setup, in their order; add, rename, move ← →, remove (TC-TVL-10)", its TVL-38 part); E2E `tool-validations.e2e.mjs` ("TC-TVL-35: the Tool Owner adds a manual list as a new table page from ＋ Add source… — the page is created hidden with the Tool List columns, mapped, and is one tab to enter rows; a row entered there is read by the source").
+- Pre: Tool Owner; Tool Validations without manual lists.
+- Steps: Setup → Sources → ＋ Add source… → Manual list; keep New table page; Page name "Other sources"; Tool List; Add source; open its tab; ＋ Add row, a tool and version, Save.
+- Expected: New table page chosen first, no page to pick; the page in Git with Tool, Version, Validation date, Validity (months), hidden from the menu; the source mapped to those columns and the page a tab in one save; one tab "Other sources"; the row entered in its table is listed by the source above it.
 ### 6.34 PI Review
 
 **TC-PIR-01 The PI list and the default PI** — Req PIR-02 — L1 `pi-review.test.mjs` ("PIR-02: the PI list merges the iterations and the fetched items, ignoring case, newest first (TC-PIR-01)", "PIR-02: the default PI is the current one (UTC); overlapping PIs choose nothing; without iterations the latest PI with Features, said (TC-PIR-01)"); browser check with a test project: the PI list matches the iteration tree, the current PI is chosen with the Current PI chip, the last choice is kept after a reload.
@@ -5745,6 +5750,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | TVL-35 | TC-TVL-32, TC-TVL-18 |
 | TVL-36 | TC-TVL-33, TC-TVL-18 |
 | TVL-37 | TC-TVL-34 |
+| TVL-38 | TC-TVL-35 |
 | PIR-01 | TC-PIR-06, TC-PIR-16, TC-DSC-05 |
 | PIR-02 | TC-PIR-01, TC-PIR-06, TC-PIR-26, TC-PIR-34 |
 | PIR-03 | TC-PIR-02, TC-PIR-06 |

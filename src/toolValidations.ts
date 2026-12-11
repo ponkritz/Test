@@ -732,6 +732,14 @@ export function tabNameProblem(file: Pick<ToolValidationsFile, 'tabs' | 'sources
   if (fixedTabNames.includes(lower) || file.sources.some((source) => source.id !== streamSourceId && source.name.toLowerCase() === lower) || file.tabs.some((tab) => tab.pageId !== except && tab.name.toLowerCase() === lower)) return `The page already has a tab named “${clean}”.`
   return ''
 }
+// TVL-38: the columns a new manual list starts with when ＋ Add source… creates its page as a Tool List — named so that
+// the field mapping is guessed from them (guessMapping): Tool, Version, Validation date, Validity (months).
+export const toolListColumns = (): { id: string; name: string; type: 'text' | 'date' | 'number'; options: string[]; required: boolean }[] => [
+  { id: 'c-tool', name: 'Tool', type: 'text', options: [], required: true },
+  { id: 'c-version', name: 'Version', type: 'text', options: [], required: false },
+  { id: 'c-validated', name: 'Validation date', type: 'date', options: [], required: false },
+  { id: 'c-validity', name: 'Validity (months)', type: 'number', options: [], required: false },
+]
 export const addTabReason = (file: Pick<ToolValidationsFile, 'tabs'>) => file.tabs.length >= maxCustomTabs ? `At most ${maxCustomTabs} tabs: remove one first.` : ''
 export const addTab = (file: ToolValidationsFile, tab: CustomTab): ToolValidationsFile => ({ ...file, tabs: [...file.tabs.filter((entry) => entry.pageId !== tab.pageId), { pageId: tab.pageId, name: tab.name.replace(/\s+/g, ' ').trim(), kind: tab.kind }] })
 export const renameTab = (file: ToolValidationsFile, pageId: string, name: string): ToolValidationsFile => ({ ...file, tabs: file.tabs.map((tab) => tab.pageId === pageId ? { ...tab, name: name.replace(/\s+/g, ' ').trim() } : tab) })
