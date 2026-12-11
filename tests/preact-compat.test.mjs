@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs'
 // differences the app relies on. That layer reads one internal of Preact's build — the mangled `__e` (`_dom`) of a
 // rendered vnode — so Preact is pinned exactly and these tests fail when the pin, the internal or the wiring changes.
 
-const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
+// A Windows checkout has CRLF line ends: every file is read with LF only, so the patterns below match on any OS.
+const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 const pkg = JSON.parse(read('package.json'))
 
 test('preact is pinned to an exact version that matches the lockfile (TC-PERF-02)', () => {
