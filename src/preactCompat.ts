@@ -4,22 +4,23 @@
 // 1. Effect timing. Preact runs useEffect callbacks after the next paint. React does too, except after a discrete event (a click, a key
 // press, typing, focus moving): then it runs them before the browser handles the next event, and the app relies on that
 // (focus in a pop-up, the Escape handler of a drawer, the leave warning after typing). So after a discrete event the
-// effects run right after the render; after anything else (pointing, a timer, a fetch) after the next paint as before —
-// running those early too would, for example, let the scroll that brought an ⓘ into view close it again at once.
+// effects run right after the render; after anything else (pointing, a timer, a fetch) in the next task, as React's
+// scheduler does — not in the same task (that would, for example, let the scroll that brought an ⓘ into view close it
+// again at once), and not after the next animation frame (Preact's own way): frames come late on a slow computer, and
+// a chain of renders (a read, then what it fills in) would wait for one at every step.
 import { options } from 'preact'
 
 const discreteEvents = ['beforeinput', 'change', 'click', 'compositionend', 'contextmenu', 'copy', 'cut', 'dblclick', 'focusin', 'focusout', 'input', 'keydown', 'keyup', 'mousedown', 'mouseup', 'paste', 'pointerdown', 'pointerup', 'submit', 'touchend', 'touchstart']
 let discrete = false
 for (const type of discreteEvents) window.addEventListener(type, () => { discrete = true; setTimeout(() => { discrete = false }) }, true)
 
-// Preact's own "after the next paint": the next animation frame (or 35 ms when no frame comes), then a task.
-function afterNextFrame(callback: () => void) {
-  const done = () => { clearTimeout(timeout); cancelAnimationFrame(frame); setTimeout(callback) }
-  const timeout = setTimeout(done, 35)
-  const frame = requestAnimationFrame(done)
-}
+// The next task, without setTimeout's clamping: a message to itself, as React's scheduler posts.
+const channel = new MessageChannel()
+const waiting: (() => void)[] = []
+channel.port1.onmessage = () => { const callback = waiting.shift(); callback?.() }
+function nextTask(callback: () => void) { waiting.push(callback); channel.port2.postMessage(null) }
 
-options.requestAnimationFrame = (callback) => { if (discrete) void Promise.resolve().then(callback); else afterNextFrame(callback) }
+options.requestAnimationFrame = (callback) => { if (discrete) void Promise.resolve().then(callback); else nextTask(callback) }
 
 // 2. Props written as attributes. Preact sets a prop the element has as a property, and on removal sets that property
 // to '' — for maxLength that is 0, so a field reused from another branch takes no text at all; React removes the

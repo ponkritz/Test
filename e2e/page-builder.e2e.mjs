@@ -339,11 +339,13 @@ test('TC-PGB-16: the co-owner list offers the Azure DevOps team members read at 
   // The first load reads the team once too (its start fetch): wait until that read has reached the route, so it can never
   // arrive late and be counted as the reloaded page's (on a slow CI runner it did, giving 2). From the moment the
   // reload commits the old page can send nothing more; every team read after it is the new page's.
-  await firstRead
+  // A read that never comes fails the scenario with its name instead of holding the run until the job is cancelled.
+  const arrived = (promise, what) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(`timed out waiting for ${what}`)), 60000).unref())])
+  await arrived(firstRead, "the first load's team read")
   await page.reload({ waitUntil: 'commit' })
   counting = true
   await page.locator('.sidebar nav').waitFor()
-  await read
+  await arrived(read, "the reloaded page's team read")
   await navigate(page, 'Pages & reports')
   const pick = async () => {
     await page.locator('.pgb-pages').getByRole('button', { name: 'Edit page Supplier issues', exact: true }).click()
