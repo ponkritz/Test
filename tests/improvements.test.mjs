@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { improvementRecords as records, improvementsFile, improvementSpec, mergeImprovementsText } from '../src/improvements.ts'
 import { maxRecords, maxRecordsBytes } from '../src/records.ts'
 import { parseRisks, riskRecords, serializeRisks } from '../src/risks.ts'
+import { appShellSource } from './app-shell-source.mjs'
 
 // Scope for Improvements (IMP-01…IMP-06): the shared records (src/records.ts) with the descriptor of
 // src/improvements.ts. Synthetic names and data only.
@@ -194,7 +195,7 @@ test('IMP-06 / IMP-01: no monthly question and no slide of improvements — the 
   const center = readFileSync(new URL('../src/components/RecordCenter.tsx', import.meta.url), 'utf8')
   assert.doesNotMatch(center, /riskAskedKey|markAnswered|onRecorded|localStorage/, 'saving an improvement or an AI initiative never marks the month of the risk question')
   for (const file of ['piMeeting.ts', 'usePiMeeting.ts', 'piMeetingSlides.ts', 'piMeetingPrepare.ts']) assert.doesNotMatch(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'), /improvements\.json|ai-initiatives|readRecords/, `${file} does not read the improvements or the AI initiatives`)
-  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
+  const app = appShellSource()
   assert.match(app, /const RecordCenter = lazy\(\(\) => import\('\.\/components\/RecordCenter'\)/, 'loaded on demand (NFR-08)')
   assert.match(app, /\{recordOpen && <Suspense fallback=\{null\}><RecordCenter kind=\{recordOpen\}/, 'mounted — and its file read — only while the pop-up is open')
   assert.doesNotMatch(app, /from '\.\/(records|improvements|aiInitiatives|useRecords)'/)

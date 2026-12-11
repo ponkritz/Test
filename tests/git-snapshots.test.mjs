@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { snapshotFile, serializeSnapshot, parseSnapshot, snapshotDigest, applySnapshots, sharedThroughGit } from '../src/gitSnapshots.ts'
 import { readFileSync } from 'node:fs'
 import { listFolder, readRawFile, fileSha } from '../src/gitStorage.ts'
+import { appShellSource } from './app-shell-source.mjs'
 
 const connection = { id: 'dp', url: 'https://ads.corp.example/tfs/Coll/DHFI', baseUrl: 'https://ads.corp.example/tfs', reason: 'DP', viewName: 'Digital Platform', role: 'release-source', query: 'SELECT [System.Id] FROM WorkItems WHERE x = 1' }
 const item = (id, extra = {}) => ({ key: `coll/dhfi/${id}`, id, organization: 'Coll', project: 'DHFI', title: `Doc ${id}`, workItemType: 'Document', state: 'Approved', assignedTo: '', areaPath: 'DHFI', iterationPath: 'DHFI', tags: '', url: '', syncedAt: '2026-10-20T10:00:00Z', ...extra })
@@ -71,7 +72,7 @@ test('a snapshot fetched with another query than the connection has here is not 
 const code = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 
 test('GIT-47: at start the on-prem views\' data is read only after the setup and the start-up fetch (or 60 seconds), once the browser is idle (TC-GIT-46)', () => {
-  const app = code('src/App.tsx')
+  const app = appShellSource()
   const setupChain = app.slice(app.indexOf('const setup = git.syncViews('), app.indexOf('const exports = git.pullWindchill()'))
   assert.doesNotMatch(setupChain, /pullSnapshots/, 'the setup chain no longer reads the data')
   const startJob = app.slice(app.indexOf("runInBackground('startup:fetch'"), app.indexOf('const [snapshotWaitOver'))
