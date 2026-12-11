@@ -2,6 +2,17 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v18.8.1 — 2026-12-11
+
+**Changed**
+- **Smaller, faster-loading app** — the app (web and desktop) and the published file's viewer are now rendered with Preact through `preact/compat` instead of React; the code stays written against the React API, and a compatibility module keeps the behaviour the app relies on (effects after a click or key press, focus, attributes). The main script falls from about 926 KB (294 KB compressed) to about 718 KB (233 KB); the viewer script from about 420 KB to about 214 KB. Nothing you see, store or exchange changes (NFR-10, NFR-08, OND-98).
+- **Preact pinned to one version** — `preact` 11.3.0 is pinned exactly, because the compatibility module reads one internal field of Preact; a unit test fails if an update renames it (LIM-549).
+- **Windchill "Open next page" link checked** — a view's next-page link read from Git or a backup is shown only when it is an https address; anything else gets no link (PT-17, KB-06).
+
+DF-1058…DF-1064, SM-615…SM-617, R-63, LIM-549, LIM-550; TC-PERF-02, TC-CON-11.
+
+PR #140.
+
 ## v18.8.0 — 2026-12-11
 
 **Changed**
