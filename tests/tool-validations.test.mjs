@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addMonths, addSource, aggregate, azureFieldOptions, azureInputs, azureLock, completionDated, dueFromText, azureValue, cleanDays, dayOf, daysLeftText, defaultValidityMonths, dueFromLabel, dueOf, editOf, editProblem, emptyFile, entryState, expiryRows, guessMapping, inputsFromRows, listReason, mappingFor, markMerged, mergeSource, mergeToolValidationsText, monthsOf, nameKey, openToolTab, toolTabs, ownersReason, parseToolValidations, removeSource, removeTool, saveTool, serializeToolValidations, setMapping, setTeam, sourceProblem, streamSourceId, toolKey, toolValidationsFile, addTab, addTabReason, customTabKey, customToolTabs, maxCustomTabs, moveTab, removeTab, renameTab, tabNameProblem, validityOf, bandCounts, bandFor, bandLabel, bandShort, bandsOf, defaultHighlights, highlightColours, highlightsProblem, maxHighlights, setHighlights, sortBands, categoryLabel, categoryOf, categoryProblem, feedsMasterList, setCategory, sourceCategories, guessAzureFields, noField, mapped } from '../src/toolValidations.ts'
+import { addMonths, addSource, mergeSummary, aggregate, azureFieldOptions, azureInputs, azureLock, completionDated, dueFromText, azureValue, cleanDays, dayOf, daysLeftText, defaultValidityMonths, dueFromLabel, dueOf, editOf, editProblem, emptyFile, entryState, expiryRows, guessMapping, inputsFromRows, listReason, mappingFor, markMerged, mergeSource, mergeToolValidationsText, monthsOf, nameKey, openToolTab, toolTabs, ownersReason, parseToolValidations, removeSource, removeTool, saveTool, serializeToolValidations, setMapping, setTeam, sourceProblem, streamSourceId, toolKey, toolValidationsFile, addTab, addTabReason, customTabKey, customToolTabs, maxCustomTabs, moveTab, removeTab, renameTab, tabNameProblem, validityOf, bandCounts, bandFor, bandLabel, bandShort, bandsOf, defaultHighlights, highlightColours, highlightsProblem, maxHighlights, setHighlights, sortBands, categoryLabel, categoryOf, categoryProblem, feedsMasterList, setCategory, sourceCategories, guessAzureFields, noField, mapped } from '../src/toolValidations.ts'
 import { pagesOfFile, fileLabel } from '../src/gitWatch.ts'
 
 // TVL-01…TVL-13: the Tool Validations master list (tool-validations.json in Git), its sources, merges and expiry view.
@@ -54,7 +54,7 @@ test('TVL-03: the same tool is the same name (case, spaces and punctuation ignor
   assert.deepEqual(merged.get(toolKey('minitab', '21')), { name: 'Minitab', version: '21', validationDate: '2025-03-01', validityMonths: 24, dueDate: '2027-01-01' }, 'the latest dates; the period of the latest validation')
 })
 
-test('TVL-04, TVL-05: a source merged in — new tools appended, values updated (not those changed by hand), a tool gone from its source kept as “not in source now”; nothing changed gives the same file (TC-TVL-02)', () => {
+test('TVL-04, TVL-05, TVL-39: a source merged in — new tools appended, values updated (not those changed by hand), a tool gone from every source removed, one another source holds kept; nothing changed gives the same file (TC-TVL-02)', () => {
   let file = parseToolValidations(fileWith([])).file
   const first = mergeSource(file, streamSourceId, [{ name: 'Minitab', version: '21', validationDate: '2025-01-15' }, { name: 'LabVIEW', version: '2020', dueDate: '2026-11-14' }], at, 'Diya Sharma')
   assert.deepEqual([first.added, first.updated, first.gone], [['Minitab', 'LabVIEW'], [], []])
@@ -64,22 +64,28 @@ test('TVL-04, TVL-05: a source merged in — new tools appended, values updated 
   // A tool of the Tool Validations query is not changed by hand (TVL-30); LabVIEW leaves the query and stays, marked; a new tool comes.
   assert.equal(saveTool(file, { ...editOf(file.tools.find((entry) => entry.name === 'Minitab')), validationDate: '2025-02-01' }, at, 'Diya Sharma', toolKey('Minitab', '21')), file, 'refused: the same file')
   file = saveTool(file, { name: 'Excel Validator', version: '2', validationDate: '2025-02-01', validityMonths: '', dueDate: '', notes: '' }, at, 'Diya Sharma')
+  // TVL-39: LabVIEW leaves the query and is in no source any more: removed, with its dates; a new tool comes.
   const second = mergeSource(file, streamSourceId, [{ name: 'Minitab', version: '21', validationDate: '2025-06-01', validityMonths: 24 }, { name: 'Python', version: '3.11' }], at)
-  assert.deepEqual([second.added, second.updated, second.gone], [['Python'], ['Minitab'], ['LabVIEW']])
+  assert.deepEqual([second.added, second.updated, second.gone, second.removed], [['Python'], ['Minitab'], ['LabVIEW'], ['LabVIEW']])
   const minitab = second.file.tools.find((entry) => entry.name === 'Minitab')
   assert.equal(minitab.validationDate, '2025-06-01', 'follows the source')
   assert.equal(minitab.validityMonths, 24, 'follows the source')
-  const labview = second.file.tools.find((entry) => entry.name === 'LabVIEW')
-  assert.equal(entryState(labview), 'gone', 'not in source now — still listed')
-  assert.equal(labview.dueDate, '2026-11-14', 'its dates are kept')
-  // Another source holding the same tool links the same entry.
-  const withSource = addSource(second.file, { kind: 'windchill', name: 'Tools export', ref: 'view-1', mapping: guessMapping('windchill', [['Tool', 'Tool'], ['Version', 'Version']]) })
+  assert.equal(second.file.tools.find((entry) => entry.name === 'LabVIEW'), undefined, 'in no source any more: removed from the master list')
+  assert.ok(second.file.tools.find((entry) => entry.name === 'Excel Validator'), 'a tool added by hand stays')
+  assert.match(mergeSummary(second), /^1 new, 1 updated, 1 no longer in the source \(1 removed from the master list: in no source any more\)$/)
+  // Another source holding the same tool links the same entry — and keeps it while the query no longer holds it.
+  const withSource = addSource(file, { kind: 'windchill', name: 'Tools export', ref: 'view-1', mapping: guessMapping('windchill', [['Tool', 'Tool'], ['Version', 'Version']]) })
   const third = mergeSource(withSource, 'tools-export', [{ name: 'lab-view', version: '2020' }, { name: 'Excel Validator', version: '2', validationDate: '2025-06-01' }], at)
   assert.deepEqual(third.added, [])
   assert.equal(third.file.tools.find((entry) => entry.name === 'Excel Validator').validationDate, '2025-02-01', 'a date changed by hand is kept when a source other than Azure DevOps is read')
-  assert.equal(entryState(third.file.tools.find((entry) => entry.name === 'LabVIEW')), 'in-source', 'in a source again')
   assert.deepEqual(Object.keys(third.file.tools.find((entry) => entry.name === 'LabVIEW').sources), ['stream', 'tools-export'])
-  const marked = markMerged(third.file, 'tools-export', at, 'Diya Sharma')
+  const fromQuery = mergeSource(third.file, streamSourceId, [{ name: 'Minitab', version: '21' }], at)
+  assert.deepEqual([fromQuery.gone, fromQuery.removed], [['LabVIEW'], []], 'gone from the query, still in the export: kept')
+  const labview = fromQuery.file.tools.find((entry) => entry.name === 'LabVIEW')
+  assert.equal(entryState(labview), 'in-source', 'in a source')
+  assert.equal(labview.dueDate, '2026-11-14', 'its dates are kept')
+  assert.equal(mergeSummary(fromQuery), '0 new, 0 updated, 1 no longer in the source', 'nothing removed: the summary as before')
+  const marked = markMerged(fromQuery.file, 'tools-export', at, 'Diya Sharma')
   assert.equal(marked.sources.find((source) => source.id === 'tools-export').mergedAt, at)
   // A removed source takes its links, not its tools.
   const removed = removeSource(marked, 'tools-export')
@@ -521,11 +527,17 @@ test('TVL-30: a tool from Azure DevOps cannot be edited (but its notes) or remov
   const twin = { name: 'mini-tab', version: 'v21.0', validationDate: '', validityMonths: '', dueDate: '2099-01-01', notes: '' }
   assert.equal(editProblem(file, twin), 'This tool and version is already in the master list. Comes from Azure DevOps (Tool Validations query): change it there.')
   assert.equal(saveTool(file, twin, at, 'me'), file)
-  // Gone from the query: Remove allowed (normal rights), Edit still locked.
-  file = mergeSource(file, streamSourceId, [{ name: 'Excel', version: '', validationDate: '2025-01-01' }], at).file
-  assert.equal(entryState(find('Minitab')), 'gone')
-  assert.deepEqual(azureLock(file, find('Minitab')), { edit: 'Comes from Azure DevOps (Tool Validations query): change it there.', remove: '' })
-  assert.equal(removeTool(file, find('Minitab').key).tools.some((entry) => entry.name === 'Minitab'), false)
+  // An entry left "not in source now" by an older version (no longer made, TVL-39): Remove allowed, Edit still locked.
+  const legacy = { ...file, tools: file.tools.map((entry) => entry.name === 'Minitab' ? { ...entry, sources: { stream: { inSource: false } } } : entry) }
+  assert.equal(entryState(legacy.tools.find((entry) => entry.name === 'Minitab')), 'gone')
+  assert.deepEqual(azureLock(legacy, legacy.tools.find((entry) => entry.name === 'Minitab')), { edit: 'Comes from Azure DevOps (Tool Validations query): change it there.', remove: '' })
+  assert.equal(removeTool(legacy, legacy.tools.find((entry) => entry.name === 'Minitab').key).tools.some((entry) => entry.name === 'Minitab'), false)
+  // TVL-39: gone from the query and in no other source: removed at the merge — no Remove needed.
+  const merged = mergeSource(file, streamSourceId, [{ name: 'Excel', version: '', validationDate: '2025-01-01' }], at)
+  assert.deepEqual(merged.removed, ['Minitab'])
+  file = merged.file
+  assert.equal(find('Minitab'), undefined, 'removed from the master list')
+  assert.ok(find('LabVIEW') && find('JMP'), 'the tools of the other sources stay')
   // A tool added by hand that the query brings later: the query's values replace the hand ones, and it is locked.
   const excel = find('Excel')
   assert.deepEqual([excel.validationDate, excel.dueDate, excel.manual], ['2025-01-01', undefined, []], 'the due date entered by hand cannot hide the expiry')
@@ -557,7 +569,7 @@ test('TVL-32: the category of a source read and written — "tools" or "document
   assert.equal(added.sources[1].category, 'documents', 'the category asked when the source is added is stored')
 })
 
-test('TVL-32: a Validation Documents source never adds to or updates the master list; changed to it, the tools it fed stay, "not in source now" (TC-TVL-29)', () => {
+test('TVL-32, TVL-39: a Validation Documents source never adds to or updates the master list; changed to it, the tools only it fed are removed, those another source holds stay (TC-TVL-29)', () => {
   const docs = parseToolValidations(withCategorySources([register({ category: 'documents' })], [tool('Minitab', '21', { validationDate: '2025-01-01' })])).file
   const result = mergeSource(docs, 'register', [{ name: 'Polyspace', version: 'R2024a', dueDate: '2027-01-01' }, { name: 'Minitab', version: '21', validationDate: '2026-02-01' }], at)
   assert.deepEqual([result.added, result.updated, result.gone], [[], [], []], 'nothing added, nothing updated')
@@ -566,17 +578,19 @@ test('TVL-32: a Validation Documents source never adds to or updates the master 
   const list = parseToolValidations(withCategorySources([register()], [tool('Minitab', '21', { validationDate: '2025-01-01' })])).file
   const fed = mergeSource(list, 'register', [{ name: 'Polyspace', version: 'R2024a' }, { name: 'Minitab', version: '21' }], at)
   assert.deepEqual([fed.added, fed.updated], [['Polyspace'], ['Minitab']])
-  // Changed to Validation Documents: its tools stay, marked not in source now for it; nothing deleted.
+  // Changed to Validation Documents (TVL-39): Polyspace, only in it, is removed; Minitab, also in the query, stays.
   const changed = setCategory(fed.file, 'register', 'documents', at)
-  assert.deepEqual(changed.gone.sort(), ['Minitab', 'Polyspace'])
-  assert.deepEqual(changed.file.tools.map((entry) => [entry.name, entry.sources.register]), [['Minitab', { inSource: false }], ['Polyspace', { inSource: false }]])
+  assert.deepEqual([changed.gone.sort(), changed.removed], [['Minitab', 'Polyspace'], ['Polyspace']])
+  assert.deepEqual(changed.file.tools.map((entry) => [entry.name, entry.sources.register]), [['Minitab', { inSource: false }]])
   assert.deepEqual(changed.file.tools.find((entry) => entry.name === 'Minitab').sources.stream, { inSource: true }, 'the links to other sources unchanged')
-  assert.equal(entryState(changed.file.tools.find((entry) => entry.name === 'Polyspace')), 'gone', '"Not in source now"')
+  assert.equal(entryState(changed.file.tools.find((entry) => entry.name === 'Minitab')), 'in-source')
   assert.equal(changed.file.sources.find((source) => source.id === 'register').category, 'documents')
-  // Back to Tool List: linked again at its next merge.
+  // Back to Tool List: Minitab linked again, Polyspace added again, at its next merge.
   const back = setCategory(changed.file, 'register', 'tools', at)
-  assert.deepEqual([back.gone, back.file.sources.find((source) => source.id === 'register').category], [[], 'tools'])
-  assert.deepEqual(mergeSource(back.file, 'register', [{ name: 'Polyspace', version: 'R2024a' }], at).file.tools.find((entry) => entry.name === 'Polyspace').sources.register, { inSource: true })
+  assert.deepEqual([back.gone, back.removed, back.file.sources.find((source) => source.id === 'register').category], [[], [], 'tools'])
+  const again = mergeSource(back.file, 'register', [{ name: 'Polyspace', version: 'R2024a' }, { name: 'Minitab', version: '21' }], at)
+  assert.deepEqual(again.added, ['Polyspace'])
+  assert.deepEqual(again.file.tools.find((entry) => entry.name === 'Polyspace').sources.register, { inSource: true })
   assert.equal(setCategory(fed.file, streamSourceId, 'documents', at).file, fed.file, 'the Tool Validations query stays a Tool List')
   assert.equal(setCategory(changed.file, 'register', 'documents', at).file, changed.file, 'unchanged: the same file')
 })
