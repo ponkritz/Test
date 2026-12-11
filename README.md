@@ -8,7 +8,7 @@ Windows desktop MVP for demand planning, effort tracking, capacity, release mile
 
 ## Current baseline
 
-The repository contains a working React/TypeScript application with an Electron desktop shell. It starts with synthetic local data; what the team shares (setup, planning data, snapshots) is kept in a private Git data repository. *(The SharePoint central storage is in the backlog: SharePoint is not functional.)*
+The repository contains a working TypeScript application, written against the React API and rendered with Preact (`preact/compat`, pinned to one exact version, for a smaller and faster-loading main script — NFR-10), with an Electron desktop shell. It starts with synthetic local data; what the team shares (setup, planning data, snapshots) is kept in a private Git data repository. *(The SharePoint central storage is in the backlog: SharePoint is not functional.)*
 
 Implemented in the MVP UI:
 

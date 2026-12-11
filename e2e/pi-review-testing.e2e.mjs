@@ -161,7 +161,8 @@ test('TC-PRT-01: PI Review Testing (preview) — the Scrum Master opens the full
   // PRT-15: PI Review Testing → Open PI Meeting builds the same meeting, with the question → action slides added.
   await go(page, 'PI Review Testing')
   assert.match(await text(page.locator('header.topbar h1')), /^PI Review Testing Preview$/)
-  assert.equal(await page.getByRole('combobox', { name: 'PI' }).inputValue().then((value) => value.endsWith('PI 2026.4')), true)
+  // The PI is chosen once the iterations are read (usePiChoice): wait for it rather than read it at once.
+  await until(() => page.getByRole('combobox', { name: 'PI' }).inputValue().then((value) => value.endsWith('PI 2026.4')), 'PI 2026.4 chosen')
   const opener = page.locator('.page-actions').getByRole('button', { name: 'Open PI Meeting', exact: true })
   await until(() => opener.isEnabled(), 'Open PI Meeting enabled')
   await opener.click()
