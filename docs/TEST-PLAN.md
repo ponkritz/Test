@@ -3716,6 +3716,12 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-PIR-315 The Summary of review completion, end to end** — Req PIR-223, PIR-224, PIR-225, PIR-226 — **UAT** — E2E `pi-review-summary.e2e.mjs` ("TC-PIR-315: the Summary tab of PI Review counts each person’s reviews for the PI, ↻ Read all Discussions completes it, the Tool Owner adds a chart that everyone sees"): the clock on 5 Dec 2026, meeting 23 Dec; Features first and selected; on Summary Rita's own row read (3, 1, 2, 0, 33 %, 1 Yes), Ben's 2 Not read with "—" and the warning; ↻ Read all Discussions: Ben 2 of 2 (100 %), Unassigned 1 Pending, Total 6 / 3 / 3 / 0 / 50 %; the tiles "50", "3 of 6", "1 of 2 people", "18 · December 23, 2026"; ＋ Add chart… (Pending by Person, bar) saved to `dashboards/builtin-pireviewsummary.json` with no name in it; after a reload the Summary tab and its chart come back; the Scrum Master sees the chart with ＋ Add chart… disabled and the reason.
 
+**TC-PIR-316 The Tools slide: status, the 8 most urgent expiring tools and the sentences** — Req PIR-227, PIR-228 — L1 `pi-meeting-tools.test.mjs` ("PIR-227: the Tools slide — status tiles, the overdue tools first (most days overdue first), then due soon (soonest first), at most 8 with “+ n more” (TC-PIR-316)"; "PIR-227, PIR-228: not read, no tools and nothing expiring — one sentence each (TC-PIR-316)"): one slide with eyebrow "TOOL VALIDATIONS" and title "Tools"; the tiles Overdue 5, Due in the next 30 days 6, No due date 3, Total tools 40 with "Due by …(team default window)"; eleven expiring tools in no order give 8 rows — 200, 40, 15, 3, 1 days overdue, then Due today, 2 and 5 days left — with the Overdue / Due soon pills and "+ 3 more — see Tool Validations → Expiry list."; exactly 8 without the line; a tool name with markup stays text; not read (with its reason, the Git default, a meeting without the read), no tools, and nothing expiring (tiles and the positive sentence, no table) each one slide.
+
+**TC-PIR-317 The Tools slide's read and place in the deck** — Req PIR-228, PIR-227, PIR-107, PIR-184 — L1 `pi-meeting-tools.test.mjs` ("PIR-228: the read — the master list with the team default window (never a personal one), names and dates only; sample, no Git, a failed read and an unusable file say why (TC-PIR-317)"; "PIR-227, PIR-228: the Tools slide before the Risks, arrangeable and hidable, in the HTML deck and the .pptx; read once per full build, not for a scoped Review (TC-PIR-317)"): a master list with a 45-day default window — one overdue, one due in 40 days, one in 50 days (not listed), one without a due date — gives those counts and two rows, without notes or people; no file is an empty list; sample data (page or Git), no Git, a refused read and a file of another schema each 'not-read' with the fixed text; the kind after the Struggles and before the Risks, its label and note; a saved order and a saved arrangement without it place it before the Risks; hidden in the setup or for one PI it is left out; in the .pptx plan and the HTML file; prepareMeeting reads it once on the build's UTC day for the full deck and not for a scoped Review; `pi-meeting-deck.test.mjs`, `pi-meeting.test.mjs`, `pi-meeting-exec.test.mjs`, `pi-meeting-people-risks.test.mjs`, `pi-meeting-pptx.test.mjs` with the new kind in the order.
+
+**TC-PIR-318 The Scrum Master opens the PI meeting with the Tools slide** — Req PIR-227, PIR-228, PIR-184 — E2E `pi-meeting-tools.e2e.mjs` ("TC-PIR-318: the Scrum Master opens the PI meeting — the Tools slide before the Risks shows the master list’s status and the 8 most urgent expiring tools, overdue first, and the HTML file and the .pptx hold it"): a mocked Git with tool-validations.json (30-day window; four overdue, six due soon, one without a due date, two later) and this PI's arrangement saved before the slide existed; Open PI Meeting: the arrangement kept, Tools right before Risks; the tiles 4 / 6 / 1 / 13, eight rows from 60 days overdue to 14 days left, "+ 2 more"; Conduct PI Meeting's file and Download .pptx hold it; tool-validations.json is not written; browser check: the slide's look on the released build.
+
 
 **TC-PIR-268 The new placeholders in the one list and the upload warning** — Req PIR-196, PIR-197, PIR-195, PIR-111 — L1 `pi-meeting-feature-texts.test.mjs` ("PIR-196, PIR-197: the placeholders are in the one list (the setup’s table, the upload check); a {Field:Name} the form does not have is named in the upload warning (TC-PIR-268)"): the six entries ({ReviewedOffline} of PIR-195 too) are in the list once; a template using {Field:Nope} is warned "Unknown placeholders, left as written: {Field:Nope}." with the form's fields, the others known.
 
@@ -5853,7 +5859,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | PIR-104 | TC-PIR-109, TC-PIR-113, TC-PIR-114, TC-PIR-203 |
 | PIR-105 | TC-PIR-64, TC-PIR-110, TC-PIR-114, TC-PIR-172 |
 | PIR-106 | TC-PIR-111, TC-PIR-114, TC-PIR-165, TC-PIR-168, TC-PIR-181, TC-PIR-237, TC-PIR-274, TC-PIR-278, TC-PIR-281 |
-| PIR-107 | TC-PIR-111, TC-PIR-114, TC-PIR-168, TC-PIR-278, TC-PIR-279 |
+| PIR-107 | TC-PIR-111, TC-PIR-114, TC-PIR-168, TC-PIR-278, TC-PIR-279, TC-PIR-317 |
 | PIR-108 | TC-PIR-112, TC-PIR-114 |
 | PIR-109 | TC-PIR-112, TC-PIR-114 |
 | PIR-125 | TC-PIR-135 |
@@ -5899,7 +5905,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | PIR-181 | TC-PIR-185, TC-PIR-187, TC-PIR-191, TC-PIR-213, TC-PIR-233, TC-PIR-240, TC-PIR-241, TC-PIR-278 |
 | PIR-182 | TC-PIR-180, TC-PIR-222 |
 | PIR-183 | TC-PIR-181, TC-PIR-183, TC-PIR-187, TC-PIR-194, TC-PIR-195, TC-PIR-245, TC-PIR-259, TC-PIR-278 |
-| PIR-184 | TC-PIR-182 |
+| PIR-184 | TC-PIR-182, TC-PIR-317, TC-PIR-318 |
 | PIR-185 | TC-PIR-181, TC-PIR-185, TC-PIR-186, TC-PIR-187, TC-PIR-241, TC-PIR-242 |
 | PIR-186 | TC-PIR-181, TC-PIR-187, TC-PIR-191, TC-PIR-231, TC-PIR-232, TC-PIR-234, TC-PIR-242, TC-PIR-247 |
 | PIR-187 | TC-PIR-183, TC-PIR-184, TC-PIR-187, TC-PIR-192, TC-PIR-193, TC-PIR-194, TC-PIR-200 |
@@ -5939,6 +5945,8 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | PIR-224 | TC-PIR-310, TC-PIR-312, TC-PIR-315 |
 | PIR-225 | TC-PIR-313, TC-PIR-315 |
 | PIR-226 | TC-PIR-313, TC-PIR-314, TC-PIR-315 |
+| PIR-227 | TC-PIR-316, TC-PIR-317, TC-PIR-318 |
+| PIR-228 | TC-PIR-316, TC-PIR-317, TC-PIR-318 |
 | CON-115 | TC-LST-07, TC-LST-10 |
 | CON-116 | TC-CON-72 |
 | CON-117 | TC-CON-73 |
