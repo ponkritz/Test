@@ -8327,6 +8327,36 @@
     },
     {
       "type": "library",
+      "name": "preact",
+      "version": "11.3.0",
+      "purl": "pkg:npm/preact@11.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c15ae4f0981883aa6b445bdd1acb0f23e64314d29ce6c0258a1b68bd0ffd6622d882a72d40c182ce55ee3d4798b803bb5b08d33cb86fb2b0fec4cac766a74a7e"
+        }
+      ],
+      "properties": [
+        {
+          "name": "swbom:scope",
+          "value": "runtime"
+        },
+        {
+          "name": "swbom:direct",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "proc-log",
       "version": "6.1.0",
       "purl": "pkg:npm/proc-log@6.1.0",
