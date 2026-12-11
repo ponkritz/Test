@@ -964,19 +964,21 @@ test('TC-TVL-31: the Tool Owner adds a Validation Documents source — its tab l
   assert.deepEqual(merged.data.tools.find((entry) => entry.name === 'Polyspace').sources, { 'tool-register': { inSource: true } }, 'appended from the Tool List')
   assert.equal(merged.data.sources.find((source) => source.id === 'tool-register').category, 'tools')
 
-  // Changed to Validation Documents (Edit mapping…): it stops feeding the master list; its tools stay, not in source now.
+  // Changed to Validation Documents (Edit mapping…): it stops feeding the master list; TVL-39: Polyspace, only in it, is
+  // removed; LabVIEW, also in the Tool Validations query, stays.
   await listRow.getByRole('button', { name: 'Edit mapping…' }).click()
   const edit = page.getByRole('dialog', { name: 'Field mapping of Tool register' })
   await edit.getByRole('radio', { name: 'Validation Documents' }).check()
-  await edit.getByText(/2 tools of the master list came from Tool register: they stay in the list, marked “Not in source now” for this source\./).waitFor()
+  await edit.getByText(/2 tools of the master list came from Tool register: they are removed from the list, with dates and notes, unless another source holds them or they were added by hand \(TVL-39\)\./).waitFor()
   await edit.getByRole('button', { name: 'Save to Git' }).click()
   await edit.waitFor({ state: 'detached' })
   const changed = await until(() => savedList(writes, (entry) => entry.data.sources.find((source) => source.id === 'tool-register')?.category === 'documents'), 'the category changed')
-  assert.match(changed.message, /^Tool Validations: Tool register is Validation Documents — 2 no longer in the source/)
-  assert.deepEqual(changed.data.tools.find((entry) => entry.name === 'Polyspace').sources, { 'tool-register': { inSource: false } }, 'kept, not in source now')
+  assert.match(changed.message, /^Tool Validations: Tool register is Validation Documents — 2 no longer in the source, 1 removed from the master list/)
+  assert.equal(changed.data.tools.some((entry) => entry.name === 'Polyspace'), false, 'in no source any more: removed')
   assert.deepEqual(changed.data.tools.find((entry) => entry.name === 'LabVIEW').sources, { stream: { inSource: true }, 'tool-register': { inSource: false } })
   await tabs.getByRole('tab', { name: 'Master list' }).click()
-  await master.locator('tbody tr', { hasText: 'Polyspace' }).getByText('Not in source now').waitFor()
+  await master.locator('tbody tr', { hasText: 'LabVIEW' }).waitFor()
+  assert.equal(await master.locator('tbody tr', { hasText: 'Polyspace' }).count(), 0, 'not listed')
   assert.deepEqual(errors, [])
   await context.close()
 })
