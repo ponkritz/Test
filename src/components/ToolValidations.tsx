@@ -9,7 +9,7 @@ import { utcToday } from '../businessTime'
 import { formatDate, formatDateTime, monthName } from '../format'
 import { statusText, type ToolMonthStatus, type ToolStatusRow } from '../toolQueries'
 import { windchillCell } from '../windchillViews'
-import { addSource, emptyMapping, categoryLabel, categoryOf, categoryProblem, feedsMasterList, setCategory, sourceCategories, type SourceCategory, azureFieldOptions, azureInputs, azureLock, completionDated, completionNote, dueFromText, isAzureKind, readsCompletion, cleanDays, daysLeftText, defaultValidityMonths, dueFromLabel, dueOf, editOf, editProblem, entryState, entryStateLabel, expiryRows, guessMapping, inputsFromRows, kindLabel, mappingFields, mappingFor, markMerged, maxExpiryDays, mergeSource, mergeSummary, nameLocked, removeSource, removeTool, saveTool, setMapping, setTeam, sourceKinds, sourceProblem, statusLabel, openToolTab, toolKey, toolTabDocuments, toolTabTools, toolTabExpiry, mapped, noField, isAzureField, toolTabMaster, toolTabSetup, toolTabs, toolValidationsFile, addTab, addTabReason, customToolTabs, hiddenPageChoices, listReason, parseToolValidations, tabOwnerCounts, tabOwnersBehind, tabOwnersLayout, maxCustomTabs, maxTabName, moveTab, removeTab, renameTab, tabNameProblem, validityOf, bandCounts, bandFor, bandLabel, bandShort, bandsOf, colourLabel, defaultHighlights, highlightColours, highlightsProblem, maxHighlightDays, maxHighlights, setHighlights, sortBands, type CustomTab, type EntryState, type ExpiryRow, type ExpiryStatus, type ToolEdit, type ToolEntry, type ToolInput, type ToolMapping, type ToolSource, type ToolSourceKind, type ToolValidationsFile, type HighlightBand, type HighlightColour } from '../toolValidations'
+import { addSource, emptyMapping, toolListColumns, categoryLabel, categoryOf, categoryProblem, feedsMasterList, setCategory, sourceCategories, type SourceCategory, azureFieldOptions, azureInputs, azureLock, completionDated, completionNote, dueFromText, isAzureKind, readsCompletion, cleanDays, daysLeftText, defaultValidityMonths, dueFromLabel, dueOf, editOf, editProblem, entryState, entryStateLabel, expiryRows, guessMapping, inputsFromRows, kindLabel, mappingFields, mappingFor, markMerged, maxExpiryDays, mergeSource, mergeSummary, nameLocked, removeSource, removeTool, saveTool, setMapping, setTeam, sourceKinds, sourceProblem, statusLabel, openToolTab, toolKey, toolTabDocuments, toolTabTools, toolTabExpiry, mapped, noField, isAzureField, toolTabMaster, toolTabSetup, toolTabs, toolValidationsFile, addTab, addTabReason, customToolTabs, hiddenPageChoices, listReason, parseToolValidations, tabOwnerCounts, tabOwnersBehind, tabOwnersLayout, maxCustomTabs, maxTabName, moveTab, removeTab, renameTab, tabNameProblem, validityOf, bandCounts, bandFor, bandLabel, bandShort, bandsOf, colourLabel, defaultHighlights, highlightColours, highlightsProblem, maxHighlightDays, maxHighlights, setHighlights, sortBands, type CustomTab, type EntryState, type ExpiryRow, type ExpiryStatus, type ToolEdit, type ToolEntry, type ToolInput, type ToolMapping, type ToolSource, type ToolSourceKind, type ToolValidationsFile, type HighlightBand, type HighlightColour } from '../toolValidations'
 import { ownedMenu } from '../ownedMenu'
 import { useToolValidationsEnv, type CustomTabsEnv, type SourceData, type ToolValidationsEnv } from '../useToolValidations'
 import { DataTable, type DataColumn } from './DataTable'
@@ -63,7 +63,7 @@ export function ToolValidationsTabs({ id, toolList, documents, masterTop, status
   const env = useToolValidationsEnv()
   const file = env?.store.shown ?? { sources: [], tabs: [] }
   const extra = toolTabs(file, customToolTabs(file), documents !== undefined).filter((tab) => tab.key !== toolTabExpiry)
-    .map((tab) => ({ key: tab.key, label: tab.label, node: tab.key === toolTabMaster ? <>{masterTop}<ToolMasterList status={status} /></> : tab.key === toolTabTools ? toolList : tab.key === toolTabDocuments ? documents : tab.key === toolTabSetup ? <ToolSetup /> : env && tab.source ? <SourceTab env={env} source={tab.source} /> : env && tab.custom ? <CustomTabView env={env} tab={tab.custom} /> : <Missing /> }))
+    .map((tab) => ({ key: tab.key, label: tab.label, node: tab.key === toolTabMaster ? <>{masterTop}<ToolMasterList status={status} /></> : tab.key === toolTabTools ? toolList : tab.key === toolTabDocuments ? documents : tab.key === toolTabSetup ? <ToolSetup /> : env && tab.source ? <SourceTab env={env} source={tab.source} page={tab.custom} /> : env && tab.custom ? <CustomTabView env={env} tab={tab.custom} /> : <Missing /> }))
   return <ResultTabs id={id} mainKey={toolTabExpiry} mainLabel="Expiry list" main={<ToolExpiryTab status={status} />} extra={extra} open={openToolTab} />
 }
 
@@ -321,12 +321,18 @@ interface SourceRow { index: number; input: ToolInput; listed: boolean }
 const howToLoad = (source: ToolSource) => source.kind === 'azure' ? 'Open its page (Release Details or the menu group it is in) and fetch it there with ↻ — read only, nothing is written to Azure DevOps — then come back to this tab.'
   : source.kind === 'windchill' ? 'Import the Windchill export (Import Windchill export), or load it from Git on its page, then come back to this tab.'
   : 'Open the table page in the menu and add its rows (or wait until it is read from Git), then come back to this tab.'
-function SourceTab({ env, source }: { env: ToolValidationsEnv; source: ToolSource }) {
-  return feedsMasterList(source) ? <ToolListSourceTab env={env} source={source} /> : <DocumentsSourceTab env={env} source={source} />
+// TVL-37: `page` — the source's table page is also one of the owners' tabs: this one tab shows the source, then the page
+// itself to enter its rows (no second tab of the same page).
+function SourceTab({ env, source, page }: { env: ToolValidationsEnv; source: ToolSource; page?: CustomTab }) {
+  const detail = page ? 'Add its rows in the table below; they show here as soon as they are in the table.' : undefined
+  return <>
+    {feedsMasterList(source) ? <ToolListSourceTab env={env} source={source} detail={detail} /> : <DocumentsSourceTab env={env} source={source} detail={detail} />}
+    {page && <CustomTabView env={env} tab={page} />}
+  </>
 }
 // TVL-32: a Validation Documents source's tab — its rows with every column of the source, in its order; nothing is merged.
 interface DocumentRow { index: number; cells: Record<string, string> }
-function DocumentsSourceTab({ env, source }: { env: ToolValidationsEnv; source: ToolSource }) {
+function DocumentsSourceTab({ env, source, detail }: { env: ToolValidationsEnv; source: ToolSource; detail?: string }) {
   const [dialog, setDialog] = useState<'mapping' | null>(null)
   const why = env.store.reason
   const read = useMemo(() => readSource(source, env.sources), [source, env.sources])
@@ -338,14 +344,14 @@ function DocumentsSourceTab({ env, source }: { env: ToolValidationsEnv; source: 
       info={<ul><li>A <strong>Validation Documents</strong> source: its rows as they are read in this browser, with <strong>every column</strong> of the source in its order — no field mapping is needed.</li><li>It <strong>never adds to or changes the master list</strong>; only a Tool List source does. Change its category with <strong>Edit mapping…</strong> (Setup → Sources too).</li><li>The source is set up under Setup → Sources; removing it there removes this tab.</li></ul>}
       action={<button type="button" className="ghost" disabled={Boolean(why)} title={why || `Change the category of ${source.name}`} onClick={() => setDialog('mapping')}>Edit mapping…</button>}>
       <WriteBlocked reason={why} />
-      {read.missing ? <EmptyState title={read.missing} detail={howToLoad(source)} />
+      {read.missing ? <EmptyState title={read.missing} detail={detail ?? howToLoad(source)} />
         : <DataTable id={`tool-validations:documents:${source.id}`} rows={rows} rowKey={(row) => String(row.index)} columns={columns} exportName={`${source.name} (validation documents)`}
           empty={<EmptyState title={`${read.target} has no rows here yet.`} />} />}
     </TablePanel>
     {dialog === 'mapping' && <MappingDialog env={env} source={source} onClose={() => setDialog(null)} />}
   </>
 }
-function ToolListSourceTab({ env, source }: { env: ToolValidationsEnv; source: ToolSource }) {
+function ToolListSourceTab({ env, source, detail }: { env: ToolValidationsEnv; source: ToolSource; detail?: string }) {
   const [dialog, setDialog] = useState<'mapping' | 'merge' | null>(null)
   const why = env.store.reason, file = env.store.shown
   const read = useMemo(() => readSource(source, env.sources), [source, env.sources])
@@ -372,7 +378,7 @@ function ToolListSourceTab({ env, source }: { env: ToolValidationsEnv; source: T
         <button type="button" className="primary" disabled={Boolean(why || read.missing)} title={why || read.missing || `Merge the tools of ${source.name} into the master list`} onClick={() => setDialog('merge')}>Merge into master list…</button>
       </>}>
       <WriteBlocked reason={why} />
-      {read.missing ? <EmptyState title={read.missing} detail={howToLoad(source)} />
+      {read.missing ? <EmptyState title={read.missing} detail={detail ?? howToLoad(source)} />
         : <DataTable id="tool-validations:source" rows={rows} rowKey={(row) => String(row.index)} columns={columns} exportName={`${source.name} (tool validations source)`} defaultSort={{ id: 'name' }}
           empty={<EmptyState title={`No row of ${read.target} gives a tool name with this mapping.`} detail="Check the field mapping (Edit mapping…)." />} />}
     </TablePanel>
@@ -568,32 +574,67 @@ function CategoryField({ value, onChange }: { value: SourceCategory | ''; onChan
     {sourceCategories.map((entry) => <div key={entry.key} className="pgb-kind"><label className="check"><input type="radio" name="source-category" required aria-describedby={`source-category-${entry.key}`} checked={value === entry.key} onChange={() => onChange(entry.key)} />{entry.label}</label><small id={`source-category-${entry.key}`}>{entry.detail}</small></div>)}
   </fieldset>
 }
+// TVL-38: a manual list either reads an existing table page or creates its page here — a Table page, created in Git at
+// once, hidden from the menu and made a tab of this page, so the source's one tab (TVL-37) shows it to enter rows; as a
+// Tool List it starts with Tool, Version, Validation date and Validity (months), mapped from the start.
+type PageChoice = 'new' | 'existing'
 function AddSourceDialog({ env, onClose }: { env: ToolValidationsEnv; onClose: () => void }) {
   const [category, setCategoryChoice] = useState<SourceCategory | ''>('')
   const [kind, setKind] = useState<Exclude<ToolSourceKind, 'stream'>>('windchill')
   const choices = choicesFor(kind, env.sources)
   const [ref, setRef] = useState('')
   const [name, setName] = useState('')
+  const [pageChoice, setPageChoice] = useState<PageChoice>('new')
   const { busy, error, setError, run } = useSaving(env, onClose)
+  const [creating, setCreating] = useState(false)
+  const creatingPage = kind === 'ondemand' && pageChoice === 'new'
+  const newWhy = creatingPage ? tabsReason(env) || addTabReason(env.store.file) : ''
+  const clash = usePageNameClash(creatingPage ? name : '')
   const chosen = choices.find(([key]) => key === ref)
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault()
     const label = name.trim() || chosen?.[1] || ''
+    if (creatingPage) {
+      const pages = env.pages
+      const problem = newWhy || categoryProblem(category) || tabNameProblem(env.store.file, label) || sourceProblem(env.store.file, kind, 'new-page', label)
+      if (problem || !category || !pages) { setError(problem || 'The pages are not available here.'); return }
+      if (clash) return
+      const clean = label.replace(/\s+/g, ' ').trim()
+      setCreating(true); setError('')
+      try {
+        const columns = category === 'tools' ? toolListColumns() : []
+        const listOwners = env.store.file.owners
+        const id = await createPage(pages.onDemand, pages.menu, { kind: 'table', name: clean, description: '', icon: defaultIcon, group: onDemandGroup, newGroup: null, owners: listOwners, ownersFromList: listOwners, hidden: true, columns })
+        const mapping = category === 'tools' ? guessMapping('ondemand', columns.map((column): [string, string] => [column.id, column.name])) : emptyMapping()
+        const next = addSource(addTab(env.store.file, { pageId: id, name: clean, kind: 'table' }), { kind, name: clean, ref: id, mapping, category })
+        await env.store.save(next, `Tool Validations: add source ${clean} (${kindLabel(kind)}, ${categoryLabel(category)}) on a new table page ${id}`, `Tool Validations · add source ${clean}`)
+        onClose()
+      } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); setCreating(false) }
+      return
+    }
     const problem = categoryProblem(category) || sourceProblem(env.store.file, kind, ref, label)
     if (problem || !category) { setError(problem); return }
     const read = readSource({ kind, ref }, env.sources)
     const mapping = category === 'tools' ? guessMapping(kind, read.options) : emptyMapping()
     void run(addSource(env.store.file, { kind, name: label, ref, mapping, category }), `Tool Validations: add source ${label} (${kindLabel(kind)}, ${categoryLabel(category)})`, `Tool Validations · add source ${label}`)
   }
-  return <Modal title="Add a source" eyebrow="TOOL VALIDATIONS · SOURCES" onClose={() => { if (!busy) onClose() }}>
-    <form onSubmit={submit}>
-      <label>Kind<select value={kind} onChange={(event) => { setKind(event.target.value as Exclude<ToolSourceKind, 'stream'>); setRef(''); setName('') }}>{sourceKinds.filter((entry) => entry.key !== 'stream').map((entry) => <option key={entry.key} value={entry.key}>{entry.label}</option>)}</select><small>{sourceKinds.find((entry) => entry.key === kind)?.detail}</small></label>
-      <label>{kind === 'azure' ? 'Connection' : kind === 'windchill' ? 'Windchill export' : 'Table page'}<select required value={ref} onChange={(event) => { setRef(event.target.value); setName(choices.find(([key]) => key === event.target.value)?.[1] ?? '') }}><option value="">Choose…</option>{choices.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select><small>{choices.length ? 'Its data is read in this browser when it is merged.' : kind === 'azure' ? 'No other connection is set up in this browser.' : kind === 'windchill' ? 'No Windchill export is imported in this browser.' : 'No table page yet: add one (＋ Add page…) with columns such as Tool, Version, Validation date, Validity period and Due date.'}</small></label>
-      <label>Name<input required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} /><small>How the source is listed in the master list.</small></label>
+  const pageField = <fieldset className="pgb-kinds"><legend>Table page</legend>
+    {([['new', 'New table page', 'Created now in Git, hidden from the menu, with its rows entered on this source\u2019s tab.'], ['existing', 'An existing table page', 'A table page already in the app.']] as [PageChoice, string, string][]).map(([key, label, detail]) =>
+      <div key={key} className="pgb-kind"><label className="check"><input type="radio" name="source-page" checked={pageChoice === key} onChange={() => { setPageChoice(key); setRef(''); setError('') }} /> {label}</label><small>{detail}</small></div>)}
+  </fieldset>
+  return <Modal title="Add a source" eyebrow="TOOL VALIDATIONS · SOURCES" onClose={() => { if (!busy && !creating) onClose() }}>
+    <form onSubmit={(event) => void submit(event)}>
+      <label>Kind<select value={kind} onChange={(event) => { setKind(event.target.value as Exclude<ToolSourceKind, 'stream'>); setRef(''); setName('') }}>{sourceKinds.filter((entry) => entry.key !== 'stream').map((entry) => <option key={entry.key} value={entry.key}>{entry.label}</option>)}</select></label>
+      {kind === 'ondemand' && pageField}
+      {!creatingPage && <label>{kind === 'azure' ? 'Connection' : kind === 'windchill' ? 'Windchill export' : 'Table page'}<select required value={ref} onChange={(event) => { setRef(event.target.value); setName(choices.find(([key]) => key === event.target.value)?.[1] ?? '') }}><option value="">Choose…</option>{choices.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
+      {creatingPage
+        ? <><PageNameField value={name} clash={clash} onChange={(value) => { setName(value); setError('') }} /><small className="muted">The name of the source, of its tab and of its new page, up to {maxTabName} characters.</small></>
+        : <label>Name<input required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} /><small>How the source is listed in the master list.</small></label>}
       <CategoryField value={category} onChange={(next) => { setCategoryChoice(next); setError('') }} />
+      {creatingPage && category === 'tools' && <Notice tone="info">The page starts with the columns Tool, Version, Validation date and Validity (months), mapped to the master list; Set up columns… on its tab changes them.</Notice>}
       {category === 'documents' && <Notice tone="info">No field mapping is needed: its tab lists every column of its rows. It never adds to or changes the master list.</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
-      <Actions busy={busy} onCancel={onClose} label="Add source" why={env.store.reason} />
+      <Actions busy={busy || creating} onCancel={onClose} label="Add source" why={env.store.reason || newWhy} />
     </form>
   </Modal>
 }

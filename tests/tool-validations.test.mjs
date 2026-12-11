@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addMonths, addSource, aggregate, azureFieldOptions, azureInputs, azureLock, completionDated, dueFromText, azureValue, cleanDays, dayOf, daysLeftText, defaultValidityMonths, dueFromLabel, dueOf, editOf, editProblem, emptyFile, entryState, expiryRows, guessMapping, inputsFromRows, listReason, mappingFor, markMerged, mergeSource, mergeToolValidationsText, monthsOf, nameKey, openToolTab, toolTabs, ownersReason, parseToolValidations, removeSource, removeTool, saveTool, serializeToolValidations, setMapping, setTeam, sourceProblem, streamSourceId, toolKey, toolValidationsFile, addTab, addTabReason, customTabKey, customToolTabs, maxCustomTabs, moveTab, removeTab, renameTab, tabNameProblem, validityOf, bandCounts, bandFor, bandLabel, bandShort, bandsOf, defaultHighlights, highlightColours, highlightsProblem, maxHighlights, setHighlights, sortBands, categoryLabel, categoryOf, categoryProblem, feedsMasterList, setCategory, sourceCategories, guessAzureFields, noField, mapped } from '../src/toolValidations.ts'
+import { addMonths, addSource, toolListColumns, aggregate, azureFieldOptions, azureInputs, azureLock, completionDated, dueFromText, azureValue, cleanDays, dayOf, daysLeftText, defaultValidityMonths, dueFromLabel, dueOf, editOf, editProblem, emptyFile, entryState, expiryRows, guessMapping, inputsFromRows, listReason, mappingFor, markMerged, mergeSource, mergeToolValidationsText, monthsOf, nameKey, openToolTab, toolTabs, ownersReason, parseToolValidations, removeSource, removeTool, saveTool, serializeToolValidations, setMapping, setTeam, sourceProblem, streamSourceId, toolKey, toolValidationsFile, addTab, addTabReason, customTabKey, customToolTabs, maxCustomTabs, moveTab, removeTab, renameTab, tabNameProblem, validityOf, bandCounts, bandFor, bandLabel, bandShort, bandsOf, defaultHighlights, highlightColours, highlightsProblem, maxHighlights, setHighlights, sortBands, categoryLabel, categoryOf, categoryProblem, feedsMasterList, setCategory, sourceCategories, guessAzureFields, noField, mapped } from '../src/toolValidations.ts'
 import { pagesOfFile, fileLabel } from '../src/gitWatch.ts'
 
 // TVL-01…TVL-13: the Tool Validations master list (tool-validations.json in Git), its sources, merges and expiry view.
@@ -249,6 +249,18 @@ test('TVL-15, TVL-16: the owners’ tabs in tool-validations.json — validated 
   assert.equal(customToolTabs(file)[1].custom.kind, 'dashboard')
   assert.equal(openToolTab(customTabKey('tool-dash'), toolTabs(file, customToolTabs(file)).map((entry) => entry.key)), 'tool-tab:tool-dash', 'a remembered owners’ tab opens')
   assert.equal(openToolTab(customTabKey('gone'), toolTabs(file, customToolTabs(file)).map((entry) => entry.key)), 'tool-expiry', 'a removed one opens the Expiry list')
+  // TVL-37: a table page that is both a manual-list source and an owners' tab is one tab — the source's, carrying the page.
+  const both = addSource(file, { kind: 'ondemand', name: 'Checklist source', ref: 'checklist', mapping: guessMapping('ondemand', []) })
+  const joined = toolTabs(both, customToolTabs(both))
+  assert.deepEqual(joined.map((entry) => entry.label), ['Expiry list', 'Master list', 'Tool List [TFS]', 'Validation Documents [TFS]', 'Windchill tools', 'Checklist source', 'Tool dashboard', 'Setup'], 'the page once, as its source tab (TVL-37)')
+  assert.equal(joined.find((entry) => entry.label === 'Checklist source').custom.pageId, 'checklist', 'the source tab shows the page to enter rows')
+  assert.equal(joined.find((entry) => entry.label === 'Windchill tools').custom, undefined, 'a source that is not a table page carries no page')
+  assert.equal(openToolTab(customTabKey('checklist'), joined.map((entry) => entry.key)), 'tool-expiry', 'the owners\u2019 tab key of a joined page no longer exists')
+  assert.deepEqual(toolTabs(removeSource(both, both.sources.find((source) => source.ref === 'checklist').id), customToolTabs(both)).map((entry) => entry.label).slice(-3), ['Checklist', 'Tool dashboard', 'Setup'], 'removed as a source, it is an owners\u2019 tab again')
+  // TVL-38: a new manual list's page starts with these columns as a Tool List, and the mapping is guessed from them.
+  assert.deepEqual(toolListColumns().map((column) => `${column.name}:${column.type}:${column.required}`), ['Tool:text:true', 'Version:text:false', 'Validation date:date:false', 'Validity (months):number:false'])
+  const guessed = guessMapping('ondemand', toolListColumns().map((column) => [column.id, column.name]))
+  assert.deepEqual([guessed.name, guessed.version, guessed.validationDate, guessed.validityPeriod, guessed.confirmed], ['c-tool', 'c-version', 'c-validated', 'c-validity', false], 'mapped from the columns, still to confirm')
   // Names: 1 to 40 characters, not the name of another tab of the page (fixed tabs, sources, owners' tabs; case ignored).
   assert.equal(tabNameProblem(file, 'Open items'), '')
   for (const name of ['expiry list', 'SETUP', 'tool list [tfs]', 'Validation Documents [TFS]', 'windchill tools', 'checklist']) assert.match(tabNameProblem(file, name), /already has a tab named/, name)
