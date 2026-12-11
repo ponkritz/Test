@@ -977,3 +977,56 @@ test('TC-TVL-31: the Tool Owner adds a Validation Documents source — its tab l
   assert.deepEqual(errors, [])
   await context.close()
 })
+
+test('TC-TVL-34: a table page that is an owners’ tab and is then added as a manual-list source is one tab — the source with the table below it to enter rows; removed as a source, it is a tab again', async () => {
+  assert.ok(sharedViews, 'the first scenario shared the connection setup')
+  const layout = layoutWith({ 'tool-register': { type: 'table', group: 'on-demand', order: 1, icon: '▦', owners: [], hidden: true } })
+  const files = { 'azure-views.json': sharedViews, 'tool-validations.json': listWith({ tabs: [{ pageId: 'tool-register', name: 'Tool register', kind: 'table' }] }), 'on-demand/tool-register.json': toolRegister(), 'menu-layout.json': layout }
+  const { page, context, errors } = await openPage(app, { init: setupOwnTabs, width: 1440, height: 1000 })
+  page.addLocatorHandler(page.getByRole('dialog', { name: /Could not fetch from Azure DevOps/ }), async (dialog) => { await dialog.getByRole('button', { name: /Close|Not now|Dismiss/ }).first().click() })
+  const writes = await mock(context, files)
+  await page.reload()
+  const tabs = await openToolValidations(page)
+  await tabs.getByRole('tab', { name: 'Tool register' }).waitFor()
+  assert.deepEqual(await tabLabels(tabs), ['Expiry list', 'Master list', 'Tool List [TFS]', 'Tool register', 'Setup'], 'the owners’ tab')
+
+  // Setup → Sources → ＋ Add source…: the same page as a manual list (Tool List).
+  await tabs.getByRole('tab', { name: 'Setup' }).click()
+  const sources = panelTitled(page, 'Sources')
+  await sources.locator('tbody tr').first().waitFor()
+  const add = sources.getByRole('button', { name: '＋ Add source…' })
+  await enabled(add)
+  await add.click()
+  const addSource = page.getByRole('dialog', { name: 'Add a source' })
+  await addSource.locator('label', { hasText: /^Kind/ }).locator('select').selectOption('ondemand')
+  await addSource.locator('label', { hasText: /^Table page/ }).locator('select').selectOption('tool-register')
+  await addSource.locator('label', { hasText: /^Name/ }).locator('input').fill('Other tools')
+  await addSource.locator('fieldset', { has: page.locator('legend', { hasText: /^Category$/ }) }).getByRole('radio', { name: 'Tool List' }).check()
+  await addSource.getByRole('button', { name: 'Add source' }).click()
+  await addSource.waitFor({ state: 'detached' })
+  await until(() => savedList(writes, (entry) => entry.data.sources.some((source) => source.ref === 'tool-register')), 'the source saved')
+
+  // TVL-37: one tab for the page — the source's, in the place of the source tabs; the owners' tab of the page is gone.
+  await tabs.getByRole('tab', { name: 'Other tools' }).waitFor()
+  assert.deepEqual(await tabLabels(tabs), ['Expiry list', 'Master list', 'Tool List [TFS]', 'Other tools', 'Setup'], 'the page once')
+  await tabs.getByRole('tab', { name: 'Other tools' }).click()
+  // The source part (its rows as mapped, Edit mapping…, Merge into master list…) and below it the page to enter rows.
+  const sourcePanel = panelTitled(page, 'Other tools')
+  await sourcePanel.getByRole('button', { name: 'Edit mapping…' }).waitFor()
+  const table = page.locator('.od-panel')
+  await table.locator('tbody tr', { hasText: 'Polyspace' }).waitFor()
+  await enabled(table.getByRole('button', { name: '＋ Add row' }))
+  assert.ok((await sourcePanel.boundingBox()).y < (await table.boundingBox()).y, 'the source first, then the table')
+  await shot(page, 'tool-source-one-tab')
+
+  // Removed as a source, the page is an owners' tab again.
+  await tabs.getByRole('tab', { name: 'Setup' }).click()
+  await sources.locator('tbody tr', { hasText: 'Other tools' }).getByRole('button', { name: 'Remove' }).click()
+  const remove = page.getByRole('dialog').filter({ hasText: 'Other tools' })
+  await remove.locator('.modal-actions button').last().click()
+  await remove.waitFor({ state: 'detached' })
+  await tabs.getByRole('tab', { name: 'Tool register' }).waitFor()
+  assert.deepEqual(await tabLabels(tabs), ['Expiry list', 'Master list', 'Tool List [TFS]', 'Tool register', 'Setup'])
+  assert.deepEqual(errors, [])
+  await context.close()
+})

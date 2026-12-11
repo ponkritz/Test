@@ -249,6 +249,14 @@ test('TVL-15, TVL-16: the owners’ tabs in tool-validations.json — validated 
   assert.equal(customToolTabs(file)[1].custom.kind, 'dashboard')
   assert.equal(openToolTab(customTabKey('tool-dash'), toolTabs(file, customToolTabs(file)).map((entry) => entry.key)), 'tool-tab:tool-dash', 'a remembered owners’ tab opens')
   assert.equal(openToolTab(customTabKey('gone'), toolTabs(file, customToolTabs(file)).map((entry) => entry.key)), 'tool-expiry', 'a removed one opens the Expiry list')
+  // TVL-37: a table page that is both a manual-list source and an owners' tab is one tab — the source's, carrying the page.
+  const both = addSource(file, { kind: 'ondemand', name: 'Checklist source', ref: 'checklist', mapping: guessMapping('ondemand', []) })
+  const joined = toolTabs(both, customToolTabs(both))
+  assert.deepEqual(joined.map((entry) => entry.label), ['Expiry list', 'Master list', 'Tool List [TFS]', 'Validation Documents [TFS]', 'Windchill tools', 'Checklist source', 'Tool dashboard', 'Setup'], 'the page once, as its source tab (TVL-37)')
+  assert.equal(joined.find((entry) => entry.label === 'Checklist source').custom.pageId, 'checklist', 'the source tab shows the page to enter rows')
+  assert.equal(joined.find((entry) => entry.label === 'Windchill tools').custom, undefined, 'a source that is not a table page carries no page')
+  assert.equal(openToolTab(customTabKey('checklist'), joined.map((entry) => entry.key)), 'tool-expiry', 'the owners\u2019 tab key of a joined page no longer exists')
+  assert.deepEqual(toolTabs(removeSource(both, both.sources.find((source) => source.ref === 'checklist').id), customToolTabs(both)).map((entry) => entry.label).slice(-3), ['Checklist', 'Tool dashboard', 'Setup'], 'removed as a source, it is an owners\u2019 tab again')
   // Names: 1 to 40 characters, not the name of another tab of the page (fixed tabs, sources, owners' tabs; case ignored).
   assert.equal(tabNameProblem(file, 'Open items'), '')
   for (const name of ['expiry list', 'SETUP', 'tool list [tfs]', 'Validation Documents [TFS]', 'windchill tools', 'checklist']) assert.match(tabNameProblem(file, name), /already has a tab named/, name)

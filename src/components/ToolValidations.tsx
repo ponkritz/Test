@@ -63,7 +63,7 @@ export function ToolValidationsTabs({ id, toolList, documents, masterTop, status
   const env = useToolValidationsEnv()
   const file = env?.store.shown ?? { sources: [], tabs: [] }
   const extra = toolTabs(file, customToolTabs(file), documents !== undefined).filter((tab) => tab.key !== toolTabExpiry)
-    .map((tab) => ({ key: tab.key, label: tab.label, node: tab.key === toolTabMaster ? <>{masterTop}<ToolMasterList status={status} /></> : tab.key === toolTabTools ? toolList : tab.key === toolTabDocuments ? documents : tab.key === toolTabSetup ? <ToolSetup /> : env && tab.source ? <SourceTab env={env} source={tab.source} /> : env && tab.custom ? <CustomTabView env={env} tab={tab.custom} /> : <Missing /> }))
+    .map((tab) => ({ key: tab.key, label: tab.label, node: tab.key === toolTabMaster ? <>{masterTop}<ToolMasterList status={status} /></> : tab.key === toolTabTools ? toolList : tab.key === toolTabDocuments ? documents : tab.key === toolTabSetup ? <ToolSetup /> : env && tab.source ? <SourceTab env={env} source={tab.source} page={tab.custom} /> : env && tab.custom ? <CustomTabView env={env} tab={tab.custom} /> : <Missing /> }))
   return <ResultTabs id={id} mainKey={toolTabExpiry} mainLabel="Expiry list" main={<ToolExpiryTab status={status} />} extra={extra} open={openToolTab} />
 }
 
@@ -321,12 +321,18 @@ interface SourceRow { index: number; input: ToolInput; listed: boolean }
 const howToLoad = (source: ToolSource) => source.kind === 'azure' ? 'Open its page (Release Details or the menu group it is in) and fetch it there with ↻ — read only, nothing is written to Azure DevOps — then come back to this tab.'
   : source.kind === 'windchill' ? 'Import the Windchill export (Import Windchill export), or load it from Git on its page, then come back to this tab.'
   : 'Open the table page in the menu and add its rows (or wait until it is read from Git), then come back to this tab.'
-function SourceTab({ env, source }: { env: ToolValidationsEnv; source: ToolSource }) {
-  return feedsMasterList(source) ? <ToolListSourceTab env={env} source={source} /> : <DocumentsSourceTab env={env} source={source} />
+// TVL-37: `page` — the source's table page is also one of the owners' tabs: this one tab shows the source, then the page
+// itself to enter its rows (no second tab of the same page).
+function SourceTab({ env, source, page }: { env: ToolValidationsEnv; source: ToolSource; page?: CustomTab }) {
+  const detail = page ? 'Add its rows in the table below; they show here as soon as they are in the table.' : undefined
+  return <>
+    {feedsMasterList(source) ? <ToolListSourceTab env={env} source={source} detail={detail} /> : <DocumentsSourceTab env={env} source={source} detail={detail} />}
+    {page && <CustomTabView env={env} tab={page} />}
+  </>
 }
 // TVL-32: a Validation Documents source's tab — its rows with every column of the source, in its order; nothing is merged.
 interface DocumentRow { index: number; cells: Record<string, string> }
-function DocumentsSourceTab({ env, source }: { env: ToolValidationsEnv; source: ToolSource }) {
+function DocumentsSourceTab({ env, source, detail }: { env: ToolValidationsEnv; source: ToolSource; detail?: string }) {
   const [dialog, setDialog] = useState<'mapping' | null>(null)
   const why = env.store.reason
   const read = useMemo(() => readSource(source, env.sources), [source, env.sources])
@@ -338,14 +344,14 @@ function DocumentsSourceTab({ env, source }: { env: ToolValidationsEnv; source: 
       info={<ul><li>A <strong>Validation Documents</strong> source: its rows as they are read in this browser, with <strong>every column</strong> of the source in its order — no field mapping is needed.</li><li>It <strong>never adds to or changes the master list</strong>; only a Tool List source does. Change its category with <strong>Edit mapping…</strong> (Setup → Sources too).</li><li>The source is set up under Setup → Sources; removing it there removes this tab.</li></ul>}
       action={<button type="button" className="ghost" disabled={Boolean(why)} title={why || `Change the category of ${source.name}`} onClick={() => setDialog('mapping')}>Edit mapping…</button>}>
       <WriteBlocked reason={why} />
-      {read.missing ? <EmptyState title={read.missing} detail={howToLoad(source)} />
+      {read.missing ? <EmptyState title={read.missing} detail={detail ?? howToLoad(source)} />
         : <DataTable id={`tool-validations:documents:${source.id}`} rows={rows} rowKey={(row) => String(row.index)} columns={columns} exportName={`${source.name} (validation documents)`}
           empty={<EmptyState title={`${read.target} has no rows here yet.`} />} />}
     </TablePanel>
     {dialog === 'mapping' && <MappingDialog env={env} source={source} onClose={() => setDialog(null)} />}
   </>
 }
-function ToolListSourceTab({ env, source }: { env: ToolValidationsEnv; source: ToolSource }) {
+function ToolListSourceTab({ env, source, detail }: { env: ToolValidationsEnv; source: ToolSource; detail?: string }) {
   const [dialog, setDialog] = useState<'mapping' | 'merge' | null>(null)
   const why = env.store.reason, file = env.store.shown
   const read = useMemo(() => readSource(source, env.sources), [source, env.sources])
@@ -372,7 +378,7 @@ function ToolListSourceTab({ env, source }: { env: ToolValidationsEnv; source: T
         <button type="button" className="primary" disabled={Boolean(why || read.missing)} title={why || read.missing || `Merge the tools of ${source.name} into the master list`} onClick={() => setDialog('merge')}>Merge into master list…</button>
       </>}>
       <WriteBlocked reason={why} />
-      {read.missing ? <EmptyState title={read.missing} detail={howToLoad(source)} />
+      {read.missing ? <EmptyState title={read.missing} detail={detail ?? howToLoad(source)} />
         : <DataTable id="tool-validations:source" rows={rows} rowKey={(row) => String(row.index)} columns={columns} exportName={`${source.name} (tool validations source)`} defaultSort={{ id: 'name' }}
           empty={<EmptyState title={`No row of ${read.target} gives a tool name with this mapping.`} detail="Check the field mapping (Edit mapping…)." />} />}
     </TablePanel>

@@ -699,13 +699,20 @@ export const customTabKey = (pageId: string) => `tool-tab:${pageId}`
 export interface ToolTab { key: string; label: string; source?: ToolSource; custom?: CustomTab }
 // TVL-15: the owners' tabs in their order — passed to toolTabs as `between`.
 export const customToolTabs = (file: Pick<ToolValidationsFile, 'tabs'>): ToolTab[] => (file.tabs ?? []).map((tab) => ({ key: customTabKey(tab.pageId), label: tab.name, custom: tab }))
-export const toolTabs = (file: Pick<ToolValidationsFile, 'sources'>, between: ToolTab[] = [], documents = true): ToolTab[] => [
-  { key: toolTabExpiry, label: 'Expiry list' }, { key: toolTabMaster, label: 'Master list' }, { key: toolTabTools, label: toolListTabLabel },
-  ...(documents ? [{ key: toolTabDocuments, label: documentsTabLabel }] : []),
-  ...file.sources.filter((source) => source.id !== streamSourceId).map((source) => ({ key: toolSourceTab(source.id), label: source.name, source })),
-  ...between,
-  { key: toolTabSetup, label: 'Setup' },
-]
+// TVL-37: a table page that is both a manual-list source and one of the owners' tabs is ONE tab — the source's tab, which
+// also shows the page (`custom`) to enter its rows; the owners' tab of that page is left out.
+export const toolTabs = (file: Pick<ToolValidationsFile, 'sources'>, between: ToolTab[] = [], documents = true): ToolTab[] => {
+  const pageOf = (source: ToolSource) => source.kind === 'ondemand' && source.ref ? between.find((tab) => tab.custom?.pageId === source.ref)?.custom : undefined
+  const sources = file.sources.filter((source) => source.id !== streamSourceId)
+  const joined = new Set(sources.map((source) => pageOf(source)?.pageId).filter(Boolean))
+  return [
+    { key: toolTabExpiry, label: 'Expiry list' }, { key: toolTabMaster, label: 'Master list' }, { key: toolTabTools, label: toolListTabLabel },
+    ...(documents ? [{ key: toolTabDocuments, label: documentsTabLabel }] : []),
+    ...sources.map((source): ToolTab => { const custom = pageOf(source); return { key: toolSourceTab(source.id), label: source.name, source, ...(custom ? { custom } : {}) } }),
+    ...between.filter((tab) => !tab.custom || !joined.has(tab.custom.pageId)),
+    { key: toolTabSetup, label: 'Setup' },
+  ]
+}
 // The tabs remembered before v10.13 (Releases "main", Source data "raw") and the Azure tab of v10.13…v10.22
 // ("tool-azure") open Tool List [TFS]; every other kept key that still exists opens its tab ("tool-expiry" the Expiry
 // list, "tool-master" the Master list, "tool-setup" Setup); a tab that no longer exists (a removed source, Validation
