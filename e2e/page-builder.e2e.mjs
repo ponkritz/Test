@@ -341,7 +341,9 @@ test('TC-PGB-16: the co-owner list offers the Azure DevOps team members read at 
   // reload commits the old page can send nothing more; every team read after it is the new page's.
   // A read that never comes fails the scenario with its name instead of holding the run until the job is cancelled.
   const arrived = (promise, what) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(`timed out waiting for ${what}`)), 60000).unref())])
-  await arrived(firstRead, "the first load's team read")
+  // The first load's read can also go out before this route is registered (a fast start: then it never reaches the
+  // route); either way it is over once the page's network is idle — nothing of the old page is counted after the reload.
+  await arrived(Promise.race([firstRead, page.waitForLoadState('networkidle')]), "the first load's team read or its network idle")
   await page.reload({ waitUntil: 'commit' })
   counting = true
   await page.locator('.sidebar nav').waitFor()
