@@ -3166,6 +3166,16 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-TVL-33 Counts and Pulse Check's Tool Validations list from the master list** — Req TVL-36, TVL-22, TVL-23 — L1 `tool-queries.test.mjs` ("TVL-36: the counts and Pulse Check’s Tool Validations list come from the master list — the same numbers as the two queries (TC-TVL-33)") ; E2E `tool-validation-queries.e2e.mjs` ("TC-TVL-18: …": the Master list tiles 2 / 2 / 1, then 2 / 1 / 1, equal the Current Month Status column; Pulse Check's quadrant "1 completed 1 supported" lists "LabVIEW 2020 ID 502 · Completed" and "Minitab 21 ID 501 · Supported"), `documents-and-data.e2e.mjs` ("TC-QV-43: …": one query, Validations and Supported validations on the Master list) ; browser check: for the header month the Master list's Validations in {Month}, Completed validations and Supported validations equal the number of rows with each status (filter the column), Pulse Check's Tool Validations quadrant, the Monthly pack's Tool validation line and the cumulative chart; remove a tool's link (a tool gone from the Tools query, Not in source now) — its status is blank and the counts drop at once.
 
+**TC-TVL-34 A table page that is a source and a tab is one tab** — Req TVL-37, TVL-15, TVL-07 — L1 `tool-validations.test.mjs` ("TVL-15, TVL-16: the owners’ tabs in tool-validations.json — validated strictly (page id, name, page type; twice refused), written only when there are some; after the source tabs and before Setup, in their order; add, rename, move ← →, remove (TC-TVL-10)", its TVL-37 part); E2E `tool-validations.e2e.mjs` ("TC-TVL-34: a table page that is an owners’ tab and is then added as a manual-list source is one tab — the source with the table below it to enter rows; removed as a source, it is a tab again").
+- Pre: Tool Owner; a table page that is an owners' tab of Tool Validations.
+- Steps: Setup → Sources → ＋ Add source… → Manual list, the same page, Tool List; open its tab; remove the source.
+- Expected: the tab row shows the page once, as the source's tab; that tab shows the source part first (Edit mapping…, Merge into master list…) and below it the page's table with its rows and ＋ Add row; after removing the source the page is an owners' tab again.
+
+**TC-TVL-35 A manual list on a new table page from ＋ Add source…** — Req TVL-38, TVL-37, TVL-07 — L1 `tool-validations.test.mjs` ("TVL-15, TVL-16: the owners’ tabs in tool-validations.json — validated strictly (page id, name, page type; twice refused), written only when there are some; after the source tabs and before Setup, in their order; add, rename, move ← →, remove (TC-TVL-10)", its TVL-38 part); E2E `tool-validations.e2e.mjs` ("TC-TVL-35: the Tool Owner adds a manual list as a new table page from ＋ Add source… — the page is created hidden with the Tool List columns, mapped, and is one tab to enter rows; a row entered there is read by the source").
+- Pre: Tool Owner; Tool Validations without manual lists.
+- Steps: Setup → Sources → ＋ Add source… → Manual list; keep New table page; Page name "Other sources"; Tool List; Add source; open its tab; ＋ Add row, a tool and version, Save.
+- Expected: New table page chosen first, no page to pick; the page in Git with Tool, Version, Validation date, Validity (months), hidden from the menu; the source mapped to those columns and the page a tab in one save; one tab "Other sources"; the row entered in its table is listed by the source above it.
+
 **TC-TVL-36 A tool in no source any more is removed from the master list** — Req TVL-39, TVL-04, TVL-05, TVL-32 — L1 `tool-validations.test.mjs` ("TVL-04, TVL-05, TVL-39: a source merged in — new tools appended, values updated (not those changed by hand), a tool gone from every source removed, one another source holds kept; nothing changed gives the same file (TC-TVL-02)", "TVL-32, TVL-39: a Validation Documents source never adds to or updates the master list; changed to it, the tools only it fed are removed, those another source holds stay (TC-TVL-29)"); E2E `tool-validation-queries.e2e.mjs` ("TC-TVL-27: tools from Azure DevOps are validated on their completion date (TC-TVL-26) and locked — Edit and Remove disabled with the reason, Edit notes… saved; a tool gone from the query removed; a tool added by hand edited; a hand-added twin refused"), `tool-validations.e2e.mjs` (TC-TVL-31).
 - Pre: Tool Owner; the master list holds a tool only the Tool Validations query lists, a tool two sources list and a tool added by hand.
 - Steps: fetch the query without the first two tools; change a manual list that fed tools to Validation Documents.
@@ -5744,6 +5754,8 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | TVL-34 | TC-TVL-32, TC-TVL-18 |
 | TVL-35 | TC-TVL-32, TC-TVL-18 |
 | TVL-36 | TC-TVL-33, TC-TVL-18 |
+| TVL-37 | TC-TVL-34 |
+| TVL-38 | TC-TVL-35 |
 | TVL-39 | TC-TVL-36, TC-TVL-02, TC-TVL-27, TC-TVL-29 |
 | PIR-01 | TC-PIR-06, TC-PIR-16, TC-DSC-05 |
 | PIR-02 | TC-PIR-01, TC-PIR-06, TC-PIR-26, TC-PIR-34 |
