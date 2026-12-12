@@ -1,6 +1,6 @@
 # Independent review of the whole code base — 2026-12-12
 
-Repository state reviewed: commit `92d34d4` (2026-12-07). The commit and the working tree were the same for the whole review, so no finding is out of date because of a later change.
+Repository state reviewed: commit `92d34d4` (2026-12-07). The reviewers read that commit for the whole review. **`main` moved on while the review ran:** about 40 pull requests merged between `92d34d4` (v15.43.0) and `5f8802f` (v18.12.1), so line numbers have shifted and some findings may since have been fixed or changed — for example #151 added the fail-closed test that M08-013 asked for. Only the file-size findings have been re-checked on later `main` (§14); every other finding describes `92d34d4`.
 
 **Files.** This report, and [2026-12-12-independent-review-findings.md](2026-12-12-independent-review-findings.md) — the complete table of all 2,361 findings, sorted by severity, with every reviewer ID that reported each one, every severity change and its reason, and each merge stage's dropped rows, disagreements and known-issue re-checks. The 141 reviewers' full reports, with the complete evidence for every finding, are in [2026-12-12-reports/](2026-12-12-reports/README.md); each reviewer id in the findings table links to its report.
 
@@ -1223,6 +1223,49 @@ The review corrected several of its own earlier statements. Each one is listed h
 |---|---|---|---|---|---|---|---|---|---|
 | M09-001 | review-lead (final merge), open question of CR-S15-04 / Appendix A item 13; instances M02-004, M04-010, M05-110, M06-060, M06-191 | Bug | Critical | — | src/App.tsx:945 (Exit View as only calls `setViewAs(null)`); src/useGitStorage.ts:149, 256-261 (`dirty`; `save` writes `planningData(store.state)`); src/components/NamingPatternsPanel.tsx:34; src/pages/AdminPage.tsx:210-215; src/pages/DashboardPage.tsx:102-130; src/components/DpBulkDatesPanel.tsx:30; tests/view-as.test.mjs:39 | **Changes made in View as are committed after Exit, under the real user's name.** View as refuses every Git and Azure write while it is on (`assertNotViewingAs`, src/gitStorage.ts:289; src/planningSplit.ts:120), but the local store is not guarded. While impersonating, several editors call `store.update`: the Admin panels (month locks, people profiles, bucket rules, thresholds), Team overview (lock figures, Standard Hours, shared groups), naming patterns, release counts and the bulk-setting panels. The *viewed* person's rights enable them. The change is kept in memory and in IndexedDB. Exit only clears `viewAs`; nothing reverts or warns. `dirty` stays true. The next Save to Git — or any panel that calls `git.save` on change, e.g. DpBulkDatesPanel.tsx:30 — commits `planningData(store.state)`, View-as changes included, signed by the real user (`setCommitSaver`, App.tsx:300). Sequence (traced, not executed): Admin → View as the role Tool Owner → Month locks → Lock now, while the banner says "read only: nothing is saved" → Exit → Save to Git → the lock is committed for everyone. With a custom role setup where the viewer lacks a right that the viewed role holds (e.g. `capacity.settings`), the viewer could not have made the change under their own rights (M02-004's sequence). The only test asserts that writes work again after Exit (tests/view-as.test.mjs:39), and TC-ACC-04 (e2e/shell.e2e.mjs:821-840) makes no change, so nothing checks what gets written. Rated like M01-007: a wrong write to shared storage that needs only an ordinary later save. | Refuse `store.update` of the shared planning data (the `planningData` keys and audits) while View as is on, as the transport does; or save a copy at the start of View as and restore it at Exit. Add `viewingAs` to the one shared "blocked" reason so the editors become read-only. Add a test: start View as, change a month lock, Exit, then assert `git.dirty` is false and the planning files are unchanged. | High | 2, 1 |
 | M09-002 | review-lead (final merge) | Weak Design | Medium | — | tests/view-as.test.mjs:29-40; docs/TEST-PLAN.md:437 (TC-ACC-05) | The test named "View as is read only: writes to Git storage **and Azure DevOps** are refused while it is on (CON-92)" runs only `writeTextFile` and `assertNotViewingAs`; it makes no Azure request. So it does not prove `requestAzure`'s View-as refusal (src/azureClient.ts:242). TC-ACC-05 cites this test as CON-92's evidence, so the traceability matrix shows the Azure half as covered. This is the gap of M01-014, plus a misleading test name and citation. | Add the Azure case (one write operation of each kind with `setViewAsGuard` set, asserting `fetch` is never called), or rename the test and re-trace TC-ACC-05. | High | 2 |
+
+## 14. Re-check of the file-size findings on later `main`
+
+Re-checked on 2026-12-12 against `main` at `5f8802f` (v18.12.1), after about 40 pull requests merged during the review. Two of them target this theme directly: #146 split `useGitStorage.ts` into modules by concern, and #145 split `App.tsx`; #140 (Preact) shrank the main script. File and line counts were measured with `wc -l`, chunk sizes from `pnpm build:web` on `5f8802f`, and test reach by reading how each test file loads the module.
+
+**Result for the 28 findings:** 2 partly fixed, 2 moved by the split but not re-traced, 24 still open. 11 of the files or chunks are larger than at the review — 7 of them noticeably (the rows marked "grew" or "worse"). The two splits fixed the size of the two largest files (no module from them is over 267 lines), but not the design points that came with the size: `useGitStorage` still hands one merged object to every consumer, `App()` is still one ~455-line function, and the tests still read the code as text instead of running it. Meanwhile `ToolValidations.tsx` became the largest source file (1,003 lines), `piMeeting.ts` grew by 134 lines, and the Documentation chunk grows with every pull request.
+
+| Ref | At review (`92d34d4`) | Now (`5f8802f`) | Status |
+|---|---|---|---|
+| M02-153 | `useGitStorage.ts` 1,298 lines, ~19 responsibilities, one ~150-member object to every consumer | 93-line composer over 11 modules from #146 (largest `useGitViews.ts`, 267 lines); still returns one merged object in a single 2,601-character return statement (`src/useGitStorage.ts:91`) | Partly fixed — the size is fixed; the one-object-for-everyone part is open |
+| M02-033 | The 1,298-line hook with the write refusals is reached by no executed test | 11 of the 12 test files that touch the new `useGit*` modules read them as text; only `tests/meeting-writes.test.mjs` imports and runs code | Still open — the gap moved into 12 files |
+| M01-045 | `App()` is one ~857-line function, 36 `useState`, 27 `useEffect` | `App()` is ~455 lines (`src/App.tsx:106-561`), 20 `useState`, 14 `useEffect`; the rest moved to 14 modules from #145 (largest `usePageGitChanges.ts`, 114 lines) | Partly fixed — about half the size, still one long function |
+| M01-046 | Eight module globals and refs in the shell | Moved with the #145 split; not re-traced | Not re-verified |
+| M01-047 | The shell performs shared Git writes and business rules | Moved into shell hooks (`useStartupSync`, `usePageGitChanges`, `useLoadJobs`, `useRoleStarters`) by #145; whether the shell layer still owns them was not re-traced | Not re-verified |
+| M01-044 | `PageSettings` imported statically and lazily, keeping it in the 899 kB shell chunk | Still both: static through `src/appPageSettings.tsx:6`, lazy at `src/appModules.ts:26`. The main chunk is now 727,007 bytes (Preact, #140) and the build still warns that a chunk is over 500 kB | Still open — the chunk is smaller |
+| M01-038 | The NFR-08 size scenario measures only `index-*.js` | `e2e/main-script-size.e2e.mjs` unchanged since the review | Still open |
+| M01-145 | The Documentation chunk is 5.16 MB (1.59 MB gzip) | 6,006,966 bytes (1,818,184 gzip). The 21 bundled documents grew from 5,112,329 to 5,960,582 bytes in five days; `CLAUDE.md` requires document updates with every pull request, so it grows with every merge | Still open — worse |
+| M08-203 | Every published standalone file inlines the whole app stylesheet (~191 KB) | `src/standalone/viewer.tsx:4-7` still imports `index.css`, `App.css`, `fresh.css`; the built stylesheet is now 195,200 bytes | Still open |
+| M07-186 | Orphan template parts stay in every PI deck | `src/piMeetingPptx.ts` changed by +4/−1 lines; no part pruning added (not re-checked in a generated deck) | Still open |
+| M01-068 | `src/azureDevOps.ts` 814 lines, seven responsibilities | 813 lines, unchanged | Still open |
+| M01-092 | `AzureConnections.tsx` 421 lines | 438 lines | Still open — grew |
+| M01-164 | `useAzureWorkspace.ts` 546-line hook | 546 lines, unchanged | Still open |
+| M02-127 | `AdminPage.tsx` one component over lines 81-501 (518-line file) | 536-line file | Still open — grew |
+| M02-182 | `viewDefinitions.ts` 443 lines, seven responsibilities | 443 lines, unchanged | Still open |
+| M03-105 | `PagesMenuPage.tsx` one 185-line component | File unchanged (243 lines) | Still open |
+| M03-109 | `QueryTablePage.tsx` one 127-line component | File unchanged (205 lines) | Still open |
+| M04-116 | `onDemand.ts` 881 lines, about eleven responsibilities | 887 lines | Still open |
+| M04-142 | `DashboardPage.tsx` 756 lines, 87 lines over 300 characters | 757 lines, 87 lines over 300 characters | Still open |
+| M04-168 | `OnDemandPage.tsx` 788 lines, a ~320-line component | 788 lines, unchanged | Still open |
+| M05-089 | `ToolValidations.tsx` 951 lines, ~25 components | 1,003 lines after the Tool Validations merges (#143, #144, #148) — now the largest source file | Still open — grew |
+| M05-142 | `BoardPage.tsx` `ReadOnlyView` 246-line function (394-line file) | 425-line file | Still open — grew |
+| M05-145 | `MyActivitiesPage.tsx` 614-line component (681-line file) | 681 lines, unchanged | Still open |
+| M06-175 | `FeatureEditor.tsx` 419 lines | 419 lines, unchanged | Still open |
+| M06-236 | `piMeeting.ts` 768 lines, 34 lines over 250 characters | 902 lines, 36 lines over 250 characters, after the PI meeting merges | Still open — grew |
+| M07-071 | `piReviewPost.ts` among the oversized modules (563 lines) | 578 lines | Still open — grew |
+| M08-023 | One 541-line workflow | 547 lines | Still open |
+| M01-189 | `e2e/shell.e2e.mjs` 2,118 lines | 2,130 lines | Still open |
+
+**New since the review (M10-001, Open Item, Medium):** four modules added after `92d34d4` are over 400 lines and were never reviewed — `src/piReviewStore.ts` (724), `src/records.ts` (630), `src/pages/PiReviewTestingPage.tsx` (531) and `src/recordFields.ts` (419). Only their size was checked. Include them in the next review and split them by concern, as #145 and #146 did, before they grow.
+
+**Not re-measured:** the long-line findings M03-293 and M07-209.
+
+**Recommendations, updated:** (1) Add a size gate to `pnpm test` — for example fail a source file over 600 lines or a function over 300 — so the oversized-module theme cannot grow back after the splits. (2) Load the Documentation page's documents on demand per tab, or ship them as separate files, so the chunk stops growing with every merge (M01-145). (3) Give the `useGit*` modules behavioural tests that import them, now that they are small enough to test (M02-033). (4) Measure every eagerly loaded chunk in the NFR-08 scenario, not only `index-*.js` (M01-038).
 
 ## Appendix A — Verdicts settled during the review
 
