@@ -2,6 +2,24 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v18.12.5 — 2026-12-12
+
+**Fixed**
+- **A Git save that fails stays in the queue with Retry** — a queued save to a shared Git file (shared lists, historical hours, the menu layout, Tool Validations, the Monthly pack and meeting templates, default views, records setup, On-Demand pages) that failed twice with no answer or a server error, or with a refused token, was dropped although the message said "Your change is kept here — press Retry"; every failed save now stays in the file's queue as failed, with "Not saved to Git: 1 change kept in the queue" and Retry (GIT-17, GIT-27; independent review M02-003, KB-273).
+
+DF-141, DF-328; TC-GIT-47.
+
+PR #154.
+
+## v18.12.4 — 2026-12-12
+
+**Fixed**
+- **Month locks enforced where hours and Tasks are written** (independent review 12 Dec 2026, theme T3; KB-274) — the planning and actuals locks of a month were checked only by the Edit form: ＋ Time Writing Task could write 40 h Original Estimate and 8 h Completed Work into a month locked for plan and actuals, New Feature / Complete children wrote Completed Work into an actuals-locked month and the setup's default estimate (also DP / IOCC bulk) onto Tasks of a planning-locked month, and Time Writing saved an emptied hours field as 0 h into a locked field. Every writer of a month Task's hours now runs the Edit form's lock check at the moment of the write, with the same reason ("Original Estimate of a month Task is locked (planning has locked for the month). Unlock the period in Settings to change it." / "Completed Work is locked (actuals have locked for the month). …"); typed hours for a locked month are refused before a Task is made; a Task made after the planning lock gets no default estimate; Time Writing refuses an emptied locked field (MON-25; changed MON-14, MON-20, MON-22, BKL-28, BKL-32, BKL-56).
+
+DF-1072, DF-08, SM-621; TC-MON-11.
+
+PR #153.
+
 ## v18.12.3 — 2026-12-12
 
 **Fixed**

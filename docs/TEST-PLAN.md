@@ -1462,6 +1462,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-GIT-21 No answer or a server error: in plain words, tried once more by itself** — Req GIT-27, GIT-17 — L1 `git-save-queue.test.mjs` ("GIT-27: a network failure and a server error are said in plain words; any other error stays as it is (TC-GIT-21)", "GIT-27: a server error or no answer is tried once more by itself — written once; a write that did reach the repository is not written twice (TC-GIT-21)").
 
+**TC-GIT-47 A queued save that fails for any reason stays in the queue with Retry** — Req GIT-17, GIT-27 — L1 `git-save-queue.test.mjs` ("GIT-17 / GIT-27: a save that fails twice with HTTP 500 stays in its file's queue and Retry writes it (TC-GIT-47)", "GIT-17: any other failure of a queued save (a refused token, a merge that throws) is kept with Retry too; a failure that is retried again stays (TC-GIT-47)" — also: a save an On-Demand page keeps itself is taken out of the queue, never saved twice); E2E `pivot-table.e2e.mjs` ("TC-GIT-22: a save GitHub answers with HTTP 500 is tried once more by itself and saved; twice a 500: the change is kept with a plain message, and Retry saves it": the chart change stays on the page with the reason and Retry, written once); browser check: on KPI tracker (or Admin → Shared lists) with Git storage connected, block github.com in the browser's developer tools (Network request blocking) and save — after the automatic second try the message says "Your change is kept here — check the connection and press Retry" and "Not saved to Git: 1 change kept in the queue. Retry" shows; Retry while still blocked keeps it there; unblock and Retry — the change is in Git and the line goes (M02-003, KB-273).
+
 **TC-GIT-22 A save answered with HTTP 500 is saved by its second try; twice a 500 keeps the change, Retry saves it** — Req GIT-27, OND-28 — E2E `pivot-table.e2e.mjs` ("TC-GIT-22: a save GitHub answers with HTTP 500 is tried once more by itself and saved; twice a 500: the change is kept with a plain message, and Retry saves it"); browser check: with the network switched off, adding a chart shows "GitHub could not be reached (network, VPN or proxy) … (Browser: Failed to fetch)" with Discard and Retry; back online, Retry saves it.
 
 **TC-GIT-23 The Tool Owner deletes qe-mapping.json from Git after Download a copy** — Req GIT-28 — **UAT** — L1 `retired-data.test.mjs` ("GIT-28: only the retired files can be deleted this way; the notice, the copy and the commit name them (TC-GIT-23)", "GIT-28: Delete it from Git is blocked without Git, in View as, with the synthetic sample, with a read-only token, for anyone but the Tool Owner and before Download a copy (TC-GIT-23)", "GIT-28: the file is deleted in one commit at the version downloaded; a file changed since is not deleted (TC-GIT-23)"), `git-watch.test.mjs` ("GIT-18: each shared file is shown on the pages that use it; …": qe-mapping.json raises no notice); E2E `remove-qe-mapping.e2e.mjs` ("TC-GIT-23: the Tool Owner downloads a copy of qe-mapping.json, then deletes it from Git in one commit; the notice is gone": a mocked GitHub with qe-mapping.json; Admin → Data & history → Connections in Git shows the notice, Delete it from Git… disabled with "Download a copy first."; Download a copy saves the file as it is; the pop-up (GIT · SHARED SETUP) and Delete from Git make one commit that deletes only that file; the notice is gone, also after a reload); the pop-up names a bulk Epic still on the old QE Mapping columns ("Set the QE page in each bulk Epic's Feature setup first: …"); browser check: in View as, with the synthetic sample, with a read-only token and as an Admin who is not the Tool Owner the delete stays disabled with the reason.
@@ -5177,7 +5179,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | GIT-14 | TC-GIT-07, TC-GIT-38 |
 | GIT-15 | TC-GIT-08, TC-OND-02 |
 | GIT-16 | TC-GIT-09 |
-| GIT-17, HIS-04, MYD-09, KPT-03, CON-88, PCK-08 | TC-GIT-10 |
+| GIT-17, HIS-04, MYD-09, KPT-03, CON-88, PCK-08 | TC-GIT-10, TC-GIT-47 |
 | GIT-18, GIT-20 | TC-GIT-11, TC-GIT-14, TC-GIT-15 |
 | GIT-21 | TC-GIT-13 |
 | GIT-22 | TC-GIT-14 |
@@ -5185,7 +5187,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | GIT-24 | TC-GIT-16 |
 | GIT-25 | TC-GIT-18, TC-GIT-20 |
 | GIT-26 | TC-GIT-19, TC-CON-68 |
-| GIT-27 | TC-GIT-21, TC-GIT-22 |
+| GIT-27 | TC-GIT-21, TC-GIT-22, TC-GIT-47 |
 | GIT-28 | TC-GIT-23 |
 | GIT-19 | TC-GIT-12 |
 | GIT-17 (Tool Validations master list) | TC-TVL-01, TC-TVL-24 |
@@ -6282,7 +6284,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32, TC-UI-33, TC-CAP-54, TC-CAP-55, TC-UI-34, TC-CAP-56 |
 | UC-10 | TC-OV-11 (Months, Streams), TC-OV-13 |
 | UC-11 | TC-BAS-01…04 |
-| UC-12 | TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-GIT-08, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44, TC-GIT-45 |
+| UC-12 | TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-GIT-08, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44, TC-GIT-45, TC-GIT-47 |
 | UC-13 | TC-SNP-01…03 |
 | UC-14 | TC-SET-01…07, TC-SET-41, TC-CAP-02, TC-CAP-03, TC-NAV-34, TC-CAP-07, TC-CAP-09, TC-CAP-30, TC-CAP-31, TC-CAP-32, TC-CAP-33, TC-CAP-34, TC-UI-15…17 |, TC-UI-20, TC-SET-09, TC-SET-10, TC-SET-11, TC-SET-12, TC-SET-13, TC-SET-14, TC-SET-15, TC-SET-16, TC-SET-17…20 (retired), TC-SET-21…24, TC-SET-27, TC-SET-28, TC-SET-26, TC-SET-31…40, TC-SPD-04 |
 | UC-15 | TC-STO-01…04, TC-SNP-04 |
