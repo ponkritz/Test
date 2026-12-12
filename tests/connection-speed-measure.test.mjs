@@ -6,6 +6,7 @@ import { gitFetch, gitRequestCount } from '../src/gitStorage.ts'
 import { pageSpeedKey, readPageSpeed, saveGitRead } from '../src/pageSpeed.ts'
 import { countedTransport, requestAzure } from '../src/azureClient.ts'
 import { runWorkItemQuery } from '../src/releaseSource.ts'
+import { appShellSource } from './app-shell-source.mjs'
 
 // SPD-01, SPD-02 (TC-SPD-01): one fetch measured from its start until its result is saved. The fetch is a real query
 // fetch (runWorkItemQuery) through the real web transport (requestAzure) on a fake fetch(); the clock, the Long Tasks
@@ -406,7 +407,7 @@ test('SPD-33: the read of Git storage at start records one measurement — start
   const atStart = hook.slice(hook.indexOf('const startRead = useRef'), hook.indexOf('// GIT-15: every 5 minutes'))
   assert.match(atStart, /const speed = isSample \? null : startGitMeasurement\(gitRequestCount\)\n\s*const loaded = load\(\)\.then\(\(ok\) => ok === true, \(\) => false\)/)
   assert.match(atStart, /const read = mark\.speed\.read\(0\)/)
-  assert.match(source('src/App.tsx'), /void Promise\.allSettled\(\[setup, exports\]\)\.then\(\(\) => git\.startReadEnded\(\)\)/)
+  assert.match(appShellSource(), /void Promise\.allSettled\(\[setup, exports\]\)\.then\(\(\) => git\.startReadEnded\(\)\)/)
 })
 
 test('SPD-33: nothing is recorded when the planning data could not be loaded, and a read made after the start is not part of it (TC-SPD-12)', async () => {

@@ -7,6 +7,7 @@ import { improvementRecords } from '../src/improvements.ts'
 import { slideMakers } from '../src/piMeeting.ts'
 import { adaptiveSuggestions, applySetup, builtInFieldSetup, deletesData, filterOptions, foldKey, maxFields, mergePasted, mergeSetups, noValueKey, parseFieldSetup, passesFilter, pastedValues, reportLines, setupForFile, setupProblem, valueExamples, valueText } from '../src/recordFields.ts'
 import { riskRecords, risksForMeeting } from '../src/risks.ts'
+import { appShellSource } from './app-shell-source.mjs'
 
 // RCF-01…RCF-17 Fields of risks, improvements and AI initiatives set up by their managers. Synthetic names and data only.
 const tia = 'Tia Member', tom = 'Tom Owner', ada = 'Ada Admin'
@@ -226,7 +227,7 @@ test('RCF-11, RCF-12: CSV cells of the fields are formula-neutralised; the page 
   assert.match(page, /setSearch\(''\); setChosen\(\{\}\)/, 'Reset filters resets them all')
   const dialog = readFileSync(new URL('../src/components/RecordDialog.tsx', import.meta.url), 'utf8')
   assert.match(dialog, /<PersonPicker label=\{aria\} value=\{value\} people=/, 'Assigned To: the shared person picker of display names')
-  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
+  const app = appShellSource()
   assert.match(app, /people=\{my\.people\}/, 'the team people (display names) as the person lists get them')
 })
 
@@ -277,7 +278,7 @@ test('RCF-06, RCF-14: the fields are changed by the kind\'s manage permission, i
   assert.deepEqual(pageSettingRows.risks.map((row) => row.id), ['records:risks', 'fields:risks'])
   const admin = readFileSync(new URL('../src/pages/AdminPage.tsx', import.meta.url), 'utf8')
   assert.match(admin, /const RecordFieldsPanel = lazy\(\(\) => import\('\.\.\/components\/RecordFieldsPanel'\)/)
-  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
+  const app = appShellSource()
   assert.doesNotMatch(app, /recordFields|RecordFieldsPanel/, 'NFR-08: nothing of the fields in the main script')
   const panel = readFileSync(new URL('../src/components/RecordFieldsPanel.tsx', import.meta.url), 'utf8')
   assert.match(panel, /const why = viewBlocked \|\| store\.blocked \|\| env\.manageBlocked\(key\)/)
