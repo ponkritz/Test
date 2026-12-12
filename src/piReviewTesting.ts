@@ -221,6 +221,12 @@ export function mergeNotes(base: PiNotes, mine: PiNotes, theirs: PiNotes): PiNot
   return { ...rest, actions, focus, items, ...(arrangement && !isEmptyArrangement(arrangement) ? { arrangement } : {}) }
 }
 
+// PRT-12: a draft keeps the notes it was typed on (from). When the file as read differs from them — it was still being
+// read, Git storage was connected later, or a save changed it — the draft is shown and saved merged onto the file
+// (mergeNotes), so what is in the file and not typed here is kept, never replaced by empty notes.
+export interface NotesDraft { notes: PiNotes; from: PiNotes }
+export const draftNotes = (draft: NotesDraft, base: PiNotes): PiNotes => sameNotes(draft.from, base) ? draft.notes : mergeNotes(draft.from, draft.notes, base)
+
 // PRT-12: why the notes cannot be saved here ('' when they can) — the same refusals as the other shared files of PI
 // Review, the right "PI Review Meeting: conduct" (rightWhy: the reason from the role rights, '' when held).
 export function notesSaveBlock(input: { isSample: boolean; viewingAs: boolean; connected: boolean; readOnly: boolean; rightWhy: string; fileError: string; loaded: boolean }): string {
