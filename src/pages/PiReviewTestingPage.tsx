@@ -22,7 +22,7 @@ import { downloadPptx } from '../download'
 import { ownedEpics } from '../epicOwners'
 import type { ReviewEnv } from '../reviewEnv'
 import type { Risk } from '../risks'
-import { actionKeys, arrangementOf, emptyNotes, isTestingSection, itemLink, maxActionText, maxEntries, maxFocus, maxFocusText, maxItemText, maxItems, newItemId, noActionYet, notInGit, notesPath, notesProblem, notesSaveBlock, parseNotes, sameNotes, saveNotes, slideTitles, testingFileName, testingKeyOf, testingSlides, type ActionItem, type ActionKey, type KindList, type PiNotes, type SlideKey } from '../piReviewTesting'
+import { actionKeys, arrangementOf, emptyNotes, isTestingSection, itemLink, maxActionText, maxEntries, maxFocus, maxFocusText, maxItemText, maxItems, newItemId, noActionYet, notInGit, notesPath, notesProblem, notesSaveBlock, parseNotes, sameNotes, draftNotes, type NotesDraft, saveNotes, slideTitles, testingFileName, testingKeyOf, testingSlides, type ActionItem, type ActionKey, type KindList, type PiNotes, type SlideKey } from '../piReviewTesting'
 import { recordStamp, recordReason, type AnyRecords, type RecordItem, type RecordFields } from '../records'
 import { riskRecords } from '../risks'
 import { improvementRecords } from '../improvements'
@@ -181,7 +181,7 @@ export function PiReviewTestingPage(props: PiReviewTestingProps) {
   const target = git.config && !isSample && !git.isSample && pi ? siblingConfig(git.config, notesPath(label)) : null
   const fileKey = target && token ? `${target.owner}/${target.repo}@${target.branch}:${target.path}` : ''
   const [file, setFile] = useState<FileState | null>(null)
-  const [draft, setDraft] = useState<PiNotes | null>(null)
+  const [draft, setDraft] = useState<NotesDraft | null>(null)
   const readFile = useEffectEvent((key: string, active: () => boolean) => {
     if (!target || !token) return
     void readTextFile(target, token).then((read) => {
@@ -193,9 +193,12 @@ export function PiReviewTestingPage(props: PiReviewTestingProps) {
   useEffect(() => { let on = true; if (fileKey) readFile(fileKey, () => on); return () => { on = false } }, [fileKey])
   const current_ = file?.key === fileKey && fileKey ? file : null
   const base = current_?.base ?? emptyNotes(label)
-  const notes = draft && draft.pi === label ? draft : base
-  const dirty = Boolean(draft && draft.pi === label && !sameNotes(draft, base))
-  const change = (next: (value: PiNotes) => PiNotes) => setDraft(next(notes))
+  // PRT-12: the draft is always merged onto the file as read (draftNotes) — typing before the file was read never
+  // saves empty notes over the team's Actions, focus areas, action list or arrangement.
+  const mine = draft && draft.notes.pi === label ? draft : null
+  const notes = mine ? draftNotes(mine, base) : base
+  const dirty = Boolean(mine && !sameNotes(notes, base))
+  const change = (next: (value: PiNotes) => PiNotes) => setDraft({ notes: next(notes), from: base })
   const rightWhy = block.noteFor('on this page', 'pireview.conduct')
   const saveBlock = notesSaveBlock({ isSample: isSample || git.isSample, viewingAs, connected: git.connected && Boolean(token), readOnly: git.readOnly, rightWhy, fileError: current_?.error ?? '', loaded: Boolean(current_?.loaded) })
   const problem = dirty ? notesProblem(notes) : ''
@@ -211,7 +214,7 @@ export function PiReviewTestingPage(props: PiReviewTestingProps) {
         if (saveBlock) throw new Error(saveBlock)
         const saved = await saveNotes({ read: () => readTextFile(where, loadGitToken()), write: (text, sha, message) => writeTextFile(where, loadGitToken(), text, sha, message), isConflict: (failure) => failure instanceof GitConflictError }, from, sent, name, at)
         setFile((value) => value && value.key === key ? { ...value, base: saved, error: '' } : value)
-        setDraft((value) => value && sameNotes(value, sent) ? null : value)
+        setDraft((value) => value && sameNotes(draftNotes(value, saved), saved) ? null : value)
         return { text: `Saved to Git (${notesPath(sent.pi)}): the Actions, focus areas, action list and slide arrangement of ${sent.pi} for PI Review Testing, for everyone.` }
       } catch (failure) { return { text: recordReason(failure), failed: true } }
     })

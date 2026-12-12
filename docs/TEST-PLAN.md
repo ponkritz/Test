@@ -4816,6 +4816,8 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 
 **TC-PRT-12 The downloads' names, not saved to Git** — Req PRT-19 — L1 `pi-review-testing.test.mjs` ("PRT-19: the downloads are named apart from the real meeting’s files and are not saved to Git (TC-PRT-12)").
 
+**TC-PRT-13 Typing before the file is read never saves over it** — Req PRT-12 — L1 `pi-review-testing.test.mjs` ("PRT-12: a draft typed before the file was read is merged onto it, never saved over it (TC-PRT-13)") ; E2E `pi-review-testing.e2e.mjs` ("TC-PRT-13": the read of the PI's file held while an Action is typed in the deck; Save to Git disabled until it is read; the team's Action of the risks slide then shown; the saved file keeps the team's Actions, focus areas and action list with the typed Action added).
+
 ## 7. Requirements coverage matrix
 
 | Requirement | Test cases |
@@ -6258,7 +6260,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | PRT-09 | TC-PRT-01, TC-PRT-02, TC-PRT-10 |
 | PRT-10 | TC-PRT-01, TC-PRT-08 |
 | PRT-11 | TC-PRT-06, TC-PRT-08 |
-| PRT-12 | TC-PRT-01, TC-PRT-02, TC-PRT-09 |
+| PRT-12 | TC-PRT-01, TC-PRT-02, TC-PRT-09, TC-PRT-13 |
 | PRT-13 | retired: see PRT-15 |
 | PRT-14 | retired: see PRT-21 |
 | PRT-15 | TC-PRT-01, TC-PRT-02, TC-PRT-04, TC-PRT-05 |
