@@ -534,11 +534,17 @@ export function completionDated(file: Pick<ToolValidationsFile, 'sources'>, entr
 // ---- merging a source into the master list (TVL-04, TVL-05) ----
 // The values of a tool read from a source replace the entry's — except fields corrected by hand (manual), which stay —
 // and only when the source gives one (a blank never clears a date). The entry is linked to the source (in source now);
-// an entry linked to it that the source no longer holds is marked "not in source now" and stays. A new tool is added.
+// an entry linked to it that the source no longer holds is marked "not in source now" for it. A new tool is added.
+// TVL-39: an entry that is then in no source at all (every link "not in source now") is removed from the master list,
+// with its dates and notes — a tool added by hand (no link) and a tool another source still holds stay. Entries left
+// "not in source now" by an older version are removed the same way at the next merge.
 // `inputs` is the whole of the source as last read. Returns the same file object when nothing changes.
 // TVL-32: a Validation Documents source never adds or updates a tool: it is read as holding none, so the tools it fed
-// while it was a Tool List are marked "not in source now" for it (kept, as by the rule above).
-export interface MergeResult { file: ToolValidationsFile; added: string[]; updated: string[]; gone: string[] }
+// while it was a Tool List are "not in source now" for it — and removed when no other source holds them (TVL-39).
+// `gone`: the tools this source no longer holds; `removed`: those taken off the master list (in no source any more).
+export interface MergeResult { file: ToolValidationsFile; added: string[]; updated: string[]; gone: string[]; removed: string[] }
+// TVL-39: in no source any more — linked to sources, none of which holds it now.
+export const inNoSource = (entry: Pick<ToolEntry, 'sources'>) => { const links = Object.values(entry.sources); return links.length > 0 && !links.some((link) => link.inSource) }
 export function mergeSource(file: ToolValidationsFile, sourceId: string, inputs: ToolInput[], at: string, by?: string): MergeResult {
   const source = file.sources.find((entry) => entry.id === sourceId)
   const incoming = aggregate(source && !feedsMasterList(source) ? [] : inputs)
@@ -574,11 +580,13 @@ export function mergeSource(file: ToolValidationsFile, sourceId: string, inputs:
     added.push(input.name)
     tools.push({ key, name: input.name, version: input.version, ...(input.validationDate ? { validationDate: input.validationDate } : {}), ...(input.validityMonths ? { validityMonths: input.validityMonths } : {}), ...(input.dueDate ? { dueDate: input.dueDate } : {}), ...(fromAzure ? azureValuesOf(input as unknown as Loose) : {}), manual: [], sources: { [sourceId]: { inSource: true } }, addedAt: at, ...(by ? { addedBy: by } : {}) })
   }
-  if (!added.length && !updated.length && !gone.length) return { file, added, updated, gone }
-  return { file: { ...file, tools: sortTools(tools) }, added, updated, gone }
+  const removed = tools.filter(inNoSource).map((entry) => entry.name)
+  const kept = removed.length ? tools.filter((entry) => !inNoSource(entry)) : tools
+  if (!added.length && !updated.length && !gone.length && !removed.length) return { file, added, updated, gone, removed }
+  return { file: { ...file, tools: sortTools(kept) }, added, updated, gone, removed }
 }
 export const markMerged = (file: ToolValidationsFile, sourceId: string, at: string, by?: string): ToolValidationsFile => ({ ...file, sources: file.sources.map((source) => source.id === sourceId ? { ...source, mergedAt: at, ...(by ? { mergedBy: by } : {}) } : source) })
-export const mergeSummary = (result: Pick<MergeResult, 'added' | 'updated' | 'gone'>) => `${result.added.length} new, ${result.updated.length} updated, ${result.gone.length} no longer in the source`
+export const mergeSummary = (result: Pick<MergeResult, 'added' | 'updated' | 'gone'> & { removed?: string[] }) => `${result.added.length} new, ${result.updated.length} updated, ${result.gone.length} no longer in the source${result.removed?.length ? ` (${result.removed.length} removed from the master list: in no source any more)` : ''}`
 
 // ---- changes by hand (TVL-10) ----
 export interface ToolEdit { name: string; version: string; validationDate: string; validityMonths: string; dueDate: string; notes: string }
@@ -675,9 +683,9 @@ export const categoryProblem = (category: string) => sourceCategories.some((entr
 // deleted); back to Tool List: they are linked again at its next merge. The Tool Validations query stays a Tool List.
 export function setCategory(file: ToolValidationsFile, id: string, category: SourceCategory, at: string, by?: string): MergeResult {
   const source = file.sources.find((entry) => entry.id === id)
-  if (!source || id === streamSourceId || categoryOf(source) === category) return { file, added: [], updated: [], gone: [] }
+  if (!source || id === streamSourceId || categoryOf(source) === category) return { file, added: [], updated: [], gone: [], removed: [] }
   const next = { ...file, sources: file.sources.map((entry) => entry.id === id ? { ...entry, category } : entry) }
-  if (category === 'tools') return { file: next, added: [], updated: [], gone: [] }
+  if (category === 'tools') return { file: next, added: [], updated: [], gone: [], removed: [] }
   return mergeSource(next, id, [], at, by)
 }
 export const setMapping = (file: ToolValidationsFile, id: string, mapping: ToolMapping): ToolValidationsFile => ({ ...file, sources: file.sources.map((source) => source.id === id ? { ...source, mapping: { ...mapping, confirmed: true } } : source) })
