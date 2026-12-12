@@ -7,8 +7,8 @@ import { gitDataApi, navigate, openPage, rolesFile, startApp, text } from './hel
 // the master list in Git when it is fetched; the page opens on its Expiry list tab, which lists what is overdue, due within
 // the viewer's window and without a due date (the owners set the team default there too); the Master list tab next to
 // it holds only the master list; the Tool List [TFS] tab holds the query's rows (no Releases table); the Setup tab, last, holds the
-// sources and the team settings; a tool is added by hand, the team default is changed (Expiry list, then Setup) and a manual list (a Table page) is added as a source (Setup → Sources) — its own tab — merged in from
-// that tab and removed again, with its tab (TC-TVL-07, UAT; TC-TVL-09). A Team Member reads it all, Setup included, with
+// sources and the team settings; there is no ＋ Add tool… (TVL-40: tools come from the sources only), the team default is changed (Expiry list, then Setup) and a manual list (a Table page) is added as a source (Setup → Sources) — its own tab — merged in from
+// that tab and removed again, with its tab and the tool only it held (TC-TVL-07, UAT; TC-TVL-09, TC-TVL-37). A Team Member reads it all, Setup included, with
 // the buttons disabled and the reason shown, and keeps a window of their own (TC-TVL-05, TC-TVL-06); a tool with only a
 // validation date is due 24 months later (default), on both lists (TC-TVL-20).
 // TVL-15…TVL-18: the Tool Owner adds a Table tab and an On-Demand Dashboard tab (Setup → Tabs), renames and reorders
@@ -121,7 +121,7 @@ const rowsOf = async (panel) => (await panel.locator('tbody tr').allInnerTexts()
 // The azure-views.json the first scenario shares, so the second one opens with the same Tool Validations connection.
 let sharedViews = null
 
-test('TC-TVL-07: the Tool Owner maps the Tool Validations query — its tools land in the master list in Git, Validation expiry lists overdue, due soon and no due date; a tool added by hand, the team default changed and a manual list merged in', async () => {
+test('TC-TVL-07: the Tool Owner maps the Tool Validations query — its tools land in the master list in Git, Validation expiry lists overdue, due soon and no due date; no adding by hand, the team default changed and a manual list merged in and removed with the tool only it held', async () => {
   const files = { 'on-demand/tool-register.json': toolRegister() }
   const { page, context, errors } = await openPage(app, { init: setup })
   page.addLocatorHandler(page.getByRole('dialog', { name: /Could not fetch from Azure DevOps/ }), async (dialog) => { await dialog.getByRole('button', { name: /Close|Not now|Dismiss/ }).first().click() })
@@ -221,21 +221,16 @@ test('TC-TVL-07: the Tool Owner maps the Tool Validations query — its tools la
   assert.equal(await page.getByLabel('Days ahead').count(), 0)
   await shot(page, 'tool-list-tfs')
 
-  // TVL-10: ＋ Add tool… by hand, due in 5 days.
+  // TVL-10, TVL-40: the Master list has no ＋ Add tool… — tools come from the sources only; no legacy entry, so no
+  // "Added by hand" filter and no notice about it.
   await tabs.getByRole('tab', { name: 'Master list' }).click()
   await master.locator('tbody tr').first().waitFor()
   assert.equal((await rowsOf(master)).length, 4)
   assert.match(await text(master.locator('.write-blocked')), /^Tools from Azure DevOps are changed there/, 'nothing blocked for the Tool Owner but the tools of the query (TVL-30)')
-  await master.getByRole('button', { name: '＋ Add tool…' }).click()
-  const add = page.getByRole('dialog', { name: 'Add a tool' })
-  await add.getByLabel('Tool name').fill('Excel Validator')
-  await add.getByLabel('Version (optional)').fill('2.0')
-  await add.getByLabel('Due date (optional)').fill(day(5))
-  await add.getByRole('button', { name: 'Add tool' }).click()
-  await add.waitFor({ state: 'detached' })
-  const byHand = await until(() => savedList(writes, (entry) => entry.data.tools.some((tool) => tool.name === 'Excel Validator')), 'the tool added by hand')
-  assert.deepEqual(byHand.data.tools.find((entry) => entry.name === 'Excel Validator'), { ...byHand.data.tools.find((entry) => entry.name === 'Excel Validator'), version: '2.0', dueDate: day(5), manual: ['dueDate'], sources: {} })
-  await master.locator('tbody tr', { hasText: 'Excel Validator' }).getByText('Added by hand').waitFor()
+  assert.equal(await page.getByRole('button', { name: /Add tool/ }).count(), 0, 'no ＋ Add tool… anywhere on the page')
+  assert.deepEqual(await master.getByRole('group', { name: 'Status' }).getByRole('button').allInnerTexts(), ['All', 'In source (4)'])
+  assert.equal(await page.getByText(/added by hand and (is|are) in no source/).count(), 0)
+  await shot(page, 'master-list-no-add')
 
   // TVL-09, TVL-14: the team default on the Setup tab (Sources and Team settings; no expiry view, no master list), saved in Git.
   await tabs.getByRole('tab', { name: 'Setup' }).click()
@@ -307,20 +302,27 @@ test('TC-TVL-07: the Tool Owner maps the Tool Validations query — its tools la
   assert.ok(merged.data.sources.find((source) => source.id === 'tool-register').mergedAt)
   await own.locator('tbody tr', { hasText: 'Polyspace' }).getByText('Merged', { exact: true }).waitFor()
 
-  // TVL-14: removing the source (Setup → Sources) removes its tab; its tools stay.
+  // TVL-14, TVL-40: removing the source (Setup → Sources) removes its tab and, in the same save, Polyspace (only in it);
+  // LabVIEW, which the query holds, stays.
   await tabs.getByRole('tab', { name: 'Master list' }).click()
   await master.locator('tbody tr', { hasText: 'Polyspace' }).waitFor()
   await shot(page, 'master-list')
   await tabs.getByRole('tab', { name: 'Setup' }).click()
   await sources.locator('tbody tr', { hasText: 'Tool register' }).getByRole('button', { name: 'Remove' }).click()
   const removeSource = page.getByRole('dialog', { name: 'Remove the source Tool register' })
+  assert.match(await text(removeSource), /1 tool of the master list is in no other source: it is removed from the list with this source, with dates and notes — Polyspace\. 1 tool another source holds stays\./)
   await removeSource.getByRole('button', { name: 'Remove Tool register' }).click()
   await removeSource.waitFor({ state: 'detached' })
   await tabs.getByRole('tab', { name: 'Tool register' }).waitFor({ state: 'detached' })
   assert.deepEqual(await tabLabels(tabs), ['Expiry list', 'Master list', 'Tool List [TFS]', 'Setup'])
   assert.equal(await sources.locator('tbody tr', { hasText: 'Tool register' }).count(), 0)
   const removed = await until(() => savedList(writes, (entry) => !entry.data.sources.some((source) => source.id === 'tool-register')), 'the source removed')
-  assert.ok(removed.data.tools.some((tool) => tool.name === 'Polyspace'), 'its tools stay')
+  assert.deepEqual(removed.data.tools.map((tool) => tool.name), ['JMP', 'LabVIEW', 'Minitab', 'Python'], 'Polyspace (only in the source) removed; LabVIEW (also in the query) stays')
+  assert.deepEqual(removed.data.tools.find((tool) => tool.name === 'LabVIEW').sources, { stream: { inSource: true } })
+  assert.match(removed.message, /^Tool Validations: remove source Tool register — 1 removed from the master list: in no source any more/)
+  await tabs.getByRole('tab', { name: 'Master list' }).click()
+  await master.locator('tbody tr', { hasText: 'LabVIEW' }).waitFor()
+  assert.equal(await master.locator('tbody tr', { hasText: 'Polyspace' }).count(), 0, 'gone from the Master list')
   assert.deepEqual(errors, [])
   await context.close()
 })
@@ -383,9 +385,13 @@ test('TC-TVL-06: a Team Member reads the master list and the expiry view — eve
   // TVL-06: the Master list shows the period as "24 (default)" and the due date worked out with it.
   assert.match(await text(master.locator('tbody tr', { hasText: 'SAS' })), new RegExp(`^SAS 9\\.4 — ${await longDate(page, sasValidated)} \\(completion date\\) 24 \\(default\\) ${await longDate(page, sasDue)} Overdue / today \\(completion date \\+ 24 months \\(default\\)\\) In source`), 'TVL-29: from the Tool Validations query, whose mapping names no validation date: the completion date')
   assert.equal(await text(master.locator('.write-blocked')), reason)
-  const add = master.getByRole('button', { name: '＋ Add tool…' })
-  assert.ok(await add.isDisabled())
-  assert.equal(await add.getAttribute('title'), reason)
+  // TVL-40: no ＋ Add tool…; the two legacy entries added by hand (R, Excel Validator) are shown, with the notice that
+  // they go at the next fetch or merge and the "Added by hand" filter while they remain.
+  assert.equal(await page.getByRole('button', { name: /Add tool/ }).count(), 0, 'no ＋ Add tool…')
+  assert.equal(await text(page.getByText(/added by hand and (is|are) in no source/)), '2 tools were added by hand and are in no source: they are removed from the master list, with dates and notes, at the next fetch or merge. Tools come from the sources only — to keep them, add them to a source, e.g. a manual list (Setup → Sources).')
+  await master.getByRole('group', { name: 'Status' }).getByRole('button', { name: 'Added by hand (2)' }).click()
+  assert.deepEqual((await rowsOf(master)).map((row) => row.split(' ')[0]).sort(), ['Excel', 'R'])
+  await master.getByRole('button', { name: 'Reset filters' }).click()
   assert.ok(await master.getByRole('button', { name: 'Edit', exact: true }).first().isDisabled())
   assert.ok(await master.getByRole('button', { name: 'Remove' }).first().isDisabled())
   assert.deepEqual([await panelTitled(page, 'Sources').count(), await panelTitled(page, 'Team settings').count(), await panelTitled(page, 'Validation expiry').count(), await page.locator('.tool-expiry-counts').count()], [0, 0, 0, 0], 'only the master list on the Master list tab')
@@ -969,7 +975,7 @@ test('TC-TVL-31: the Tool Owner adds a Validation Documents source — its tab l
   await listRow.getByRole('button', { name: 'Edit mapping…' }).click()
   const edit = page.getByRole('dialog', { name: 'Field mapping of Tool register' })
   await edit.getByRole('radio', { name: 'Validation Documents' }).check()
-  await edit.getByText(/2 tools of the master list came from Tool register: they are removed from the list, with dates and notes, unless another source holds them or they were added by hand \(TVL-39\)\./).waitFor()
+  await edit.getByText(/2 tools of the master list came from Tool register: they are removed from the list, with dates and notes, unless another source holds them \(TVL-39\)\.$/).waitFor()
   await edit.getByRole('button', { name: 'Save to Git' }).click()
   await edit.waitFor({ state: 'detached' })
   const changed = await until(() => savedList(writes, (entry) => entry.data.sources.find((source) => source.id === 'tool-register')?.category === 'documents'), 'the category changed')
