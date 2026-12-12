@@ -2,6 +2,32 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v18.12.3 — 2026-12-12
+
+**Fixed**
+- **The Edit form asks for the right of each field it changes** — a change made with Edit on a Feature, User Story or Task now needs "Change the state" for State, "Move to another Sprint or PI" for the Sprint or PI, "Enter planned and actual hours" for Original Estimate and Completed Work, and "Edit the fields of a work item" for the other fields, checked before anything is sent to Azure DevOps. Before, "Edit the fields" alone let a role change the State, the Sprint and the hours. Without those rights the State and Sprint fields of the Edit form are disabled and a line says which right is missing; a title or description change still needs "Edit the fields" only. Found by the independent review of 12 Dec 2026 (M01-005 / M02-001, CR-P1-03 / CR-PB-02) (CON-94, CON-105).
+
+KB-272, DF-1070, SM-619, PT-18; TC-CON-113, TC-CON-58, TC-CON-66.
+
+PR #152.
+
+## v18.12.2 — 2026-12-12
+
+**Documentation**
+- **Independent review: file-size findings re-checked on later `main`** — the 2026-12-12 review read commit `92d34d4` while about 40 pull requests merged. Its 28 file-size findings are re-checked against `5f8802f` in a new §14: 2 partly fixed by the `useGitStorage` and `App` splits, 2 moved by the splits and not re-traced, and 24 still open. 11 of the files or chunks are larger than at the review, including the Documentation chunk at 6.0 MB. One new finding (M10-001) covers four large modules added since the review. The report no longer states that no finding can be out of date. No code is changed.
+
+PR #155.
+
+## v18.12.1 — 2026-12-12
+
+**Fixed**
+- **The PI Review Meeting writers no longer save on the cached roles file** — the meeting file, its slide arrangement and the two PowerPoint templates (the meeting's and the Monthly pack's) are saved to Git only once this Git storage's access.json has been read in this session; with only the copy kept in the browser from an earlier visit, or after a failed read, they are refused with "Not saved: the access roles (access.json) have not been read from Git storage …" instead of using rights that may have been removed (CON-101, PIR-47, PIR-110, PIR-187, PCK-08; KB-271; independent review M08-013, M08-101).
+- **The fail-closed guard is now tested** — on a fresh module that was never set, in its fixed refusal order (no Git or no token, sample, View as, read-only token, roles not read, no right), through useAccess with a cached and a failed access.json, and through Git storage's four writers run for real; TC-PIR-200 now states what is tested and what is not.
+
+DF-710, SM-430; TC-PIR-200.
+
+PR #151.
+
 ## v18.12.0 — 2026-12-12
 
 **Changed**
