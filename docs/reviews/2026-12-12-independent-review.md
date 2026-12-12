@@ -2,7 +2,7 @@
 
 Repository state reviewed: commit `92d34d4` (2026-12-07). The commit and the working tree were the same for the whole review, so no finding is out of date because of a later change.
 
-**Files.** This report, and [2026-12-12-independent-review-findings.md](2026-12-12-independent-review-findings.md) — the complete table of all 2,361 findings, sorted by severity, with every reviewer ID that reported each one, every severity change and its reason, and each merge stage's dropped rows, disagreements and known-issue re-checks.
+**Files.** This report, and [2026-12-12-independent-review-findings.md](2026-12-12-independent-review-findings.md) — the complete table of all 2,361 findings, sorted by severity, with every reviewer ID that reported each one, every severity change and its reason, and each merge stage's dropped rows, disagreements and known-issue re-checks. The 141 reviewers' full reports, with the complete evidence for every finding, are in [2026-12-12-reports/](2026-12-12-reports/README.md); each reviewer id in the findings table links to its report.
 
 ## 1. Summary
 
