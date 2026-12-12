@@ -1461,8 +1461,8 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 .record-value{display:grid;gap:4px}.record-value textarea{min-height:0;width:100%}
 .model-zero-steps{margin:8px 0;padding-left:20px;display:grid;gap:2px}.model-zero p{margin:6px 0 0}
 
-/* ---- Home look preview: the unslop sidebar (flat, sentence case, area dots) and no pills; coloured Risk /
-   Improvement / AI Initiative buttons. Kept in one block while it is a preview; folded into the rules above before a release. ---- */
+/* ---- NAV-58: the sidebar (flat, sentence-case headings with the area square) and no pills on Home; coloured Risk /
+   Improvement / AI Initiative buttons. One block, after the rules it overrides (hence !important on the shared ones). ---- */
 .sidebar{background:var(--brand)!important}
 .home-link{background:none!important;border:0!important;border-radius:4px!important;height:28px!important;padding:0 6px!important;font-weight:500!important}
 .home-link:hover,.home-link:focus-visible{background:color-mix(in srgb,var(--surface) 60%,transparent)!important;text-decoration:none!important;outline:none!important}
