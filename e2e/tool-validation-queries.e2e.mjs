@@ -262,7 +262,7 @@ test('TC-TVL-27: tools from Azure DevOps are validated on their completion date 
   const appended = await until(() => { const data = saved(); return data?.tools.some((entry) => entry.name === 'Minitab') ? data : null }, 'the tools of the query appended')
   const minitab = appended.tools.find((entry) => entry.name === 'Minitab')
   assert.deepEqual([minitab.version, minitab.validationDate, minitab.validityMonths, minitab.dueDate, minitab.sources], ['21', day(-700), undefined, undefined, { stream: { inSource: true } }], 'the completion date written as a source value; the default period never written')
-  assert.deepEqual(appended.tools.find((entry) => entry.name === 'Polyspace').sources, { stream: { inSource: false } }, 'no longer returned by the query')
+  assert.equal(appended.tools.some((entry) => entry.name === 'Polyspace'), false, 'no longer returned by the query and in no other source: removed (TVL-39)')
 
   await releaseDetails(page).locator('button:not(.nav-missing)', { hasText: 'Tool Validations' }).click()
   await page.locator('.page-loading').waitFor({ state: 'detached' })
@@ -307,15 +307,8 @@ test('TC-TVL-27: tools from Azure DevOps are validated on their completion date 
   await add.getByRole('button', { name: 'Cancel' }).click()
   await add.waitFor({ state: 'detached' })
 
-  // Not in source now: Remove allowed (TVL-11 rights), Edit still locked.
-  assert.match(await text(row('Polyspace')), /Not in source now/)
-  assert.deepEqual([await row('Polyspace').getByRole('button', { name: 'Edit', exact: true }).isDisabled(), await row('Polyspace').getByRole('button', { name: 'Edit', exact: true }).getAttribute('title')], [true, lock])
-  await row('Polyspace').getByRole('button', { name: 'Remove' }).click()
-  const remove = page.getByRole('dialog', { name: 'Remove Polyspace' })
-  await remove.getByRole('button', { name: 'Remove Polyspace' }).click()
-  await remove.waitFor({ state: 'detached' })
-  await until(() => saved() && !saved().tools.some((entry) => entry.name === 'Polyspace'), 'Polyspace removed')
-  await row('Polyspace').waitFor({ state: 'detached' })
+  // TVL-39: gone from the query and in no other source, it was removed at the fetch — not listed.
+  assert.equal(await row('Polyspace').count(), 0)
 
   // A tool added by hand stays editable.
   assert.equal(await row('Excel Validator').getByRole('button', { name: 'Edit notes…' }).count(), 0, 'a tool added by hand has Edit itself')
