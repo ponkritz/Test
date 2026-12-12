@@ -490,6 +490,8 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-CON-112 Backlog Health lists Time Writing items, not counted** — Req CON-152, CON-40 — L1 `time-writing-sprint.test.mjs` ("CON-152: Backlog Health lists Time Writing items in In older Sprints and Unassigned after the counted rows, marked in the export, and leaves them out of the counts (TC-CON-112)", "ATM-33, CON-152: splitCounted keeps the order and parts the listed rows into counted and Time Writing (not counted); the note and the marker"): a Time Writing story and month Task in an ended Sprint are listed in In older Sprints after the work rows, unassigned ones in Unassigned; the counts take only the work rows; the CSV and Export Work Item Type read "… · Time Writing · not counted"; E2E `time-writing-sprint.e2e.mjs` ("TC-BKL-50: …"): the In older Sprints tile shows 1 with "+ 2 Time Writing, not counted", the tab reads "In older Sprints (1)", #220 and #221 are listed after #210 with the pill "Time Writing · not counted", the table count reads "1 item (+ 2 Time Writing, not counted)"; browser check: the tile turns red only for counted rows; Export CSV carries the marker in Work Item Type.
 
+**TC-CON-113 An edit needs the right of each field it changes** — Req CON-94, CON-105, CON-102 — L1 `access.test.mjs` ("CON-94 (M01-005): the write guard refuses an edit that changes State, Iteration or hours without their rights; a title-only edit needs only Edit the fields (TC-CON-113)": with only work.edit an edit of State, of the Iteration Path, of Completed Work and a mixed edit are refused and nothing is sent, a title / description / Assigned to edit is sent with the title fields only; work.state alone sends a State edit but not State with a title; work.move alone sends an Iteration edit; all four send the mixed edit; "CON-94: every permission is Allow, Deny or Not set per role …" — `writePermissions` of edit-work-item per field: title → work.edit, state → work.state, iterationPath → work.move, the mix → all four, no field → work.edit); E2E `edit-work-item-rights.e2e.mjs` ("TC-CON-113: without “Change the state” and “Move to another Sprint or PI” the Edit form disables State and Sprint and says why; a title change is saved alone"); browser check with a role that may edit the fields but not change the state or move (Role rights: Allow work.edit, Not set work.state and work.move): Edit on a User Story shows State and Sprint disabled, the line "Your role does not allow “Change the state (Active, Closed), Close Features”, “Move to another Sprint or PI (Sprint check, PI check)”…" under them; change the title and Save — saved; in Azure DevOps the item's history shows the title change only.
+
 ### 6.3 Fetch and auto-save
 
 **TC-FET-01 Query fetch with parents** — Req FET-02, FET-03
@@ -693,6 +695,8 @@ Cases marked **UAT** are also run in acceptance testing.
 **TC-MON-09 Period control** — Req MON-21, MON-23 — E2E `shell.e2e.mjs` ("TC-MON-09: Period control shows each month's own plan and actuals lock dates and locks a month early"); browser check with Git storage: set the default days to 5 and 4 — the fields read "Last day to update the plan" and "Last day to update actuals"; November planning shows "Last day to update: 5 Nov (default)" (still open on 5 November, Locked from 6 November), actuals "4 Dec"; set a date of its own for November, Use default, Lock now and Undo early lock; save to Git and open on another computer — the same locks show.
 
 **TC-MON-10 Month locks over the month change and in Git** — Req MON-06, MON-07, MON-22, MON-24 — L1 `planning-lock.test.mjs` ("month locks: by default November planning locks after 5 November and November actuals after 4 December…", "month locks reset when the month rolls over…", "month locks: each month can have its own dates…", "month locks are kept with the capacity settings in the Git planning data…"); browser check: keep Monthly Time Writing open over midnight at a lock date — the pill changes within a minute.
+
+**TC-MON-11 Month locks enforced where hours and Tasks are written** — Req MON-25, MON-14, MON-20, MON-22, BKL-28, BKL-32, BKL-56 — L1 `month-lock-writers.test.mjs` ("MON-25: updateAzureTimeWritingEffort refuses 40 h Original Estimate and 8 h Completed Work in a month locked for plan and actuals…", "MON-25 (M05-004): an emptied hours field — 0 h — into a locked field is refused…", "MON-25: the writers use the app's lock settings at the moment of the write when no rules are given…", "MON-25 (M05-001, M06-007): ＋ Time Writing Task / New Feature months — typed hours for a locked month are refused before its Task is made…", "MON-25 (M06-006): a Task created in a planning-locked month is tagged ad-hoc and gets no default Original Estimate…", "MON-25: allowed — an open month is written; the same value is no change…"): with January 2026 locked early for planning and actuals in Settings, 40 h Original Estimate and 8 h Completed Work (and 0 h, an emptied field) are refused by the writer with the Edit form's reason and nothing reaches Azure DevOps, also without rules passed (the app's lock settings); ＋ Time Writing Task with typed hours for the locked month creates nothing; a Task created there is tagged ad-hoc without the setup's default hours; an open month, a month reopened by a later lock date and the value already held are written. Shown failing on the code before the fix (no check in the writer). Browser check: in Settings → Month locks lock the previous month early for planning and actuals; on Time Writing empty the Actual of a Task of that month and Save — "Actuals for {Month} are locked." and nothing is written; ＋ Time Writing Task for that month with 40 h — refused with "Original Estimate of a month Task is locked (planning has locked for the month)…", no Task made; New Feature from Time Writing in that month with Completed Work — refused at Save before the Feature is created.
 
 **TC-MON-07 Gaps panel** — *(Retired — see TC-ACT-11)* Req MON-18
 - Expected (TD-02a, October 2026):
@@ -993,7 +997,7 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-CON-65 Several roles per person** — Req CON-104, CON-94 — L1 `access.test.mjs` ("CON-104: a person can hold several roles — the People section sets them all, in the matrix order; none removes the person; their rights are the union (TC-CON-65)"); browser check with Git storage and Manage access: in People & roles → People open a person, Edit, tick Scrum Master and Product Owner and Save — both are saved in access.json and the person sees both roles' menu areas; unticking one keeps the other; Role rights → Check access names both roles.
 
-**TC-CON-66 Hours and moving disabled inside the forms** — Req CON-105, CON-102 — browser check with a role that may create and edit work items but not enter hours or move (Role rights: Allow azure.write and work.edit, Not set work.hours and work.move): Edit on a Task shows Original Estimate and Completed Work disabled with the line "Your role does not allow “Enter planned and actual hours”…"; changing a Feature's PI shows "Also move its open User Stories" disabled with the reason; ＋ Time Writing Task shows the hours fields disabled and the line "… The month Tasks are created without hours.", and Add still creates the Tasks; with the rights all are enabled.
+**TC-CON-66 Hours and moving disabled inside the forms** — Req CON-105, CON-102 — browser check with a role that may create and edit work items but not enter hours or move (Role rights: Allow azure.write and work.edit, Not set work.hours and work.move): Edit on a Task shows Original Estimate and Completed Work disabled with the line "Your role does not allow “Enter planned and actual hours”…"; changing a Feature's PI shows "Also move its open User Stories" disabled with the reason; ＋ Time Writing Task shows the hours fields disabled and the line "… The month Tasks are created without hours.", and Add still creates the Tasks; with the rights all are enabled. *Changed 12 Dec 2026 (CON-105, M01-005):* without work.move the Feature's PI select itself is disabled with the reason (so Also move its open User Stories is not reached); without work.state the State select is disabled; see TC-CON-113.
 
 
 **TC-CON-44 DP and DHFI defaults** — Req CON-76 — L1 `connections.test.mjs` ("pre-filled connections from the shared setup …": DP reads the Release work items of DHP with DDTDate, SourceProgram, PsName and Release; DHFI [Approved] reads the DHP.Vault documents, hidden from the menu); browser check in a fresh browser with only the on-prem PAT: Settings → Azure DevOps → Stream mapping → Set up DP, Pedestal and DHFI from their defaults; Release Details → DP lists Release items for the DDT month; Get started shows the release streams step done.
@@ -4902,7 +4906,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | CON-91 | TC-ACC-04 |
 | CON-92 | TC-ACC-04, TC-ACC-05 |
 | CON-93 | TC-CON-57, TC-CMR-03 |
-| CON-94 | TC-CON-58, TC-OND-06, TC-CON-70, TC-CON-71, TC-PUB-01, TC-REC-04, TC-CON-90 |
+| CON-94 | TC-CON-58, TC-OND-06, TC-CON-70, TC-CON-71, TC-PUB-01, TC-REC-04, TC-CON-90, TC-CON-113 |
 | CON-95 | TC-CON-59, TC-CON-60 |
 | CON-96 | TC-CON-60 |
 | CON-97 | TC-CON-60 |
@@ -4910,7 +4914,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | CON-99 | TC-CON-61, TC-CON-68 |
 | CON-100 | TC-CON-62 |
 | CON-101 | TC-CON-63, TC-CON-64, TC-PIR-200 |
-| CON-102 | TC-CON-64 |
+| CON-102 | TC-CON-64, TC-CON-113 |
 | QV-20 | TC-QV-06 |
 | QV-21 | TC-QV-07 |
 | CON-21, CON-22 | TC-CON-08 |
@@ -4948,15 +4952,16 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | MON-01…03, MON-19 | TC-MON-01 |
 | MON-04, MON-05, MON-08 | TC-MON-02 |
 | MON-06, MON-07, MON-09, MON-10 | TC-MON-03 |
-| MON-11, MON-12, MON-14, MON-16, MON-17 | TC-MON-04 |
+| MON-11, MON-12, MON-14, MON-16, MON-17 | TC-MON-04, TC-MON-11 |
 | MON-13 | TC-MON-05 |
 | MON-15 | TC-MON-06 |
 | MON-18 | TC-MON-07 |
-| MON-20 | TC-MON-08 |
+| MON-20 | TC-MON-08, TC-MON-11 |
 | MON-21 | TC-MON-09 |
-| MON-22 | TC-MON-10 |
+| MON-22 | TC-MON-10, TC-MON-11 |
 | MON-23 | TC-MON-09 |
 | MON-24 | TC-MON-10 |
+| MON-25 | TC-MON-11 |
 | ATM-01…03 | TC-ATM-01 |
 | ATM-04, ATM-05 | TC-ATM-02, TC-ATM-24, TC-ATM-27 |
 | ATM-06 | TC-ATM-03, TC-ATM-08, TC-SPD-07, TC-SPD-08 |
@@ -5000,11 +5005,11 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | BKL-25 | TC-BKL-15 |
 | BKL-26 | TC-BKL-16 |
 | BKL-27 | TC-BKL-17 |
-| BKL-28 | TC-BKL-18, TC-BKL-49 |
+| BKL-28 | TC-BKL-18, TC-BKL-49, TC-MON-11 |
 | BKL-29 | TC-BKL-19 |
 | BKL-30 | TC-BKL-19 |
 | BKL-31 | TC-BKL-20, TC-BKL-21 |
-| BKL-32 | TC-BKL-21 |
+| BKL-32 | TC-BKL-21, TC-MON-11 |
 | BKL-33 | TC-BKL-22 |
 | BKL-34 | TC-BKL-23 |
 | BKL-35 | TC-BKL-24 |
@@ -5028,7 +5033,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | BKL-53 | TC-BKL-42 |
 | BKL-54 | TC-BKL-43 |
 | BKL-55 | TC-BKL-44, TC-BKL-46 |
-| BKL-56 | TC-BKL-45, TC-BKL-49, TC-BKL-51 |
+| BKL-56 | TC-BKL-45, TC-BKL-49, TC-BKL-51, TC-MON-11 |
 | BKL-57 | TC-BKL-46, TC-BKL-51 |
 | BKL-58 | TC-BKL-47 |
 | BKL-59 | TC-BKL-48 |
@@ -5577,7 +5582,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | OND-144 | TC-OND-145 |
 | CON-103 | TC-OND-06, TC-OND-07, TC-OND-13, TC-PUB-01 |
 | CON-104 | TC-CON-65 |
-| CON-105 | TC-CON-66 |
+| CON-105 | TC-CON-66, TC-CON-113 |
 | STR-01 | TC-STR-03, TC-STR-06 |
 | STR-02 | TC-STR-01, TC-STR-05, TC-STR-06 |
 | STR-03 | TC-STR-04, TC-STR-05, TC-STR-06, TC-CMR-10 |
@@ -6269,7 +6274,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | UC-01 | TC-NAV-01…06, TC-NAV-33, TC-NAV-37, TC-UI-01, TC-UI-02, TC-UI-03, TC-CON-36, TC-CON-38, TC-NAV-38, TC-NAV-39, TC-NAV-40, TC-NAV-41, TC-NAV-42, TC-NAV-45, TC-NAV-46, TC-NAV-47, TC-NAV-48, TC-UI-09, TC-UI-10, TC-UI-11, TC-UI-12, TC-NAV-50, TC-SET-08, TC-NAV-51, TC-NAV-52, TC-NAV-53, TC-NAV-54, TC-NAV-56, TC-NAV-57 |
 | UC-02 | TC-CON-01…07, TC-CON-17…19, TC-CON-44, TC-CON-28, TC-NAV-02, TC-NAV-34, TC-QV-14, TC-QV-16, TC-QV-23, TC-QV-24, TC-CON-46, TC-QV-25, TC-CON-47, TC-QV-38, TC-QV-39, TC-QV-40, TC-FET-11, TC-FET-13, TC-FET-14, TC-STR-02, TC-STR-03, TC-CON-75, TC-CON-76, TC-CON-77, TC-CON-78, TC-CON-79, TC-CON-80, TC-CON-100, TC-CON-101, TC-CON-103 |
 | UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09, TC-FET-12 |
-| UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-30, TC-BKL-31, TC-BKL-33, TC-NAV-51, TC-SPD-07, TC-SPD-08 |
+| UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-MON-11, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-30, TC-BKL-31, TC-BKL-33, TC-NAV-51, TC-SPD-07, TC-SPD-08 |
 | UC-05 | TC-MON-07, TC-FET-11, TC-FET-13, TC-FET-14 |
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32, TC-SPD-07, TC-SPD-08 |
 | UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-BKL-51, TC-UI-35, TC-SET-37 |
@@ -6287,7 +6292,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | UC-19 | TC-INS-04, TC-CI-01, TC-CI-02, TC-CI-03, TC-CI-07, TC-CI-08, TC-DOC-03 |
 | UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04, TC-DOC-05, TC-DOC-06 |
 | UC-21 | TC-SCR-01, TC-NAV-53, TC-NAV-54, TC-NAV-55, TC-CON-105, TC-CON-112 |
-| UC-22 | TC-ACC-01, TC-ACC-02, TC-CON-57, TC-CON-58, TC-CON-63, TC-CON-64, TC-CON-65, TC-CON-66, TC-PGB-06, TC-GIT-15, TC-MYD-07, TC-CON-70, TC-CON-71, TC-LST-07, TC-CON-73, TC-CON-90, TC-CON-91, TC-CON-92, TC-CON-93, TC-CON-94, TC-CON-95, TC-CON-110 |
+| UC-22 | TC-ACC-01, TC-ACC-02, TC-CON-57, TC-CON-58, TC-CON-63, TC-CON-64, TC-CON-65, TC-CON-66, TC-PGB-06, TC-GIT-15, TC-MYD-07, TC-CON-70, TC-CON-71, TC-LST-07, TC-CON-73, TC-CON-90, TC-CON-91, TC-CON-92, TC-CON-93, TC-CON-94, TC-CON-95, TC-CON-110, TC-CON-113 |
 | UC-23 | *(Retired — QE Mapping removed, see TC-NAV-54)* TC-QEM-01…10 |
 | UC-24 | TC-PCK-01…10 |
 | UC-25 | TC-WSP-01…07 |
