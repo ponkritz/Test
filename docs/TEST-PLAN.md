@@ -696,6 +696,8 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-MON-10 Month locks over the month change and in Git** — Req MON-06, MON-07, MON-22, MON-24 — L1 `planning-lock.test.mjs` ("month locks: by default November planning locks after 5 November and November actuals after 4 December…", "month locks reset when the month rolls over…", "month locks: each month can have its own dates…", "month locks are kept with the capacity settings in the Git planning data…"); browser check: keep Monthly Time Writing open over midnight at a lock date — the pill changes within a minute.
 
+**TC-MON-11 Month locks enforced where hours and Tasks are written** — Req MON-25, MON-14, MON-20, MON-22, BKL-28, BKL-32, BKL-56 — L1 `month-lock-writers.test.mjs` ("MON-25: updateAzureTimeWritingEffort refuses 40 h Original Estimate and 8 h Completed Work in a month locked for plan and actuals…", "MON-25 (M05-004): an emptied hours field — 0 h — into a locked field is refused…", "MON-25: the writers use the app's lock settings at the moment of the write when no rules are given…", "MON-25 (M05-001, M06-007): ＋ Time Writing Task / New Feature months — typed hours for a locked month are refused before its Task is made…", "MON-25 (M06-006): a Task created in a planning-locked month is tagged ad-hoc and gets no default Original Estimate…", "MON-25: allowed — an open month is written; the same value is no change…"): with January 2026 locked early for planning and actuals in Settings, 40 h Original Estimate and 8 h Completed Work (and 0 h, an emptied field) are refused by the writer with the Edit form's reason and nothing reaches Azure DevOps, also without rules passed (the app's lock settings); ＋ Time Writing Task with typed hours for the locked month creates nothing; a Task created there is tagged ad-hoc without the setup's default hours; an open month, a month reopened by a later lock date and the value already held are written. Shown failing on the code before the fix (no check in the writer). Browser check: in Settings → Month locks lock the previous month early for planning and actuals; on Time Writing empty the Actual of a Task of that month and Save — "Actuals for {Month} are locked." and nothing is written; ＋ Time Writing Task for that month with 40 h — refused with "Original Estimate of a month Task is locked (planning has locked for the month)…", no Task made; New Feature from Time Writing in that month with Completed Work — refused at Save before the Feature is created.
+
 **TC-MON-07 Gaps panel** — *(Retired — see TC-ACT-11)* Req MON-18
 - Expected (TD-02a, October 2026):
   - (a) S2 is listed as a Time Writing story with no October Task.
@@ -4948,15 +4950,16 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | MON-01…03, MON-19 | TC-MON-01 |
 | MON-04, MON-05, MON-08 | TC-MON-02 |
 | MON-06, MON-07, MON-09, MON-10 | TC-MON-03 |
-| MON-11, MON-12, MON-14, MON-16, MON-17 | TC-MON-04 |
+| MON-11, MON-12, MON-14, MON-16, MON-17 | TC-MON-04, TC-MON-11 |
 | MON-13 | TC-MON-05 |
 | MON-15 | TC-MON-06 |
 | MON-18 | TC-MON-07 |
-| MON-20 | TC-MON-08 |
+| MON-20 | TC-MON-08, TC-MON-11 |
 | MON-21 | TC-MON-09 |
-| MON-22 | TC-MON-10 |
+| MON-22 | TC-MON-10, TC-MON-11 |
 | MON-23 | TC-MON-09 |
 | MON-24 | TC-MON-10 |
+| MON-25 | TC-MON-11 |
 | ATM-01…03 | TC-ATM-01 |
 | ATM-04, ATM-05 | TC-ATM-02, TC-ATM-24, TC-ATM-27 |
 | ATM-06 | TC-ATM-03, TC-ATM-08, TC-SPD-07, TC-SPD-08 |
@@ -5000,11 +5003,11 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | BKL-25 | TC-BKL-15 |
 | BKL-26 | TC-BKL-16 |
 | BKL-27 | TC-BKL-17 |
-| BKL-28 | TC-BKL-18, TC-BKL-49 |
+| BKL-28 | TC-BKL-18, TC-BKL-49, TC-MON-11 |
 | BKL-29 | TC-BKL-19 |
 | BKL-30 | TC-BKL-19 |
 | BKL-31 | TC-BKL-20, TC-BKL-21 |
-| BKL-32 | TC-BKL-21 |
+| BKL-32 | TC-BKL-21, TC-MON-11 |
 | BKL-33 | TC-BKL-22 |
 | BKL-34 | TC-BKL-23 |
 | BKL-35 | TC-BKL-24 |
@@ -5028,7 +5031,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | BKL-53 | TC-BKL-42 |
 | BKL-54 | TC-BKL-43 |
 | BKL-55 | TC-BKL-44, TC-BKL-46 |
-| BKL-56 | TC-BKL-45, TC-BKL-49, TC-BKL-51 |
+| BKL-56 | TC-BKL-45, TC-BKL-49, TC-BKL-51, TC-MON-11 |
 | BKL-57 | TC-BKL-46, TC-BKL-51 |
 | BKL-58 | TC-BKL-47 |
 | BKL-59 | TC-BKL-48 |
@@ -6269,7 +6272,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | UC-01 | TC-NAV-01…06, TC-NAV-33, TC-NAV-37, TC-UI-01, TC-UI-02, TC-UI-03, TC-CON-36, TC-CON-38, TC-NAV-38, TC-NAV-39, TC-NAV-40, TC-NAV-41, TC-NAV-42, TC-NAV-45, TC-NAV-46, TC-NAV-47, TC-NAV-48, TC-UI-09, TC-UI-10, TC-UI-11, TC-UI-12, TC-NAV-50, TC-SET-08, TC-NAV-51, TC-NAV-52, TC-NAV-53, TC-NAV-54, TC-NAV-56, TC-NAV-57 |
 | UC-02 | TC-CON-01…07, TC-CON-17…19, TC-CON-44, TC-CON-28, TC-NAV-02, TC-NAV-34, TC-QV-14, TC-QV-16, TC-QV-23, TC-QV-24, TC-CON-46, TC-QV-25, TC-CON-47, TC-QV-38, TC-QV-39, TC-QV-40, TC-FET-11, TC-FET-13, TC-FET-14, TC-STR-02, TC-STR-03, TC-CON-75, TC-CON-76, TC-CON-77, TC-CON-78, TC-CON-79, TC-CON-80, TC-CON-100, TC-CON-101, TC-CON-103 |
 | UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09, TC-FET-12 |
-| UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-30, TC-BKL-31, TC-BKL-33, TC-NAV-51, TC-SPD-07, TC-SPD-08 |
+| UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-MON-11, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-30, TC-BKL-31, TC-BKL-33, TC-NAV-51, TC-SPD-07, TC-SPD-08 |
 | UC-05 | TC-MON-07, TC-FET-11, TC-FET-13, TC-FET-14 |
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-CON-34, TC-CON-43, TC-BKL-30, TC-BKL-31, TC-BKL-32, TC-SPD-07, TC-SPD-08 |
 | UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-37, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-19, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-BKL-51, TC-UI-35, TC-SET-37 |
