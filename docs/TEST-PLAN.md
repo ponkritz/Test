@@ -2083,6 +2083,8 @@ Expected (L3): an India holiday applies only to people mapped to India, and a pe
 
 **TC-CI-11 Desktop app checked without an installer** — Req CI-15 — L1 `release-notes.test.mjs` ("CI-15: the validation job packages the desktop app without an installer and starts it (TC-CI-11)"); inspection of a pull request's run: the steps *Package desktop application without an installer* and *Start the packaged desktop application* are green and the second prints "Desktop check passed"; locally, after `pnpm build:web`, `node scripts/desktop-check.mjs` passes, and fails after `dist/index.html` is removed.
 
+**TC-CI-12 The desktop check always ends** — Req CI-15 — L1 `release-notes.test.mjs` ("CI-15: the desktop check never waits without end — it stops after its limit naming the step, bounds closing the app and always exits (TC-CI-12)": a program that never starts the app is given up after the limit with exit code 1 and the step named; on Linux and macOS runners); locally under `xvfb-run`, `node scripts/desktop-check.mjs` prints each step and passes.
+
 ### 6.21 QE Mapping
 
 *Retired with the QE Mapping page (NAV-54): its removal is tested by TC-NAV-54, TC-CON-73, TC-MYD-15 and TC-GIT-23; the QE page that replaces it by TC-DPF-02 and TC-EPS-07.*
@@ -5280,7 +5282,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | CI-12 | TC-CI-08 |
 | CI-13 | TC-CI-09 |
 | CI-14 | TC-CI-10 |
-| CI-15 | TC-CI-11 |
+| CI-15 | TC-CI-11, TC-CI-12 |
 | QEM-01 | TC-QEM-03, TC-QEM-04 |
 | QEM-02 | TC-QEM-01, TC-QEM-04 |
 | QEM-03…QEM-06 | TC-QEM-02, TC-QEM-04 |

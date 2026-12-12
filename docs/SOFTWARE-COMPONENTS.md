@@ -587,7 +587,7 @@ This document lists every software component of the system: the in-house source 
 
 | Component | Path | Purpose | Requirement areas |
 |---|---|---|---|
-| desktop-check | `scripts/desktop-check.mjs` | Starts the desktop app (this folder, or a packaged unpacked app) and fails when it does not open, render or keep the page away from Node.js (CI-15). | CI, DSK |
+| desktop-check | `scripts/desktop-check.mjs` | Starts the desktop app (this folder, or a packaged unpacked app) and fails when it does not open, render or keep the page away from Node.js; each step is printed and bounded, and the check always exits (CI-15). | CI, DSK |
 | desktop-manifest | `scripts/desktop-manifest.cjs` | Merges one platform's installer into latest.json on the desktop-latest release with per-platform build numbers. | CI, DSK |
 | traceability | `scripts/traceability.mjs` | Generates docs/TRACEABILITY-MATRIX.md from the documents and checks the trace (`--check`). | DOC, CI |
 | swbom | `scripts/swbom.mjs` | Generates the Software Bill of Materials (docs/SWBOM.md, docs/swbom.cdx.json) from pnpm-lock.yaml and checks it (`--check`). | CI |
