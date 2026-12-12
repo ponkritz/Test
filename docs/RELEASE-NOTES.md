@@ -2,6 +2,15 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v18.10.1 — 2026-12-12
+
+**Changed**
+- **Git storage code split by concern (internal, no change in behaviour)** — the one Git storage hook (`src/useGitStorage.ts`) is split into parts by concern: what is tracked of the shared files, the save queue, the planning data, the check for newer files, the shared setup files, the connection setup, the records, the PI Review Meetings and templates, the On-Demand page files, the row-file pages and locks, and the snapshots (`src/useGitTracking.ts` … `src/useGitSnapshots.ts`). The same files are read and written at the same paths with the same commit messages, in the same order; the parts loaded on demand stay on demand (GIT-15, GIT-17, GIT-18, CON-109, OND-31, RSK-05, DSC-01, SPD-33, NFR-08).
+
+TC-GIT-46, TC-SPD-12, TC-CON-93, TC-STR-10.
+
+PR #146.
+
 ## v18.10.0 — 2026-12-11
 
 **Changed**
