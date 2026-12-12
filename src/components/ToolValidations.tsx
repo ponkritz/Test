@@ -9,7 +9,7 @@ import { utcToday } from '../businessTime'
 import { formatDate, formatDateTime, monthName } from '../format'
 import { statusText, type ToolMonthStatus, type ToolStatusRow } from '../toolQueries'
 import { windchillCell } from '../windchillViews'
-import { addSource, emptyMapping, toolListColumns, categoryLabel, categoryOf, categoryProblem, feedsMasterList, setCategory, sourceCategories, type SourceCategory, azureFieldOptions, azureInputs, azureLock, completionDated, completionNote, dueFromText, isAzureKind, readsCompletion, cleanDays, daysLeftText, defaultValidityMonths, dueFromLabel, dueOf, editOf, editProblem, entryState, entryStateLabel, expiryRows, guessMapping, inputsFromRows, kindLabel, mappingFields, mappingFor, markMerged, maxExpiryDays, mergeSource, mergeSummary, nameLocked, removeSource, removeTool, saveTool, setMapping, setTeam, sourceKinds, sourceProblem, statusLabel, openToolTab, toolKey, toolTabDocuments, toolTabTools, toolTabExpiry, mapped, noField, isAzureField, toolTabMaster, toolTabSetup, toolTabs, toolValidationsFile, addTab, addTabReason, customToolTabs, hiddenPageChoices, listReason, parseToolValidations, tabOwnerCounts, tabOwnersBehind, tabOwnersLayout, maxCustomTabs, maxTabName, moveTab, removeTab, renameTab, tabNameProblem, validityOf, bandCounts, bandFor, bandLabel, bandShort, bandsOf, colourLabel, defaultHighlights, highlightColours, highlightsProblem, maxHighlightDays, maxHighlights, setHighlights, sortBands, type CustomTab, type EntryState, type ExpiryRow, type ExpiryStatus, type ToolEdit, type ToolEntry, type ToolInput, type ToolMapping, type ToolSource, type ToolSourceKind, type ToolValidationsFile, type HighlightBand, type HighlightColour } from '../toolValidations'
+import { addSource, emptyMapping, toolListColumns, categoryLabel, categoryOf, categoryProblem, feedsMasterList, setCategory, sourceCategories, type SourceCategory, azureFieldOptions, azureInputs, azureLock, completionDated, completionNote, dueFromText, isAzureKind, readsCompletion, cleanDays, daysLeftText, defaultValidityMonths, dueFromLabel, dueOf, editOf, editProblem, entryState, entryStateLabel, expiryRows, guessMapping, inputsFromRows, kindLabel, mappingFields, mappingFor, markMerged, maxExpiryDays, mergeSource, mergeSummary, nameLocked, removeSource, toolsOnlyIn, removeTool, saveTool, setMapping, setTeam, sourceKinds, sourceProblem, statusLabel, openToolTab, toolKey, toolTabDocuments, toolTabTools, toolTabExpiry, mapped, noField, isAzureField, toolTabMaster, toolTabSetup, toolTabs, toolValidationsFile, addTab, addTabReason, customToolTabs, hiddenPageChoices, listReason, parseToolValidations, tabOwnerCounts, tabOwnersBehind, tabOwnersLayout, maxCustomTabs, maxTabName, moveTab, removeTab, renameTab, tabNameProblem, validityOf, bandCounts, bandFor, bandLabel, bandShort, bandsOf, colourLabel, defaultHighlights, highlightColours, highlightsProblem, maxHighlightDays, maxHighlights, setHighlights, sortBands, type CustomTab, type EntryState, type ExpiryRow, type ExpiryStatus, type ToolEdit, type ToolEntry, type ToolInput, type ToolMapping, type ToolSource, type ToolSourceKind, type ToolValidationsFile, type HighlightBand, type HighlightColour } from '../toolValidations'
 import { ownedMenu } from '../ownedMenu'
 import { useToolValidationsEnv, type CustomTabsEnv, type SourceData, type ToolValidationsEnv } from '../useToolValidations'
 import { DataTable, type DataColumn } from './DataTable'
@@ -187,7 +187,7 @@ const choicesFor = (kind: Exclude<ToolSourceKind, 'stream'>, data: SourceData): 
 
 // ---- TVL-10, TVL-12: the Master list ----
 type StateFilter = 'all' | EntryState
-type ToolDialogState = { kind: 'tool'; editing?: ToolEntry } | { kind: 'notes'; entry: ToolEntry } | { kind: 'remove'; entry: ToolEntry }
+type ToolDialogState = { kind: 'tool'; editing: ToolEntry } | { kind: 'notes'; entry: ToolEntry } | { kind: 'remove'; entry: ToolEntry }
 // The notices about the list's file in Git, on the Master list and on Setup: not connected, not readable, its save queue.
 function StoreNotices({ env }: { env: ToolValidationsEnv }) {
   const { store } = env
@@ -206,8 +206,10 @@ export function ToolMasterList({ status }: { status?: MonthStatus }) {
   if (!env) return <Missing />
   const { store } = env, file = store.shown, why = store.reason
   const needle = search.trim().toLowerCase()
-  const rows = file.tools.filter((entry) => (filter === 'all' || entryState(entry) === filter) && (!needle || `${entry.name} ${entry.version} ${entry.notes ?? ''}`.toLowerCase().includes(needle)))
   const countOf = (key: EntryState) => file.tools.filter((entry) => entryState(entry) === key).length
+  // TVL-39, TVL-40: "Not in source now" and "Added by hand" are offered only while such (legacy) entries remain.
+  const handCount = countOf('manual'), shownFilter: StateFilter = filter !== 'all' && filter !== 'in-source' && !countOf(filter) ? 'all' : filter
+  const rows = file.tools.filter((entry) => (shownFilter === 'all' || entryState(entry) === shownFilter) && (!needle || `${entry.name} ${entry.version} ${entry.notes ?? ''}`.toLowerCase().includes(needle)))
   const bands = bandsOf(file), today = utcToday()
   const columns: DataColumn<ToolEntry>[] = [
     { id: 'name', label: 'Tool', value: (entry) => entry.name },
@@ -234,18 +236,19 @@ export function ToolMasterList({ status }: { status?: MonthStatus }) {
   return <>
     <StoreNotices env={env} />
     {store.pending && why && <Notice tone="info">{mergeSummary(store.pending)} in the latest fetch of the Tool Validations query — shown here, saved to Git by the next Tool Owner or co-owner who opens the app.</Notice>}
+    {/* TVL-40: legacy entries added by hand go at the next fetch or merge. */}
+    {handCount > 0 && <Notice tone="warning">{handCount} tool{handCount === 1 ? ' was' : 's were'} added by hand and {handCount === 1 ? 'is' : 'are'} in no source: {handCount === 1 ? 'it is' : 'they are'} removed from the master list, with dates and notes, at the next fetch or merge. Tools come from the sources only — to keep {handCount === 1 ? 'it' : 'them'}, add {handCount === 1 ? 'it' : 'them'} to a source, e.g. a manual list (Setup → Sources).</Notice>}
     <TablePanel title="Master list" count={`${rows.length} of ${file.tools.length} tools`}
-      info={<ul><li>Every tool the team has validated, kept in Git ({toolValidationsFile}). A tool that is <strong>in no source any more</strong> — gone from every source it came from — is <strong>removed</strong> from the list at the next fetch or merge, with its dates and notes (TVL-39); a tool added by hand, or one another source still holds, stays.</li><li>The tools of the <strong>Tool Validations</strong> query are added whenever its data is fetched; the other sources are merged with <strong>Merge into master list</strong> (on the source's own tab, or Setup → Sources).</li><li>The same tool from two sources is one entry: the same name (letter case, spaces and punctuation ignored) and version. A date or period changed by hand is kept when the sources are read again.</li><li>A tool from <strong>Azure DevOps</strong> (the Tool Validations query or another query) is changed there: <strong>Edit</strong> is disabled for it, and <strong>Remove</strong> until Azure DevOps no longer returns it (Not in source now). Its validation date is the <strong>completion date</strong> unless its source maps another, and its due date that date + {defaultValidityMonths} months unless the source gives a period or a due date.</li><li>Rows are <strong>highlighted</strong> by how soon they are due, in the colours of the team's bands (Setup → Due date highlights), with the band named in the Due date cell.</li><li>The Tool Owner and the list's co-owners change it; everyone else reads it.</li></ul>}
-      action={<button type="button" className="primary" disabled={Boolean(why)} title={why || 'Add a tool by hand'} onClick={() => setDialog({ kind: 'tool' })}>＋ Add tool…</button>}>
+      info={<ul><li>Every tool the team has validated, kept in Git ({toolValidationsFile}). A tool that is <strong>in no source any more</strong> — gone from every source it came from — is <strong>removed</strong> from the list at the next fetch or merge, with its dates and notes (TVL-39); a tool another source still holds stays.</li><li>Tools come <strong>from the sources only</strong> — nothing is added by hand: to list a tool, add it to a source, e.g. a manual list (a table page, Setup → Sources). A tool added by hand before (no source) is removed at the next fetch or merge.</li><li>The tools of the <strong>Tool Validations</strong> query are added whenever its data is fetched; the other sources are merged with <strong>Merge into master list</strong> (on the source's own tab, or Setup → Sources).</li><li>The same tool from two sources is one entry: the same name (letter case, spaces and punctuation ignored) and version. A date or period changed by hand is kept when the sources are read again.</li><li>A tool from <strong>Azure DevOps</strong> (the Tool Validations query or another query) is changed there: <strong>Edit</strong> is disabled for it, and <strong>Remove</strong> until Azure DevOps no longer returns it (Not in source now). Its validation date is the <strong>completion date</strong> unless its source maps another, and its due date that date + {defaultValidityMonths} months unless the source gives a period or a due date.</li><li>Rows are <strong>highlighted</strong> by how soon they are due, in the colours of the team's bands (Setup → Due date highlights), with the band named in the Due date cell.</li><li>The Tool Owner and the list's co-owners change it; everyone else reads it.</li></ul>}>
       <WriteBlocked reason={why || (fromAzure ? 'Tools from Azure DevOps are changed there: Edit is disabled for them (Edit notes… changes their notes here), and Remove until Azure DevOps no longer returns them.' : '')} />
       <DataTable id="tool-validations:master" rows={rows} rowKey={(entry) => entry.key} columns={columns} exportName="Tool validations master list" defaultSort={{ id: 'name' }} rowClassName={(entry) => bandClass(bandFor(bands, dueOf(entry).due, today))}
         toolbar={<div className="tool-filter-bar">
-          <div className="segmented" role="group" aria-label="Status">{([['all', 'All'], ['in-source', `In source (${countOf('in-source')})`], ...(countOf('gone') ? [['gone', `Not in source now (${countOf('gone')})`]] : []), ['manual', `Added by hand (${countOf('manual')})`]] as [StateFilter, string][]).map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>)}</div>
+          <div className="segmented" role="group" aria-label="Status">{([['all', 'All'], ['in-source', `In source (${countOf('in-source')})`], ...(countOf('gone') ? [['gone', `Not in source now (${countOf('gone')})`]] : []), ...(handCount ? [['manual', `Added by hand (${handCount})`]] : [])] as [StateFilter, string][]).map(([key, label]) => <button key={key} type="button" aria-pressed={shownFilter === key} onClick={() => setFilter(key)}>{label}</button>)}</div>
           <input className="search" type="search" aria-label="Search the master list" placeholder="Search tool, version or notes" value={search} onChange={(event) => setSearch(event.target.value)} />
-          <button type="button" className="ghost" disabled={filter === 'all' && !search} onClick={() => { setFilter('all'); setSearch('') }}>Reset filters</button>
+          <button type="button" className="ghost" disabled={shownFilter === 'all' && !search} onClick={() => { setFilter('all'); setSearch('') }}>Reset filters</button>
           <BandLegend bands={bands} />
         </div>}
-        empty={<EmptyState title={file.tools.length ? 'No tools match the filters.' : 'The master list has no tools yet.'} detail={file.tools.length ? 'Reset filters to see every tool.' : 'Fetch the Tool Validations query (↻), merge a source (its tab, or Setup → Sources), or add a tool by hand.'} />} />
+        empty={<EmptyState title={file.tools.length ? 'No tools match the filters.' : 'The master list has no tools yet.'} detail={file.tools.length ? 'Reset filters to see every tool.' : 'Fetch the Tool Validations query (↻) or merge a source (its tab, or Setup → Sources): tools come from the sources only.'} />} />
     </TablePanel>
     {dialog?.kind === 'tool' && <ToolDialog env={env} editing={dialog.editing} onClose={close} />}
     {dialog?.kind === 'notes' && <NotesDialog env={env} entry={dialog.entry} onClose={close} />}
@@ -400,22 +403,23 @@ function useSaving(env: ToolValidationsEnv, onClose: () => void) {
 const stampNow = () => new Date().toISOString().slice(0, 19) + 'Z'
 const Actions = ({ busy, onCancel, label, why, danger = false }: { busy: boolean; onCancel: () => void; label: string; why?: string; danger?: boolean }) => <div className="modal-actions">{why && <WriteBlocked reason={why} />}<button type="button" className="ghost" disabled={busy} onClick={onCancel}>Cancel</button><button className={danger ? 'danger-button' : 'primary'} disabled={busy || Boolean(why)}>{busy ? 'Saving to Git…' : label}</button></div>
 
-function ToolDialog({ env, editing, onClose }: { env: ToolValidationsEnv; editing?: ToolEntry; onClose: () => void }) {
+// TVL-10, TVL-40: Edit of a tool already listed — there is no adding by hand (tools come from the sources only).
+function ToolDialog({ env, editing, onClose }: { env: ToolValidationsEnv; editing: ToolEntry; onClose: () => void }) {
   const [form, setForm] = useState<ToolEdit>(() => editOf(editing))
   const { busy, error, setError, run } = useSaving(env, onClose)
   const locked = nameLocked(editing)
   const set = (patch: Partial<ToolEdit>) => setForm((current) => ({ ...current, ...patch }))
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    const problem = editProblem(env.store.file, form, editing?.key)
+    const problem = editProblem(env.store.file, form, editing.key)
     if (problem) { setError(problem); return }
     const name = form.name.trim()
-    void run(saveTool(env.store.file, form, stampNow(), env.who, editing?.key), `Tool Validations: ${editing ? 'change' : 'add'} ${name}${form.version.trim() ? ` ${form.version.trim()}` : ''}`, `Tool Validations · ${editing ? 'change' : 'add'} ${name}`)
+    void run(saveTool(env.store.file, form, stampNow(), env.who, editing.key), `Tool Validations: change ${name}${form.version.trim() ? ` ${form.version.trim()}` : ''}`, `Tool Validations · change ${name}`)
   }
   const preview = dueOf({ validationDate: form.validationDate || undefined, validityMonths: Number(form.validityMonths) || undefined, dueDate: form.dueDate || undefined, manual: form.dueDate ? ['dueDate'] : [] })
-  return <Modal title={editing ? `Edit ${editing.name}` : 'Add a tool'} eyebrow="TOOL VALIDATIONS · MASTER LIST" onClose={() => { if (!busy) onClose() }}>
+  return <Modal title={`Edit ${editing.name}`} eyebrow="TOOL VALIDATIONS · MASTER LIST" onClose={() => { if (!busy) onClose() }}>
     <form onSubmit={submit}>
-      <label>Tool name<input required maxLength={200} disabled={locked} value={form.name} onChange={(event) => set({ name: event.target.value })} /><small>{locked ? 'From its source: the name and version are how it is matched, so they are not changed here.' : 'The same tool from a source later is matched by name (letter case, spaces and punctuation ignored) and version.'}</small></label>
+      <label>Tool name<input required maxLength={200} disabled={locked} value={form.name} onChange={(event) => set({ name: event.target.value })} /><small>{locked ? 'From its source: the name and version are how it is matched, so they are not changed here.' : 'Added by hand, in no source: it is removed at the next fetch or merge unless a source holds it — matched by name (letter case, spaces and punctuation ignored) and version.'}</small></label>
       <label>Version (optional)<input maxLength={60} disabled={locked} value={form.version} onChange={(event) => set({ version: event.target.value })} /><small>Different versions are separate entries.</small></label>
       <div className="form-row">
         <label>Validation date (optional)<input type="date" value={form.validationDate} onChange={(event) => set({ validationDate: event.target.value })} /><small>Changed here, it is kept when the sources are read again; emptied, the sources fill it.</small></label>
@@ -424,7 +428,7 @@ function ToolDialog({ env, editing, onClose }: { env: ToolValidationsEnv; editin
       <label>Due date (optional)<input type="date" value={form.dueDate} onChange={(event) => set({ dueDate: event.target.value })} /><small>Leave empty to use validation date + validity period ({defaultValidityMonths} months when none is given). An explicit due date wins. {preview.due ? `Due ${formatDate(preview.due)} (${dueFromLabel[preview.from === 'source' ? 'entered' : preview.from]}).` : 'No due date yet.'}</small></label>
       <label>Notes (optional)<textarea maxLength={2000} rows={3} value={form.notes} onChange={(event) => set({ notes: event.target.value })} /></label>
       {error && <Notice tone="error">{error}</Notice>}
-      <Actions busy={busy} onCancel={onClose} label={editing ? 'Save to Git' : 'Add tool'} why={env.store.reason} />
+      <Actions busy={busy} onCancel={onClose} label="Save to Git" why={env.store.reason} />
     </form>
   </Modal>
 }
@@ -500,7 +504,7 @@ function TeamDialog({ env, onClose }: { env: ToolValidationsEnv; onClose: () => 
   return <Modal title="Team settings" eyebrow="TOOL VALIDATIONS · SETTINGS" onClose={() => { if (!busy) onClose() }}>
     <form onSubmit={submit}>
       <label>Expiry window, team default (days)<input type="number" required min={1} max={maxExpiryDays} step={1} value={days} onChange={(event) => setDays(event.target.value)} /><small>What everyone sees on the Expiry list until they choose their own window. 60 days unless changed.</small></label>
-      <OwnersField label="Co-owners of the list (optional)" value={owners} onChange={setOwners} disabled={env.ownersReason} help={`They may add, correct and remove tools, set the team default and the sources and their mapping — as the Tool Owner does.${file.tabs.length ? ` They are also written as co-owners of the pages of the ${file.tabs.length} tab${file.tabs.length === 1 ? '' : 's'} (menu-layout.json), so they hold the page rights wherever a page is opened; co-owners added to a page by hand stay.` : ''}`} />
+      <OwnersField label="Co-owners of the list (optional)" value={owners} onChange={setOwners} disabled={env.ownersReason} help={`They may merge sources into the list, correct and remove tools, set the team default and the sources and their mapping — as the Tool Owner does.${file.tabs.length ? ` They are also written as co-owners of the pages of the ${file.tabs.length} tab${file.tabs.length === 1 ? '' : 's'} (menu-layout.json), so they hold the page rights wherever a page is opened; co-owners added to a page by hand stay.` : ''}`} />
       {error && <Notice tone="error">{error}</Notice>}
       <Actions busy={busy} onCancel={onClose} label="Save to Git" why={env.store.reason || pagesWhy} />
     </form>
@@ -667,7 +671,7 @@ function MappingDialog({ env, source, onClose }: { env: ToolValidationsEnv; sour
         : <CategoryField value={category} onChange={(next) => { setCategoryChoice(next); setError('') }} />}
       {category === 'documents' ? <>
         <Notice tone="info">A Validation Documents source needs no field mapping: its tab lists every column of its rows. It never adds to or changes the master list.</Notice>
-        {categoryOf(source) === 'tools' && fed > 0 && <Notice tone="warning">{fed} tool{fed === 1 ? '' : 's'} of the master list came from {source.name}: {fed === 1 ? 'it is' : 'they are'} removed from the list, with dates and notes, unless another source holds {fed === 1 ? 'it' : 'them'} or {fed === 1 ? 'it was' : 'they were'} added by hand (TVL-39).</Notice>}
+        {categoryOf(source) === 'tools' && fed > 0 && <Notice tone="warning">{fed} tool{fed === 1 ? '' : 's'} of the master list came from {source.name}: {fed === 1 ? 'it is' : 'they are'} removed from the list, with dates and notes, unless another source holds {fed === 1 ? 'it' : 'them'} (TVL-39).</Notice>}
       </> : <>
       {!source.mapping.confirmed && <Notice tone="warning">These are the app's guesses — check each field against the data, then save the mapping.</Notice>}
       {read.missing && <Notice tone="info">{read.missing} The fields offered are the saved ones only.</Notice>}
@@ -709,12 +713,17 @@ function MergeDialog({ env, source, onClose }: { env: ToolValidationsEnv; source
   </Modal>
 }
 
+// TVL-40: the tools only this source holds are removed with it, in the same save; those another source holds stay.
 function RemoveSourceDialog({ env, source, onClose }: { env: ToolValidationsEnv; source: ToolSource; onClose: () => void }) {
   const { busy, error, run } = useSaving(env, onClose)
   const linked = env.store.file.tools.filter((entry) => entry.sources[source.id]).length
+  const only = toolsOnlyIn(env.store.file, source.id), kept = linked - only.length
+  const list = only.length > 8 ? `${only.slice(0, 8).join(', ')} and ${only.length - 8} more` : only.join(', ')
   return <Modal title={`Remove the source ${source.name}`} eyebrow="TOOL VALIDATIONS · SOURCES" onClose={() => { if (!busy) onClose() }}>
-    <form onSubmit={(event) => { event.preventDefault(); void run(removeSource(env.store.file, source.id), `Tool Validations: remove source ${source.name}`, `Tool Validations · remove source ${source.name}`) }}>
-      <p>Remove <strong>{source.name}</strong> and its field mapping from the master list's sources? Its {linked} tool{linked === 1 ? '' : 's'} <strong>stay</strong> in the list (as added by hand when no other source has them). Its own page and data are not changed.</p>
+    <form onSubmit={(event) => { event.preventDefault(); void run(removeSource(env.store.file, source.id), `Tool Validations: remove source ${source.name}${only.length ? ` — ${only.length} removed from the master list: in no source any more` : ''}`, `Tool Validations · remove source ${source.name}`) }}>
+      <p>Remove <strong>{source.name}</strong> and its field mapping from the master list's sources? Its own page and data are not changed.</p>
+      {only.length > 0 && <Notice tone="warning">{only.length} tool{only.length === 1 ? '' : 's'} of the master list {only.length === 1 ? 'is' : 'are'} in no other source: {only.length === 1 ? 'it is' : 'they are'} <strong>removed</strong> from the list with this source, with dates and notes — {list}.</Notice>}
+      {kept > 0 && <p className="muted">{kept} tool{kept === 1 ? '' : 's'} another source holds stay{kept === 1 ? 's' : ''}.</p>}
       {error && <Notice tone="error">{error}</Notice>}
       <Actions busy={busy} onCancel={onClose} label={`Remove ${source.name}`} why={env.store.reason} danger />
     </form>

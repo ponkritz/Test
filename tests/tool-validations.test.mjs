@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { addMonths, addSource, toolListColumns, mergeSummary, aggregate, azureFieldOptions, azureInputs, azureLock, completionDated, dueFromText, azureValue, cleanDays, dayOf, daysLeftText, defaultValidityMonths, dueFromLabel, dueOf, editOf, editProblem, emptyFile, entryState, expiryRows, guessMapping, inputsFromRows, listReason, mappingFor, markMerged, mergeSource, mergeToolValidationsText, monthsOf, nameKey, openToolTab, toolTabs, ownersReason, parseToolValidations, removeSource, removeTool, saveTool, serializeToolValidations, setMapping, setTeam, sourceProblem, streamSourceId, toolKey, toolValidationsFile, addTab, addTabReason, customTabKey, customToolTabs, maxCustomTabs, moveTab, removeTab, renameTab, tabNameProblem, validityOf, bandCounts, bandFor, bandLabel, bandShort, bandsOf, defaultHighlights, highlightColours, highlightsProblem, maxHighlights, setHighlights, sortBands, categoryLabel, categoryOf, categoryProblem, feedsMasterList, setCategory, sourceCategories, guessAzureFields, noField, mapped } from '../src/toolValidations.ts'
+import { addMonths, addSource, toolListColumns, mergeSummary, aggregate, azureFieldOptions, azureInputs, azureLock, completionDated, dueFromText, azureValue, cleanDays, dayOf, daysLeftText, defaultValidityMonths, dueFromLabel, dueOf, editOf, editProblem, emptyFile, entryState, expiryRows, guessMapping, inputsFromRows, listReason, mappingFor, markMerged, mergeSource, mergeToolValidationsText, monthsOf, nameKey, openToolTab, toolTabs, ownersReason, parseToolValidations, removeSource, noHandAddReason, toolsOnlyIn, inNoSource, removeTool, saveTool, serializeToolValidations, setMapping, setTeam, sourceProblem, streamSourceId, toolKey, toolValidationsFile, addTab, addTabReason, customTabKey, customToolTabs, maxCustomTabs, moveTab, removeTab, renameTab, tabNameProblem, validityOf, bandCounts, bandFor, bandLabel, bandShort, bandsOf, defaultHighlights, highlightColours, highlightsProblem, maxHighlights, setHighlights, sortBands, categoryLabel, categoryOf, categoryProblem, feedsMasterList, setCategory, sourceCategories, guessAzureFields, noField, mapped } from '../src/toolValidations.ts'
 import { pagesOfFile, fileLabel } from '../src/gitWatch.ts'
 
 // TVL-01…TVL-13: the Tool Validations master list (tool-validations.json in Git), its sources, merges and expiry view.
@@ -61,9 +61,9 @@ test('TVL-04, TVL-05, TVL-39: a source merged in — new tools appended, values 
   file = first.file
   assert.equal(file.tools.find((entry) => entry.name === 'Minitab').addedBy, 'Diya Sharma')
   assert.equal(mergeSource(file, streamSourceId, [{ name: 'minitab', version: '21.0', validationDate: '2025-01-15' }, { name: 'LabVIEW', version: '2020', dueDate: '2026-11-14' }], at).file, file, 'the same data: the same file, nothing to save')
-  // A tool of the Tool Validations query is not changed by hand (TVL-30); LabVIEW leaves the query and stays, marked; a new tool comes.
+  // A tool of the Tool Validations query is not changed by hand (TVL-30); nor is a tool added by hand (TVL-40).
   assert.equal(saveTool(file, { ...editOf(file.tools.find((entry) => entry.name === 'Minitab')), validationDate: '2025-02-01' }, at, 'Diya Sharma', toolKey('Minitab', '21')), file, 'refused: the same file')
-  file = saveTool(file, { name: 'Excel Validator', version: '2', validationDate: '2025-02-01', validityMonths: '', dueDate: '', notes: '' }, at, 'Diya Sharma')
+  assert.equal(saveTool(file, { name: 'Excel Validator', version: '2', validationDate: '2025-02-01', validityMonths: '', dueDate: '', notes: '' }, at, 'Diya Sharma'), file, 'TVL-40: no tool added by hand — the same file')
   // TVL-39: LabVIEW leaves the query and is in no source any more: removed, with its dates; a new tool comes.
   const second = mergeSource(file, streamSourceId, [{ name: 'Minitab', version: '21', validationDate: '2025-06-01', validityMonths: 24 }, { name: 'Python', version: '3.11' }], at)
   assert.deepEqual([second.added, second.updated, second.gone, second.removed], [['Python'], ['Minitab'], ['LabVIEW'], ['LabVIEW']])
@@ -71,15 +71,20 @@ test('TVL-04, TVL-05, TVL-39: a source merged in — new tools appended, values 
   assert.equal(minitab.validationDate, '2025-06-01', 'follows the source')
   assert.equal(minitab.validityMonths, 24, 'follows the source')
   assert.equal(second.file.tools.find((entry) => entry.name === 'LabVIEW'), undefined, 'in no source any more: removed from the master list')
-  assert.ok(second.file.tools.find((entry) => entry.name === 'Excel Validator'), 'a tool added by hand stays')
+  assert.deepEqual(second.file.tools.map((entry) => entry.name), ['Minitab', 'Python'], 'only the tools a source holds')
   assert.match(mergeSummary(second), /^1 new, 1 updated, 1 no longer in the source \(1 removed from the master list: in no source any more\)$/)
   // Another source holding the same tool links the same entry — and keeps it while the query no longer holds it.
   const withSource = addSource(file, { kind: 'windchill', name: 'Tools export', ref: 'view-1', mapping: guessMapping('windchill', [['Tool', 'Tool'], ['Version', 'Version']]) })
-  const third = mergeSource(withSource, 'tools-export', [{ name: 'lab-view', version: '2020' }, { name: 'Excel Validator', version: '2', validationDate: '2025-06-01' }], at)
-  assert.deepEqual(third.added, [])
-  assert.equal(third.file.tools.find((entry) => entry.name === 'Excel Validator').validationDate, '2025-02-01', 'a date changed by hand is kept when a source other than Azure DevOps is read')
+  const exported = [{ name: 'lab-view', version: '2020' }, { name: 'Minitab', version: '21' }, { name: 'Excel Validator', version: '2', validationDate: '2025-06-01' }]
+  const third = mergeSource(withSource, 'tools-export', exported, at)
+  assert.deepEqual(third.added, ['Excel Validator'], 'a tool comes from a source (TVL-40)')
   assert.deepEqual(Object.keys(third.file.tools.find((entry) => entry.name === 'LabVIEW').sources), ['stream', 'tools-export'])
-  const fromQuery = mergeSource(third.file, streamSourceId, [{ name: 'Minitab', version: '21' }], at)
+  // A date of a tool from the export changed by hand (Edit) is kept when that source is read again.
+  const excel = third.file.tools.find((entry) => entry.name === 'Excel Validator')
+  const corrected = saveTool(third.file, { ...editOf(excel), validationDate: '2025-02-01' }, at, 'Diya Sharma', excel.key)
+  const again = mergeSource(corrected, 'tools-export', exported, at)
+  assert.equal(again.file.tools.find((entry) => entry.name === 'Excel Validator').validationDate, '2025-02-01', 'a date changed by hand is kept when a source other than Azure DevOps is read')
+  const fromQuery = mergeSource(again.file, streamSourceId, [{ name: 'Minitab', version: '21' }], at)
   assert.deepEqual([fromQuery.gone, fromQuery.removed], [['LabVIEW'], []], 'gone from the query, still in the export: kept')
   const labview = fromQuery.file.tools.find((entry) => entry.name === 'LabVIEW')
   assert.equal(entryState(labview), 'in-source', 'in a source')
@@ -87,12 +92,48 @@ test('TVL-04, TVL-05, TVL-39: a source merged in — new tools appended, values 
   assert.equal(mergeSummary(fromQuery), '0 new, 0 updated, 1 no longer in the source', 'nothing removed: the summary as before')
   const marked = markMerged(fromQuery.file, 'tools-export', at, 'Diya Sharma')
   assert.equal(marked.sources.find((source) => source.id === 'tools-export').mergedAt, at)
-  // A removed source takes its links, not its tools.
+  // TVL-40: a removed source takes its links and, in the same save, the tools only it held (LabVIEW, gone from the
+  // query, and Excel Validator); Minitab, which the query holds, stays.
+  assert.deepEqual(toolsOnlyIn(marked, 'tools-export'), ['Excel Validator', 'LabVIEW'])
   const removed = removeSource(marked, 'tools-export')
-  assert.equal(removed.tools.length, marked.tools.length)
-  assert.equal(entryState(removed.tools.find((entry) => entry.name === 'LabVIEW')), 'gone')
+  assert.deepEqual(removed.tools.map((entry) => [entry.name, Object.keys(entry.sources)]), [['Minitab', ['stream']]])
+  assert.deepEqual(removed.sources.map((source) => source.id), ['stream'])
   assert.equal(removeSource(marked, streamSourceId), marked, 'the Tool Validations query cannot be removed')
+  assert.deepEqual(toolsOnlyIn(marked, streamSourceId), [])
   assert.equal(sourceProblem(marked, 'windchill', 'view-1', 'Again'), 'This one is already a source.')
+})
+
+test('TVL-40: tools come from the sources only — a legacy tool added by hand (no source link) is removed at the next fetch or merge; Remove of a source removes the tools only it held, in the same save (TC-TVL-37)', () => {
+  const legacy = tool('Excel Validator', '2', { sources: {}, validationDate: '2025-02-01', manual: ['validationDate'], notes: 'by hand' })
+  const file = withSources([tool('Minitab', '21'), tool('JMP', '17', { sources: { 'tools-export': { inSource: true } } }), legacy])
+  const hand = file.tools.find((entry) => entry.name === 'Excel Validator')
+  assert.deepEqual([entryState(hand), inNoSource(hand)], ['manual', true], 'linked to no source: in no source')
+  assert.equal(inNoSource(file.tools.find((entry) => entry.name === 'Minitab')), false)
+  // The next fetch of the Tool Validations query (TVL-04) removes it, with its dates and notes — and says so.
+  const fetched = mergeSource(file, streamSourceId, [{ name: 'Minitab', version: '21' }], at)
+  assert.deepEqual([fetched.added, fetched.updated, fetched.gone, fetched.removed], [[], [], [], ['Excel Validator']])
+  assert.deepEqual(fetched.file.tools.map((entry) => entry.name), ['JMP', 'Minitab'])
+  assert.equal(mergeSummary(fetched), '0 new, 0 updated, 0 no longer in the source (1 removed from the master list: in no source any more)')
+  // So does a Merge into master list… of any other source.
+  assert.deepEqual(mergeSource(file, 'tools-export', [{ name: 'JMP', version: '17' }], at).removed, ['Excel Validator'])
+  // A legacy entry a source now holds is linked at that merge and stays.
+  const linked = mergeSource(file, 'tools-export', [{ name: 'JMP', version: '17' }, { name: 'excel validator', version: 'v2.0' }], at)
+  assert.deepEqual([linked.removed, Object.keys(linked.file.tools.find((entry) => entry.name === 'Excel Validator').sources)], [[], ['tools-export']])
+  assert.equal(linked.file.tools.find((entry) => entry.name === 'Excel Validator').validationDate, '2025-02-01', 'its date changed by hand stays (not an Azure DevOps source)')
+  // Without a legacy entry nothing changes: the same file, nothing to save.
+  assert.equal(mergeSource(fetched.file, streamSourceId, [{ name: 'Minitab', version: '21' }], at).file, fetched.file)
+  // A link to a source no longer in the file is dropped when read: the entry is in no source and goes at the next merge.
+  const orphan = parseToolValidations(fileWith([tool('Minitab', '21'), tool('Polyspace', 'R2024a', { sources: { gone: { inSource: true } } })])).file
+  assert.deepEqual(orphan.tools.find((entry) => entry.name === 'Polyspace').sources, {})
+  assert.deepEqual(mergeSource(orphan, streamSourceId, [{ name: 'Minitab', version: '21' }], at).removed, ['Polyspace'])
+  // Remove of a source: the tools only it held are removed in the same save; a legacy entry waits for the next merge.
+  assert.deepEqual(toolsOnlyIn(file, 'tools-export'), ['JMP'])
+  const without = removeSource(file, 'tools-export')
+  assert.deepEqual(without.tools.map((entry) => entry.name), ['Excel Validator', 'Minitab'])
+  assert.equal(without.sources.some((source) => source.id === 'tools-export'), false)
+  // Edit of a legacy entry is still allowed (TVL-10) — it stays in no source and goes at the next merge.
+  assert.equal(editProblem(file, { ...editOf(hand), notes: 'checked' }, hand.key), '')
+  assert.equal(saveTool(file, { ...editOf(hand), notes: 'checked' }, at, 'me', hand.key).tools.find((entry) => entry.name === 'Excel Validator').notes, 'checked')
 })
 
 test('TVL-06: validation date, validity period (months) and due date — an explicit due date wins; else validation date + period (TC-TVL-03)', () => {
@@ -169,21 +210,31 @@ test('TVL-07: each source is read with its field mapping — the guesses until i
   assert.deepEqual(mappingFor(file.sources[0], options), { name: '@title', periodUnit: 'years', confirmed: true, id: 'System.Id' }, 'TVL-34: a mapping saved before ID, Used by, Validated and Type guesses those')
 })
 
-test('TVL-10, TVL-11: tools added, corrected and removed by hand; only the Tool Owner and the co-owners, never without the roles (TC-TVL-06)', () => {
-  let file = parseToolValidations(null).file
-  const form = { name: 'Excel Validator', version: '2.0', validationDate: '', validityMonths: '', dueDate: '2026-12-01', notes: 'Spreadsheet checks' }
-  assert.equal(editProblem(file, { ...form, name: '  ' }), 'Enter the tool name (1 to 200 characters with a letter or digit).')
-  assert.equal(editProblem(file, { ...form, validityMonths: '0' }), 'The validity period is a whole number of months from 1 to 600.')
-  file = saveTool(file, form, at, 'Diya Sharma')
-  assert.equal(editProblem(file, { ...form, name: 'excel-validator', version: 'v2' }), 'This tool and version is already in the master list.')
-  const added = file.tools[0]
-  assert.deepEqual([added.name, added.version, added.dueDate, added.manual, added.notes, entryState(added), added.addedBy], ['Excel Validator', '2.0', '2026-12-01', ['dueDate'], 'Spreadsheet checks', 'manual', 'Diya Sharma'])
-  assert.equal(dueOf(added).from, 'entered')
+test('TVL-10, TVL-11, TVL-40: tools from a source corrected and removed by hand — never added by hand; only the Tool Owner and the co-owners, never without the roles (TC-TVL-06)', () => {
+  // TVL-40: the tools come from a source (here a Windchill export); none is added by hand.
+  const source = addSource(parseToolValidations(null).file, { kind: 'windchill', name: 'Tools export', ref: 'view-1', mapping: guessMapping('windchill', []), category: 'tools' })
+  let file = mergeSource(source, 'tools-export', [{ name: 'Excel Validator', version: '2.0' }, { name: 'JMP', version: '17' }], at, 'Diya Sharma').file
+  const added = file.tools.find((entry) => entry.name === 'Excel Validator')
+  const form = { ...editOf(added), dueDate: '2026-12-01', notes: 'Spreadsheet checks' }
+  assert.equal(editProblem(file, { ...form, name: '  ' }, added.key), 'Enter the tool name (1 to 200 characters with a letter or digit).')
+  assert.equal(editProblem(file, { ...form, validityMonths: '0' }, added.key), 'The validity period is a whole number of months from 1 to 600.')
+  assert.equal(editProblem(file, { ...form, name: 'jmp', version: 'v17' }, added.key), 'This tool and version is already in the master list.')
+  assert.equal(editProblem(file, form, added.key), '')
+  file = saveTool(file, form, at, 'Diya Sharma', added.key)
+  const corrected = file.tools.find((entry) => entry.name === 'Excel Validator')
+  assert.deepEqual([corrected.name, corrected.version, corrected.dueDate, corrected.manual, corrected.notes, entryState(corrected), corrected.addedBy, corrected.changedBy], ['Excel Validator', '2.0', '2026-12-01', ['dueDate'], 'Spreadsheet checks', 'in-source', 'Diya Sharma', 'Diya Sharma'])
+  assert.equal(dueOf(corrected).from, 'entered')
   // Emptying a field changed by hand gives it back to the sources.
-  file = saveTool(file, { ...editOf(added), dueDate: '' }, at, 'Diya Sharma', added.key)
-  assert.deepEqual(file.tools[0].manual, [])
-  assert.equal(file.tools[0].changedBy, 'Diya Sharma')
-  assert.equal(removeTool(file, added.key).tools.length, 0)
+  file = saveTool(file, { ...editOf(corrected), dueDate: '' }, at, 'Diya Sharma', corrected.key)
+  assert.deepEqual(file.tools.find((entry) => entry.name === 'Excel Validator').manual, [])
+  assert.equal(removeTool(file, corrected.key).tools.length, 1)
+  // TVL-40: a new tool — no key, or a key not in the list — is refused by the logic, with the reason, not only by the UI.
+  const newTool = { name: 'Python', version: '3.11', validationDate: '2025-01-01', validityMonths: '', dueDate: '', notes: '' }
+  assert.equal(noHandAddReason, 'Tools come from the sources only: add it to a source, e.g. a manual list (Setup → Sources).')
+  assert.equal(editProblem(file, newTool), noHandAddReason)
+  assert.equal(editProblem(file, newTool, toolKey('Python', '3.11')), noHandAddReason)
+  assert.equal(saveTool(file, newTool, at, 'Diya Sharma'), file, 'the same file')
+  assert.equal(saveTool(file, newTool, at, 'Diya Sharma', toolKey('Python', '3.11')), file, 'the same file')
   // Rights: fail closed, the Tool Owner, the co-owners.
   const owned = setTeam(file, 60, ['co.owner@example.com'])
   assert.match(listReason({ email: 'co.owner@example.com', readOnly: true, manager: false }, owned), /access roles are not loaded/)
@@ -195,8 +246,8 @@ test('TVL-10, TVL-11: tools added, corrected and removed by hand; only the Tool 
 })
 
 test('GIT-17, TVL-02: two saves of the master list are merged — tools by tool, sources by id, co-owners as sets; the file is mapped for “Newer data in Git” (TC-TVL-01)', () => {
-  const base = serializeToolValidations(parseToolValidations(fileWith([tool('Minitab', '21', { sources: {} })], { owners: ['a@example.com'] })).file)
-  const mine = serializeToolValidations(saveTool(setTeam(parseToolValidations(base).file, 45, ['a@example.com', 'b@example.com']), { name: 'JMP', version: '17', validationDate: '', validityMonths: '', dueDate: '', notes: '' }, at, 'me'))
+  const base = serializeToolValidations(parseToolValidations(fileWith([tool('Minitab', '21')], { owners: ['a@example.com'] })).file)
+  const mine = serializeToolValidations(mergeSource(setTeam(parseToolValidations(base).file, 45, ['a@example.com', 'b@example.com']), streamSourceId, [{ name: 'Minitab', version: '21' }, { name: 'JMP', version: '17' }], at).file)
   const theirs = serializeToolValidations(saveTool(setTeam(parseToolValidations(base).file, 60, []), { ...editOf(parseToolValidations(base).file.tools[0]), notes: 'checked' }, at, 'them', toolKey('Minitab', '21')))
   const merged = parseToolValidations(mergeToolValidationsText(base, mine, theirs, true)).file
   assert.deepEqual(merged.tools.map((entry) => `${entry.name}:${entry.notes ?? ''}`), ['JMP:', 'Minitab:checked'], 'both changes kept')
@@ -304,7 +355,7 @@ test('GIT-17, TVL-16: two saves of the tabs merged — by page id, a rename and 
   const mineLater = parseToolValidations(mergeToolValidationsText(base, mine, theirs, true)).file
   assert.deepEqual(mineLater.tabs.map((entry) => entry.pageId), ['a', 'b', 'd'], 'mine is later: my order; C stays removed')
   // Only one side touched the tabs: its change is taken, the other side's tools kept.
-  const tools = serializeToolValidations(saveTool(file, { name: 'JMP', version: '17', validationDate: '', validityMonths: '', dueDate: '', notes: '' }, at, 'me'))
+  const tools = serializeToolValidations(mergeSource(file, streamSourceId, [{ name: 'JMP', version: '17' }], at).file)
   const both = parseToolValidations(mergeToolValidationsText(base, tools, theirs, true)).file
   assert.deepEqual([both.tabs.map((entry) => entry.pageId), both.tools.map((entry) => entry.name)], [['b', 'a'], ['JMP']])
   // A file read without tabs merged with a save that added one: the added tab stays.
@@ -450,7 +501,7 @@ test('GIT-17, TVL-27: two saves of the highlight bands merged as one value — t
   const theirs = serializeToolValidations(setHighlights(file, [{ days: 45, colour: 'blue' }]))
   assert.deepEqual(parseToolValidations(mergeToolValidationsText(base, mine, theirs, true)).file.highlights, [{ days: 14, colour: 'red' }], 'mine is later')
   assert.deepEqual(parseToolValidations(mergeToolValidationsText(base, mine, theirs, false)).file.highlights, [{ days: 45, colour: 'blue' }], 'theirs is later')
-  const tools = serializeToolValidations(saveTool(file, { name: 'JMP', version: '17', validationDate: '', validityMonths: '', dueDate: '', notes: '' }, at, 'me'))
+  const tools = serializeToolValidations(mergeSource(file, streamSourceId, [{ name: 'Minitab', version: '21' }, { name: 'JMP', version: '17' }], at).file)
   const both = parseToolValidations(mergeToolValidationsText(base, tools, theirs, true)).file
   assert.deepEqual([both.highlights, both.tools.map((entry) => entry.name)], [[{ days: 45, colour: 'blue' }], ['JMP', 'Minitab']], 'only they changed the bands: theirs kept, my tool kept')
   const cleared = serializeToolValidations(setHighlights(file, []))
@@ -506,7 +557,7 @@ test('TVL-29: a tool from Azure DevOps takes the completion date as its validati
   assert.equal(completionDated(file, { ...minitab, manual: ['validationDate'] }), false)
 })
 
-test('TVL-30: a tool from Azure DevOps cannot be edited (but its notes) or removed here — Remove allowed once it is not in the source; hand and Windchill tools unchanged; a hand-added duplicate is refused (TC-TVL-27)', () => {
+test('TVL-30: a tool from Azure DevOps cannot be edited (but its notes) or removed here — Remove allowed once it is not in the source; hand and Windchill tools unchanged; a hand-made duplicate is refused (TC-TVL-27)', () => {
   let file = withSources([
     tool('Minitab', '21', { validationDate: '2025-03-10' }),
     tool('LabVIEW', '2020', { sources: { 'other-query': { inSource: true } } }),
@@ -535,10 +586,11 @@ test('TVL-30: a tool from Azure DevOps cannot be edited (but its notes) or remov
   assert.equal(removeTool(file, find('LabVIEW').key), file)
   assert.equal(saveTool(file, { ...editOf(find('JMP')), notes: 'checked' }, at, 'me', find('JMP').key).tools.find((entry) => entry.name === 'JMP').notes, 'checked')
   assert.equal(removeTool(file, find('Excel').key).tools.length, 3)
-  // Added by hand with the name and version of an Azure DevOps tool: matched (TVL-03), refused — never a second entry.
+  // A twin of an Azure DevOps tool by hand: never added (TVL-40), nor made by renaming another entry — matched (TVL-03), refused.
   const twin = { name: 'mini-tab', version: 'v21.0', validationDate: '', validityMonths: '', dueDate: '2099-01-01', notes: '' }
-  assert.equal(editProblem(file, twin), 'This tool and version is already in the master list. Comes from Azure DevOps (Tool Validations query): change it there.')
+  assert.equal(editProblem(file, twin), noHandAddReason)
   assert.equal(saveTool(file, twin, at, 'me'), file)
+  assert.equal(editProblem(file, { ...twin, notes: 'Spreadsheet' }, find('Excel').key), 'This tool and version is already in the master list. Comes from Azure DevOps (Tool Validations query): change it there.')
   // An entry left "not in source now" by an older version (no longer made, TVL-39): Remove allowed, Edit still locked.
   const legacy = { ...file, tools: file.tools.map((entry) => entry.name === 'Minitab' ? { ...entry, sources: { stream: { inSource: false } } } : entry) }
   assert.equal(entryState(legacy.tools.find((entry) => entry.name === 'Minitab')), 'gone')
@@ -550,7 +602,8 @@ test('TVL-30: a tool from Azure DevOps cannot be edited (but its notes) or remov
   file = merged.file
   assert.equal(find('Minitab'), undefined, 'removed from the master list')
   assert.ok(find('LabVIEW') && find('JMP'), 'the tools of the other sources stay')
-  // A tool added by hand that the query brings later: the query's values replace the hand ones, and it is locked.
+  // A legacy tool added by hand (TVL-40) that the query brings at the merge: linked, so it stays; the query's values
+  // replace the hand ones, and it is locked.
   const excel = find('Excel')
   assert.deepEqual([excel.validationDate, excel.dueDate, excel.manual], ['2025-01-01', undefined, []], 'the due date entered by hand cannot hide the expiry')
   assert.deepEqual(dueOf(excel), { due: '2027-01-01', from: 'default' })
