@@ -87,3 +87,23 @@ test('CI-15: the validation job packages the desktop app without an installer an
   const preload = read('electron/preload.cjs')
   for (const bridge of check.match(/bridges: \[([^\]]+)\]/)[1].split(',').map((name) => name.trim().replace(/'/g, ''))) assert.ok(preload.includes(`exposeInMainWorld('${bridge}'`), `${bridge} is a bridge of the desktop app`)
 })
+
+test('CI-15: the desktop check never waits without end — it stops after its limit naming the step, bounds closing the app and always exits (TC-CI-12)', { skip: process.platform === 'win32' && 'needs a POSIX shell script as the stuck program' }, async () => {
+  const { spawnSync } = await import('node:child_process')
+  const { mkdtempSync, writeFileSync, chmodSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const path = await import('node:path')
+  // A "program" that never starts the app, as a desktop app stuck on CI would: the check gives up after its limit.
+  const folder = mkdtempSync(path.join(tmpdir(), 'desktop-check-test-')), stuck = path.join(folder, 'stuck.sh')
+  writeFileSync(stuck, '#!/bin/sh\nexec sleep 20\n'); chmodSync(stuck, 0o755)
+  const started = Date.now()
+  const run = spawnSync(process.execPath, ['scripts/desktop-check.mjs', stuck], { env: { ...process.env, DESKTOP_CHECK_LIMIT_MS: '2000' }, encoding: 'utf8', timeout: 60_000 })
+  spawnSync('pkill', ['-f', stuck]); rmSync(folder, { recursive: true, force: true })
+  assert.equal(run.status, 1, `exit code 1 (stdout ${run.stdout}, stderr ${run.stderr})`)
+  assert.match(run.stderr, /Desktop check failed:\n- The check stopped after 2 s while starting the app\./)
+  assert.ok(Date.now() - started < 30_000, 'it stopped at its limit, not at the step limits')
+  // Each step is printed; closing the app is bounded and followed by killing it (with its child processes on Windows).
+  const check = read('scripts/desktop-check.mjs')
+  for (const part of ["at('starting the app')", "at('waiting for the window')", "at('reading the page')", "at('closing the app')", "within(app.close(), closeLimit", "within(page.evaluate(", "'taskkill', ['/pid', String(child.pid), '/T', '/F']", 'process.exit(0)']) assert.ok(check.includes(part), part)
+  assert.match(check, /checkLimit = limit\('DESKTOP_CHECK_LIMIT_MS', 300_000\), closeLimit = limit\('DESKTOP_CHECK_CLOSE_MS', 15_000\)/)
+})
