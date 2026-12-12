@@ -380,3 +380,61 @@ test('DSC-08: a change to a file of the PI review store in Git never raises a "n
   assert.deepEqual(pagesOfFile('data/pi-review/discussions/PI-26.4/rita-gomez.json', plan), { pages: [], loader: 'none' })
   assert.deepEqual(pagesOfFile('data/pi-review/discussions/checked.json', plan), { pages: [], loader: 'none' })
 })
+
+test('DSC-09: a check never writes a removal marker from an out-of-date count of 0 or a Discussion not read in full, and an entry read from Azure DevOps undoes a wrong marker (TC-DSC-16)', async () => {
+  const path = 'pi-review/discussions/PI-26.4/ana-silva.json'
+  const stored = { featureId: 3000, commentId: 30001, featureTitle: 'Feature 3000', pi: 'PI 26.4', by: ana, written: '2026-11-10T10:00:00Z', text: 'Feature Review for PI 26.4', learnings: 'Calibrate first' }
+  const theComment = { id: 30001, text: reviewText(), author: ana, date: '2026-11-10T10:00:00Z' }
+  const run = (git, features, read, extra = {}) => runCheck({ git, features, by: ben, start: '2026-09-21', read, rateWait: noWait, now: () => new Date('2026-12-12T09:00:00Z'), ...extra })
+
+  // 1. The review was posted and stored (saveAfterPost) after the last fetch, which still says 0 comments; no record yet.
+  resetStore()
+  let gh = fakeGitHub({ files: { [path]: serializePersonFile(fileOf([stored])) } })
+  let reads = []
+  let result = await run(storeGit(gh), [feature(3000, 0)], async (id) => { reads.push(id); return { capped: false, comments: [theComment] } })
+  assert.deepEqual(reads, [3000], 'a count of 0 with a stored review is read, not trusted')
+  assert.equal(result.markers, 0)
+  assert.equal(result.empty, 0, 'not counted as "without comments"')
+  let file = parsePersonFile(gh.read(path), 'PI-26.4')
+  assert.ok(!file.reviews.some(isMarker), 'no marker: the review is kept')
+  assert.equal(storedFor('PI-26.4', 3000, '2026-09-21')?.length, 1)
+  assert.equal(parseChecked(gh.read(checkedPath)).features[3000].count, 0)
+
+  // 2. Truly removed in Azure DevOps (read, and the comment is gone): the marker is still written.
+  resetStore()
+  gh = fakeGitHub({ files: { [path]: serializePersonFile(fileOf([stored])) } })
+  result = await run(storeGit(gh), [feature(3000, 0)], async () => ({ capped: false, comments: [] }))
+  assert.equal(result.markers, 1)
+  assert.ok(isMarker(parsePersonFile(gh.read(path), 'PI-26.4').reviews[0]))
+
+  // 3. A capped Discussion (not read in full) writes no marker; a Discussion that could not be read neither marks nor records.
+  resetStore()
+  gh = fakeGitHub({ files: { [path]: serializePersonFile(fileOf([stored])) } })
+  result = await run(storeGit(gh), [feature(3000, 5)], async () => ({ capped: true, comments: [] }))
+  assert.equal(result.markers, 0)
+  assert.ok(!parsePersonFile(gh.read(path), 'PI-26.4').reviews.some(isMarker))
+  resetStore()
+  gh = fakeGitHub({ files: { [path]: serializePersonFile(fileOf([stored])) } })
+  result = await run(storeGit(gh), [feature(3000, 5)], async () => { throw new Error('500') })
+  assert.equal(result.failed, 1)
+  assert.equal(result.markers, 0)
+  assert.equal(result.isFailed, true)
+  assert.ok(!parsePersonFile(gh.read(path), 'PI-26.4').reviews.some(isMarker))
+  assert.ok(!gh.files()[checkedPath] || !parseChecked(gh.read(checkedPath)).features[3000], 'not recorded as checked: the next check reads it again')
+
+  // 4. A wrong marker already in the store (written by an older version): the comment is read again — the entry replaces it.
+  resetStore()
+  const marker = { featureId: 3000, commentId: 30001, removedAt: '2026-12-01T00:00:00Z' }
+  gh = fakeGitHub({ files: { [path]: serializePersonFile(fileOf([marker])), [checkedPath]: serializeChecked({ schema: 1, kind: 'pi-review-checked', features: { 3000: { count: 0, changed: '2026-11-20T00:00:00Z', at: '2026-12-01T00:00:00Z' } } }) } })
+  reads = []
+  result = await run(storeGit(gh), [feature(3000, 1, '2026-12-05T00:00:00Z')], async (id) => { reads.push(id); return { capped: false, comments: [theComment] } })
+  assert.deepEqual(reads, [3000])
+  assert.equal(result.stored, 1)
+  file = parsePersonFile(gh.read(path), 'PI-26.4')
+  assert.equal(file.reviews.length, 1)
+  assert.ok(!isMarker(file.reviews[0]), 'the marker is replaced by the review read from Azure DevOps')
+  assert.equal(file.reviews[0].commentId, 30001)
+  assert.equal(storedFor('PI-26.4', 3000, '2026-09-21')?.length, 1)
+  // Outside the check a marker still wins (DSC-05): a queued save cannot bring a removed review back.
+  assert.ok(isMarker(mergeEntries([marker], [stored])[0]))
+})

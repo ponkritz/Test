@@ -476,6 +476,11 @@ export interface CheckInput {
   progress?: (text: string) => void; now?: () => Date; sleep?: (ms: number) => Promise<void>; concurrency?: number
 }
 export interface CheckResult { planned: number; read: number; empty: number; stored: number; markers: number; failed: number; notStored: { id: number; why: string }[]; stopped: '' | 'rate-limit' | 'access' | 'git'; error: string; commits: number; lastCheck: boolean; text: string; isFailed: boolean }
+// DSC-09: an entry the check made from a comment of a Discussion read in full, over a marker of the same comment: the
+// comment is in Azure DevOps, so the marker was written by mistake (e.g. from an out-of-date count of 0).
+const revives = (current: StoreEntry | undefined, entry: StoreEntry) => Boolean(current) && isMarker(current!) && !isMarker(entry)
+// The store holds a review (not a marker) of this Feature in a PI folder in memory.
+const hasStoredReview = (id: number) => [...folders.values()].some((state) => state.status === 'ready' && state.byFeature.has(id))
 const sameEntry = (a: StoreEntry | undefined, b: StoreEntry) => Boolean(a) && JSON.stringify(ordered(a!)) === JSON.stringify(ordered(b))
 // DSC-09: one check — the plan against the record, then per batch of at most 50 Features: their Discussions read (6 at a
 // time, the wait and stop of PIR-06), each headed review on or after the start filed under its author's file of its
@@ -504,7 +509,10 @@ export async function runCheck(input: CheckInput): Promise<CheckResult> {
     for (let index = 0; index < batches.length || (index === 0 && weekly); index++) {
       const batch = batches[index] ?? []
       const comments = new Map<number, { comments: WorkItemComment[]; capped: boolean }>()
-      const toRead = batch.filter((item) => item.commentCount !== 0)
+      // DSC-09: a Feature fetched with a count of 0 is not read — unless the store holds reviews of it: then the count
+      // of the last fetch is out of date (a review posted since), and only a read may say they were removed.
+      const toRead = batch.filter((item) => item.commentCount !== 0 || hasStoredReview(item.id))
+      result.empty -= toRead.filter((item) => item.commentCount === 0).length
       let bulk: BulkReadResult = { read: 0, failed: 0, unread: [], stopped: '' }
       if (toRead.length) {
         progress(`Checking PI reviews · ${done} of ${total}`)
@@ -515,7 +523,7 @@ export async function runCheck(input: CheckInput): Promise<CheckResult> {
       const writes = new Map<string, { folder: string; person: string; entries: StoreEntry[]; features: Set<number> }>()
       const add = (path: string, folder: string, person: string, entry: StoreEntry) => { const target = writes.get(path) ?? { folder, person, entries: [], features: new Set<number>() }; target.entries.push(entry); target.features.add(entry.featureId); writes.set(path, target) }
       const records: Record<string, CheckedRecord> = {}, stamp = now().toISOString()
-      const checkedItems = batch.filter((item) => item.commentCount === 0 || comments.has(item.id))
+      const checkedItems = batch.filter((item) => comments.has(item.id) || (item.commentCount === 0 && !toRead.includes(item)))
       for (const item of checkedItems) {
         const discussion = comments.get(item.id) ?? { comments: [], capped: false }
         let skipped = 0
@@ -528,8 +536,9 @@ export async function runCheck(input: CheckInput): Promise<CheckResult> {
           if (!path) { skipped += 1; result.notStored.push({ id: item.id, why: notStoredText['no-name'] }); continue }
           add(path, folder, made.entry.by, made.entry)
         }
-        // Markers: a stored entry of this Feature (on or after the start) whose comment is no longer in the Discussion.
-        if (!discussion.capped) {
+        // Markers: a stored entry of this Feature (on or after the start) whose comment is no longer in the Discussion —
+        // only from a Discussion read here in full, never from a count of 0 (a marker is permanent, DSC-05).
+        if (comments.has(item.id) && !discussion.capped) {
           const present = new Set(discussion.comments.map((comment) => comment.id))
           for (const [folder, state] of folders) {
             if (state.status !== 'ready') continue
@@ -554,10 +563,12 @@ export async function runCheck(input: CheckInput): Promise<CheckResult> {
             try { file = before ? parsePersonFile(before, target.folder) : { schema: 1, kind: personKind, person: target.person, pi: piOfFolder(target.folder), reviews: [] } }
             catch (failure) { for (const id of target.features) result.notStored.push({ id, why: `${path} is not used (${failure instanceof Error ? failure.message : String(failure)})` }); continue }
             const current = new Map(file.reviews.map((entry) => [pairKey(entry), entry]))
-            const changes = target.entries.filter((entry) => { const merged = pickEntry(current.get(pairKey(entry)), entry); return merged === entry && !sameEntry(current.get(pairKey(entry)), entry) })
+            const changes = target.entries.filter((entry) => { const now = current.get(pairKey(entry)); const merged = revives(now, entry) ? entry : pickEntry(now, entry); return merged === entry && !sameEntry(now, entry) })
             if (!changes.length) continue
+            // DSC-09: the comment of a marker is in the Discussion just read — the marker was wrong and the entry replaces it.
+            const revived = new Set(changes.filter((entry) => revives(current.get(pairKey(entry)), entry)).map(pairKey))
             let text: string
-            try { text = checkLimits({ ...file, reviews: mergeEntries(file.reviews, changes) }, path) } catch (failure) { for (const id of target.features) result.notStored.push({ id, why: failure instanceof Error ? failure.message : String(failure) }); continue }
+            try { text = checkLimits({ ...file, reviews: mergeEntries(file.reviews.filter((entry) => !revived.has(pairKey(entry))), changes) }, path) } catch (failure) { for (const id of target.features) result.notStored.push({ id, why: failure instanceof Error ? failure.message : String(failure) }); continue }
             written[path] = text
             for (const entry of changes) counted[isMarker(entry) ? 'markers' : 'stored'] += 1
           }
