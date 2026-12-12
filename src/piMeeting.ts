@@ -35,7 +35,7 @@ import { accentOf, completionSlides, execStyle, executiveSlides, featuresPerGrou
 import type { MeetingExec } from './piMeetingData.ts'
 import { epicReleaseSlides } from './piMeetingEpicReleases.ts'
 import { toolSlides, type MeetingTools } from './piMeetingTools.ts'
-export { maxToolRows, moreToolsText, noToolsText, nothingExpiringText, toolSlides, toolsNotRead, type MeetingTool, type MeetingTools } from './piMeetingTools.ts'
+export { maxToolRows, moreToolsText, noToolsText, nothingExpiringText, toolSlides, toolsNotRead, type MeetingCompleted, type MeetingTool, type MeetingTools } from './piMeetingTools.ts'
 export { displayName, scrub, text } from './piMeetingText.ts'
 export { isMeetingPath, maxMeetingBytes, meetingBuiltOf, meetingBytes, meetingFileName, meetingFolder, meetingPath, meetingsFolder, meetingStamp, piSlug, savedMeetingsKey } from './piMeetingFile.ts'
 

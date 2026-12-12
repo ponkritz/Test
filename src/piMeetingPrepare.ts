@@ -152,8 +152,9 @@ export function prepareMeeting({ pi, rows, setup, start, config, pat, readBlocke
     // PIR-204: the open risks as read now (the slide keeps those of this PI's Features and those without a Feature).
     if (risks) { progress('Reading the risks…'); const read = await risks(); meeting.risks = read.risks; if (read.note) meeting.risksNote = read.note; if (read.hidden?.length) meeting.risksHidden = read.hidden; if (read.ordered) meeting.risksOrdered = true; if (read.fields) { meeting.risksFields = read.fields.slice(0, maxRiskSlideFields); meeting.risksTitle = read.title; const more = read.fields.slice(maxRiskSlideFields).map((field) => field.label); if (more.length) meeting.risksMore = more } }
     // PIR-228: the Tool Validations master list as read now, for the Tools slide (the full deck only: a scoped Review
-    // has no Tools slide, PIR-181); the counts on the build's UTC day with the team default window.
-    if (tools && !scoped) { progress('Reading the Tool Validations master list…'); const read = await tools(today); meeting.tools = read.tools; if (read.note) meeting.toolsNote = read.note }
+    // has no Tools slide, PIR-181); the counts on the build's UTC day with the team default window; PIR-229: the validations
+    // completed in the PI's dates (span: piSpanOf, the same dates as the executive figures), none when it has no dates.
+    if (tools && !scoped) { progress('Reading the Tool Validations master list…'); const read = await tools(today, span ? { start: span.start, end: span.end } : undefined); meeting.tools = read.tools; if (read.note) meeting.toolsNote = read.note }
     return { meeting, readNote }
   } }
 }
