@@ -29,6 +29,8 @@ export function useGitSaveQueue(config: GitConfig | null, { seenText, saving, re
   }
   const queueState = (file: string): QueueState => (config ? queueStates[siblingConfig(config, file).path] : undefined) ?? { waiting: 0, failed: 0, error: '' }
   const retryQueued = (file: string) => config ? queue.current.retry(siblingConfig(config, file).path) : Promise.resolve([])
-  return { queue, queued, queueText, queueState, retryQueued }
+  // M02-003: a failed save the caller keeps itself (with Retry and Discard) taken out of the queue.
+  const handOverQueued = (failure: unknown) => queue.current.handOver(failure)
+  return { queue, queued, queueText, queueState, retryQueued, handOverQueued }
 }
 export type GitSaveQueue = ReturnType<typeof useGitSaveQueue>
