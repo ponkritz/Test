@@ -1261,7 +1261,7 @@ Re-checked on 2026-12-12 against `main` at `5f8802f` (v18.12.1), after about 40 
 | M08-023 | One 541-line workflow | 547 lines | Still open |
 | M01-189 | `e2e/shell.e2e.mjs` 2,118 lines | 2,130 lines | Still open |
 
-**New since the review (M10-001, Open Item, Medium):** four modules added after `92d34d4` are over 400 lines and were never reviewed — `src/piReviewStore.ts` (724), `src/records.ts` (630), `src/pages/PiReviewTestingPage.tsx` (531) and `src/recordFields.ts` (419). Only their size was checked. Include them in the next review and split them by concern, as #145 and #146 did, before they grow.
+**New since the review (M10-001, Open Item, Medium):** four modules added after `92d34d4` are over 400 lines and were never reviewed — `src/piReviewStore.ts` (724), `src/records.ts` (630), `src/pages/PiReviewTestingPage.tsx` (531) and `src/recordFields.ts` (419). Only their size was checked. Include them in the next review and split them by concern, as #145 and #146 did, before they grow. **Reviewed since:** see [2026-12-12-m10-modules-review.md](2026-12-12-m10-modules-review.md) (all six roles at `37f4e798`; 89 findings M10-002…M10-090, 2 Critical; module splits in its §5).
 
 **Not re-measured:** the long-line findings M03-293 and M07-209.
 
