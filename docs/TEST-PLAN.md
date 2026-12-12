@@ -490,6 +490,8 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-CON-112 Backlog Health lists Time Writing items, not counted** — Req CON-152, CON-40 — L1 `time-writing-sprint.test.mjs` ("CON-152: Backlog Health lists Time Writing items in In older Sprints and Unassigned after the counted rows, marked in the export, and leaves them out of the counts (TC-CON-112)", "ATM-33, CON-152: splitCounted keeps the order and parts the listed rows into counted and Time Writing (not counted); the note and the marker"): a Time Writing story and month Task in an ended Sprint are listed in In older Sprints after the work rows, unassigned ones in Unassigned; the counts take only the work rows; the CSV and Export Work Item Type read "… · Time Writing · not counted"; E2E `time-writing-sprint.e2e.mjs` ("TC-BKL-50: …"): the In older Sprints tile shows 1 with "+ 2 Time Writing, not counted", the tab reads "In older Sprints (1)", #220 and #221 are listed after #210 with the pill "Time Writing · not counted", the table count reads "1 item (+ 2 Time Writing, not counted)"; browser check: the tile turns red only for counted rows; Export CSV carries the marker in Work Item Type.
 
+**TC-CON-113 An edit needs the right of each field it changes** — Req CON-94, CON-105, CON-102 — L1 `access.test.mjs` ("CON-94 (M01-005): the write guard refuses an edit that changes State, Iteration or hours without their rights; a title-only edit needs only Edit the fields (TC-CON-113)": with only work.edit an edit of State, of the Iteration Path, of Completed Work and a mixed edit are refused and nothing is sent, a title / description / Assigned to edit is sent with the title fields only; work.state alone sends a State edit but not State with a title; work.move alone sends an Iteration edit; all four send the mixed edit; "CON-94: every permission is Allow, Deny or Not set per role …" — `writePermissions` of edit-work-item per field: title → work.edit, state → work.state, iterationPath → work.move, the mix → all four, no field → work.edit); E2E `edit-work-item-rights.e2e.mjs` ("TC-CON-113: without “Change the state” and “Move to another Sprint or PI” the Edit form disables State and Sprint and says why; a title change is saved alone"); browser check with a role that may edit the fields but not change the state or move (Role rights: Allow work.edit, Not set work.state and work.move): Edit on a User Story shows State and Sprint disabled, the line "Your role does not allow “Change the state (Active, Closed), Close Features”, “Move to another Sprint or PI (Sprint check, PI check)”…" under them; change the title and Save — saved; in Azure DevOps the item's history shows the title change only.
+
 ### 6.3 Fetch and auto-save
 
 **TC-FET-01 Query fetch with parents** — Req FET-02, FET-03
@@ -993,7 +995,7 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-CON-65 Several roles per person** — Req CON-104, CON-94 — L1 `access.test.mjs` ("CON-104: a person can hold several roles — the People section sets them all, in the matrix order; none removes the person; their rights are the union (TC-CON-65)"); browser check with Git storage and Manage access: in People & roles → People open a person, Edit, tick Scrum Master and Product Owner and Save — both are saved in access.json and the person sees both roles' menu areas; unticking one keeps the other; Role rights → Check access names both roles.
 
-**TC-CON-66 Hours and moving disabled inside the forms** — Req CON-105, CON-102 — browser check with a role that may create and edit work items but not enter hours or move (Role rights: Allow azure.write and work.edit, Not set work.hours and work.move): Edit on a Task shows Original Estimate and Completed Work disabled with the line "Your role does not allow “Enter planned and actual hours”…"; changing a Feature's PI shows "Also move its open User Stories" disabled with the reason; ＋ Time Writing Task shows the hours fields disabled and the line "… The month Tasks are created without hours.", and Add still creates the Tasks; with the rights all are enabled.
+**TC-CON-66 Hours and moving disabled inside the forms** — Req CON-105, CON-102 — browser check with a role that may create and edit work items but not enter hours or move (Role rights: Allow azure.write and work.edit, Not set work.hours and work.move): Edit on a Task shows Original Estimate and Completed Work disabled with the line "Your role does not allow “Enter planned and actual hours”…"; changing a Feature's PI shows "Also move its open User Stories" disabled with the reason; ＋ Time Writing Task shows the hours fields disabled and the line "… The month Tasks are created without hours.", and Add still creates the Tasks; with the rights all are enabled. *Changed 12 Dec 2026 (CON-105, M01-005):* without work.move the Feature's PI select itself is disabled with the reason (so Also move its open User Stories is not reached); without work.state the State select is disabled; see TC-CON-113.
 
 
 **TC-CON-44 DP and DHFI defaults** — Req CON-76 — L1 `connections.test.mjs` ("pre-filled connections from the shared setup …": DP reads the Release work items of DHP with DDTDate, SourceProgram, PsName and Release; DHFI [Approved] reads the DHP.Vault documents, hidden from the menu); browser check in a fresh browser with only the on-prem PAT: Settings → Azure DevOps → Stream mapping → Set up DP, Pedestal and DHFI from their defaults; Release Details → DP lists Release items for the DDT month; Get started shows the release streams step done.
@@ -4900,7 +4902,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | CON-91 | TC-ACC-04 |
 | CON-92 | TC-ACC-04, TC-ACC-05 |
 | CON-93 | TC-CON-57, TC-CMR-03 |
-| CON-94 | TC-CON-58, TC-OND-06, TC-CON-70, TC-CON-71, TC-PUB-01, TC-REC-04, TC-CON-90 |
+| CON-94 | TC-CON-58, TC-OND-06, TC-CON-70, TC-CON-71, TC-PUB-01, TC-REC-04, TC-CON-90, TC-CON-113 |
 | CON-95 | TC-CON-59, TC-CON-60 |
 | CON-96 | TC-CON-60 |
 | CON-97 | TC-CON-60 |
@@ -4908,7 +4910,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | CON-99 | TC-CON-61, TC-CON-68 |
 | CON-100 | TC-CON-62 |
 | CON-101 | TC-CON-63, TC-CON-64, TC-PIR-200 |
-| CON-102 | TC-CON-64 |
+| CON-102 | TC-CON-64, TC-CON-113 |
 | QV-20 | TC-QV-06 |
 | QV-21 | TC-QV-07 |
 | CON-21, CON-22 | TC-CON-08 |
@@ -5575,7 +5577,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | OND-144 | TC-OND-145 |
 | CON-103 | TC-OND-06, TC-OND-07, TC-OND-13, TC-PUB-01 |
 | CON-104 | TC-CON-65 |
-| CON-105 | TC-CON-66 |
+| CON-105 | TC-CON-66, TC-CON-113 |
 | STR-01 | TC-STR-03, TC-STR-06 |
 | STR-02 | TC-STR-01, TC-STR-05, TC-STR-06 |
 | STR-03 | TC-STR-04, TC-STR-05, TC-STR-06, TC-CMR-10 |
@@ -6285,7 +6287,7 @@ Test data for this section (TD-PRT): synthetic only — Git storage connected wi
 | UC-19 | TC-INS-04, TC-CI-01, TC-CI-02, TC-CI-03, TC-CI-07, TC-CI-08, TC-DOC-03 |
 | UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04, TC-DOC-05, TC-DOC-06 |
 | UC-21 | TC-SCR-01, TC-NAV-53, TC-NAV-54, TC-NAV-55, TC-CON-105, TC-CON-112 |
-| UC-22 | TC-ACC-01, TC-ACC-02, TC-CON-57, TC-CON-58, TC-CON-63, TC-CON-64, TC-CON-65, TC-CON-66, TC-PGB-06, TC-GIT-15, TC-MYD-07, TC-CON-70, TC-CON-71, TC-LST-07, TC-CON-73, TC-CON-90, TC-CON-91, TC-CON-92, TC-CON-93, TC-CON-94, TC-CON-95, TC-CON-110 |
+| UC-22 | TC-ACC-01, TC-ACC-02, TC-CON-57, TC-CON-58, TC-CON-63, TC-CON-64, TC-CON-65, TC-CON-66, TC-PGB-06, TC-GIT-15, TC-MYD-07, TC-CON-70, TC-CON-71, TC-LST-07, TC-CON-73, TC-CON-90, TC-CON-91, TC-CON-92, TC-CON-93, TC-CON-94, TC-CON-95, TC-CON-110, TC-CON-113 |
 | UC-23 | *(Retired — QE Mapping removed, see TC-NAV-54)* TC-QEM-01…10 |
 | UC-24 | TC-PCK-01…10 |
 | UC-25 | TC-WSP-01…07 |
