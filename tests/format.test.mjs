@@ -55,7 +55,7 @@ test('NAV-58: the sidebar headings in sentence case with the area square, plain 
   const sidebar = read('src/AppSidebar.tsx'), home = read('src/pages/HomePage.tsx'), tiles = read('src/appHomeTiles.ts'), css = read('src/fresh.css')
   // The headings: sentence case (no toUpperCase), "Admin" for Settings, each with the square of its area.
   assert.ok(!/group\.toUpperCase\(\)/.test(sidebar) && !/>ADMIN</.test(sidebar) && !/>PINNED</.test(sidebar))
-  assert.match(sidebar, /const sentenceCase = \(text: string\) => text\.charAt\(0\) \+ text\.slice\(1\)\.toLowerCase\(\)/)
+  assert.match(sidebar, /'Data Insights': 'Data insights', 'My Work': 'My work', 'I&D Board': 'I&D board'/); assert.match(sidebar, /const sentenceCase = \(group: string\) => builtInHeadings\[group\] \?\? group/)
   assert.match(sidebar, /nav-group-dot nav-group-dot-\$\{groupTone\(group\)\}/)
   // QMS-0025: the backlog's Views right under Home, outside every group.
   assert.match(sidebar, /nav-section nav-home[^\n]*access\.sees\('board'\)[^\n]*views\.filter\(\(entry\) => !entry\.readOnly\)/)

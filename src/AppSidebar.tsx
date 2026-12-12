@@ -19,7 +19,9 @@ type OnDemandPage = OnDemandStore['pages'][number]
 
 // The side menu of the app shell (split from App.tsx): the brand, Expand all / Collapse all and every menu group.
 // Sidebar group headings in sentence case, each with the dot of its area (the colour of its Home tile).
-const sentenceCase = (text: string) => text.charAt(0) + text.slice(1).toLowerCase()
+const builtInHeadings: Record<string, string> = { 'Data Insights': 'Data insights', 'My Work': 'My work', 'I&D Board': 'I&D board', 'Release Details': 'Release details', 'Other views': 'Other views', 'On-Demand': 'On-demand', 'Data & governance': 'Data & governance' }
+// A built-in group in sentence case; a group of the page builder as its owner named it.
+const sentenceCase = (group: string) => builtInHeadings[group] ?? group
 const groupTone = (group: string) => ({ 'Data Insights': 'insights', 'My Work': 'work', 'Release Details': 'release', Settings: 'admin' } as Record<string, string>)[group] ?? 'other'
 
 export interface AppSidebarProps {
