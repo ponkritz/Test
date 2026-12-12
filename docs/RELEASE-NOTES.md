@@ -2,6 +2,13 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v18.11.3 — 2026-12-12
+
+**Documentation**
+- **Independent review of the whole code base** — all six reviewer roles read every source, script, CI and test file in full (23 slices, 488 files; 141 reports, 2,947 findings merged into 2,361: 53 Critical, 222 High, 973 Medium, 1,113 Low). The report gives verdicts on the three CLAUDE.md constraints, 22 cross-cutting themes, the known issues and backlog items re-checked, decisions needed from the product owner and ordered recommendations; the complete findings table is a separate file, and the 141 reviewers' full reports with the evidence for every finding are kept beside them (`docs/reviews/2026-12-12-independent-review.md`, `docs/reviews/2026-12-12-independent-review-findings.md`, `docs/reviews/2026-12-12-reports/`). No code is changed.
+
+PR #150.
+
 ## v18.11.2 — 2026-12-12
 
 **Dependencies**
