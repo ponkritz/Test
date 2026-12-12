@@ -2396,7 +2396,7 @@ Not part of the counts above, which are for commit `92d34d4`.
 
 | Ref | Found by | Category | Severity | Was | Location | Finding | Recommendation | Confidence | Theme |
 |---|---|---|---|---|---|---|---|---|---|
-| M10-001 | review-lead (re-check) | Open Item | Medium | — | src/piReviewStore.ts (724 lines); src/records.ts (630); src/pages/PiReviewTestingPage.tsx (531); src/recordFields.ts (419) | Four modules added after the reviewed commit are over 400 lines and were never reviewed: `piReviewStore.ts` and `records.ts` are already among the 15 largest source files. Only their size was checked here, not their content. | Include them in the next review, and split them by concern the way #145 and #146 split `App.tsx` and `useGitStorage.ts`, before they grow further. | High | 9 |
+| M10-001 | review-lead (re-check) | Open Item | Medium | — | src/piReviewStore.ts (724 lines); src/records.ts (630); src/pages/PiReviewTestingPage.tsx (531); src/recordFields.ts (419) | Four modules added after the reviewed commit are over 400 lines and were never reviewed: `piReviewStore.ts` and `records.ts` are already among the 15 largest source files. Only their size was checked here, not their content. | Include them in the next review, and split them by concern the way #145 and #146 split `App.tsx` and `useGitStorage.ts`, before they grow further. Reviewed since: [2026-12-12-m10-modules-review.md](2026-12-12-m10-modules-review.md) (89 findings M10-002…M10-090; splits in its §5). | High | 9 |
 
 ## Merge notes per stage
 
