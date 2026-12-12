@@ -37,11 +37,12 @@ import type { GitStorage } from '../useGitStorage'
 import type { HistoryFile } from '../history'
 import type { WindchillInput } from '../cumulativeReleases'
 import type { PageProps } from './types'
+import { toolsReader } from '../piMeetingTools'
 import '../piReviewTesting.css'
 
 // PRT-01…PRT-21 PI Review Testing (preview): the FULL PI Review Meeting of the chosen PI — built as PI Review → Open PI
 // Meeting / Conduct PI Meeting builds it (prepareMeeting: the same Features, Discussions, PI review store, executive
-// figures, risks, team template, groups, Slides order and hidden kinds) — plus the team's question → action slides,
+// figures, risks, the Tool Validations master list (PIR-228), team template, groups, Slides order and hidden kinds) — plus the team's question → action slides,
 // added through the meeting's one extension point (Meeting.extra, PRT-15). Review / Conduct, Download HTML and Download
 // .pptx as in the meeting, in this page's OWN arrangement (kept in pi-review-testing/PI-<pi>.json with the Actions, focus
 // areas and action list — never the real meeting's arrangement.json, PRT-17); the downloads are not saved to Git
@@ -159,7 +160,7 @@ export function PiReviewTestingPage(props: PiReviewTestingProps) {
   const openDeck = () => {
     if (openWhy) return
     const scoped = !scope.full, at = new Date(), forPi = label
-    const { prepare } = prepareMeeting({ pi, rows, setup, start, config, pat, readBlocked, viewer: poster, context, scope, risks: risksReader(git, isSample || azure.isSample), store: storeOf }, scoped, at)
+    const { prepare } = prepareMeeting({ pi, rows, setup, start, config, pat, readBlocked, viewer: poster, context, scope, risks: risksReader(git, isSample || azure.isSample), tools: toolsReader(git, isSample || azure.isSample), store: storeOf }, scoped, at)
     runInBackground(jobKey, `PI Review Testing · ${forPi} · on screen`, async (progress) => {
       try {
         const { meeting, readNote } = await prepare(progress)
