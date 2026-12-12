@@ -365,7 +365,7 @@ test('DSC-08, DSC-12: the pages\' hints and lines — changed since the check, n
 test('DSC-14: the store is loaded on demand — the modules of the main script import it only with import() or as a type; the pages that use it are lazy (TC-DSC-14)', async () => {
   const { readFileSync } = await import('node:fs')
   const source = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8')
-  for (const path of ['App.tsx', 'useGitStorage.ts', 'piReviewWriter.ts', 'usePiMeeting.ts', 'piMeetingPrepare.ts', 'reviewEnv.ts', 'components/CloseItemsDialog.tsx']) {
+  for (const path of ['App.tsx', 'useGitStorage.ts', 'useGitTracking.ts', 'useGitSaveQueue.ts', 'useGitPlanning.ts', 'useGitUpdateWatch.ts', 'useGitSharedFiles.ts', 'useGitViews.ts', 'useGitRecords.ts', 'useGitMeetings.ts', 'useGitPageFiles.ts', 'useGitRowPages.ts', 'useGitSnapshots.ts', 'piReviewWriter.ts', 'usePiMeeting.ts', 'piMeetingPrepare.ts', 'reviewEnv.ts', 'components/CloseItemsDialog.tsx']) {
     const text = source(path)
     assert.doesNotMatch(text, /^\s*import\s+(?!type\b)[^;]*from\s+'\.{1,2}\/(?:\.\.\/)?piReviewStore'/m, `${path} imports the store statically`)
   }

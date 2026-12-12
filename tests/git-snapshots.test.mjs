@@ -84,7 +84,9 @@ test('GIT-47: at start the on-prem views\' data is read only after the setup and
 })
 
 test('GIT-47: the files are read one after another and each is applied as soon as it is read, with a turn for the browser between files (TC-GIT-46)', () => {
-  const hook = code('src/useGitStorage.ts')
+  // useGitStorage.ts and the useGit*.ts parts it is split into (one hook).
+  const useGitStorageMain = code('src/useGitStorage.ts')
+  const hook = [useGitStorageMain, ...[...useGitStorageMain.matchAll(/^import .* from '\.\/(useGit\w+)'\r?$/gm)].map((part) => code(`src/${part[1]}.ts`))].join('\n')
   const pull = hook.slice(hook.indexOf('async function pullSnapshots('), hook.indexOf('async function pullSnapshot('))
   const loop = pull.slice(pull.indexOf('for (const [index, entry] of entries.entries())'))
   assert.ok(loop.indexOf('window.setTimeout(resolve, 0)') < loop.indexOf('readRawFile('), 'a turn before each file but the first')
