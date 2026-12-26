@@ -2,7 +2,7 @@ import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { seedState } from '../src/seed.ts'
 import { connectionPresetsFixture as connectionPresets } from '../tests/fixtures/connectionPresets.mjs'
-import { infoText, openPage, openTeamMembers, startApp } from './helpers.mjs'
+import { infoText, openPage, openTeamMembers, startApp, toggleFilter } from './helpers.mjs'
 
 // CAP-91…CAP-93 (TC-CAP-62): Team Capacity → Show: Date range — the figures of the range are the sums of its whole months;
 // a month only partly in the range is left out and the page says so (whole months only); a range without a whole month
@@ -45,7 +45,7 @@ test('TC-CAP-62: Team Capacity → Date range — the figures are the sums of th
   await page.getByRole('heading', { name: 'Team workload' }).waitFor()
   const show = page.getByRole('radiogroup', { name: 'Show' })
   // CAP-91: the Release pages' control without All months; Selected month first and chosen.
-  assert.deepEqual(await show.getByRole('radio').allInnerTexts(), ['Selected month', 'PI', 'Date range'])
+  assert.deepEqual(await show.getByRole('radio').allInnerTexts(), ['Selected month', 'Year / Quarter / Month', 'PI', 'Date range'])
   await show.getByRole('radio', { name: 'Selected month', checked: true }).waitFor()
   await chooseMonth(page, `${year}-05`, 'May')
   const may = await readTiles(page)
@@ -85,9 +85,15 @@ test('TC-CAP-62: Team Capacity → Date range — the figures are the sums of th
   await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'Selected month' }).click()
   await chooseMonth(page, `${year}-04`, 'April')
   assert.deepEqual(await readTiles(page), april)
-  // Team Capacity's tabs keep their own period: no Show control there (one period control per tab).
+  // CAP-123: every tab uses the same period: the one Show control stays above the tabs.
   await page.getByRole('tablist', { name: 'Team Capacity tabs' }).getByRole('tab', { name: 'Workload' }).click()
-  await page.getByRole('radiogroup', { name: 'Show' }).waitFor({ state: 'detached' })
+  assert.equal(await page.getByRole('radiogroup', { name: 'Show' }).count(), 1)
+  await page.locator('.dash-scope', { hasText: `April ${year} ·` }).waitFor()
+  // CAP-124: the Status filter counts on this tab too — nobody is Overloaded; Reset filters: everyone again.
+  await toggleFilter(page, 'Status', 'Plan: Overloaded')
+  await page.getByText('Change the period or filters above the tabs', { exact: false }).first().waitFor()
+  await page.getByRole('button', { name: 'Reset filters' }).click()
+  await page.locator('.dash-scope', { hasText: '2 people' }).waitFor()
   assert.deepEqual(errors, [])
   await context.close()
 })

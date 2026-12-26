@@ -1736,3 +1736,7 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
   .backlog-title .tree-toggle{flex-basis:24px}
   .azure-table input[type="checkbox"]{width:24px;height:24px}
 }
+
+/* CAP-123: Team Capacity's one period, on a line of its own above the filters and the tabs. */
+.team-period,.team-period-months{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.team-period{margin-bottom:12px}

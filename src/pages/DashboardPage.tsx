@@ -1,4 +1,3 @@
-import { FilterBar } from '../components/FilterBar'
 import { streamLabel } from '../streams'
 import { useState, type ReactNode } from 'react'
 import { DeltaLine, DeltaValue, EmptyState, Info, Metric, Metrics, Notice, Page, Panel, Pill, RequiredLegend, RequiredMark, TablePanel, type MetricDelta } from '../components/ui'
@@ -9,13 +8,8 @@ import { useChartSizes } from '../useChartSize'
 import { AxisTitles, DataLabelsToggle } from '../components/chartLabels'
 import { useDataLabels } from '../useDataLabels'
 import { epicColors, shortFeatureTitle } from '../chartUtils'
-import { capacityContext, capacityModel, defaultStandardHours, monthlyHours, normalizeCapacitySettings, oldCalculation, sharedTimeScopeLabel, sharedTimeScopes, standardHoursTotal, type SharedTimeScope, type StandardHourLine, problemBreakdown, regions, resourceRoles, type Region, type ResourceRole } from '../capacity'
-import { applyFilter, bandOf, byPerson, byRole, byStream, change, concentration, groupBy, noFilter, narrowPeriod, offeredMonths, offeredQuarters, periodMonths, periodOf, periodQuarters, periodYears, persistentOverload, personMonths, plannedOverload, quarterOf, rebalancing, streamTotals, totals, type Bands, type Dimension, type Period, type PersonMonth, type DashboardFilter } from '../dashboard'
-import { MultiSelect } from '../components/MultiSelect'
-import { ProductOwnerFilter } from '../components/ProductOwnerFilter'
-import { useOwnerFilter } from '../useOwnerFilter'
-import { ownerStreamKeys } from '../epicOwners'
-import { timeWritingMonth } from '../azureInsights'
+import { capacityContext, capacityModel, defaultStandardHours, monthlyHours, normalizeCapacitySettings, oldCalculation, sharedTimeScopeLabel, sharedTimeScopes, standardHoursTotal, type SharedTimeScope, type StandardHourLine, problemBreakdown, type Region, type ResourceRole } from '../capacity'
+import { applyFilter, bandOf, byPerson, byRole, byStream, change, concentration, groupBy, persistentOverload, personMonths, plannedOverload, rebalancing, streamTotals, totals, type Bands, type Dimension, type PersonMonth, type DashboardFilter } from '../dashboard'
 import { anomalies, healthScore, monthForecast, planAccuracy, resilience, streamMomentum, type ForecastStatus, type AccuracyVerdict, type Momentum } from '../insights'
 import { streamCounts, type StreamCounts } from '../releaseOverview'
 import { formatDateTime, formatHours, formatPercent, monthName } from '../format'
@@ -25,7 +19,6 @@ import type { MyWork } from '../useMyWork'
 import type { Page as PageId } from './registry'
 import type { PageProps } from './types'
 import type { PersonalViewsStore } from '../usePersonalViews'
-import { PageViewForEveryone } from '../components/ViewForEveryone'
 import { CustomizableSections } from '../components/PersonalLayout'
 import { UtilizationTable } from '../components/MonthOverview'
 import { Util } from '../components/Util'
@@ -35,7 +28,6 @@ import { activeFigureLock, defaultProfile, groupUtilization, defaultTerms, locke
 import { ProfilePicker } from '../components/CalculationProfilesPanel'
 import { useSettingGear } from '../usePageSettingsGear'
 import { askConfirm } from '../confirm'
-import { pageMemory } from '../pageMemory'
 
 // The tabs of Team Capacity over a period (CAP-87, CAP-121): demand (planned hours), recorded hours and capacity per
 // person and month, with one utilization model everywhere — the bands from Admin → Capacity & time (overloaded strictly
@@ -44,27 +36,6 @@ import { pageMemory } from '../pageMemory'
 // explains them; delivery counts live on Pulse Check only. Team overview, the page that held them, is retired (OV-17).
 export type TeamOverviewTab = 'overview' | 'capacity' | 'streams' | 'quality' | 'utilization' | 'old' | 'definitions'
 type Tab = TeamOverviewTab
-interface Saved { period: Period; filter: DashboardFilter }
-const storageKey = 'demand-planning-dashboard-v3'
-const list = <T extends string>(value: unknown, allowed?: readonly T[]) => Array.isArray(value) ? value.filter((entry): entry is T => typeof entry === 'string' && (!allowed || allowed.includes(entry as T))) : []
-// OV-15: the period starts on the year and quarter of the month picked in the header (Reset filters goes back to it).
-const defaultPeriod = (month: string): Period => ({ years: [Number(month.slice(0, 4))], quarters: [`${month.slice(0, 4)}-Q${quarterOf(month)}`], months: [] })
-const samePeriod = (a: Period, b: Period) => JSON.stringify(a) === JSON.stringify(b)
-// The choice is remembered in this browser; a period saved in the earlier format ({ year, … }) still loads (periodOf).
-// MYD-08: with personal views the choice follows the person (Git), else this browser keeps it.
-const load = (month: string, stored?: unknown): Saved => {
-  const fallback: Saved = { period: defaultPeriod(month), filter: noFilter }
-  try {
-    const saved = (stored && typeof stored === 'object' ? stored : JSON.parse(pageMemory.getItem(storageKey) ?? 'null')) as Partial<Saved> | null
-    if (!saved) return fallback
-    return {
-      period: periodOf(saved.period, fallback.period),
-      filter: { regions: list(saved.filter?.regions, regions), roles: list(saved.filter?.roles, resourceRoles), people: list(saved.filter?.people), streams: list(saved.filter?.streams) },
-    }
-  } catch { return fallback }
-}
-const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
 const h = (value: number | undefined) => value == null ? '—' : formatHours(value)
 // A difference in hours or percent: direction and size, no colour (colour is for utilization only).
 // UI-82: on a tile the shared delta of ui.tsx (hours, no good direction: the plain text colour).
@@ -88,10 +59,14 @@ function MoreTable<T>({ items, limit = 8, render, head, name }: { items: T[]; li
   return <><div className="azure-table"><table data-publish-name={name}><thead>{head}</thead><tbody>{shown.map(render)}</tbody></table></div>{button}</>
 }
 
+// CAP-123: the page's one period and filters, as every tab uses them: the whole months counted, their name, the filter with
+// the Status and Product Owner filters worked in, and the names of the filters in use.
+export interface TeamSelection { months: string[]; name: string; filter: DashboardFilter; inUse: string[] }
+
 // CAP-87, CAP-121: only — the tab drawn; onOpenTab — the tab a headline tile opens; viewProfile — the profile an Admin
 // views the tabs with (CAP-44), kept by Team Capacity so that every tab shows it; offscreen — drawn out of view for
 // Publish (PUB-16: nothing to change there).
-export function DashboardPage({ month, azure, store, my, views, navigate, canSetDefault = false, canLock = false, only, onOpenTab, viewProfile, onViewProfile, offscreen = false }: { only: TeamOverviewTab; onOpenTab: (tab: TeamOverviewTab) => void; viewProfile: string; onViewProfile: (profile: string) => void; offscreen?: boolean; month: string; azure: AzureWorkspace; navigate: (page: PageId) => void; store: PageProps['store']; my: MyWork; views?: PersonalViewsStore; canSetDefault?: boolean; canLock?: boolean }) {
+export function DashboardPage({ month, azure, store, my, views, navigate, canSetDefault = false, canLock = false, only, onOpenTab, viewProfile, onViewProfile, offscreen = false, selection }: { selection: TeamSelection; only: TeamOverviewTab; onOpenTab: (tab: TeamOverviewTab) => void; viewProfile: string; onViewProfile: (profile: string) => void; offscreen?: boolean; month: string; azure: AzureWorkspace; navigate: (page: PageId) => void; store: PageProps['store']; my: MyWork; views?: PersonalViewsStore; canSetDefault?: boolean; canLock?: boolean }) {
   // SET-49: the item ⚙ of a tile whose figure a shared setting drives (null without the right, SET-53).
   const gear = useSettingGear()
   const shared = capacityContext(store.state)
@@ -130,55 +105,22 @@ export function DashboardPage({ month, azure, store, my, views, navigate, canSet
     return draft
   })
   const bands: Bands = { overloadedAt: settings.overloadedAt, availableBelow: settings.availableBelow, thresholds: thresholdsOf(settings) }
-  const [saved, setSaved] = useState(() => load(month, views?.filter('dashboard', (entry) => entry)))
-  const update = (next: Partial<Saved>) => setSaved((current) => { const value = { ...current, ...next }; try { pageMemory.setItem(storageKey, JSON.stringify(value)) } catch { /* convenience only */ } views?.setFilter('dashboard', value); return value })
-  const setFilter = (change: Partial<DashboardFilter>) => update({ filter: { ...saved.filter, ...change } })
   const today = utcToday()
-  // OV-15: the years offered are those in the Time Writing data, this year, the header month's year and any chosen.
-  const years = [...new Set([...azure.items.map((item) => Number(timeWritingMonth(item.title)?.slice(0, 4))).filter((year) => year > 2000), ...saved.period.years, Number(today.slice(0, 4)), Number(month.slice(0, 4))])].sort((a, b) => a - b)
-  // OV-16: Year → Quarter → Month. Nothing ticked in Year = the current year; Quarter offers the quarters of the years
-  // that count, Month the months of the quarters that count; changing a level drops what no longer fits below it.
-  const currentYear = Number(today.slice(0, 4))
-  const months = periodMonths(saved.period, currentYear)
-  const countingYears = periodYears(saved.period, currentYear)
-  const quarterOptions = offeredQuarters(countingYears)
-  const monthOptions = offeredMonths(periodQuarters(saved.period, currentYear))
-  const several = countingYears.length > 1
-  const setPeriod = (period: Period) => update({ period: narrowPeriod(period, currentYear) })
-  const setYears = (value: string[]) => setPeriod({ ...saved.period, years: value.map(Number) })
-  const setQuarters = (value: string[]) => setPeriod({ ...saved.period, quarters: value })
-  const setMonths = (value: string[]) => setPeriod({ ...saved.period, months: value })
-  const periodChanged = !samePeriod(saved.period, defaultPeriod(month))
-  // The scope line: one month by name; whole years as "2026 (whole year)"; several years as the years and the months
-  // of each ("2025, 2026 · Q1"); else the months.
-  const wholeYears = months.length === countingYears.length * 12
-  const periodLabel = months.length === 1 ? monthName(months[0])
-    : wholeYears ? `${countingYears.join(', ')} (whole ${several ? 'years' : 'year'})`
-      : saved.period.months.length || !saved.period.quarters.length ? months.map(short).join(', ')
-        : periodQuarters(saved.period, currentYear).map((quarter) => `Q${quarter.slice(6)} ${quarter.slice(0, 4)}`).join(', ')
+  const { months, filter: effective } = selection
   const everyone = personMonths(azure.items, months, today, settings)
-  // PIR-69: the Product Owner filter narrows the streams (Epics) to those whose Product Owner is chosen, with the
-  // Stream filter (both: the streams in both); remembered in this browser.
-  const owners = useOwnerFilter('dashboard')
-  const streamOptions = streamTotals(everyone)
-  const ownerStreams = ownerStreamKeys(owners.file, azure.items, streamOptions.map((stream) => stream.key), owners.value)
-  const streamsChosen = ownerStreams ? (saved.filter.streams.length ? saved.filter.streams.filter((key) => ownerStreams.includes(key)) : ownerStreams) : saved.filter.streams
-  const effective = { ...saved.filter, streams: ownerStreams && !streamsChosen.length ? ['@no-stream'] : streamsChosen }
   const rows = applyFilter(everyone, effective)
   const all = totals(rows)
   const elapsed = totals(rows.filter((row) => row.status === 'elapsed'))
   const thisMonth = today.slice(0, 7)
   const forecast = months.includes(thisMonth) ? monthForecast(rows, thisMonth, today, bands) : null
-  const people = [...new Set(everyone.map((row) => row.person))].sort((a, b) => a.localeCompare(b))
   const notNow = months.filter((entry) => entry >= thisMonth)
   const overload = plannedOverload(rows, bands)
-  const filtered = Boolean(saved.filter.regions.length || saved.filter.roles.length || saved.filter.people.length || saved.filter.streams.length || owners.active)
-  const meName = my.me.name
+  const filtered = selection.inUse.length > 0
   // Streams tab charts: the work items with only the Tasks of the people left by the region, role and person filters
   // (unassigned Tasks such as regional holidays stay); the stream filter does not apply there and the tab says so.
   const chartPeople = new Set(applyFilter(everyone, { ...effective, streams: [] }).map((row) => row.person))
   const chartItems = filtered ? azure.items.filter((item) => item.workItemType !== 'Task' || !item.assignedTo || chartPeople.has(item.assignedTo)) : azure.items
-  const filterNote = filtered ? `Filters: ${[saved.filter.regions.length && 'region', saved.filter.roles.length && 'role', saved.filter.people.length && 'team member', saved.filter.streams.length && 'stream', owners.active && 'Product Owner'].filter(Boolean).join(', ')}` : 'No filters'
+  const filterNote = filtered ? `Filters: ${selection.inUse.join(', ')}` : 'No filters'
 
   // The figures of the period above the Overview's tiles.
   const headline = <Metrics people={all.people}>
@@ -203,27 +145,11 @@ export function DashboardPage({ month, azure, store, my, views, navigate, canSet
       case 'definitions': return <DefinitionsTab terms={termsOf(settings, defaultProfile(settings).id)} hoursPerDay={settings.hoursPerDay} absenceEpicId={settings.absenceEpicId} bands={bands} formula={profileFormula(defaultProfile(settings), settings)} />
     }
   }
-  // PUB-09: the period and the filters, written in the published file (the team member names only with names).
-  const streamTitle = new Map(streamOptions.map((stream) => [stream.key, stream.title]))
-  const publishFilters = [{ label: 'Period', values: [periodLabel] }, { label: 'Region', values: [...saved.filter.regions] }, { label: 'Role', values: [...saved.filter.roles] }, { label: 'Team member', values: [...saved.filter.people], person: true }, { label: 'Stream', values: saved.filter.streams.map((key) => streamTitle.get(key) ?? key) }, { label: 'Product Owner', values: owners.active ? ['filtered'] : [] }]
-  // CAP-87: the same filter row on each of these tabs (period and filters, shared by them).
-  const filterBar = <FilterBar id="page:dashboard" className="dash-filters" label="Dashboard filters">
-      <MultiSelect label="Year" options={years.map((year) => [String(year), String(year)])} value={saved.period.years.map(String)} onChange={setYears} />
-      <MultiSelect label="Quarter" options={quarterOptions.map((quarter) => [quarter, several ? `Q${quarter.slice(6)} ${quarter.slice(0, 4)}` : `Q${quarter.slice(6)}`])} value={saved.period.quarters} onChange={setQuarters} />
-      <MultiSelect label="Month" options={monthOptions.map((entry) => [entry, several ? `${monthLabels[Number(entry.slice(5)) - 1]} ${entry.slice(0, 4)}` : monthLabels[Number(entry.slice(5)) - 1]])} value={saved.period.months} onChange={setMonths} />
-      <MultiSelect label="Region" options={regions.map((region) => [region, region])} value={saved.filter.regions} onChange={(value) => setFilter({ regions: value as Region[] })} />
-      <MultiSelect label="Role" options={resourceRoles.map((role) => [role, role])} value={saved.filter.roles} onChange={(value) => setFilter({ roles: value as ResourceRole[] })} />
-      <MultiSelect label="Team member" options={people.map((name) => [name, name === meName ? `${name} (me)` : name])} value={saved.filter.people} onChange={(value) => setFilter({ people: value })} />
-      <MultiSelect label="Stream" options={streamOptions.map((stream) => [stream.key, stream.title])} value={saved.filter.streams} onChange={(value) => setFilter({ streams: value })} />
-      <ProductOwnerFilter filter={owners} />
-      <button type="button" className="ghost" disabled={!filtered && !periodChanged} onClick={() => { update({ filter: noFilter, period: defaultPeriod(month) }); owners.change([]) }}>Reset filters</button>
-      {canLock && <ProfilePicker settings={shared} value={viewProfile} onChange={onViewProfile} />}
-    </FilterBar>
-  const scopeLine = <p className="muted dash-scope">{periodLabel} · {all.people} {all.people === 1 ? 'person' : 'people'} · {rows.length} person-months · {filterNote}{months.some((entry) => activeFigureLock(settings, entry)) && <> · <span role="note">🔒 Locked figures: {months.filter((entry) => activeFigureLock(settings, entry)).map((entry) => { const lock = activeFigureLock(settings, entry)!; return `${short(entry)} (${lock.profileName}, ${formatDateTime(lock.lockedOn)} by ${lock.lockedBy})` }).join(', ')}</span></>}{notNow.length > 0 && <> · <span className="warning-text">{notNow.length === 1 ? `${short(notNow[0])} is` : `${notNow.map(short).join(', ')} are`} not finished: {notNow.length === 1 ? 'its' : 'their'} ratios are not results</span></>} <Info label="Utilization colours">{profileFormula(defaultProfile(settings), settings)} Locked months keep the figures they were locked with. <span className="util util-over">↑ red</span> above {bands.overloadedAt}% (overloaded), <span className="util util-balanced">green</span> balanced, <span className="util util-spare">↓ blue</span> below {bands.availableBelow}% (spare). Set in Admin → Capacity & time.</Info></p>
-  return <Page embedded publishFilters={publishFilters} bar={filterBar}>
-    {!offscreen && <PageViewForEveryone entryKey="dashboard" what="Team Capacity tabs: period and filters" value={saved} onUse={(value) => setSaved(load(month, value))} />}
+  const scopeLine = <p className="muted dash-scope">{selection.name} · {all.people} {all.people === 1 ? 'person' : 'people'} · {rows.length} person-months · {filterNote}{months.some((entry) => activeFigureLock(settings, entry)) && <> · <span role="note">🔒 Locked figures: {months.filter((entry) => activeFigureLock(settings, entry)).map((entry) => { const lock = activeFigureLock(settings, entry)!; return `${short(entry)} (${lock.profileName}, ${formatDateTime(lock.lockedOn)} by ${lock.lockedBy})` }).join(', ')}</span></>}{notNow.length > 0 && <> · <span className="warning-text">{notNow.length === 1 ? `${short(notNow[0])} is` : `${notNow.map(short).join(', ')} are`} not finished: {notNow.length === 1 ? 'its' : 'their'} ratios are not results</span></>} <Info label="Utilization colours">{profileFormula(defaultProfile(settings), settings)} Locked months keep the figures they were locked with. <span className="util util-over">↑ red</span> above {bands.overloadedAt}% (overloaded), <span className="util util-balanced">green</span> balanced, <span className="util util-spare">↓ blue</span> below {bands.availableBelow}% (spare). Set in Admin → Capacity & time.</Info></p>
+  // CAP-44: the calculation profile is a way to look at these tabs, not a filter: it stands in the tab.
+  return <Page embedded bar={canLock ? <ProfilePicker settings={shared} value={viewProfile} onChange={onViewProfile} /> : undefined}>
     {scopeLine}
-    {!rows.length ? <EmptyState title="No Time Writing data for this selection." detail="Change the period or filters, refresh from Azure, or load the synthetic sample." /> : tabBody(only)}
+    {!rows.length ? <EmptyState title="No Time Writing data for this selection." detail="Change the period or filters above the tabs, refresh from Azure, or load the synthetic sample." /> : tabBody(only)}
   </Page>
 }
 
@@ -607,7 +533,7 @@ function UtilizationTab({ items, months, headerMonth, settings, filter, profiles
   const profileLine = (name: string) => [profiles[name]?.role, profiles[name]?.region].filter(Boolean).join(' · ')
   const info = `${model.profile.formula} ${monthName(chosen)} has ${model.workingDays} working days. Admins can lock a month's figures.${filter.streams.length ? ' The stream filter does not apply here.' : ''}`
   const lock = model.locked, history = settings.figureLocks?.[chosen]?.filter((entry) => entry.unlockedOn) ?? []
-  return <Section eyebrow="UTILIZATION" title={`${monthName(chosen)} · ${people.length} ${people.length === 1 ? 'person' : 'people'}`} info={info} action={<label className="dash-select">Month<select value={chosen} onChange={(event) => setPicked(event.target.value)}>{months.map((entry) => <option key={entry} value={entry}>{monthName(entry)}</option>)}</select></label>}>
+  return <Section eyebrow="UTILIZATION" title={`${monthName(chosen)} · ${people.length} ${people.length === 1 ? 'person' : 'people'}`} info={info} action={months.length > 1 && <label className="dash-select">Month<select value={chosen} onChange={(event) => setPicked(event.target.value)}>{months.map((entry) => <option key={entry} value={entry}>{monthName(entry)}</option>)}</select></label>}>
     <div className="standard-hours" role="group" aria-label="Figures of the month">
       {lock ? <strong>🔒 Figures locked on {formatDateTime(lock.lockedOn)} by {lock.lockedBy}, profile {lock.profileName}</strong> : <span>Profile: <strong>{model.profile.name}</strong> · live figures{gear('profileLine')}</span>}
       {canLock && !lock && people.length > 0 && <button type="button" className="ghost" onClick={async () => { if (await askConfirm({ eyebrow: 'DASHBOARD · LOCK', title: `Lock the figures of ${monthName(chosen)}?`, body: `The figures of ${monthName(chosen)} stay as they are now for everyone, whatever changes later, until an Admin unlocks them.`, action: 'Lock figures' })) onLock(chosen) }}>Lock figures</button>}
@@ -640,7 +566,7 @@ function OldCalculationTab({ items, months, headerMonth, settings, filter, profi
   const { rows, totals: sum, standardHours } = oldCalculation(kept)
   const groupHours = Object.fromEntries(sharedTimeScopes.map((scope) => [scope, model.sharedTime.filter((entry) => entry.scope === scope).reduce((total, entry) => total + entry.hours, 0)])) as Record<SharedTimeScope, number>
   const info = `Net capacity = employed working days (${model.workingDays} in the month) × ${settings.hoursPerDay}h − ${formatHours(standardHours)}h Standard Hours. Planned = Original Estimate; actual = Completed Work; both include absence, holidays and NPRA. Overloaded above ${bands.overloadedAt}%, has capacity below ${bands.availableBelow}%. Unticked groups are left out.${filter.streams.length ? ' The stream filter does not apply here.' : ''}`
-  return <Section eyebrow="OLD CALCULATION" title={`${monthName(chosen)} · ${rows.length} ${rows.length === 1 ? 'person' : 'people'}`} info={info} action={<label className="dash-select">Month<select value={chosen} onChange={(event) => setPicked(event.target.value)}>{months.map((entry) => <option key={entry} value={entry}>{monthName(entry)}</option>)}</select></label>}>
+  return <Section eyebrow="OLD CALCULATION" title={`${monthName(chosen)} · ${rows.length} ${rows.length === 1 ? 'person' : 'people'}`} info={info} action={months.length > 1 && <label className="dash-select">Month<select value={chosen} onChange={(event) => setPicked(event.target.value)}>{months.map((entry) => <option key={entry} value={entry}>{monthName(entry)}</option>)}</select></label>}>
     {model.locked && <p className="muted" role="note">🔒 The hours of {monthName(chosen)} are the figures locked on {formatDateTime(model.locked.lockedOn)} by {model.locked.lockedBy}; Standard Hours and the groups below apply as set now.</p>}
     <StandardHours lines={settings.standardHours ?? defaultStandardHours} canEdit={canEdit} onSave={onSaveStandard} />
     <SharedGroups excluded={settings.oldCalcExcludedScopes ?? []} hours={groupHours} canEdit={canEdit} onSave={onSaveExcluded} />

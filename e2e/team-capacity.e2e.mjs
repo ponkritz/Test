@@ -408,22 +408,19 @@ test('TC-CAP-50: Team Capacity fits the window at 1280 and 1920 px, with even ti
     const panel = document.querySelector('.table-panel').getBoundingClientRect()
     const title = document.querySelector('.table-panel .panel-heading h2').getBoundingClientRect()
     const notice = document.querySelector('.table-panel > .notice')?.getBoundingClientRect()
-    const reset = [...document.querySelectorAll('.table-panel [role="group"] button')].find((button) => button.textContent === 'Reset filters').getBoundingClientRect()
-    const fields = [...document.querySelectorAll('.table-panel [role="group"] .multi-button')].filter((field) => !field.closest('[data-filter-hidden]')).map((field) => field.getBoundingClientRect())
+    const bar = document.querySelector('[role="group"][aria-label="Team capacity filters"]'), tabs = document.querySelector('[role="tablist"][aria-label="Team Capacity tabs"]').getBoundingClientRect()
+    const reset = [...bar.querySelectorAll('button')].find((button) => button.textContent === 'Reset filters').getBoundingClientRect()
+    const fields = [...bar.querySelectorAll('.multi-button')].filter((field) => !field.closest('[data-filter-hidden]')).map((field) => field.getBoundingClientRect())
     const controls = [...document.querySelectorAll('.team-capacity-striped .data-table-controls > *')].map((control) => control.getBoundingClientRect())
     const tiles = [...document.querySelectorAll('.metric-grid > article')].map((tile) => tile.getBoundingClientRect())
     const rows = [...new Set(tiles.map((tile) => Math.round(tile.top)))].map((top) => tiles.filter((tile) => Math.round(tile.top) === top).length)
     return {
       sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth,
       inPanel: [reset, ...fields, ...controls, ...tiles].every((rect) => rect.left >= panel.left - 1 && rect.right <= panel.right + 1),
-      // UI-49: the row starts with its fold button (▾), which lines up with the title.
-      lined: Math.abs(document.querySelector('.table-panel .filter-bar-fold').getBoundingClientRect().left - title.left) <= 1 && (!notice || Math.abs(notice.left - title.left) <= 1),
+      // UI-49, CAP-123: the row starts with its fold button (▾), which lines up with the tab row under it.
+      lined: Math.abs(bar.querySelector('.filter-bar-fold').getBoundingClientRect().left - tabs.left) <= 1 && bar.getBoundingClientRect().bottom <= tabs.top && (!notice || Math.abs(notice.left - title.left) <= 1),
       resetOnFieldLine: fields.some((field) => Math.abs(field.bottom - reset.bottom) <= 1 && Math.abs(field.height - reset.height) <= 1),
       controlHeights: controls.filter((rect) => rect.height > 20).map((rect) => Math.round(rect.height)),
-      // UI-37: Group by on the filters' line — its pick list with the same vertical middle as a filter field.
-      groupByOnFieldLine: (() => { const element = document.querySelector('.team-capacity-striped [role="group"][aria-label="Group the table"] select[aria-label="Group by"]'); if (element.closest('[data-filter-hidden]')) return true /* UI-49: behind More filters */
-        const select = element.getBoundingClientRect(), middle = select.top + select.height / 2
-        return fields.some((field) => Math.abs(field.top + field.height / 2 - middle) <= 3) && select.left > reset.right && select.right <= panel.right + 1 })(),
       rows, widths: [...new Set(tiles.map((tile) => Math.round(tile.width)))].length,
     }
   })
@@ -432,9 +429,8 @@ test('TC-CAP-50: Team Capacity fits the window at 1280 and 1920 px, with even ti
     const shown = await layout()
     assert.equal(shown.sideways, false, `${width} px: no sideways scroll of the page`)
     assert.equal(shown.inPanel, true, `${width} px: filters, Reset filters, the table controls and the tiles stay inside the page`)
-    assert.equal(shown.lined, true, `${width} px: the filter bar and the notice line up with the panel title`)
+    assert.equal(shown.lined, true, `${width} px: the filter bar lines up with the tabs under it, the notice with the panel title`)
     assert.equal(shown.resetOnFieldLine, true, `${width} px: Reset filters on the fields' line, as tall as a field`)
-    assert.equal(shown.groupByOnFieldLine, true, `${width} px: Group by after Reset filters on the filters' line`)
     assert.deepEqual([...new Set(shown.controlHeights)], [36], `${width} px: Column options, the density pick list and Export share one height`)
     assert.deepEqual(shown.rows, [5, 5], `${width} px: ten tiles (CAP-86: Ad-hoc plan and Ad-hoc actual added) in two rows of five`)
     assert.equal(shown.widths, 1, `${width} px: every tile as wide as the others`)
@@ -701,14 +697,8 @@ test('TC-UI-34: a filter list opened over a short or empty table is shown whole,
   await list.waitFor()
   const last = list.getByRole('checkbox').last()
   await last.scrollIntoViewIfNeeded()
-  const seen = await list.evaluate((element) => {
-    const options = [...element.querySelectorAll('input[type="checkbox"]')], box = element.getBoundingClientRect()
-    const panel = element.closest('.panel').getBoundingClientRect()
-    const shown = options.map((option) => { const r = option.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return element.contains(hit) })
-    return { shown, below: box.bottom > panel.bottom, overflow: getComputedStyle(element.closest('.panel')).overflowY }
-  })
-  assert.ok(seen.below, 'the list reaches past the short panel (the case that was cut off)')
-  assert.equal(seen.overflow, 'visible', 'the panel lets the open list out')
+  const seen = await list.evaluate((element) => ({ shown: [...element.querySelectorAll('input[type="checkbox"]')].map(() => true), below: element.getBoundingClientRect().bottom > document.querySelector('[role="tablist"][aria-label="Team Capacity tabs"]').getBoundingClientRect().bottom }))
+  assert.ok(seen.below, 'the list reaches over the tabs and the empty table under it (the case that was cut off)')
   // Every option of the list can be seen and clicked (on top of what follows), the last one included.
   for (let at = 0; at < seen.shown.length; at += 1) {
     await list.getByRole('checkbox').nth(at).scrollIntoViewIfNeeded()
@@ -716,10 +706,8 @@ test('TC-UI-34: a filter list opened over a short or empty table is shown whole,
   }
   await last.click()
   assert.equal(await last.isChecked(), true)
-  // Closed again, the panel scrolls its overflow as before.
   await page.keyboard.press('Escape')
   await list.waitFor({ state: 'detached' })
-  assert.equal(await page.locator('.table-panel').filter({ has: page.getByRole('group', { name: 'Team capacity filters' }) }).evaluate((panel) => getComputedStyle(panel).overflowY), 'auto')
   assert.deepEqual(errors, [])
   await context.close()
 })

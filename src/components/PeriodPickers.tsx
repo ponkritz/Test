@@ -62,14 +62,18 @@ export function RangeFields({ draft, why, whyId, onChange }: { draft: DayRange; 
 // period shown, the controls for the source bar, the notice about the period (a wrong range, a PI that cannot be counted)
 // and the ⓘ line that names the period and its rule (QV-86). CAP-91: allMonths false leaves All months out (Team Capacity
 // adds hours up, so a period must have an end); a saved All months then opens Selected month.
-export function useReleasePeriod(page: string, month: string, azure?: PiAzure, { allMonths = true }: { allMonths?: boolean } = {}) {
+// CAP-123: months — the page's own Year / Quarter / Month choice (its months, its name, its controls); initial — the choice
+// of the person's saved view, before the one this browser remembers; onChange — the choice kept elsewhere too.
+interface ReleasePeriodOptions { allMonths?: boolean; months?: { label: string; months: string[]; controls: ReactNode }; initial?: ReleasePeriodChoice; onChange?: (choice: ReleasePeriodChoice) => void }
+export function useReleasePeriod(page: string, month: string, azure?: PiAzure, { allMonths = true, months, initial, onChange }: ReleasePeriodOptions = {}) {
   const key = releasePeriodKey(page)
-  const [choice, setChoiceState] = useState<ReleasePeriodChoice>(() => { try { const saved = readReleasePeriod(JSON.parse(pageMemory.getItem(key) ?? 'null')); return saved.kind === 'all' && !allMonths ? selectedMonth : saved } catch { return selectedMonth } })
-  const setChoice = (next: ReleasePeriodChoice) => { setChoiceState(next); try { pageMemory.setItem(key, JSON.stringify(next)) } catch { /* convenience only */ } }
+  const [choice, setChoiceState] = useState<ReleasePeriodChoice>(() => { try { const saved = initial ?? readReleasePeriod(JSON.parse(pageMemory.getItem(key) ?? 'null')); return (saved.kind === 'all' && !allMonths) || (saved.kind === 'months' && !months) ? selectedMonth : saved } catch { return selectedMonth } })
+  // quiet: the caller keeps the change itself.
+  const setChoice = (next: ReleasePeriodChoice, quiet = false) => { setChoiceState(next); if (next.kind === 'range' && next.from && next.to) range.setDraft({ from: next.from, to: next.to }); if (!quiet) onChange?.(next); try { pageMemory.setItem(key, JSON.stringify(next)) } catch { /* convenience only */ } }
   const range = useRangeDraft(() => choice.kind === 'range' && choice.from && choice.to ? { from: choice.from, to: choice.to } : monthRange(month), (next) => setChoice({ kind: 'range', key: '', ...next }))
   const pi = usePiSpans(azure, choice.kind === 'pi', choice.key)
   const piState = choice.kind !== 'pi' ? undefined : !pi.iterations.done ? 'loading' as const : pi.chosen ? { label: piLabel(pi.chosen.pi), span: pi.chosen.span, why: `${pi.chosen.why}${pi.iterations.problem ? ` (${pi.iterations.problem})` : ''}` } : pi.pis.length ? { label: piLabel(choice.key), why: 'It is not among the PIs read from Azure DevOps.' } : undefined
-  const shown: ReleasePeriod = releasePeriodOf(choice, month, piState)
+  const shown: ReleasePeriod = choice.kind === 'months' && months ? { kind: 'months', label: months.label, slices: months.months.map((at) => ({ month: at })) } : releasePeriodOf(choice, month, piState)
   const choose = (kind: ReleasePeriodKind) => {
     if (kind !== 'range') { setChoice({ kind, key: '' }); return }
     const start = choice.kind === 'range' && choice.from && choice.to ? { from: choice.from, to: choice.to } : monthRange(month)
@@ -78,13 +82,15 @@ export function useReleasePeriod(page: string, month: string, azure?: PiAzure, {
   const whyId = `release-range-why-${page.replace(/[^\w-]+/g, '-')}`
   const allOptions: { key: ReleasePeriodKind; label: string; title: string }[] = [
     { key: 'month', label: 'Selected month', title: `Only ${monthName(month)} (the month in the top bar)` },
+    { key: 'months', label: 'Year / Quarter / Month', title: 'The months of the years and quarters you choose' },
     { key: 'pi', label: 'PI', title: 'A PI’s months — each month whose 15th day is inside the PI’s dates, as the PI deck counts' },
     { key: 'range', label: 'Date range', title: 'From and To, by the UTC day of each date' },
     { key: 'all', label: 'All months', title: 'Every month (the counts stay the selected month’s)' },
   ]
-  const options = allOptions.filter((option) => allMonths || option.key !== 'all')
+  const options = allOptions.filter((option) => (allMonths || option.key !== 'all') && (months || option.key !== 'months'))
   const bar = <>
     <Segmented label="Show" value={choice.kind} onChange={choose} options={options} />
+    {choice.kind === 'months' && months?.controls}
     {choice.kind === 'pi' && <PiPicker pis={pi.pis} chosen={pi.chosen} done={pi.iterations.done} onChoose={(next) => setChoice({ kind: 'pi', key: next })} onUseDates={(next) => range.setRange(next)} />}
     {choice.kind === 'range' && <RangeFields draft={range.draft} why={range.why} whyId={whyId} onChange={range.setRange} />}
   </>
@@ -94,5 +100,5 @@ export function useReleasePeriod(page: string, month: string, azure?: PiAzure, {
   const about: ReactNode = shown.kind === 'range' && shown.range ? <li><strong>Period</strong>: {shown.label} ({formatInteger(rangeDays(shown.range))} day{rangeDays(shown.range) === 1 ? '' : 's'}, both included), by the UTC day of each date, each release once. Below, “the month” means these days. Counts an Admin entered are not included.</li>
     : shown.kind === 'pi' && piState && piState !== 'loading' && piState.span ? <li><strong>Period</strong>: {shown.label}, {formatShortDate(piState.span.start)} – {formatShortDate(piState.span.end)}. A PI counts each month whose 15th day is inside its dates: {piMonths(piState.span).map(monthName).join(', ')}, each release once. Use the PI’s dates counts its exact days. Below, “the month” means these months. Counts an Admin entered are not included.</li>
     : undefined
-  return { choice, shown, bar, notice, about }
+  return { choice, setChoice, shown, bar, notice, about }
 }

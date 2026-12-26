@@ -20,7 +20,7 @@ Implemented in the MVP UI:
 - **Search pages and settings** (Ctrl K), Ask the app and the search on Home find every page, tab, document and setting. IDs: NAV-105, ADM-03.
 - **Epics** are chosen everywhere with one searchable list, "#id title". IDs: UI-85.
 - **Section index**: Documentation and Design defaults list their sections on the left, in groups with a filter. IDs: UI-63.
-- **Team Capacity** (formerly the Dashboard): pick Year, Quarter and Month, then see the team's planned and actual hours, utilization and releases for that period. IDs: CAP-35, CAP-36, CAP-37, CAP-40, CAP-41, CAP-42, CAP-43, CAP-44, CAP-45, CAP-46, CAP-47, OV-15, OV-16.
+- **Team Capacity** (formerly the Dashboard): pick the period, then see the team's planned and actual hours, utilization and releases for that period. IDs: CAP-35, CAP-36, CAP-37, CAP-40, CAP-41, CAP-42, CAP-43, CAP-44, CAP-45, CAP-46, CAP-47, OV-15, OV-16.
 - **Backlog Health** (what the Scrum Master needs from the backlog): open work in Sprints that have ended, Features without DoD, unassigned work — for everyone, with CSV export
 - **People & access** (Admin): each person's Azure DevOps name, work email, roles and rights in one place. IDs: CAP-49, CAP-57, CAP-59, CON-104, CON-130, CON-131, CON-132, CON-133, CON-134.
 - **Roles and access**: the roles Admin, Product Owner, People Manager, Scrum Master and Team Member decide which menu areas a person sees and what they may do.
@@ -61,7 +61,7 @@ Implemented in the MVP UI:
 - **Tool Validations**: each other Tool List source is one tab with the views **Preview before merge · Source Mapping** — the rows as mapped with **Merge into master list…**, and the mapping. A manual list has its table page there too, as the first view **Working Page**. IDs: TVL-87, TVL-88.
 - **Every Release page looks the same**: the source bar, up to three count tiles, then the tabs Releases and Source data. IDs: QV-70, QV-72, QV-73, QV-74, QV-84, TVL-23, UI-33.
 - **Interoperability** is counted by its document titles, whatever its query returns. IDs: LIM-711, QV-36, QV-90…QV-103, QV-104.
-- **Formula columns**: add a column that is worked out from other columns to the Source data and Releases tables and to On-Demand pages, also with a value looked up in an On-Demand page (XLOOKUP, VLOOKUP) or totalled from it (COUNTIFS, SUMIFS). A list shows all 47 functions with an example. IDs: LIM-587, LIM-588, LIM-807, LIM-809, OND-145…OND-152, OND-201…OND-206, QFC-01…QFC-20.
+- **Formula columns**: add a column that is worked out from other columns to the Source data and Releases tables, to Team workload on Team Capacity and to On-Demand pages, also with a value looked up in an On-Demand page (XLOOKUP, VLOOKUP) or totalled from it (COUNTIFS, SUMIFS). A list shows all 47 functions with an example. IDs: LIM-587, LIM-588, LIM-807, LIM-809, OND-145…OND-152, OND-201…OND-206, QFC-01…QFC-21.
 - **Tool Validations master list**: the tools, their validations and when each expires, with an Expiry list, the master list, sources and setup. IDs: GIT-17, LIM-583, LIM-660, TVL-01…TVL-18, TVL-24…TVL-30, TVL-32, TVL-34…TVL-54, TVL-57…TVL-64.
 - **Tool Validations from two queries**: the stream can read the Tool List query and the Validation Documents query together. IDs: TVL-19…TVL-22, TVL-31, TVL-33.
 - **Stream mapping** shows every connection. A renamed connection can no longer empty the master list. IDs: CON-153…CON-155, KB-339, KB-340, LIM-659, TVL-55, TVL-56.
@@ -196,9 +196,9 @@ NPRA Hours are a separate Feature category and do not change utilization. Only w
 
 **Team Capacity** (Data Insights): how much time each member has in the month, and how their planned and actual hours compare. IDs: CAP-65…CAP-72, CAP-74, CAP-75, CAP-77, CAP-78, CAP-79…CAP-83, CAP-84, CAP-85, CAP-86, SET-46, UI-37.
 
-**Team Capacity tabs** (CAP-87…CAP-90, CAP-121): **Overview** (KPI tiles, the demand chart), **Team members** (each member's month), **Workload**, **Streams**, **Plan quality**, **Utilization** (one month, Lock figures), **Old Calculation** and **Definitions**; added tabs (＋ Add tab) come last. All but Team members share one filter row: Year, Quarter, Month, Region, Role, Team member, Stream, Product Owner. The former page Team overview is these tabs; links to it open Team Capacity.
+**Team Capacity tabs** (CAP-87…CAP-90, CAP-121): **Overview** (KPI tiles, the demand chart), **Team members** (each member's month), **Workload**, **Streams**, **Plan quality**, **Utilization** (one month, Lock figures), **Old Calculation** and **Definitions**; added tabs (＋ Add tab) come last. One period and one filter row above the tabs count for every tab: Region, Role, Team member, Stream, Product Owner, Status (CAP-123, CAP-124). The former page Team overview is these tabs; links to it open Team Capacity.
 
-**Team Capacity by PI and Date range** (CAP-91…CAP-93): Team members has the Release pages' control **Show: Selected month / PI / Date range**. Selected month (the top-bar month) is the default and works as before. For a PI or a Date range every figure is the sum of the months of the period — whole months only: a month only partly in a Date range is left out, and the period bar and ⓘ say which months are counted. Utilization and the statuses are worked out from the sums. ⓘ says how.
+**Team Capacity by PI and Date range** (CAP-91…CAP-93): **Show: Selected month / Year / Quarter / Month / PI / Date range** above the tabs. Selected month (the top-bar month) is the default. Over several months every figure is the sum of the months of the period — whole months only: a month only partly in a Date range is left out, and the period bar and ⓘ say which months are counted. Utilization and the statuses are worked out from the sums. ⓘ says how.
 
 **Charts on Team Capacity** (PGB-39): KPI tiles and charts over the Team workload table.
 

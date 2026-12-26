@@ -9,7 +9,7 @@ before(async () => { app = await startApp() })
 after(async () => { await app.stop() })
 
 test('TC-UI-44: Team Capacity\'s filters on one line — More filters shows the rest, Reset filters stays, Filters folds the row with the count in use and stays folded after a reload', async () => {
-  const { page, context, errors } = await openPage(app, { roles: true, width: 1300, allFilters: false })
+  const { page, context, errors } = await openPage(app, { roles: true, width: 1100, allFilters: false })
   await loadSample(page)
   await openTeamMembers(page)
   const bar = page.locator('.filter-bar').first()

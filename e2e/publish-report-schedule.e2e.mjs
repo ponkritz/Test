@@ -76,6 +76,8 @@ async function viewerOf(html) {
 }
 async function teamOverview(page) {
   await navigate(page, 'Team Capacity')
+  // CAP-123: the quarter of the month, so the month-to-month tables have two months to compare.
+  await page.getByRole('radio', { name: 'Year / Quarter / Month' }).click()
   await page.locator('header.topbar h1', { hasText: 'Team Capacity' }).waitFor()
   await page.getByRole('tab', { name: 'Workload' }).click()
   await page.locator('table[data-publish-name="Change by stream"] tbody tr', { hasText: 'DP stream' }).waitFor()
