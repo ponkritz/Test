@@ -121,7 +121,7 @@ export function AzureConnections({ azure, store, git, onOpenBoard, canManage = f
   const featureEpics = normalizeReleaseSourceSettings(store.state.releaseSourceSettings).featureEpics ?? {}
   const epicsText = (ids: number[]) => ids.length ? `${ids.length} Epic${ids.length === 1 ? '' : 's'}` : 'Whole board'
   const epicsCell = (name: string, customEpics?: number[]) => customEpics ? <small className="plain" title="Set in the stream’s Edit">{epicsText(customEpics)}</small>
-    : (epicMatchStreams as readonly string[]).includes(name) ? <><small className="plain">{epicsText(featureEpics[name] ?? [])}</small> <button type="button" className="ghost" aria-label={`Epics to match ${streamLabel(name)} Features in`} onClick={() => setEpicsFor(name)}>{canManage ? 'Choose…' : 'View'}</button></>
+    : (epicMatchStreams as readonly string[]).includes(name) ? <><small className="plain">{epicsText(featureEpics[name] ?? [])}</small> <button type="button" className="ghost" aria-label={`Epics to match ${streamLabel(name)} Features in: ${canManage ? 'Choose…' : 'View'}`} onClick={() => setEpicsFor(name)}>{canManage ? 'Choose…' : 'View'}</button></>
     : <span className="muted">—</span>
   const removeBlocked = removalBlocked({ allowed: canRemoveForEveryone, viewingAs, git, isSample: azure.isSample })
   // The connection presets are read from Git at start (connection-presets.json): shown again once they are in.
@@ -476,7 +476,7 @@ export function AzureConnections({ azure, store, git, onOpenBoard, canManage = f
       <WriteBlocked reason={streamEditor.why ? `＋ Add stream…, Edit and Remove of an added stream: ${streamEditor.why}` : ''} />
       {streamEditor.notices}
       {!canManageStreams && <Notice tone="info">The Tool Owner sets the stream mapping. Changes you make here are replaced at the next start. Enter your PAT per server above.</Notice>}
-      {canManageStreams && <Notice tone="info">Changes to the stream mapping are saved for everyone right away.</Notice>}
+      {canManageStreams && <Notice tone="info">{azure.isSample ? 'Synthetic sample: a stream you add, change or remove here stays in the sample. Nothing is saved to Git.' : 'Changes to the stream mapping are saved for everyone right away.'}</Notice>}
       <div className="azure-table"><table><thead><tr><th>Stream</th><th>Role</th><th>In use</th><th>Server · project</th><th>Query</th><th>Rule</th><th>Epics to match</th><th>Status</th><th /></tr></thead><tbody>
         {groups.filter((group) => !stream || group.key === stream).flatMap((group) => {
           const open = !folded.includes(group.key), [groupTone, groupLabel] = groupStatus(group.rows), added = group.added

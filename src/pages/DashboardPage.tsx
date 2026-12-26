@@ -192,7 +192,7 @@ export function DashboardPage({ month, azure, store, my, views, navigate, canSet
   const tabBody = (key: Tab): ReactNode => {
     switch (key) {
       case 'overview': return <>{headline}<CustomizableSections page="team" views={views ?? noViews} canSetDefault={canSetDefault} sections={[
-        { id: 'tiles', label: 'Headline tiles', node: <OverviewTiles rows={rows} months={months} today={today} bands={bands} all={all} overload={overload} forecast={forecast} delivery={streamCounts(store.state, azure.connectionProfiles, months)} open={onOpenTab} openPulse={() => navigate('pulse')} /> },
+        { id: 'tiles', label: 'Headline tiles', node: <OverviewTiles rows={rows} months={months} today={today} bands={bands} delivery={streamCounts(store.state, azure.connectionProfiles, months)} open={onOpenTab} openPulse={() => navigate('pulse')} /> },
         { id: 'demand', label: 'Demand against capacity and findings', node: <SummaryTab rows={rows} months={months} bands={bands} parts={['demand']} /> },
       ]} /></>
       case 'capacity': return <><SummaryTab rows={rows} months={months} bands={bands} parts={['rebalancing', 'monitor']} /><InsightsTab rows={rows} months={months} today={today} bands={bands} delivery={[]} parts={['forecast', 'unusual']} /><MonthsTab rows={rows} months={months} bands={bands} /><PeopleTab rows={rows} months={months} bands={bands} terms={termsOf(settings, defaultProfile(settings).id)} /></>
@@ -723,21 +723,18 @@ function DefinitionsTab({ terms, hoursPerDay, absenceEpicId, bands, formula }: {
 // The six headline tiles of Team Capacity’s Overview (MYD-10, MYD-11): one figure each with what it means, opening the tab
 // that explains it (delivery opens Pulse Check). Same calculations as the tabs.
 const noViews = { views: { schema: 1, kind: 'personal-views', sections: {}, menu: { pinned: [], hidden: [] }, filters: {} }, note: '', inGit: false, sections: () => undefined, setSections: () => {}, resetSections: () => {}, menu: { pinned: [], hidden: [] }, ownPins: [], roleHome: {}, ownCards: [], setOwnCards: () => undefined, setMenu: () => {}, filter: () => undefined, setFilter: () => {}, saveAsDefault: async () => ({ merged: false }), defaultsQueue: { waiting: 0, failed: 0, error: '' }, retryDefaults: async () => [] } as unknown as PersonalViewsStore
-function OverviewTiles({ rows, months, today, bands, all, overload, forecast, delivery, open, openPulse }: { rows: PersonMonth[]; months: string[]; today: string; bands: Bands; all: ReturnType<typeof totals>; overload: ReturnType<typeof plannedOverload>; forecast: ReturnType<typeof monthForecast> | null; delivery: StreamCounts[]; open: (tab: Tab) => void; openPulse: () => void }) {
+// MYD-10: only what the KPI tiles above do not say already; each number stands once on the page.
+function OverviewTiles({ rows, months, today, bands, delivery, open, openPulse }: { rows: PersonMonth[]; months: string[]; today: string; bands: Bands; delivery: StreamCounts[]; open: (tab: Tab) => void; openPulse: () => void }) {
   const accuracy = planAccuracy(rows, bands)
   const health = healthScore(rows, months, bands)
   const releases = delivery.reduce((sum, stream) => sum + stream.releases, 0)
-  const attention = forecast ? forecast.people.filter((entry) => entry.status === 'behind' || entry.status === 'over-capacity').length : 0
-  const tile = (label: string, value: ReactNode, hint: ReactNode, action: string, go: () => void, tone?: 'danger' | 'warning' | 'ok') => <article className={`dash-tile${tone ? ` dash-tile-${tone}` : ''}`}>
+  const tile = (label: string, value: ReactNode, hint: ReactNode, action: string, go: () => void, tone?: 'danger' | 'warning' | 'ok') => <article role="listitem" className={`dash-tile${tone ? ` dash-tile-${tone}` : ''}`}>
     <span>{label}</span><strong>{value}</strong><small>{hint}</small><button type="button" className="text-button" onClick={go}>{action} →</button>
   </article>
   void today
   return <div className="dash-tiles" role="list" aria-label="Headline tiles">
-    {tile('Utilization', <><Util value={all.planUtil} bands={bands} /> planned</>, <>Recorded <Util value={all.actualUtil} bands={bands} /> · {formatHours(all.capacity)}h capacity · {all.people} {all.people === 1 ? 'person' : 'people'}</>, 'Workload', () => open('capacity'))}
-    {tile('Overload and headroom', `${overload.over.length} / ${overload.people}`, <>planned above {bands.overloadedAt}% · <DeltaValue delta={hoursDelta(all.gap, 'plan')} /> unplanned capacity</>, 'Who and when', () => open('capacity'), overload.over.length ? 'danger' : undefined)}
     {tile('Plan accuracy', pctText(accuracy.team.error), accuracy.months ? <>team error over {accuracy.months} elapsed month{accuracy.months === 1 ? '' : 's'} · bias {signedPct(accuracy.team.bias)}</> : 'No elapsed month with a plan yet', 'Plan quality', () => open('quality'))}
     {tile('Plan health', health.overall.score ?? '—', 'score 0–100: balance, recording, resilience', 'Plan quality', () => open('quality'), health.overall.score == null ? undefined : health.overall.score >= T(bands).healthGreen ? 'ok' : health.overall.score >= T(bands).healthAmber ? 'warning' : 'danger')}
     {tile('Delivery', releases, `releases in the period · ${delivery.filter((stream) => !stream.notSetUp).length} streams counted`, 'Pulse Check', openPulse)}
-    {tile('Forecast', forecast && forecast.people.length ? <DeltaValue delta={hoursDelta(forecast.vsPlan, 'plan')} /> : '—', forecast && forecast.people.length ? <>{formatHours(forecast.projected)}h projected this month · {attention} need attention</> : 'The period does not include this month', 'Workload', () => open('capacity'), attention ? 'warning' : undefined)}
   </div>
 }

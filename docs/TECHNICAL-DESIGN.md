@@ -745,6 +745,11 @@ Detail for DSK-xx requirements goes here.
 
 Detail for SMP-xx requirements goes here.
 
+#### SMP-08
+
+- `useCustomStreams(git, sample)` keeps the sample's streams in React state. Its `save` writes neither to Git nor to the browser's copy of `custom-streams.json`.
+- Loading the sample hides the team's added streams; leaving it reads them from the browser's copy again.
+
 ### Documentation (DOC)
 
 Detail for DOC-xx requirements goes here. The first entries:
@@ -782,6 +787,17 @@ The same documents are in the app under **Data & governance → Documentation**,
 ### User interface (UI)
 
 Detail for UI-xx requirements goes here.
+
+#### UI-91 to UI-98
+
+- **Tab rows** (`.overview-tabs`) scroll by themselves at every width (`overflow: auto hidden`).
+- **Page actions** (`.page-actions`) wrap. Up to 1180 px, a `WriteBlocked` note in them takes its own line.
+- **Focus** (`src/returnFocus.ts`): the app remembers the last six controls used, each with the elements around it. `Modal` and `Drawer` give the focus back to the place the caller names, else to the opener, else to the last control used, else to the first usable control around it that is still on the page.
+- **Group names** in the menu are 14 px, weight 700, in `--sidebar-text`.
+- **Menu icons** are in `src/pages/registry.ts`; the test checks that no two are the same.
+- **Top bar** (`src/components/TopbarMore.tsx`): one group in the row on wide screens; behind ⋯ up to 760 px.
+- **Pop-up footer**: the last `.modal-actions` of a pop-up or its form is `position: sticky` at the bottom.
+- **Contrast**: `--text-3` is `#5f6878` in light and `#8f97a5` in dark. The backlog table uses `--surface`, so it is dark in dark mode.
 
 #### Moved from the README and User guide (release bundle 2)
 
@@ -934,11 +950,11 @@ The team's shared design is the Admin page **Design defaults** (after Pages & re
 
 **Buttons.** Every action button is raised and coloured by what it does: indigo for the main action, outlined indigo for secondary ones, tinted pills for small inline actions, green for Save to Git and red for Delete / Remove; disabled buttons are flat and grey.
 
-**Team Capacity.** Team Capacity (formerly the Dashboard, Team insights roles) opens on **Overview**: six tiles — Utilization, Overload and headroom, Plan accuracy, Plan health, Delivery and Forecast — each with a link to the tab that explains it (Delivery opens Pulse Check), then the demand chart and its findings; **Customize** shows, hides or moves these two sections. The tabs: **Capacity and workload** (rebalancing, workload monitor, month-end forecast, unusual months, utilization by month with a Recorded / Planned switch and month on month, workload by person, role or region), **Streams** (Epic totals and assignments, Epic mix, overrun and ad-hoc, momentum, resilience), **Plan quality** (plan health, plan accuracy, planning horizon and recording coverage) and **Definitions**; each tab shows a trail back to Team Capacity. One utilization model everywhere, from Settings → Capacity: ↑ red at or above the overloaded threshold, ↓ blue below the available threshold, green between. Differences in hours carry no colour. Release counts per stream are on Pulse Check only.
+**Team Capacity.** Team Capacity (formerly the Dashboard, Team insights roles) opens on **Overview**: six KPI tiles, then Plan accuracy, Plan health and Delivery, each with a link to the tab that explains it (Delivery opens Pulse Check), then the demand chart and its findings; **Customize** shows, hides or moves these two sections. The tabs: **Capacity and workload** (rebalancing, workload monitor, month-end forecast, unusual months, utilization by month with a Recorded / Planned switch and month on month, workload by person, role or region), **Streams** (Epic totals and assignments, Epic mix, overrun and ad-hoc, momentum, resilience), **Plan quality** (plan health, plan accuracy, planning horizon and recording coverage) and **Definitions**; each tab shows a trail back to Team Capacity. One utilization model everywhere, from Settings → Capacity: ↑ red at or above the overloaded threshold, ↓ blue below the available threshold, green between. Differences in hours carry no colour. Release counts per stream are on Pulse Check only.
 
 **Insights (Team Capacity).** Team Capacity's insights add, from the same Time Writing rows: a **health score** (0–100: balance = people planned in the balanced band of Admin → Capacity & time (by default 80–100% of capacity), recording = planned Tasks with an actual, resilience = streams not resting on one person); a **month-end forecast** from the run rate (hours so far ÷ share of weekdays gone; on track within ±10% of plan, heading over capacity when the projection reaches the overloaded threshold of Admin → Capacity & time); **plan accuracy** per person over elapsed months (error = Σ|actual − plan| ÷ Σplan, bias = (Σactual − Σplan) ÷ Σplan; reliable ≤ 15% error, under-records ≤ −20% bias, over-runs ≥ +20%); **stream momentum** (latest up to 3 elapsed months against the 3 before; rising / falling at ±20% and 8 h); **resilience** (a stream rests on one person at ≥ 80% of its hours; a specialist puts ≥ 90% of their hours into one stream); **unusual months** (≥ 50% and 8 h from the person's median of other elapsed months, 3 months needed); and **releases and documents per stream and month** of the period, counted as Pulse Check counts them. Every threshold is repeated in the Info texts and the Definitions tab.
 
-**Screen sizes.** Wide screens show the full sidebar (fold it to icons with « in its header, » to show the names again; v7.18.0); tablets (761–1000px) a rail of icons with the active page labelled; phones (up to 760px) a ☰ menu in the top bar that opens the full navigation as a drawer (closes on a choice, Escape or a tap outside). On phones the filters, cards and forms stack, wide tables scroll inside their panel, tabs scroll sideways and inputs are 16px so the page does not zoom.
+**Screen sizes.** Wide screens show the full sidebar (fold it to icons with « in its header, » to show the names again; v7.18.0); tablets (761–1000px) a 96 px rail of icons with each page's name under its icon; phones (up to 760px) a ☰ menu in the top bar that opens the full navigation as a drawer (closes on a choice, Escape or a tap outside). On phones the filters, cards and forms stack, wide tables scroll inside their panel, tabs scroll sideways and inputs are 16px so the page does not zoom.
 
 **Layout.** Tables with draggable column widths (query views, release tables, Windchill releases) are as wide as their columns: widening one column widens the table instead of narrowing the others, and **Wrap text** (remembered per table) lets long text wrap to fit the page: with it on the table is as wide as its box (`width:100%`) and the width caps of text blocks in cells (Long text, record texts, descriptions) are lifted, so long text wraps at its column's share of the box (UI-78). The menu is described under Navigation and layout (NAV), connections and PATs under Azure DevOps connections and views (CON), the Release pages and Pulse Check under Read-only query views and Releases (QV), and the capacity figures under Capacity model (CAP).
 

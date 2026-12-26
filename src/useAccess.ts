@@ -102,7 +102,7 @@ export function useAccess(git: GitStorage, azure: AzureWorkspace, viewAs: ViewAs
     sees: (area: Area) => rights.areas.has(area),
     can: (action: Action) => rights.actions.has(action),
     // CON-93: the stream mapping and its query logic: Tool Owners (or, while none exists, those who manage access).
-    canManageStreams: streamsAllowed,
+    canManageStreams: streamsAllowed || (sampleOwner && !active),
     // SMP: the sample user manages the pages and menu (a Tool Owner) whatever the roles file says.
     sampleOwner: sampleOwner && !active,
     reload: load, save,

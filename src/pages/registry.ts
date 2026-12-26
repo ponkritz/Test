@@ -8,33 +8,33 @@ export interface PageMeta { id: Page; label: string; icon: string; group: PageGr
 export const pages: PageMeta[] = [
   // NAV-42: Home is above the menu groups (not in pageGroups): the start page, open to everyone.
   { id: 'home', label: 'Home', icon: '⌂', group: 'Home', detail: 'The most important pages for your role as cards, then every page of the app by area.', usesMonth: false },
-  { id: 'teamcapacity', label: 'Team Capacity', icon: '◑', group: 'Data Insights', detail: 'The team at a glance and its monthly available hours, planned and actual work by team member: overview, workload, streams, plan quality and utilization.', usesMonth: true },
+  { id: 'teamcapacity', label: 'Team Capacity', icon: '⚖', group: 'Data Insights', detail: 'The team at a glance and its monthly available hours, planned and actual work by team member: overview, workload, streams, plan quality and utilization.', usesMonth: true },
   // OV-17: Team overview was retired (product owner, 24 Dec 2026): its tabs are on Team Capacity, which its old key opens (pageFor).
-  { id: 'pulse', label: 'Pulse Check', icon: '◔', group: 'Data Insights', detail: 'Last month’s releases and analysis, ongoing activities, and the current month’s releases.', usesMonth: true },
+  { id: 'pulse', label: 'Pulse Check', icon: '∿', group: 'Data Insights', detail: 'Last month’s releases and analysis, ongoing activities, and the current month’s releases.', usesMonth: true },
   { id: 'pireview', label: 'PI Review', icon: '◈', group: 'Data Insights', detail: 'The Features of a PI and their Discussions, read from Azure DevOps.', usesMonth: false },
   // CAP-120: the People list of Admin → People & access as a page of its own, which the Tool Owner can move to any group.
-  { id: 'people', label: 'People', icon: '◍', group: 'Data Insights', detail: 'The people of the team — region, role, reporting line, start and leave dates, access — in the same list and editor as Admin → People & access.', usesMonth: false },
+  { id: 'people', label: 'People', icon: '☺', group: 'Data Insights', detail: 'The people of the team — region, role, reporting line, start and leave dates, access — in the same list and editor as Admin → People & access.', usesMonth: false },
   // REC-01: the shared records, each a page of its own at the end of Data Insights (after PI Review).
   { id: 'risks', label: 'Risks', icon: '⚑', group: 'Data Insights', detail: 'Every risk recorded by anyone, with who recorded it: change, close or remove your own — or anyone’s with the right to.', usesMonth: false },
   { id: 'improvements', label: 'Improvements', icon: '↗', group: 'Data Insights', detail: 'Every scope for improvement recorded by anyone, with who recorded it: change, close or remove your own — or anyone’s with the right to.', usesMonth: false },
   { id: 'initiatives', label: 'AI Initiatives', icon: '✦', group: 'Data Insights', detail: 'Every AI initiative recorded by anyone — its tool, how far it is and what it brings — with who recorded it.', usesMonth: false },
-  { id: 'mydash', label: 'My dashboard', icon: '◐', group: 'My Work', detail: 'Your hours against your capacity, your open work and your streams and releases.', usesMonth: true },
+  { id: 'mydash', label: 'My dashboard', icon: '◰', group: 'My Work', detail: 'Your hours against your capacity, your open work and your streams and releases.', usesMonth: true },
   { id: 'activities', label: 'Time Writing', icon: '✎', group: 'My Work', detail: 'Your activities for the month: add this month’s tasks, enter planned and actual hours, and see what is left before the deadline.', usesMonth: true },
-  { id: 'mywork', label: 'My Tasks [Board]', icon: '◉', group: 'My Work', detail: 'Your pending Azure DevOps items; finish them with Resolved or Closed.', usesMonth: false },
+  { id: 'mywork', label: 'My Tasks [Board]', icon: '☑', group: 'My Work', detail: 'Your pending Azure DevOps items; finish them with Resolved or Closed.', usesMonth: false },
   { id: 'bulk', label: 'Sprint check', icon: '⇉', group: 'My Work', detail: 'Move your User Stories from past Sprints to the current one, and check the states of your Features and User Stories.', usesMonth: false },
   // PIR-17: the Features assigned to me in a PI and my review of each (Write review…).
-  { id: 'mypireview', label: 'My PI Review', icon: '◈', group: 'My Work', detail: 'The Features assigned to you in a PI and whether you have written their PI review; write it here.', usesMonth: false },
+  { id: 'mypireview', label: 'My PI Review', icon: '☆', group: 'My Work', detail: 'The Features assigned to you in a PI and whether you have written their PI review; write it here.', usesMonth: false },
   // NAV-58: the Time Writing backlog (QMS-0025) sits right under Home in the menu, in no group (it was the end of My Work, NAV-53).
   { id: 'board', label: 'Backlogs', icon: '▤', group: 'Home', detail: 'Plan and track the team’s work in an expandable Epic → Feature → User Story → Task backlog.', usesMonth: false },
   // NAV-65: Baselines was removed (product owner, 18 Dec 2026); a pin, page count or remembered page of it is left out.
   { id: 'windchill', label: 'Import Windchill export', icon: '◇', group: 'Release Details', detail: 'A Windchill search exported to CSV and imported here: its results with the file’s columns, and its releases for the chosen month.', usesMonth: true },
-  { id: 'brite', label: 'BRITE', icon: '◇', group: 'Release Details', detail: 'BRITE releases (planned): the exports and their rules are still to be defined.', usesMonth: false },
+  { id: 'brite', label: 'BRITE', icon: '⬡', group: 'Release Details', detail: 'BRITE releases (planned): the exports and their rules are still to be defined.', usesMonth: false },
   // OND-01: one entry for every On-Demand page (CoNQ first); the menu lists each page by its name under On-Demand.
   { id: 'ondemand', label: 'On-Demand', icon: '▦', group: 'On-Demand', detail: 'Blank tables the team sets up itself — CoNQ (Cost of Non-Quality) and the pages added there: columns of text, numbers, dates, drop-downs and multi-selects, rows added and edited here, shared through Git.', usesMonth: false },
   // NAV-100: Snapshots was removed and Git history is a section of Admin → Data & history (product owner, 24 Dec 2026); a
   // pin, page count or remembered page of either is left out.
   // NAV-53: Backlog Health is in Data & governance, before Documentation.
-  { id: 'health', label: 'Backlog Health', icon: '◎', group: 'Data & governance', detail: 'What the Scrum Master needs from the backlog, for everyone in Time Writing: open work in Sprints that have ended, Features without DoD, unassigned work; each list as CSV.', usesMonth: false },
+  { id: 'health', label: 'Backlog Health', icon: '✚', group: 'Data & governance', detail: 'What the Scrum Master needs from the backlog, for everyone in Time Writing: open work in Sprints that have ended, Features without DoD, unassigned work; each list as CSV.', usesMonth: false },
   { id: 'admin', label: 'Settings', icon: '⚙', group: 'Settings', detail: 'Azure DevOps connections, Git storage, capacity, periods, resources, master data and audit.', usesMonth: true },
   { id: 'docs', label: 'Documentation', icon: '☰', group: 'Data & governance', detail: 'Requirements, test plan and the other project documents of this build.', usesMonth: false },
 ]

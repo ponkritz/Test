@@ -209,7 +209,13 @@ export async function reloadWithSample(page) {
 }
 
 // NAV-48: an item of the profile menu (top right).
+// UI-95: on a phone the profile, the theme and ↻ stand behind the top bar's ⋯.
+export async function openTopbarMore(page) {
+  const more = page.getByRole('button', { name: 'Data, theme and profile' })
+  if (await more.isVisible() && await more.getAttribute('aria-expanded') !== 'true') await more.click()
+}
 export async function profileItem(page, name) {
+  await openTopbarMore(page)
   await page.locator('header.topbar').getByRole('button', { name: /^Profile/ }).click()
   await page.getByRole('menu', { name: 'Profile' }).getByRole('menuitem', { name }).click()
 }

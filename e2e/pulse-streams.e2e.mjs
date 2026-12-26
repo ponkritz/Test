@@ -31,7 +31,7 @@ test('TC-QV-47: Pulse Check — S&S IT not counted: greyed and marked, left out 
 
   // Leave S&S IT out: still listed, greyed and marked; the total ignores it.
   await toggleFilter(page, filterLabel, 'Service Platform')
-  await supported.getByText('October 2026 · 0 supported releases').waitFor()
+  await supported.getByText('October 2026 · no stream has data yet').waitFor()
   const line = supported.locator('li.not-counted', { hasText: 'Service Platform [4]' })
   await line.waitFor()
   assert.match(await text(line), /^Not counted Service Platform \[4\]/)

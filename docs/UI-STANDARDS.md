@@ -588,6 +588,7 @@ wrong for a real case as an Improvement to the standard.
 
 | Date | Change | Approved by |
 |---|---|---|
+| 2026-12-26 | §1, §4, §6, §7, §11: a tab row scrolls by itself at every width (UI-91); page actions wrap (UI-92); a pop-up's buttons stay in view (UI-96); tap targets on a phone at least 24 px (UI-97); text contrast at least 4.5 : 1 (UI-98). |
 | 2026-12-24 | §7 and §9: nothing left to convert — the filters of **Version history** and **Git history** stand on their table's line, and **six tiles** stand in two rows of three (LIM-395). |
 | 2026-12-24 | §4d **Split screens** added, as built for Setup per Epic (CON-163); §3 the one **Epic picker** in use everywhere (UI-85); §5 one shared **Rows drawn at most** and row count (UI-86). | Product owner ("Finish all pending work"), 2026-12-24 |
 | 2026-12-24 | §4d **Split screens** added, as built for Setup per Epic (CON-163); §3 the one **Epic picker** in use everywhere (UI-85); §5 one shared **Rows drawn at most** and row count (UI-86); §7 tabs and filters remembered in one way, with one switch (UI-87). | Product owner ("Finish all pending work"), 2026-12-24 |
