@@ -16,6 +16,7 @@ import { chosenOf, isCounted, notCountedNote, pulseStreamsKey, readPulseStreams,
 import { CapacityMetrics, MonthSections } from '../components/MonthOverview'
 import { GapsPanel } from '../components/GapsPanel'
 import { ScopeSwitch } from '../components/ScopeSwitch'
+import type { SnapshotBase } from '../pulseSnapshotSave'
 import { TeamFilterBar } from '../components/TeamFilterBar'
 import { defaultStreamReleases, type ReleaseStream } from '../releaseOverview'
 import { allStreams, streamLabel, windchillOptionsForView, windchillStreamExports } from '../streams'
@@ -59,8 +60,10 @@ const PeriodComparePanel = lazy(() => import('../components/PeriodCompareChart')
 const PeriodMonthlyPanel = lazy(() => import('../components/PulseYoyCharts').then((module) => ({ default: module.PeriodMonthlyPanel })))
 const PeriodCumulativePanel = lazy(() => import('../components/PulseYoyCharts').then((module) => ({ default: module.PeriodCumulativePanel })))
 
-type Tab = 'releases' | 'last' | 'ongoing' | 'current' | 'pack'
-const tabKeys: Tab[] = ['releases', 'last', 'ongoing', 'current', 'pack']
+// PSN-06: loaded with its tab (NFR-08).
+const PulseSnapshots = lazy(() => import('../components/PulseSnapshots').then((module) => ({ default: module.PulseSnapshots })))
+type Tab = 'releases' | 'last' | 'ongoing' | 'current' | 'pack' | 'snapshots'
+const tabKeys: Tab[] = ['releases', 'last', 'ongoing', 'current', 'pack', 'snapshots']
 const tabKey = 'demand-planning-pulse-tab-v1'
 const dpListKey = 'demand-planning-pulse-dp-list-v1'
 const periodKey = 'demand-planning-pulse-period-v1'
@@ -73,7 +76,7 @@ const change = (now: number, before: number) => now === before ? <span className
 // Pulse Check: the selected month's approved releases per stream, and Last month — the month
 // before the selected one: the Dashboard's "This month" picture for it, its releases next to the selected month's, the
 // Features and User Stories created and closed, and its Time Writing gaps.
-export function PulseCheckPage({ month, azure, store, my, navigate, windchill, openWindchill, git, pack, views, canPickProfile = false }: { canPickProfile?: boolean; month: string; azure: AzureWorkspace; store: PageProps['store']; my: MyWork; navigate: (page: PageId) => void; windchill: WindchillWorkspace; openWindchill: (id: string) => void; git: GitStorage; pack: MonthlyPackStore; views?: PersonalViewsStore }) {
+export function PulseCheckPage({ month, azure, store, my, navigate, windchill, openWindchill, git, pack, views, snapshotBase, canPickProfile = false }: { snapshotBase?: SnapshotBase; canPickProfile?: boolean; month: string; azure: AzureWorkspace; store: PageProps['store']; my: MyWork; navigate: (page: PageId) => void; windchill: WindchillWorkspace; openWindchill: (id: string) => void; git: GitStorage; pack: MonthlyPackStore; views?: PersonalViewsStore }) {
   // SET-32: ⚙ Settings for this page (page actions, last), for the people who may change one of its settings.
   const settingsGear = usePageSettingsGear()
   // QV-105: Download (Excel) needs "Export tables" (CON-94) and Excel among the team's export formats (UI-10), as every
@@ -156,7 +159,7 @@ export function PulseCheckPage({ month, azure, store, my, navigate, windchill, o
       ]} />
     </TablePanel>}
   </>
-  const tabLabels: [Tab, string][] = [['releases', `Releases · ${monthName(last)}`], ['last', `Last month · ${monthName(last)}`], ['ongoing', 'Ongoing activities'], ['current', `Current month releases · ${monthName(month)}`], ['pack', `Monthly pack · ${monthName(last)}`]]
+  const tabLabels: [Tab, string][] = [['releases', `Releases · ${monthName(last)}`], ['last', `Last month · ${monthName(last)}`], ['ongoing', 'Ongoing activities'], ['current', `Current month releases · ${monthName(month)}`], ['pack', `Monthly pack · ${monthName(last)}`], ['snapshots', 'Monthly snapshots']]
   const calendar = kind === 'quarter' || kind === 'half' || kind === 'year' ? kind : undefined
   const choices = calendar ? recentPeriods(calendar, last) : []
   const chosen = choices.find((entry) => entry.key === period.key) ?? choices[0]
@@ -251,8 +254,9 @@ export function PulseCheckPage({ month, azure, store, my, navigate, windchill, o
       about: <li>{label} runs from {formatShortDate(span.start)} to {formatShortDate(span.end)}. It counts each month whose 15th day is inside those dates: {monthsText || 'none'}. Each release counts once; documents add up. Use the PI’s dates counts the exact days instead.</li> })
   }
   // UI-33: the period bar shares the row of the page actions (⚙ last).
-  return <Page actions={settingsGear ?? undefined} bar={periodBar}>
-    {viewLine}
+  // PSN-06: a saved month has no period or streams to choose.
+  return <Page actions={settingsGear ?? undefined} bar={tab === 'snapshots' ? undefined : periodBar}>
+    {tab !== 'snapshots' && viewLine}
     <div className="overview-tabs" role="tablist" aria-label="Pulse Check sections">{tabLabels.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} className={`backlog-tab ${tab === key ? 'backlog-tab-active' : ''}`} onClick={() => setTab(key)}>{label}</button>)}</div>
     {tab === 'releases' && releases(lastStreams, last)}
     {tab === 'releases' && compare({ kind: 'calendar', period: periodContaining('month', last) })}
@@ -261,6 +265,7 @@ export function PulseCheckPage({ month, azure, store, my, navigate, windchill, o
     {tab === 'current' && releases(streams, month)}
     {tab === 'pack' && excluded.length > 0 && <p className="muted">The Monthly pack counts every stream: the Streams filter applies to Pulse Check's own release counts only.</p>}
     {tab === 'pack' && <MonthlyPackPanel month={last} azure={azure} store={store} git={git} pack={pack} windchill={windchill} />}
+    {tab === 'snapshots' && snapshotBase && <Suspense fallback={<p className="muted" role="status">Loading the snapshots…</p>}><PulseSnapshots git={git} base={snapshotBase} isSample={azure.isSample} /></Suspense>}
   </Page>
 }
 

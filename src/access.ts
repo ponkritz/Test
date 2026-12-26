@@ -88,6 +88,9 @@ export const actions = [
   // in Git) that On-Demand columns use. A file older than permissions 9 gives it as the starting matrix does (Tool Owner,
   // Admin and Scrum Master) to the roles it lists. Page co-owners create and refresh lists too
   // (src/sharedLists.ts, listsBlock) — ownership is per page in menu-layout.json, not a role.
+  // PSN-05, PSN-09 (permissions 18): save Pulse Check's monthly snapshot and choose its pages. The starting matrix: Tool Owner,
+  // Admin and People Manager. A file older than permissions 18 gives it as the starting matrix does to the roles it lists.
+  { key: 'pulse.snapshot', group: 'Reports and sharing', label: 'Pulse Check: save the monthly snapshot and choose its pages', legacy: 'pulse.snapshot', since: 18 },
   { key: 'lists.manage', group: 'Setup', label: 'Manage built-in lists (create, refresh from Azure DevOps, edit, remove)', legacy: 'lists.manage', since: 9 },
   { key: 'capacity.settings', group: 'Capacity and time', label: 'Capacity and absence, calculation profiles', legacy: 'settings.manage' },
   { key: 'capacity.rules', group: 'Capacity and time', label: 'Bucket rules and insight thresholds', legacy: 'settings.manage' },
@@ -167,7 +170,7 @@ export function defaultPolicy(adminEmail = ''): AccessPolicy {
       'Admin': { areas: [...allAreas], actions: allActions.filter((action) => action !== 'streams.manage' && action !== 'pages.manage' && action !== 'dashboards.build' && action !== 'pireview.setup') },
       // CON-94: the starting matrix; each cell can be set to Allow, Deny or Not set in Role rights.
       'Product Owner': { areas: ['overview', 'board', 'health', 'release', 'docs', 'ondemand', ...recordAreas], actions: [...workActions, 'work.bulk', 'azure.createForOthers', 'data.export', 'pack.text', 'pages.publish', ...recordManage, ...recordInsights] },
-      'People Manager': { areas: ['overview', 'insights', ...myWork, 'board', 'release', 'docs', 'ondemand', ...recordAreas], actions: [...workActions, 'work.bulk', 'pireview.post', 'pireview.conduct', 'azure.createForOthers', 'data.export', 'pack.text'] },
+      'People Manager': { areas: ['overview', 'insights', ...myWork, 'board', 'release', 'docs', 'ondemand', ...recordAreas], actions: [...workActions, 'work.bulk', 'pireview.post', 'pireview.conduct', 'azure.createForOthers', 'data.export', 'pack.text', 'pulse.snapshot'] },
       // CON-150 (permissions 11, D3): the Scrum Master sees all of Team insights, so they open PI Review and conduct there.
       'Scrum Master': { areas: ['overview', 'insights', ...myWork, 'board', 'health', 'release', 'docs', 'ondemand', ...recordAreas], actions: [...workActions, 'azure.createForOthers', 'data.export', 'setup.feature', 'setup.epic', 'pireview.setup', 'lists.manage', 'pireview.conduct', 'pages.publish'] },
       'Team Member': { areas: ['overview', ...myWork, 'board', 'release', 'docs', 'ondemand', ...recordAreas], actions: [...workActions, 'data.export'] },
@@ -258,7 +261,7 @@ function grantsOf(raw: unknown): Pick<AccessPolicy, 'grants'> {
 export function serializeAccess(policy: AccessPolicy) {
   const members = Object.fromEntries(Object.entries(policy.members).filter(([email, assigned]) => isEmail(email) && assigned.length).sort(([a], [b]) => a.localeCompare(b)).map(([email, assigned]) => [normalEmail(email), roles.filter((role) => assigned.includes(role))]))
   const grants = Object.fromEntries(Object.entries(policy.grants ?? {}).filter(([email, given]) => isEmail(email) && given.some((key) => recordInsights.includes(key))).sort(([a], [b]) => a.localeCompare(b)).map(([email, given]) => [normalEmail(email), recordInsights.filter((key) => given.includes(key))]))
-  return `${JSON.stringify({ schema: 1, permissions: 17, defaultRole: policy.defaultRole, roles: Object.fromEntries(roles.map((role) => [role, { areas: allAreas.filter((area) => policy.roles[role].areas.includes(area)), actions: allActions.filter((action) => policy.roles[role].actions.includes(action)), ...(policy.roles[role].deny?.length ? { deny: ([...allAreas, ...allActions] as Permission[]).filter((key) => policy.roles[role].deny!.includes(key)) } : {}) }])), members, ...(Object.keys(grants).length ? { grants } : {}) }, null, 2)}\n`
+  return `${JSON.stringify({ schema: 1, permissions: 18, defaultRole: policy.defaultRole, roles: Object.fromEntries(roles.map((role) => [role, { areas: allAreas.filter((area) => policy.roles[role].areas.includes(area)), actions: allActions.filter((action) => policy.roles[role].actions.includes(action)), ...(policy.roles[role].deny?.length ? { deny: ([...allAreas, ...allActions] as Permission[]).filter((key) => policy.roles[role].deny!.includes(key)) } : {}) }])), members, ...(Object.keys(grants).length ? { grants } : {}) }, null, 2)}\n`
 }
 
 // CON-94: what one role allows — its allows less its own denials.

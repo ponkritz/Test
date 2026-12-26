@@ -2147,6 +2147,14 @@ Detail for BRD-xx requirements goes here.
 
 **Links and tasks** (BRD-13…BRD-20): a broadcast can carry up to **three links**, each a **page of the app** (any page of the menu — built-in, the added pages of every group, the Release Details streams and the Admin pages `admin:<tab>`, BRD-21, BRD-37; the Page field is the shared searchable select, in menu order, built from the same menu data as the sidebar: `pagesOfGroup`, the release pins and `settingsPages`) or a **web link** that starts with **https://**, with its button text; they show as buttons after the message (a web link opens in a new tab). **Assign to people** (names from People and access) makes it a **task** shown only to them: it **pops up once each time they open the app**, the way the PI review reminder does (**Later** closes it), and stays at the top of every page without Dismiss until they choose **Mark as done**, which saves their own name and time to Git — no right needed. The list's **Done** column says who is done ("1 of 2 done"); when everyone is done the broadcast is **Completed** and gone. A task is matched by the person's Azure DevOps display name (LIM-712).
 
+### The monthly snapshot of Pulse Check (PSN)
+
+- **PSN-01, PSN-03**: `src/pulseSnapshot.ts` is pure: `dueMonth(today)`, `waitingFor`, `savesBy`. `App.tsx` starts `startMonthlySnapshot` (`src/pulseSnapshotSave.ts`, loaded on demand) once per page load, when the fetched data, Historical hours, On-Demand pages and the records setup are loaded, never with the sample, in View as or with a read-only token. There is no server job: the save happens in the browser of the first person with the right.
+- **PSN-02**: `buildSnapshot` (`src/pulseSnapshotTables.ts`) calls the pages' own functions (`monthReleaseRows`, `supportedLinesOf`, `workFlow`, `capacityModel`, `teamCapacity`, `timeWritingGaps`, `ongoingWork`), so there is no second calculation. The team's Streams not counted are read from the shared views and shown in the column Counted.
+- **PSN-04, PSN-06**: `pulse-snapshots/<YYYY-MM>.json`: `{ schema: 1, kind: "pulse-snapshot", month, savedAt, savedBy, notes, tables: [{ id, tab, title, note, columns: [{ label, type }], rows }] }`. The write has no version id, so GitHub refuses it when the file exists. `parseSnapshot` reads strictly (200 tables, 80 columns, 50,000 rows, 10,000 characters per text). Links are shown only with https.
+- **PSN-05**: action `pulse.snapshot`, `permissions: 18`; the guard `assertCanSavePulseSnapshot` stands before both writes.
+- **PSN-09**: `pulse-snapshots/setup.json`: `{ schema: 1, kind: "pulse-snapshot-setup", pages: [{ key, name }] }`; key: a part, `risks`, `improvements`, `initiatives` or `page:<id>`. A records or On-Demand page is stored as its table export of that day, formulas as values.
+
 ### Who adds Insights on Risks, Improvements and AI initiatives (RIN)
 
 Detail for RIN-xx requirements goes here.

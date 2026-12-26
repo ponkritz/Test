@@ -382,7 +382,7 @@ Your app roles are set in **Admin → People & access**. Someone with several ro
 | Tool Owner | everything | everything, including the stream mapping, the menu groups (Pages & reports) and building On-Demand Dashboards |
 | Admin | everything | everything except the stream mapping, the menu groups and building dashboards |
 | Product Owner | My dashboard, the QMS-0025 backlog, Backlog Health, Release Details, Documentation, On-Demand | work items (also bulk create and for others), export, Monthly pack text, publish report pages as interactive HTML |
-| People Manager | My dashboard, team insights, My Work, the QMS-0025 backlog, Release Details, Documentation, On-Demand | the same as Product Owner except publishing report pages, plus posting PI reviews and conducting the PI Review meeting |
+| People Manager | My dashboard, team insights, My Work, the QMS-0025 backlog, Release Details, Documentation, On-Demand | the same as Product Owner except publishing report pages, plus posting PI reviews, conducting the PI Review meeting and saving the monthly snapshot |
 | Scrum Master | My dashboard, team insights, My Work, the QMS-0025 backlog, Backlog Health, Release Details, Documentation, On-Demand | work items (also for others), export, the shared Feature setup, the PI Review setup, conducting the PI Review meeting, publish report pages as interactive HTML |
 | Team Member | My dashboard, My Work, the QMS-0025 backlog, Release Details, Documentation, On-Demand | their own work items, export |
 
@@ -448,7 +448,7 @@ So the plan and the actual hours of everyone sit in one place, and capacity and 
 **Pulse Check** is the team's look back at a period: the releases each stream completed or supported, and how the month went.
 
 - **Period:** Month, Quarter, Half-year, Year, PI or Date range.
-- **Month tabs:** Releases of last month, Last month, Ongoing activities, Current month releases and Monthly pack.
+- **Month tabs:** Releases of last month, Last month, Ongoing activities, Current month releases, Monthly pack and Monthly snapshots.
 - **Counts:** each stream counts its releases by its own rule, and a release counts once in a period.
 - **YoY charts:** line charts set the period beside the one before it or the same period last year.
 - **Download (Excel):** the releases behind the period and a Summary built from them with Excel formulas.
@@ -1366,6 +1366,7 @@ A block's **⋯** also has Move up, Move down, Edit… and Remove…; drag its b
 - **Ongoing activities** — work in progress per stream, with Target dates flagged when passed.
 - **Current month releases**.
 - **Monthly pack** (below).
+- **Monthly snapshots** (below).
 
 **Streams without data.** A stream that is not set up, fetched or imported yet shows **—** with the reason. The total names it under **Not in the total**. So 0 always means: no release in that month.
 
@@ -1416,6 +1417,20 @@ To chart the same numbers on **My dashboard**, add a block over **Completed rele
 The Tool Owner (and the Admin) can **Save view for everyone** beside the filter: that is the team default, kept in Git. Your own change is kept for you on every computer; **Use the view for everyone** goes back to the team default.
 
 ![Pulse Check → Last month](user-guide/images/pulse-check.png)
+
+### Monthly snapshots
+
+**Pulse Check → Monthly snapshots** keeps each month as it was. Later fetches, corrections and settings change nothing in it.
+
+- **When:** from the 15th, the app saves the previous month once, when a Tool Owner, Admin or People Manager starts it. It waits until Time Writing was read on or after the 15th and the release data after the month ended. The tab names what it waits for.
+- **Read it:** choose the month in **Snapshot of** and the **Page**: releases, work, utilization by name and by stream, team members, gaps, ongoing activities. **Download (Excel)** gives one sheet per table.
+- **Save it yourself:** while the month is not saved, **Save snapshot…** saves it with the data loaded now. This cannot be undone in the app.
+
+#### Pages in the snapshot
+
+**Edit pages…** adds or removes pages for the next snapshots, for everyone: Risks, Improvements, AI Initiatives and shared On-Demand pages too. Months already saved keep their pages. Everyone who sees Pulse Check sees the pages you choose.
+
+A role gets this with the right *Pulse Check: save the monthly snapshot and choose its pages* (Admin → People & access → Role rights).
 
 ### Monthly pack
 

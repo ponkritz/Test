@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { canManagePages, canManageStreams, parseAccess, rightsFor, sampleOwnerRights, serializeAccess, type AccessPolicy, type Action, type Area } from './access'
-import { setAppLocationGuard, setBroadcastDoneGuard, setBroadcastsGuard, setStreamsGuard, setTableFormulasGuard, type AccessBase } from './accessSave'
+import { setAppLocationGuard, setBroadcastDoneGuard, setBroadcastsGuard, setPulseSnapshotsGuard, setStreamsGuard, setTableFormulasGuard, type AccessBase } from './accessSave'
 import { blobSha } from './planningSplit'
 import type { PeopleSave } from './useGitPeople'
 import { guardAzureWrites } from './azureClient'
@@ -68,6 +68,9 @@ export function useAccess(git: GitStorage, azure: AzureWorkspace, viewAs: ViewAs
   // QFC-04: the Formula columns of the tables are written only with the right of Save view for everyone, never in View as.
   const formulasAllowed = Boolean(current.policy) && !active && rights.actions.has('layout.defaults')
   useEffect(() => { setTableFormulasGuard(formulasAllowed) }, [formulasAllowed])
+  // PSN-05: the monthly snapshots of Pulse Check, likewise with pulse.snapshot.
+  const snapshotsAllowed = Boolean(current.policy) && !active && rights.actions.has('pulse.snapshot')
+  useEffect(() => { setPulseSnapshotsGuard(snapshotsAllowed) }, [snapshotsAllowed])
   // BRD-11: the broadcasts, likewise with broadcast.manage.
   const broadcastsAllowed = Boolean(current.policy) && !active && rights.actions.has('broadcast.manage')
   useEffect(() => { setBroadcastsGuard(broadcastsAllowed) }, [broadcastsAllowed])

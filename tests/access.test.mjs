@@ -107,7 +107,7 @@ test('CON-150: the Scrum Master sees all of Team insights (PI Review, so they co
   // REC-05: the Scrum Master conducts the PI Review Meeting, so it also manages the entries; no other action changes.
   assert.deepEqual(read.roles['Scrum Master'].actions.filter((key) => !(key.endsWith('s.manage') || key.endsWith('s.insights')) || !records.includes(key.split('.')[0])), v10.roles['Scrum Master'].actions, 'no other action changes')
   // Saved again (permissions 11), taken as written: an Admin who then removes it from the Scrum Master keeps that.
-  assert.match(serializeAccess(read), /"permissions": 17/)
+  assert.match(serializeAccess(read), /"permissions": 18/)
   read.roles['Scrum Master'].areas = read.roles['Scrum Master'].areas.filter((area) => area !== 'insights')
   assert.ok(!parseAccess(serializeAccess(read)).roles['Scrum Master'].areas.includes('insights'))
   // A Scrum Master whose areas were changed (an area added or removed) keeps them as written — never more, never less.
@@ -166,7 +166,7 @@ test('CON-94: every permission is Allow, Deny or Not set per role; the highest a
   // A file saved by this version is never migrated again, even when its roles list old keys only.
   const saved = defaultPolicy('lead@example.com'); saved.roles['Team Member'].actions = ['azure.write']
   for (const rights of Object.values(saved.roles)) if (rights !== saved.roles['Team Member']) rights.actions = []
-  assert.match(serializeAccess(saved), /"permissions": 17/)
+  assert.match(serializeAccess(saved), /"permissions": 18/)
   assert.deepEqual(parseAccess(serializeAccess(saved)).roles['Team Member'].actions, ['azure.write'], 'Not set stays Not set')
 
   // The highest access applies (changed 9 Dec 2026): a Deny does not take away what another of the person's roles
@@ -410,7 +410,7 @@ test('CON-117: an older access.json that lists the removed QE Mapping area and i
 })
 
 test('CON-159: an access.json that lists the removed Baselines area and its action is read, not refused — the keys are dropped (TC-CON-129)', () => {
-  const text = JSON.stringify({ schema: 1, permissions: 17, defaultRole: 'Team Member', roles: {
+  const text = JSON.stringify({ schema: 1, permissions: 18, defaultRole: 'Team Member', roles: {
     'Product Owner': { areas: ['overview', 'baselines', 'docs'], actions: ['work.edit', 'baselines.edit', 'data.export'], deny: ['baselines'] },
     'People Manager': { areas: ['baselines'], actions: ['baselines.edit'] },
   }, members: { 'po@example.com': ['Product Owner'] } })

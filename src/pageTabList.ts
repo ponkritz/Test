@@ -18,6 +18,7 @@ export const pageTabList: PageTabEntry[] = [
   { page: 'pulse', tab: 'ongoing', label: 'Ongoing activities' },
   { page: 'pulse', tab: 'current', label: 'Current month releases' },
   { page: 'pulse', tab: 'pack', label: 'Monthly pack', words: 'pptx slides powerpoint' },
+  { page: 'pulse', tab: 'snapshots', label: 'Monthly snapshots', words: 'snapshot frozen fixed figures of a month archive people manager' },
   { page: 'pireview', tab: 'features', label: 'Features', words: 'reviews discussions' },
   { page: 'pireview', tab: 'summary', label: 'Summary', words: 'pending reviews per person' },
   { page: 'pireview', tab: 'setup', label: 'Setup', words: 'pi review setup admin', needs: ['pireview.setup'] },

@@ -6,11 +6,12 @@
 // Nothing leaves the process. As GitHub, a file above `largeAbove` bytes (1 MB)
 // is answered in the JSON form with `encoding: "none"` and no content; the raw media type and the blob API give its text.
 import { createHash } from 'node:crypto'
+import { dueMonth } from '../src/pulseSnapshot.ts'
 
 const sha1 = (text) => createHash('sha1').update(text).digest('hex')
 const json = (status, body) => ({ status, body })
 
-export function fakeGitHub({ owner = 'example', repo = 'storage', files = {}, branch = 'main', refuseBranches = false, graphql = true, delay = 0, largeAbove = 1024 * 1024 } = {}) {
+export function fakeGitHub({ owner = 'example', repo = 'storage', files = {}, branch = 'main', refuseBranches = false, graphql = true, delay = 0, largeAbove = 1024 * 1024, monthlySnapshot = false } = {}) {
   const blobShas = new Map()
   const blobs = new Map()
   const blobSha = (text) => {
@@ -169,6 +170,9 @@ export function fakeGitHub({ owner = 'example', repo = 'storage', files = {}, br
     return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
   }
   // As a Playwright route handler (E2E): every call to api.github.com.
-  const route = (route) => { const request = route.request(); const { status, body, raw } = handle(request.method(), request.url(), request.postData(), request.headers().accept ?? ''); return route.fulfill({ status, contentType: raw ? 'text/plain' : 'application/json', body: raw ? body : JSON.stringify(body) }) }
+  // PSN-01: in the browser the month's Pulse Check snapshot counts as saved, so the app writes none by itself in the middle
+  // of another scenario; pulse-snapshots.e2e (monthlySnapshot: true) checks that save.
+  const saved = `${dueMonth(new Date().toISOString())}.json`
+  const route = (route) => { const request = route.request(); if (!monthlySnapshot && request.method() === 'GET' && /\/contents\/pulse-snapshots\?/.test(request.url())) return route.fulfill({ json: [{ type: 'file', name: saved, path: `pulse-snapshots/${saved}`, sha: 'saved' }] }); const { status, body, raw } = handle(request.method(), request.url(), request.postData(), request.headers().accept ?? ''); return route.fulfill({ status, contentType: raw ? 'text/plain' : 'application/json', body: raw ? body : JSON.stringify(body) }) }
   return { ...state, handle, fetch: fetchImpl, route, read: (path, name = branch) => state.files(name)?.[path] ?? null, put: (path, text, name = branch, message = `set ${path}`, author) => { const map = { ...state.files(name) }; if (text == null) delete map[path]; else map[path] = text; write(name, map, message, [path], author) } }
 }

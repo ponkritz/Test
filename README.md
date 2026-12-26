@@ -67,6 +67,7 @@ Implemented in the MVP UI:
 - **Stream mapping** shows every connection. A renamed connection can no longer empty the master list. IDs: CON-153…CON-155, KB-339, KB-340, LIM-659, TVL-55, TVL-56.
 - **In use and Clean up duplicates…**: Stream mapping shows which connections a stream reads, and removes duplicates. IDs: CON-156…CON-158.
 - **Counted releases as a data source**: My dashboard and PI Review Insights can read the rows of Pulse Check's Counted releases. IDs: QV-77, QV-97.
+- **Pulse Check → Monthly snapshots**: from the 15th the app saves the previous month once, read-only, by name and by stream; the roles with the right choose its pages. IDs: PSN-01…PSN-09.
 - **Pulse Check → Streams not counted**: leave chosen streams out of Pulse Check's counts. IDs: QV-66, QV-67.
 - **Pulse Check → Counted releases**: one table of every release behind the Completed and Supported counts. IDs: LIM-617, LIM-618, OI-51, QV-58, QV-66, QV-75, QV-76.
 - **Pulse Check → PI and Date range**: count the releases of a PI or of any date range up to 3 years. IDs: LIM-670…LIM-674, QV-80…QV-83.

@@ -32,7 +32,7 @@ test('TC-RIN-04: the Tool Owner gives a Team Member Add Insights for Improvement
     await drawer.getByRole('button', { name: 'Save', exact: true }).click()
     await until(() => access().grants?.[tia.uniqueName]?.length === 1, 'the grant in access.json')
     assert.deepEqual(access().grants, { [tia.uniqueName]: ['improvements.insights'] })
-    assert.equal(access().permissions, 17)
+    assert.equal(access().permissions, 18)
     assert.deepEqual(access().members[tia.uniqueName], ['Team Member'], 'her roles unchanged')
     await drawer.getByText('Add Insights').waitFor()
     assert.match(await text(drawer), /Add Insights\s*Improvements/)

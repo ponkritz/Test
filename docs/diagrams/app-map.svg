@@ -105,7 +105,7 @@
 <text x="1171" y="210" font-size="12" fill="#526070">Hours, people, capacity rules · CAP, OV, OVR</text>
 <path d="M1125 316C1145 316 1145 236 1165 236" fill="none" stroke="#7e3fa3" stroke-width="1.5"/>
 <text class="part" x="1171" y="234" font-size="14" font-weight="700" fill="#1d2939">Pulse Check</text>
-<text x="1171" y="250" font-size="12" fill="#526070">Releases of all streams, hours · QV, PCK</text>
+<text x="1171" y="250" font-size="12" fill="#526070">Releases of all streams, hours · QV, PCK, PSN</text>
 <path d="M1125 316C1145 316 1145 276 1165 276" fill="none" stroke="#7e3fa3" stroke-width="1.5"/>
 <text class="part" x="1171" y="274" font-size="14" font-weight="700" fill="#1d2939">PI Review</text>
 <text x="1171" y="290" font-size="12" fill="#526070">Features and Discussions of a PI · PIR, PIS</text>

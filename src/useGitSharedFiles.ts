@@ -1,9 +1,10 @@
 /* eslint-disable react-hooks/exhaustive-deps, react/immutability -- the refs and functions passed in are
    useGitStorage's own (one hook split into parts): the linter cannot see that and reports what it did not in one hook. */
 import { appLocationFile } from './appLocation'
-import { assertCanChangeTableFormulas, assertCanManageBroadcasts, assertCanSetAppLocation, assertCanManageStreams, assertCanMarkBroadcastDone } from './accessSave'
+import { assertCanChangeTableFormulas, assertCanManageBroadcasts, assertCanSetAppLocation, assertCanManageStreams, assertCanMarkBroadcastDone, assertCanSavePulseSnapshot } from './accessSave'
+import { snapshotFolderName, snapshotMonthOf, snapshotPath, snapshotSetupPath } from './pulseSnapshot'
 import { useCallback } from 'react'
-import { deleteFile, deleteFileAt, fileSha, listFolder, readBinaryFile, readTextFile, siblingConfig, type GitConfig } from './gitStorage'
+import { deleteFile, deleteFileAt, fileSha, listFolder, readBinaryFile, readTextFile, siblingConfig, writeTextFile, type GitConfig } from './gitStorage'
 import { historyPath } from './history'
 import { isRetiredFile } from './retiredData'
 import { personalSetupPath } from './featureSetup'
@@ -267,6 +268,34 @@ export function useGitSharedFiles({ isSample, config, token, readOnly, trackRead
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
     return trackWrite(siblingConfig(config, packPath(name)), token, text, sha, commitMessage)
   }
+  // PSN-01…PSN-06: the monthly snapshots of Pulse Check (pulse-snapshots/<YYYY-MM>.json): listed and read by everyone with
+  // Git storage; written once, only as a new file (GitHub refuses a write without the version id of a file that exists).
+  const snapshotFile = (month: string) => { if (!snapshotMonthOf(`${month}.json`)) throw new Error('Not a month.'); return snapshotPath(month) }
+  const listPulseSnapshots = useCallback(async () => {
+    if (!config || !token) throw new Error('Connect Git storage first.')
+    return (await listFolder(siblingConfig(config, snapshotFolderName), token)).flatMap((entry) => snapshotMonthOf(entry.name) ?? []).sort().reverse()
+  }, [config, token])
+  const readPulseSnapshot = useCallback(async (month: string) => {
+    if (!config || !token) throw new Error('Connect Git storage first.')
+    return (await readTextFile(siblingConfig(config, snapshotFile(month)), token)).text
+  }, [config, token])
+  async function createPulseSnapshot(month: string, text: string, commitMessage: string) {
+    if (!config || !token) throw new Error('Connect Git storage first.')
+    if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
+    assertCanSavePulseSnapshot()
+    return writeTextFile(siblingConfig(config, snapshotFile(month)), token, text, null, commitMessage)
+  }
+  // PSN-09: the pages of the snapshot (pulse-snapshots/setup.json), saved over the version read (else refused as changed).
+  const readSnapshotSetup = useCallback(async () => {
+    if (!config || !token) throw new Error('Connect Git storage first.')
+    return readTextFile(siblingConfig(config, snapshotSetupPath), token)
+  }, [config, token])
+  async function writeSnapshotSetup(text: string, sha: string | null, commitMessage: string) {
+    if (!config || !token) throw new Error('Connect Git storage first.')
+    if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
+    assertCanSavePulseSnapshot()
+    return writeTextFile(siblingConfig(config, snapshotSetupPath), token, text, sha, commitMessage)
+  }
   // A person's own Feature setup (feature-setup/<email>.json): read and saved like the shared one.
   const readPersonalFeatureSetup = useCallback(async (email: string) => {
     if (!config || !token) throw new Error('Connect Git storage first.')
@@ -331,5 +360,5 @@ export function useGitSharedFiles({ isSample, config, token, readOnly, trackRead
     if (!path) throw new Error('Read your work email from your token (My settings) to keep your own Feature setup.')
     return trackWrite(siblingConfig(config, path), token, text, sha, commitMessage)
   }
-  return { readAppLocation, writeAppLocation, readFeatureSetup, writeFeatureSetup, readEpicSetup, writeEpicSetup, retiredFileSha, readRetiredFile, deleteRetiredFile, readCustomStreams, readConnectionPresets, writeConnectionPresets, writeCustomStreams, readToolValidations, writeToolValidations, readPiForm, writePiForm, readSharedLists, writeSharedLists, readTableFormulas, writeTableFormulas, readStoryHours, writeStoryHours, readBroadcasts, writeBroadcasts, markBroadcastDone, readMenuLayout, writeMenuLayout, readBuiltinTabs, writeBuiltinTabs, builtinTabsPath: builtinTabsFile, readHistory, writeHistory, listWorkbooks, readWorkbook, removeHistory, readMonthlyPack, writeMonthlyPack, readPersonalFeatureSetup, readRoleStarters, writeRoleStarters, readPersonalViews, writePersonalViews, readPlayground, writePlayground, readViewsDefaults, writeViewsDefaults, writePersonalFeatureSetup }
+  return { listPulseSnapshots, readPulseSnapshot, createPulseSnapshot, readSnapshotSetup, writeSnapshotSetup, readAppLocation, writeAppLocation, readFeatureSetup, writeFeatureSetup, readEpicSetup, writeEpicSetup, retiredFileSha, readRetiredFile, deleteRetiredFile, readCustomStreams, readConnectionPresets, writeConnectionPresets, writeCustomStreams, readToolValidations, writeToolValidations, readPiForm, writePiForm, readSharedLists, writeSharedLists, readTableFormulas, writeTableFormulas, readStoryHours, writeStoryHours, readBroadcasts, writeBroadcasts, markBroadcastDone, readMenuLayout, writeMenuLayout, readBuiltinTabs, writeBuiltinTabs, builtinTabsPath: builtinTabsFile, readHistory, writeHistory, listWorkbooks, readWorkbook, removeHistory, readMonthlyPack, writeMonthlyPack, readPersonalFeatureSetup, readRoleStarters, writeRoleStarters, readPersonalViews, writePersonalViews, readPlayground, writePlayground, readViewsDefaults, writeViewsDefaults, writePersonalFeatureSetup }
 }

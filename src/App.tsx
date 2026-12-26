@@ -1,4 +1,5 @@
 import { askTab } from './askedTab'
+import type { SnapshotBase } from './pulseSnapshotSave'
 import { pageTabList, type PageTabEntry } from './pageTabList'
 import { PageCommandContext, type PageCommand, type PageRequest } from './pageCommands'
 import { AppLocationContext, useAppLocation } from './useAppLocation'
@@ -553,6 +554,19 @@ export default function App() {
   // REC-06: only the kinds turned on (everyone records: no menu area is needed, REC-04).
   const recordsOn = recordsSetup.setup
   // REC-06: a kind turned off while its pop-up is open closes it.
+  // PSN-01: the monthly snapshot of Pulse Check — once per page load, by someone who may save it, after the fetched data, the
+  // Historical hours, the On-Demand pages and Git storage were read; in the background, loaded on demand (NFR-08).
+  const snapshotStarted = useRef(false)
+  const snapshotBase: SnapshotBase = { state: store.state, items: reportAzure.items, profiles: azure.connectionProfiles, windchill, people: azure.isSample ? undefined : teamPeople.map((person) => person.name), onDemand: onDemand.pages.filter((entry) => !isDashboard(menu.layout, entry.id)), records: recordsSetup.setup, by: saverName || saverEmail }
+  const snapshotReady = store.ready && !azure.busy && azure.items.length > 0 && !azure.isSample && !git.isSample && !access.viewingAs && !access.readOnly && access.can('pulse.snapshot') && git.connected && !git.readOnly && git.status !== 'loading' && setupSynced && history.loaded && onDemand.loaded && recordsSetup.loaded
+  const snapshotNow = useRef({ base: snapshotBase, git })
+  useEffect(() => { snapshotNow.current = { base: snapshotBase, git } })
+  useEffect(() => {
+    if (!snapshotReady || snapshotStarted.current) return
+    snapshotStarted.current = true
+    const { base, git: storage } = snapshotNow.current
+    void import('./pulseSnapshotSave').then((saver) => saver.startMonthlySnapshot(storage, base)).catch(() => { /* the next start tries again */ })
+  }, [snapshotReady])
   const recordOpen = recordAsked && recordsOn[recordAsked].on ? recordAsked : ''
   const recordActions = [
     ...(recordsOn.risks.on ? [{ key: 'risk', label: 'Record Risk', icon: '＋', detail: 'Record a risk you see in the projects you work on; the team sees all risks', onClick: () => setRiskOpen(true) }] : []),
@@ -746,7 +760,7 @@ export default function App() {
       <div className="data-notices"><PageGitNotice key={pageKey} page={pageName} changes={pageChanges} unsaved={unsavedHere} fullReload={fullReload} onLoad={loadNewer} />{git.viewsRemoved && <Notice tone="warning" className="views-removed-note">{git.viewsRemoved}{' '}<button type="button" className="text-button" onClick={git.dismissViewsRemoved}>Dismiss</button></Notice>}{goneNote?.page === pageKey && <Notice tone="success" className="view-gone-note">{goneNote.text}{' '}<button type="button" className="text-button" onClick={() => setGoneNote(null)}>Dismiss</button></Notice>}{accessNote?.page === pageKey && <Notice tone="info" className="access-changed-note">{accessNote.text}{' '}<button type="button" className="text-button" onClick={() => setAccessNote(null)}>Dismiss</button></Notice>}</div>
       <SettingsGearContext.Provider value={settingsGears}><PublishButtonContext.Provider value={publishButton}><PublishNoticeContext.Provider value={publishNotice}>
       <PageCommandContext.Provider value={pageRequest?.page === page ? pageRequest : null}>
-      <AppPages homeCustomize={access.viewingAs ? undefined : { pages: roleHome.pages.filter((entry) => linkNav.canOpen(entry.key)), own: personalViews.ownCards, onSave: personalViews.setOwnCards }} linkPages={linkPages} roleHome={roleHome} page={page} pageReads={pageReads} drawKey={drawKey} homeTiles={homeTiles} homeCards={homeCards} homePageButtons={homePageButtons} askedRow={askedRow} closeAskedRow={() => setAskedRow(null)} onHomeAddPage={canAddPage ? () => { setAddFromHome(true); setAddPageFor('') } : undefined} recordActions={recordActions} store={store} pageProps={pageProps} month={month} setPage={setPage} azure={azure} reportAzure={reportAzure} git={git} access={access} my={my} windchill={windchill} history={history} personalViews={personalViews} onDemand={privateOpen ? playground.store : onDemand} menu={privateOpen ? playground.menu : menu} viewer={privateOpen ? privateViewer : viewer} viewedEmail={viewedEmail} dataMode={dataMode} dashboardHoursSettings={dashboardHoursSettings} monthlyPack={monthlyPack} saverName={saverName} saverEmail={saverEmail}
+      <AppPages snapshotBase={snapshotBase} homeCustomize={access.viewingAs ? undefined : { pages: roleHome.pages.filter((entry) => linkNav.canOpen(entry.key)), own: personalViews.ownCards, onSave: personalViews.setOwnCards }} linkPages={linkPages} roleHome={roleHome} page={page} pageReads={pageReads} drawKey={drawKey} homeTiles={homeTiles} homeCards={homeCards} homePageButtons={homePageButtons} askedRow={askedRow} closeAskedRow={() => setAskedRow(null)} onHomeAddPage={canAddPage ? () => { setAddFromHome(true); setAddPageFor('') } : undefined} recordActions={recordActions} store={store} pageProps={pageProps} month={month} setPage={setPage} azure={azure} reportAzure={reportAzure} git={git} access={access} my={my} windchill={windchill} history={history} personalViews={personalViews} onDemand={privateOpen ? playground.store : onDemand} menu={privateOpen ? playground.menu : menu} viewer={privateOpen ? privateViewer : viewer} viewedEmail={viewedEmail} dataMode={dataMode} dashboardHoursSettings={dashboardHoursSettings} monthlyPack={monthlyPack} saverName={saverName} saverEmail={saverEmail}
         recordsVersion={recordsVersion} recordsOn={recordsOn} manageOf={manageOf} setRiskOpen={setRiskOpen} setRecordOpen={setRecordOpen} onDemandPage={onDemandPage} openOnDemand={openOnDemand} setAddPageFor={addPageOn} publisherName={publisherName} toolDatasetList={toolDatasetList} dashboardAzure={dashboardAzure} startFile={startFile} startFileUsed={startFileUsed} assign={assign} featureSetup={featureSetup} teamPeople={teamPeople} timeWritingScope={timeWritingScope} myPirVisit={myPirVisit} pageVisit={pageVisit} docsVisit={docsVisit} docsAt={docsAt.visit === docsVisit ? docsAt.anchor : ''}
         windchillView={windchillView} windchillViews={windchillViews} windchillFor={windchillFor} openWindchill={openWindchill} otherView={otherView} view={view} openConnection={openConnection} openSettings={openSettings} pageNameOf={pageNameOf} duplicateNames={duplicateNames} piForm={piForm} piFormBlock={piFormBlock} startView={startView} switchView={switchView} setMenuEditor={setMenuEditor} settingsTab={settingsTab} settingsVisit={settingsVisit} adminDraft={adminDraft} clearAdminDraft={() => setAdminDraft(undefined)} epicSetup={epicSetup} listsEnv={listsEnv} steps={steps} setSearchOpen={setSearchOpen} startJob={startJob} />
       </PageCommandContext.Provider>

@@ -69,7 +69,7 @@ code, and its requirement areas. The chart above is drawn from these tables.
 | Part | Connected to | Set up in | Code | Requirements |
 |---|---|---|---|---|
 | Team Capacity | Hours, people, capacity rules | Admin → Capacity & time | `TeamCapacityPage.tsx`, `teamCapacity.ts` | CAP, OV, OVR |
-| Pulse Check | Releases of all streams, hours | Admin → Streams | `PulseCheckPage.tsx`, `MonthlyPackPanel.tsx` | QV, PCK |
+| Pulse Check | Releases of all streams, hours | Admin → Streams | `PulseCheckPage.tsx`, `MonthlyPackPanel.tsx`, `PulseSnapshots.tsx` | QV, PCK, PSN |
 | PI Review | Features and Discussions of a PI | PI Review → Setup | `PiReviewPage.tsx`, `PiMeeting.tsx` | PIR, PIS |
 | People | The people list of Admin | Admin → People & access | `AdminPage.tsx`, `people.ts` | CAP |
 | Risks | Own file in Git, linked Features | Admin → Pages & reports | `RecordsPage.tsx`, `risks.ts` | RSK, REC, RCF |
@@ -139,6 +139,7 @@ Shared data is in one private Git repository. This table says which part of the 
 | `risks/risks.json`, `improvements/improvements.json`, `ai-initiatives/ai-initiatives.json`, `records-setup.json` | The records; their fields and rights | The page; Admin → Pages & reports |
 | `pi-review/discussions/`, `pi-review/meetings/`, `pi-review-form.json`, `pi-meeting-template.pptx`, `pi-review-testing/` | Reviews; meetings with their `arrangement.json`; the setup and slide template; the team's actions of a PI | PI Review |
 | `monthly-pack/`, `monthly-pack-setup.json`, `monthly-pack-template.pptx` | Text per month, setup and template of the pack | Pulse Check; Admin → Pages & reports |
+| `pulse-snapshots/` (with `setup.json`) | One read-only snapshot per month; the pages it holds | Pulse Check → Monthly snapshots |
 | `broadcasts.json`, `app-location.json` | Messages to users; the app's new address | Admin → Pages & reports |
 | `history-hours.json` | Hours before Azure DevOps Time Writing | Admin → Data & history |
 | `other-views/` (with `role-starters.json`), `personal-views-defaults.json` | Each person's own views and, in a folder per person, their on-premises data, the starters per role; the views saved for everyone | The page |

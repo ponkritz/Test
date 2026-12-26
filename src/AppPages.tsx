@@ -38,6 +38,7 @@ import type { HistoryStore } from './useHistory'
 import type { RecordsSetupStore } from './useRecordsSetup'
 import type { useLoadJobs } from './useLoadJobs'
 import type { useToolValidationsEnv } from './useToolValidationsEnv'
+import type { SnapshotBase } from './pulseSnapshotSave'
 import { AdminPage, BacklogHealthPage, BoardPage, BritePage, CustomDashboardPage, DashboardPage, HomeAddRow, DocsPage, MyActivitiesPage, MyDashboardPage, MyPiReviewPage, MyWorkPage, OnDemandPage, PagesMenuPage, PiReviewPage, PulseCheckPage, QueryTablePage, RecordsPage, SprintCheckPage, TeamCapacityPage, WindchillExportImport, WindchillPage, isRecordsPage } from './appModules'
 
 type WindchillView = WindchillWorkspace['views'][number]
@@ -46,6 +47,7 @@ type RecordKind = 'risks' | 'improvements' | 'initiatives'
 // The page shown for the menu entry in use (split from App.tsx): one page at a time, each loaded on demand, inside
 // the loading note; read again (pageReads) when newer data in Git asks for it.
 export interface AppPagesProps {
+  snapshotBase: SnapshotBase
   askedRow: string | null; closeAskedRow: () => void
   page: Page; pageReads: number; drawKey: string; homeTiles: HomeTile[]; homeCards: (near: boolean) => HomeCard[]; homePageButtons: { id: string; label: string; open: () => void }[]; onHomeAddPage?: () => void; recordActions: { key: string; label: string; icon: string; detail: string; onClick: () => void }[]
   store: PageProps['store']; pageProps: { store: PageProps['store']; month: string; setMonth: (value: string | ((current: string) => string)) => void }
@@ -66,7 +68,7 @@ export interface AppPagesProps {
   epicSetup: EpicSetupStore; listsEnv: SharedListsEnv; steps: ReturnType<typeof setupSteps>; setSearchOpen: (open: boolean) => void; startJob: ReturnType<typeof useLoadJobs>['startJob']
 }
 
-export function AppPages({ askedRow, closeAskedRow, homeCustomize, linkPages, roleHome, page, pageReads, drawKey, homeTiles, homeCards, homePageButtons, onHomeAddPage, recordActions, store, pageProps, month, setPage, azure, reportAzure, git, access, my, windchill, history, personalViews, onDemand, menu, viewer, viewedEmail, dataMode, dashboardHoursSettings, monthlyPack, saverName, saverEmail, recordsVersion, recordsOn, manageOf, setRiskOpen, setRecordOpen, onDemandPage, openOnDemand, setAddPageFor, publisherName, toolDatasetList, dashboardAzure, startFile, startFileUsed, assign, featureSetup, teamPeople, timeWritingScope, myPirVisit, pageVisit, docsVisit, docsAt, windchillView, windchillViews, windchillFor, openWindchill, otherView, view, openConnection, openSettings, pageNameOf, duplicateNames, piForm, piFormBlock, startView, switchView, setMenuEditor, settingsTab, settingsVisit, adminDraft, clearAdminDraft, epicSetup, listsEnv, steps, setSearchOpen, startJob }: AppPagesProps) {
+export function AppPages({ snapshotBase, askedRow, closeAskedRow, homeCustomize, linkPages, roleHome, page, pageReads, drawKey, homeTiles, homeCards, homePageButtons, onHomeAddPage, recordActions, store, pageProps, month, setPage, azure, reportAzure, git, access, my, windchill, history, personalViews, onDemand, menu, viewer, viewedEmail, dataMode, dashboardHoursSettings, monthlyPack, saverName, saverEmail, recordsVersion, recordsOn, manageOf, setRiskOpen, setRecordOpen, onDemandPage, openOnDemand, setAddPageFor, publisherName, toolDatasetList, dashboardAzure, startFile, startFileUsed, assign, featureSetup, teamPeople, timeWritingScope, myPirVisit, pageVisit, docsVisit, docsAt, windchillView, windchillViews, windchillFor, openWindchill, otherView, view, openConnection, openSettings, pageNameOf, duplicateNames, piForm, piFormBlock, startView, switchView, setMenuEditor, settingsTab, settingsVisit, adminDraft, clearAdminDraft, epicSetup, listsEnv, steps, setSearchOpen, startJob }: AppPagesProps) {
   const [homeAdding, setHomeAdding] = useState<string | null>(null)
   const rowPage = askedRow ?? (page === 'home' ? homeAdding : null)
   return (
@@ -80,7 +82,7 @@ export function AppPages({ askedRow, closeAskedRow, homeCustomize, linkPages, ro
     {/* MYD-15: My dashboard's blocks read what the app has loaded, each source as the viewer's areas allow; View as: read only, the default layout. */}
     {page === 'mydash' && <MyDashboardPage month={month} azure={reportAzure} store={store} my={{ ...my, ...my.self }} navigate={setPage} views={personalViews} canSetDefault={access.can('layout.defaults')} windchill={windchill}
       sources={{ sees: access.sees, viewingAs: Boolean(access.viewingAs), git, onDemand, isDashboard: (id) => isDashboard(menu.layout, id), history, settings: dashboardHoursSettings, items: reportAzure.items }} />}
-    {page === 'pulse' && <PulseCheckPage key={`pulse:${pageVisit}`} month={month} azure={reportAzure} store={store} my={my} navigate={setPage} windchill={windchill} openWindchill={openWindchill} git={git} pack={monthlyPack} views={personalViews} canPickProfile={access.rights.roles.includes('Admin')} />}
+    {page === 'pulse' && <PulseCheckPage key={`pulse:${pageVisit}`} month={month} azure={reportAzure} store={store} my={my} navigate={setPage} windchill={windchill} openWindchill={openWindchill} git={git} pack={monthlyPack} views={personalViews} snapshotBase={snapshotBase} canPickProfile={access.rights.roles.includes('Admin')} />}
     {page === 'pireview' && <PiReviewPage key={`pireview:${pageVisit}`} sees={access.sees} azure={azure} store={store} self={my.self} git={git} history={history.file} windchill={windchill} piForm={piForm} piFormBlock={piFormBlock} by={my.self.me.name?.trim() || azure.creatorEmail.trim()}
       actions={{ git, azure, name: saverName, viewingAs: Boolean(access.viewingAs), isSample: azure.isSample || git.isSample, people: my.people, version: recordsVersion, records: recordsOn, manage: manageOf, onRecordRisk: () => setRiskOpen(true), onRecordImprovement: () => setRecordOpen('improvements') }}
       site={{ onDemand, isDashboard: (id) => isDashboard(menu.layout, id), settings: dashboardHoursSettings, history, items: reportAzure.items, viewingAs: Boolean(access.viewingAs) }} />}

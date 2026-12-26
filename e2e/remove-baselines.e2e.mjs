@@ -19,7 +19,7 @@ after(async () => { await app.stop() })
 
 const lead = 'ana.costa@example.com'
 // access.json as an earlier version wrote it: the Baselines area and its action given and denied.
-const policy = () => JSON.stringify({ schema: 1, permissions: 17, defaultRole: 'Team Member', roles: {
+const policy = () => JSON.stringify({ schema: 1, permissions: 18, defaultRole: 'Team Member', roles: {
   'Tool Owner': { areas: ['overview', 'baselines', 'snapshots', 'health', 'docs'], actions: ['baselines.edit', 'access.manage', 'access.viewAs', 'people.edit', 'storage.shared'] },
   'Team Member': { areas: ['overview', 'docs'], actions: [], deny: ['baselines'] },
 }, members: { [lead]: ['Tool Owner'] } })
