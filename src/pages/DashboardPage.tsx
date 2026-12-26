@@ -28,7 +28,6 @@ import { Util } from '../components/Util'
 import { defaultInsightThresholds, thresholdsOf } from '../insightThresholds'
 const T = (bands: Bands) => bands.thresholds ?? defaultInsightThresholds
 import { activeFigureLock, defaultProfile, groupUtilization, lockedPeople, profileFormula, termsOf, withViewedProfile, type TermKey } from '../calculationProfiles'
-import { ProfilePicker } from '../components/CalculationProfilesPanel'
 import { useSettingGear } from '../usePageSettingsGear'
 import { askConfirm } from '../confirm'
 
@@ -70,7 +69,7 @@ export interface TeamSelection { months: string[]; name: string; filter: Dashboa
 // CAP-87, CAP-121: only — the tab drawn; onOpenTab — the tab a headline tile opens; viewProfile — the profile an Admin
 // views the tabs with (CAP-44), kept by Team Capacity so that every tab shows it; offscreen — drawn out of view for
 // Publish (PUB-16: nothing to change there).
-export function DashboardPage({ month, azure, store, my, views, navigate, canSetDefault = false, canLock = false, only, onOpenTab, viewProfile, onViewProfile, offscreen = false, selection }: { selection: TeamSelection; only: TeamOverviewTab; onOpenTab: (tab: TeamOverviewTab) => void; viewProfile: string; onViewProfile: (profile: string) => void; offscreen?: boolean; month: string; azure: AzureWorkspace; navigate: (page: PageId) => void; store: PageProps['store']; my: MyWork; views?: PersonalViewsStore; canSetDefault?: boolean; canLock?: boolean }) {
+export function DashboardPage({ month, azure, store, my, views, navigate, canSetDefault = false, canLock = false, only, onOpenTab, viewProfile, offscreen = false, selection }: { selection: TeamSelection; only: TeamOverviewTab; onOpenTab: (tab: TeamOverviewTab) => void; viewProfile: string; offscreen?: boolean; month: string; azure: AzureWorkspace; navigate: (page: PageId) => void; store: PageProps['store']; my: MyWork; views?: PersonalViewsStore; canSetDefault?: boolean; canLock?: boolean }) {
   // SET-49: the item ⚙ of a tile whose figure a shared setting drives (null without the right, SET-53).
   const gear = useSettingGear()
   const shared = capacityContext(store.state)
@@ -143,7 +142,7 @@ export function DashboardPage({ month, azure, store, my, views, navigate, canSet
   if (only === 'definitions') return tabBody(only)
   const scopeLine = <p className="muted dash-scope">{selection.name} · {all.people} {all.people === 1 ? 'person' : 'people'} · {rows.length} person-months · {filterNote}{months.some((entry) => activeFigureLock(settings, entry)) && <> · <span role="note">🔒 Locked figures: {months.filter((entry) => activeFigureLock(settings, entry)).map((entry) => { const lock = activeFigureLock(settings, entry)!; return `${short(entry)} (${lock.profileName}, ${formatDateTime(lock.lockedOn)} by ${lock.lockedBy})` }).join(', ')}</span></>}{notNow.length > 0 && <> · <span className="warning-text">{notNow.length === 1 ? `${short(notNow[0])} is` : `${notNow.map(short).join(', ')} are`} not finished: {notNow.length === 1 ? 'its' : 'their'} ratios are not results</span></>} <Info label="Utilization colours">{profileFormula(defaultProfile(settings), settings)} Locked months keep the figures they were locked with. <span className="util util-over">↑ red</span> above {bands.overloadedAt}% (overloaded), <span className="util util-balanced">green</span> balanced, <span className="util util-spare">↓ blue</span> below {bands.availableBelow}% (spare). Set in Admin → Capacity & time.</Info></p>
   // CAP-44: the calculation profile is a way to look at these tabs, not a filter: it stands in the tab.
-  return <Page embedded bar={canLock ? <ProfilePicker settings={shared} value={viewProfile} onChange={onViewProfile} /> : undefined}>
+  return <Page embedded>
     {scopeLine}
     {!rows.length ? <EmptyState title="No Time Writing data for this selection." detail="Change the period or filters above the tabs, refresh from Azure, or load the synthetic sample." /> : <VisualsProvider offscreen={offscreen} datasets={() => capacityDatasets(rows, problemBreakdown(chartItems, months, settings))}>{tabBody(only)}</VisualsProvider>}
   </Page>

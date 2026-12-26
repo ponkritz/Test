@@ -1643,14 +1643,14 @@ The calculation behind a visual stays the same. In Team members, use **Column op
 
 The earlier way of counting is the profile **v1 — Old Calculation** (Admin → Capacity & time → Calculation profiles). An Admin can look at Team Capacity with it; its **Standard Hours** are edited below the profiles.
 
-**One period for every tab.** Above the tabs, **Show** sets the months that every tab counts:
+**One period for every tab.** **Period**, the first field of the filter row, sets the months that every tab counts. Only the fields of your choice are shown beside it:
 
-- **Selected month** — the month of the top bar (at first).
+- **Month** — the month you choose beside it (at first). This page has no month in the top bar.
 - **Year / Quarter / Month** — tick one or more of each; no year ticked is the current year. Choose at least two months to see trends and month-to-month changes.
 - **PI** — pick the PI.
-- **Date range** — From and To. Whole months only: a month only partly in the range is left out, and the line beside it names the days left out.
+- **Date range** — From and To. Whole months only: a month only partly in the range is left out, and the line under the row names the days left out.
 
-**One filter row above the tabs.** **Region**, **Role**, **Team member**, **Stream**, **Product Owner** and **Status** also count for every tab. **Reset filters** clears them and goes back to the selected month. Your period and filters are remembered.
+**One row for period and filters.** In the same row above the tabs, **Region**, **Role**, **Team member**, **Stream**, **Product Owner** and **Status** also count for every tab. **Reset filters** clears them and sets Period back to Month. What does not fit is behind **▾ More filters**. **Definitions** and **Save view for everyone** are at the top right. Your period and filters are remembered.
 
 Utilization is red at or above the overloaded threshold, blue below the available one, green in between.
 

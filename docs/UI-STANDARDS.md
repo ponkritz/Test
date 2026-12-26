@@ -366,7 +366,9 @@ both ⟳ and ↻, both ✕ and ×, both ＋ and +.
   filter row (`FilterBar`) starts folded (built in: open) and whether the Filter by column row starts shown (built in:
   hidden). A row the person folded or opened keeps their choice.
 - **Period**: the top-bar month is the default everywhere. A page that needs another period offers one control,
-  **Show: Selected month / All months**, or one period picker — the same on every page.
+  **Show: Selected month / All months**, or one period picker — the same on every page. A page never shows two fields for
+  its date: a page whose **filter row** holds the period (Team Capacity, CAP-131: **Period**, then only the fields of the
+  choice) has no month in the top bar.
 
 **Today:** six tab implementations, and the chosen Settings tab is not highlighted; four chip styles; the Region filter
 in three forms; "Reset filters" and "Clear filters"; seven period controls.

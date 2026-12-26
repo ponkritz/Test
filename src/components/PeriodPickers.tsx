@@ -64,8 +64,10 @@ export function RangeFields({ draft, why, whyId, onChange }: { draft: DayRange; 
 // adds hours up, so a period must have an end); a saved All months then opens Selected month.
 // CAP-123: months — the page's own Year / Quarter / Month choice (its months, its name, its controls); initial — the choice
 // of the person's saved view, before the one this browser remembers; onChange — the choice kept elsewhere too.
-interface ReleasePeriodOptions { allMonths?: boolean; months?: { label: string; months: string[]; controls: ReactNode }; initial?: ReleasePeriodChoice; onChange?: (choice: ReleasePeriodChoice) => void }
-export function useReleasePeriod(page: string, month: string, azure?: PiAzure, { allMonths = true, months, initial, onChange }: ReleasePeriodOptions = {}) {
+// monthField (CAP-131): the page's own field of the selected month — then the period is one drop-down, Period, that stands
+// in the page's filter row with only the fields of the choice beside it.
+interface ReleasePeriodOptions { monthField?: ReactNode; allMonths?: boolean; months?: { label: string; months: string[]; controls: ReactNode }; initial?: ReleasePeriodChoice; onChange?: (choice: ReleasePeriodChoice) => void }
+export function useReleasePeriod(page: string, month: string, azure?: PiAzure, { allMonths = true, months, initial, onChange, monthField }: ReleasePeriodOptions = {}) {
   const key = releasePeriodKey(page)
   const [choice, setChoiceState] = useState<ReleasePeriodChoice>(() => { try { const saved = initial ?? readReleasePeriod(JSON.parse(pageMemory.getItem(key) ?? 'null')); return (saved.kind === 'all' && !allMonths) || (saved.kind === 'months' && !months) ? selectedMonth : saved } catch { return selectedMonth } })
   // quiet: the caller keeps the change itself.
@@ -89,7 +91,9 @@ export function useReleasePeriod(page: string, month: string, azure?: PiAzure, {
   ]
   const options = allOptions.filter((option) => (allMonths || option.key !== 'all') && (months || option.key !== 'months'))
   const bar = <>
-    <Segmented label="Show" value={choice.kind} onChange={choose} options={options} />
+    {monthField ? <label className="dash-select">Period<select aria-label="Period" value={choice.kind} onChange={(event) => choose(event.target.value as ReleasePeriodKind)}>{options.map((option) => <option key={option.key} value={option.key}>{option.key === 'month' ? 'Month' : option.label}</option>)}</select></label>
+      : <Segmented label="Show" value={choice.kind} onChange={choose} options={options} />}
+    {choice.kind === 'month' && monthField}
     {choice.kind === 'months' && months?.controls}
     {choice.kind === 'pi' && <PiPicker pis={pi.pis} chosen={pi.chosen} done={pi.iterations.done} onChoose={(next) => setChoice({ kind: 'pi', key: next })} onUseDates={(next) => range.setRange(next)} />}
     {choice.kind === 'range' && <RangeFields draft={range.draft} why={range.why} whyId={whyId} onChange={range.setRange} />}

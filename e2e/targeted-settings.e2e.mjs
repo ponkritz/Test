@@ -49,7 +49,7 @@ const pageGear = (page, name) => page.getByRole('button', { name: `Settings for 
 // The names of the ⚙s inside a part of the page, in order.
 const gearNames = (scope, selector = '.setting-gear') => scope.locator(selector).evaluateAll((list) => list.map((button) => button.getAttribute('aria-label')))
 // The month of the top bar ("2026-12") and its name as the pages write it ("December 2026").
-const topMonth = (page) => page.locator('header.topbar input[aria-label="Month"]').inputValue()
+const topMonth = (page) => page.locator('input[type="month"][aria-label="Month"]').inputValue()
 const monthName = (key, offset = 0) => { const [year, month] = key.split('-').map(Number); return new Date(Date.UTC(year, month - 1 + offset, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) }
 const monthKey = (key, offset) => { const [year, month] = key.split('-').map(Number); return new Date(Date.UTC(year, month - 1 + offset, 1)).toISOString().slice(0, 7) }
 

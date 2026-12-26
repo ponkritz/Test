@@ -124,14 +124,18 @@ function ProfileEditor({ draft, settings, onChange, onCancel, onSave }: { draft:
 
 // CAP-44: an Admin views a page with another calculation profile. Only that page, only for them; nothing is saved and
 // everyone else keeps the default. Locked months keep their locked figures whatever profile is viewed.
-export function ProfilePicker({ settings, value, onChange }: { settings: CapacitySettings; value: string; onChange: (id: string) => void }) {
+interface ProfileChoice { settings: CapacitySettings; value: string; onChange: (id: string) => void }
+export function ProfileSelect({ settings, value, onChange }: ProfileChoice) {
   const current = defaultProfile(settings), profiles = allProfiles(settings)
-  const chosen = profiles.find((profile) => profile.id === value)
-  return <div className="profile-picker" role="group" aria-label="Calculation profile">
-    <label className="dash-select">Profile<select value={chosen ? chosen.id : ''} onChange={(event) => onChange(event.target.value)}>
-      <option value="">{current.name} (default)</option>
-      {profiles.filter((profile) => profile.id !== current.id).map((profile) => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
-    </select></label>
-    {chosen && chosen.id !== current.id && <p className="warning-text" role="note">Viewing with “{chosen.name}”: only on this page and only for you. Everyone else sees “{current.name}”. Locked months keep their locked figures.</p>}
-  </div>
+  return <label className="dash-select">Profile<select value={profiles.some((profile) => profile.id === value) ? value : ''} onChange={(event) => onChange(event.target.value)}>
+    <option value="">{current.name} (default)</option>
+    {profiles.filter((profile) => profile.id !== current.id).map((profile) => <option key={profile.id} value={profile.id}>{profile.name}</option>)}
+  </select></label>
+}
+export function ProfileNote({ settings, value }: Pick<ProfileChoice, 'settings' | 'value'>) {
+  const current = defaultProfile(settings), chosen = allProfiles(settings).find((profile) => profile.id === value)
+  return chosen && chosen.id !== current.id ? <p className="warning-text" role="note">Viewing with “{chosen.name}”: only on this page and only for you. Everyone else sees “{current.name}”. Locked months keep their locked figures.</p> : null
+}
+export function ProfilePicker(props: ProfileChoice) {
+  return <div className="profile-picker" role="group" aria-label="Calculation profile"><ProfileSelect {...props} /><ProfileNote {...props} /></div>
 }

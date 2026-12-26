@@ -1710,7 +1710,7 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 /* MYD-65: Completed work — a long description takes a readable width and is shown whole. */
 .completed-description{min-width:260px;max-width:520px}
 /* UI-92: the page actions wrap inside the page; the note why a button is off takes a line of its own under them. */
-.page-toolbar>.page-actions{flex-wrap:wrap;min-width:0;max-width:100%}
+.page-toolbar>.page-actions{flex-wrap:wrap;align-items:center;min-width:0;max-width:100%}
 .page-actions>.write-blocked{flex:1 1 100%;text-align:right}
 @media(max-width:1180px){
   .page-toolbar:has(>.page-actions>.write-blocked){flex-wrap:wrap}
@@ -1738,8 +1738,7 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 }
 
 /* CAP-123: Team Capacity's one period, on a line of its own above the filters and the tabs. */
-.team-period,.team-period-months{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
-.team-period{margin-bottom:12px}
+.team-period-months{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
 
 /* CAP-127, CAP-128: the visuals of a Team Capacity tab on 12 columns, each with the width and height the Tool Owner gave it. */
 .visual-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;margin-bottom:18px}
@@ -1753,3 +1752,9 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 .visual-parts legend{font-size:13px;font-weight:600;padding:0 4px}
 .visual-w6 .dash-cards-4,.visual-w4 .dash-cards-4{grid-template-columns:repeat(2,minmax(0,1fr))}.visual-w6 .dash-grid-2,.visual-w4 .dash-grid-2{grid-template-columns:1fr}
 @media(max-width:1000px){.visual-cell{grid-column:span 12}}
+/* CAP-131: every field of Team Capacity's one filter row has its label above it and the look of the drop-downs beside it. */
+.dash-filters .inline-select{display:grid;gap:5px;letter-spacing:.6px;text-transform:uppercase}
+.dash-filters :is(.dash-select,.inline-select,.multi-label){font-size:11px;font-weight:700;color:var(--text-2)}
+.dash-filters :is(.dash-select,.inline-select) :is(input,select){font-size:13px;letter-spacing:0;text-transform:none;border-color:var(--border-strong,var(--line))}
+.dash-filters select[aria-label="Period"]{min-width:0;width:170px}
+.page-actions .view-for-everyone,.page-actions .view-for-everyone .button-row{margin:0}

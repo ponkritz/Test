@@ -52,7 +52,7 @@ const tile = (page, label) => page.locator('.metric-grid article').filter({ has:
 // CAP-83: a half of the Not completed (people) tile with its count.
 const notUpdated = (page, half, count) => page.getByRole('group', { name: new RegExp(`^Not completed \\(people\\): ${half}, ${count === '—' ? '—' : count} `) }).waitFor()
 const checkTile = (page, label, expected) => tile(page, label).getByText(String(expected), { exact: true }).waitFor()
-const chooseMonth = (page, key) => page.locator('header.topbar input[aria-label="Month"]').fill(key)
+const chooseMonth = (page, key) => page.locator('input[type="month"][aria-label="Month"]').fill(key)
 // KB-241: a utilization cell in the default bands (overloaded above 100 %, spare below 80 %): ↑ / ↓ and one decimal, the unit in the header.
 const utilText = (value) => `${value > 100 ? '↑ ' : value < 80 ? '↓ ' : ''}${value.toFixed(1)}`
 

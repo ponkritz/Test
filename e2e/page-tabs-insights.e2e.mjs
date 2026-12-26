@@ -209,7 +209,7 @@ test('TC-PGB-30: charts are added to Team Capacity over its rows, moved and size
   const files = {}
   const { page, context, errors, writes } = await open(files, { initArg: { 'demand-planning-mvp-v1': JSON.stringify(planning) }, scale: shots ? 2 : undefined })
   await openTeamMembers(page)
-  await page.locator('header.topbar input[aria-label="Month"]').fill(`${year}-04`)
+  await page.locator('input[type="month"][aria-label="Month"]').fill(`${year}-04`)
   const insights = page.locator('.builtin-insights')
   await insights.getByText('No charts yet.').waitFor()
   for (const [title, value] of [['Planned work by member', 'planned'], ['Actual work by member', 'actual']]) {
@@ -253,7 +253,7 @@ test('TC-PGB-30: charts are added to Team Capacity over its rows, moved and size
   await page.reload()
   await page.locator('.sidebar nav').waitFor()
   await openTeamMembers(page)
-  await page.locator('header.topbar input[aria-label="Month"]').fill(`${year}-04`)
+  await page.locator('input[type="month"][aria-label="Month"]').fill(`${year}-04`)
   await insights.locator('.dsh-block', { has: page.locator('h2', { hasText: 'Planned work by member' }) }).locator('.viz-root').waitFor()
   const titles = await insights.locator('.dsh-block h2').allInnerTexts()
   assert.deepEqual(titles.map((title) => title.replace(/ⓘ.*$/s, '').trim()).sort(), ['Actual work by member', 'Planned work by member'])
