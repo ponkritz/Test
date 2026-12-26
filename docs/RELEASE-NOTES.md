@@ -2,6 +2,22 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v23.4.0 — 2026-12-26
+
+**Added**
+- **Number and text functions** — a Formula column knows ROUND, SUM, MIN, MAX, LEFT, SUBSTITUTE, TEXT, TEXTJOIN and 14 more, named as in Excel (OND-202, QFC-20).
+- **Choice functions** — IFS, SWITCH, IFERROR and ISBLANK (OND-203).
+- **Working-day functions** — WEEKDAY, ISOWEEKNUM, NETWORKDAYS and WORKDAY; holidays are not left out (OND-204, LIM-809).
+- **Totals from another page** — COUNTIFS, SUMIFS and AVERAGEIFS over an On-Demand page (OND-205).
+- **Functions in a formula** — a list under the formula shows all 47 functions with an example; search it and click to insert (OND-206).
+
+**Changed**
+- **Formula columns** — a formula can have 1,000 characters instead of 500 (OND-147).
+
+DF-1779, DF-1780, SM-622; TC-OND-202…208.
+
+PR #376 by ponkritz.
+
 ## v23.3.0 — 2026-12-26
 
 **Changed**
