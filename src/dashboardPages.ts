@@ -15,7 +15,7 @@ import { bucketsOf, categoryColumns, chartData, pivotColumnFields, pivotRowField
 
 export type BlockType = 'kpi' | 'bar' | 'line' | 'pie' | 'table' | 'pareto' | 'narrative' | 'list'
 export const blockTypes: { key: BlockType; label: string; hint: string }[] = [
-  { key: 'kpi', label: 'KPI tile', hint: 'One number: the count, sum or average of the rows, shown as a tile above the tabs.' },
+  { key: 'kpi', label: 'KPI tile', hint: 'One number: the count, sum, average, median, minimum, maximum or distinct count of the rows, shown as a tile above the tabs.' },
   { key: 'bar', label: 'Bar chart', hint: 'A value per category, optionally stacked by a Dropdown or Multi-select.' },
   { key: 'line', label: 'Line chart', hint: 'A value per month of a Date column.' },
   { key: 'pie', label: 'Pie chart', hint: 'Each category’s share of the total; more than 5 categories: the 5 largest and “Other”.' },

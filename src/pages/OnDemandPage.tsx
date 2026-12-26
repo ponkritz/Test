@@ -9,7 +9,7 @@ import { ResultTabs } from '../components/ResultTabs'
 import { EmptyState, Notice, Page, Pill, SaveQueueStatus, TablePanel, WriteBlocked } from '../components/ui'
 import { outcomeText, type QueuedOutcome } from '../gitSaveQueue'
 import { formatDateTime, formatInteger, machineNumbers } from '../format'
-import { formulaProblem, hasTable, isRowHidden, withoutHidden, cellProblem, cellSortValue, cellText, displayText, filterRows, hasOptions, lastUpdate, maxLog, newId, pageFileBytes, pageLookups, suggestRowFiles, renamePage, rowId, rowSave, valuesOf, type OnDemandPage as PageFile, type OnDemandRow, type OnDemandValue } from '../onDemand'
+import { formulaProblem, hasTable, isRowHidden, chartPage, withoutHidden, cellProblem, cellSortValue, cellText, displayText, filterRows, hasOptions, lastUpdate, maxLog, newId, pageFileBytes, pageLookups, suggestRowFiles, renamePage, rowId, rowSave, valuesOf, type OnDemandPage as PageFile, type OnDemandRow, type OnDemandValue } from '../onDemand'
 import { useCan, useWriteBlock } from '../useCan'
 import type { GitStorage } from '../useGitStorage'
 import type { OnDemandStore } from '../useOnDemand'
@@ -386,7 +386,7 @@ export function OnDemandPage({ git, store, pageId, me, onOpen, kind = 'table-ins
     </TablePanel>
       // PGB-01: a Table page is the Data table alone; Table + Insights adds the Insights tab (OND-11).
       return kind === 'table' ? table : <ResultTabs id={`on-demand:${page.id}`} mainLabel="Data" rawLabel="Insights" rawCount={page.insights.length}
-        raw={<InsightsTab page={withoutHidden(page)} canSetup={canSetup} setupReason={setupReason} blockNote={gitReason || rights.setup ? '' : block.noteFor('on this tab', 'ondemand.setup')} saveBar={saveBar} views={views}
+        raw={<InsightsTab page={chartPage(page)} canSetup={canSetup} setupReason={setupReason} blockNote={gitReason || rights.setup ? '' : block.noteFor('on this tab', 'ondemand.setup')} saveBar={saveBar} views={views}
           onChange={(next, message) => { void saveChange('insights', (base) => { const out = { ...base, insights: next.insights }; if (next.colors) out.colors = next.colors; else delete out.colors; if (next.insightFilters !== page.insightFilters) { if (next.insightFilters) out.insightFilters = next.insightFilters; else delete out.insightFilters } return out }, message ?? `${page.name}: change the charts and tables`, 'charts and tables').catch(() => undefined) }} />}
         main={table} />
     })())}

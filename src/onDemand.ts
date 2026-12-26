@@ -85,7 +85,7 @@ export interface OnDemandPage { schema: 1; kind: 'on-demand-page'; id: string; n
 // the insight says so instead of drawing (OND-17).
 // CHT-01…: 'pareto' and 'kpi' are chart types of their own; 'min', 'max' and 'distinct' further measures.
 export type InsightType = 'bar' | 'line' | 'pie' | 'table' | 'pareto' | 'kpi' | 'narrative' | 'list'
-export type InsightMeasure = 'count' | 'sum' | 'average' | 'min' | 'max' | 'distinct'
+export type InsightMeasure = 'count' | 'sum' | 'average' | 'median' | 'min' | 'max' | 'distinct'
 // A filter on a Dropdown / Multi-select column (values: the options kept; '' is "(none)") or on a Date column (from / to
 // month, YYYY-MM, either may be open).
 export interface InsightFilter { column: string; values?: string[]; from?: string; to?: string }
@@ -136,7 +136,7 @@ export type ColorPin = number | string
 export type ColorPins = Record<string, ColorPin>
 export const isHexColor = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/.test(value)
 export const insightTypeKeys: InsightType[] = ['bar', 'line', 'pie', 'table', 'pareto', 'kpi', 'narrative', 'list']
-export const measureKeys: InsightMeasure[] = ['count', 'sum', 'average', 'min', 'max', 'distinct']
+export const measureKeys: InsightMeasure[] = ['count', 'sum', 'average', 'median', 'min', 'max', 'distinct']
 // Count and Sum add up; the others cannot be stacked, shown as shares, summed into a running total or a Pareto.
 export const additive = (measure: InsightMeasure) => measure === 'count' || measure === 'sum'
 // OND-143: a figure withheld from a published file (the Time Writing hours of fewer than 3 people). The file's number
@@ -690,6 +690,20 @@ export function withFormulaValues<P extends Pick<OnDemandPage, 'columns' | 'rows
   const columns = page.columns.map((column): OnDemandColumn => column.type !== 'formula' ? column : { id: column.id, name: column.name, type: formulaResultType(column, context) ?? 'text', options: [], required: false, ...(column.description ? { description: column.description } : {}) })
   const rows = page.rows.map((row) => ({ ...row, cells: { ...row.cells, ...Object.fromEntries(formulas.flatMap((column) => { const value = formulaText(formulaCell(column, row, context)); return value ? [[column.id, value]] : [] })) } }))
   return { ...page, columns, rows }
+}
+
+// OND-207: the page the charts read (Insights, KPI cards, dashboards, narratives, filters): without its hidden rows
+// (OND-39) and with each Formula column as a column of its result type. Computed once per rows, columns, lookup tables
+// and day, so a chart that draws again does not compute the formulas again.
+interface ChartPageEntry { columns: OnDemandColumn[]; lookups: unknown; today: string; rows: OnDemandRow[]; made: OnDemandColumn[] }
+const chartPages = new WeakMap<OnDemandRow[], ChartPageEntry>()
+export function chartPage(page: OnDemandPage, today = localToday()): OnDemandPage {
+  if (!page.columns.some(isFormula)) return withoutHidden(page)
+  const known = chartPages.get(page.rows), lookups = lookupsOf(page)
+  if (known && known.columns === page.columns && known.lookups === lookups && known.today === today) return { ...page, columns: known.made, rows: known.rows }
+  const made = withFormulaValues(withoutHidden(page), today)
+  chartPages.set(page.rows, { columns: page.columns, lookups, today, rows: made.rows, made: made.columns })
+  return made
 }
 
 // ---- the Git file (OND-08) ----

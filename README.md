@@ -624,7 +624,7 @@ The files in the data repository, what each holds, and who writes and reads it, 
 
 - **Built-in lists**: a column can take its choices from a shared list. IDs: CON-115, LST-01…LST-15.
 - **Set up columns…** adds, renames, orders and removes columns. Each column has a type. IDs: OND-22, OND-23, OND-25.
-- **Formula columns**: a column whose value is worked out from other columns of the row, like in Excel. IDs: LIM-555, OND-145…OND-152, OND-202…OND-206.
+- **Formula columns**: a column whose value is worked out from other columns of the row, like in Excel. Charts and dashboards can use it. IDs: LIM-555, OND-145…OND-152, OND-202…OND-207.
 - **Nothing is lost silently.** Before a change touches saved values, the app lists what happens and asks.
 - **A row in a drawer**: click a row to see all its values and its History on the right. IDs: OND-27.
 - **Rows**: search, sort, export, add, edit and hide rows. IDs: OND-20, OND-21, OND-39, OND-40.
@@ -687,7 +687,7 @@ Each viewer reads a saved query with their own PAT when the dashboard opens. The
 The charts of **Insights** and of **On-Demand Dashboards** share one set of options, on the tabs of the chart editor.
 
 - **Types**: bar, line, pie, pivot table, Pareto, KPI, simple table and narrative. IDs: CHT-02, CHT-12.
-- **Measures**: count of rows, sum, average, minimum, maximum and distinct count. IDs: CHT-07.
+- **Measures**: count of rows, sum, average, median, minimum, maximum and distinct count. IDs: CHT-07, OND-208.
 - **Orientation**: horizontal bars (as before) or **vertical columns**, both stacked by the second field (CHT-01).
 - **Series**: stacked or grouped bars. IDs: CHT-40.
 - **Group dates by**: Day, Week (ISO, from Monday), Month (as before), Quarter or Year when a Date column is used (CHT-03).

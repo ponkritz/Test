@@ -26,7 +26,7 @@ import { canBuildDashboard, deleteReason, findGroup, gitReasonOf, hideReason, is
 import { PublishDialog } from '../components/PublishDialog'
 import { prepareDashboard, useSchedules } from '../publishRun'
 import { formatDateTime } from '../format'
-import { optionLabel, hasOptions, insightKindOf as kindOf, renamePage, type OnDemandPage, withoutHidden } from '../onDemand'
+import { optionLabel, hasOptions, insightKindOf as kindOf, renamePage, type OnDemandPage, chartPage } from '../onDemand'
 import { noneKey, noneLabel } from '../onDemandInsights'
 import { useWriteBlock } from '../useCan'
 import { changeOtherDashboard, useDashboardPage } from '../useDashboardPage'
@@ -129,7 +129,7 @@ export function CustomDashboardPage({ git, store, pageId, menu, viewer, views, o
 
   // DSH-03: the data sources — every table page as saved in Git (not a dashboard, not this page).
   // OND-39: a dashboard reads the table pages without their hidden rows.
-  const visibleStored = (id: string) => { const found = store.stored(id); return found ? withoutHidden(found) : null }
+  const visibleStored = (id: string) => { const found = store.stored(id); return found ? chartPage(found) : null }
   const tablePages = store.pages.filter((entry) => entry.id !== pageId && !isDashboard(menu.layout, entry.id)).map((entry) => visibleStored(entry.id) ?? entry)
   // DSH-16: the Time Writing hours, after the table pages — worked out (Team Capacity's figures over the period's months)
   // only while a block, a filter or an open pop-up uses them; "Not available for your role." without Team Capacity.
