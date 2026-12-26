@@ -201,7 +201,7 @@ td small{color:var(--text-3)}
   .panel{padding:14px 12px;margin-bottom:12px;overflow-x:auto}
   .panel-heading{flex-wrap:wrap;gap:8px}
   .metric-grid,.metric-grid:has(> article:nth-child(5)),.metric-grid:not(.od-kpi-cards,.od-kpi):has(> article:nth-child(7):nth-last-child(-n+2)),.metric-grid:not(.od-kpi-cards,.od-kpi):has(> article:nth-child(6):last-child){grid-template-columns:repeat(2,1fr);gap:8px}
-  .dash-cards,.dash-cards-4,.dash-grid-2,.dash-grid-wide,.release-quadrants,.dashboard-grid,.connection-form,.form-row{grid-template-columns:1fr}
+  .dash-cards,.dash-cards-4,.dash-grid-2,.release-quadrants,.dashboard-grid,.connection-form,.form-row{grid-template-columns:1fr}
   .dash-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .dash-filters>button{grid-column:1/-1}
   .multi-select,.multi-button,.dash-select select{width:100%;max-width:none;min-width:0}
@@ -242,7 +242,7 @@ td small{color:var(--text-3)}
 .dash-card-warning strong{color:var(--warning,#b45309)}.dash-card-ok strong{color:var(--success)}
 .dash-key{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12px;margin:0 0 12px}.warning-text{color:var(--warning,#b45309)}
 .dash-section .panel-heading .chip-row{margin:0}
-.dash-grid-2>*,.dash-grid-wide>*{min-width:0}.dash-grid-2 .azure-table{margin-top:8px}
+.dash-grid-2>*{min-width:0}.dash-grid-2 .azure-table{margin-top:8px}
 .dash-stack{display:grid;gap:18px;margin-bottom:18px}.dash-stack>*{min-width:0}
 /* My Tasks [Board]: Features expand to their User Stories, Bugs and Tasks. */
 /* BKL-50: + / − in a small box; a row with nothing under it keeps the space, no box. */
@@ -1740,3 +1740,16 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 /* CAP-123: Team Capacity's one period, on a line of its own above the filters and the tabs. */
 .team-period,.team-period-months{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
 .team-period{margin-bottom:12px}
+
+/* CAP-127, CAP-128: the visuals of a Team Capacity tab on 12 columns, each with the width and height the Tool Owner gave it. */
+.visual-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;margin-bottom:18px}
+.visual-cell{grid-column:span 12;min-width:0}.visual-w8{grid-column:span 8}.visual-w6{grid-column:span 6}.visual-w4{grid-column:span 4}
+.visual-cell>.panel{margin:0;height:100%;box-sizing:border-box}
+.visual-h-small>.panel{height:320px;overflow:auto}.visual-h-medium>.panel{height:480px;overflow:auto}.visual-h-large>.panel{height:640px;overflow:auto}
+.visual-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
+.visual-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}.visual-bar h2{margin:0;font-size:16px}
+.visual-cell .metric-grid,.visual-cell .dash-tiles{margin-bottom:0}
+.visual-parts{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:10px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:4px 12px}
+.visual-parts legend{font-size:13px;font-weight:600;padding:0 4px}
+.visual-w6 .dash-cards-4,.visual-w4 .dash-cards-4{grid-template-columns:repeat(2,minmax(0,1fr))}.visual-w6 .dash-grid-2,.visual-w4 .dash-grid-2{grid-template-columns:1fr}
+@media(max-width:1000px){.visual-cell{grid-column:span 12}}
