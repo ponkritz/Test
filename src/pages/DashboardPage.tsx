@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
 import { DeltaLine, DeltaValue, EmptyState, Info, Metric, Metrics, Notice, Page, Panel, Pill, RequiredLegend, RequiredMark, TablePanel, type MetricDelta } from '../components/ui'
 import { EpicMixChart, ParetoChart } from '../components/WorkloadCharts'
-import { BuiltInChart, BuiltInGrid } from '../components/ChartSize'
+import { BuiltInChart } from '../components/ChartSize'
 import { builtInCharts } from '../chartSize'
 import { useChartSizes } from '../useChartSize'
 import { AxisTitles, DataLabelsToggle } from '../components/chartLabels'
@@ -19,6 +19,10 @@ import type { Page as PageId } from './registry'
 import type { PageProps } from './types'
 import type { PersonalViewsStore } from '../usePersonalViews'
 import { CustomizableSections } from '../components/PersonalLayout'
+import { VisualGrid, VisualsProvider, type VisualItem } from '../components/Visuals'
+import { VisualTable, VisualTiles } from '../components/VisualParts'
+import { useVisualRows, VisualStoreContext } from '../useVisuals'
+import { capacityDatasets } from '../capacityVisuals'
 import { UtilizationTable } from '../components/MonthOverview'
 import { Util } from '../components/Util'
 import { defaultInsightThresholds, thresholdsOf } from '../insightThresholds'
@@ -46,7 +50,8 @@ const pctText = (value: number | null | undefined) => value == null ? '—' : `$
 const signedPct = (value: number | null | undefined) => value == null ? '—' : `${value > 0 ? '+' : ''}${value}%`
 
 // Lists cut at a limit, with the rest a click away.
-function useMore<T>(items: T[], limit: number) {
+function useMore<T>(items: T[], standard: number) {
+  const limit = useVisualRows(standard)
   const [all, setAll] = useState(false)
   const shown = all ? items : items.slice(0, limit)
   const more = items.length - shown.length
@@ -55,7 +60,7 @@ function useMore<T>(items: T[], limit: number) {
 }
 function MoreTable<T>({ items, limit = 8, render, head, name }: { items: T[]; limit?: number; render: (item: T) => ReactNode; head: ReactNode; name?: string }) {
   const { shown, button } = useMore(items, limit)
-  return <><div className="azure-table"><table data-publish-name={name}><thead>{head}</thead><tbody>{shown.map(render)}</tbody></table></div>{button}</>
+  return <><div className="azure-table"><VisualTable name={name}><thead>{head}</thead><tbody>{shown.map(render)}</tbody></VisualTable></div>{button}</>
 }
 
 // CAP-123: the page's one period and filters, as every tab uses them: the whole months counted, their name, the filter with
@@ -110,25 +115,27 @@ export function DashboardPage({ month, azure, store, my, views, navigate, canSet
   const filterNote = filtered ? `Filters: ${selection.inUse.join(', ')}` : 'No filters'
 
   // The figures of the period above the Overview's tiles.
-  const headline = <Metrics people={all.people}>
+  const headline = <Metrics people={all.people}><VisualTiles>
     <Metric label="Planned utilization" setting={gear('plannedUtilization')} value={<Util value={all.planUtil} bands={bands} />} hint={`${formatHours(all.plan)}h plan / ${formatHours(all.capacity)}h capacity`} />
     <Metric label="Actual utilization" value={<Util value={all.actualUtil} bands={bands} />} hint={`${formatHours(all.actual)}h recorded`} />
     <Metric label="Elapsed months: recorded vs planned" value={elapsed.ratio == null ? '—' : formatPercent(elapsed.ratio)} delta={elapsed.plan ? hoursDelta(Math.round((elapsed.actual - elapsed.plan) * 100) / 100, 'planned') : undefined} hint={elapsed.plan ? `${formatHours(elapsed.actual)}h of ${formatHours(elapsed.plan)}h` : 'No elapsed month with a plan in the period'} />
-    <Metric label={forecast ? `${short(thisMonth)}: projected vs plan` : 'This month: projected vs plan'} value={forecast && forecast.people.length ? undefined : '—'} delta={forecast && forecast.people.length ? hoursDelta(forecast.vsPlan, 'plan') : undefined} hint={forecast && forecast.people.length ? `${formatHours(forecast.projected)}h projected · ${forecast.share}% of the month gone · ${forecast.counts['over-capacity']} heading over capacity` : 'The current month is not in the period'} tone={forecast && forecast.counts['over-capacity'] ? 'negative' : undefined} />
+    <Metric data-col="forecast" label={forecast ? `${short(thisMonth)}: projected vs plan` : 'This month: projected vs plan'} value={forecast && forecast.people.length ? undefined : '—'} delta={forecast && forecast.people.length ? hoursDelta(forecast.vsPlan, 'plan') : undefined} hint={forecast && forecast.people.length ? `${formatHours(forecast.projected)}h projected · ${forecast.share}% of the month gone · ${forecast.counts['over-capacity']} heading over capacity` : 'The current month is not in the period'} tone={forecast && forecast.counts['over-capacity'] ? 'negative' : undefined} />
     <Metric label="Planned overload" value={`${overload.over.length} / ${overload.people}`} hint={`People planned above ${bands.overloadedAt}% of capacity over the period`} tone={overload.over.length ? 'negative' : undefined} />
     <Metric label="Unplanned capacity" setting={gear('unplannedCapacity')} delta={hoursDelta(all.gap, 'plan')} hint={all.gap >= 0 ? 'Capacity − plan over the period: not yet allocated' : 'Capacity − plan: the plan is above capacity'} />
-  </Metrics>
+  </VisualTiles></Metrics>
+  const summary = (part: SummaryPart) => <SummaryTab rows={rows} months={months} bands={bands} part={part} />
+  const insight = (part: InsightPart) => <InsightsTab rows={rows} months={months} today={today} bands={bands} part={part} />
   const tabBody = (key: Tab): ReactNode => {
     switch (key) {
-      case 'overview': return <>{headline}<CustomizableSections page="team" views={views ?? noViews} canSetDefault={canSetDefault} sections={[
-        { id: 'tiles', label: 'Headline tiles', node: <OverviewTiles rows={rows} months={months} today={today} bands={bands} delivery={streamCounts(store.state, azure.connectionProfiles, months)} open={onOpenTab} openPulse={() => navigate('pulse')} /> },
-        { id: 'demand', label: 'Demand against capacity and findings', node: <SummaryTab rows={rows} months={months} bands={bands} parts={['demand']} /> },
+      case 'overview': return <><VisualGrid group="headline" items={[{ id: 'headline', bare: true, node: headline }]} /><CustomizableSections page="team" views={views ?? noViews} canSetDefault={canSetDefault} sections={[
+        { id: 'tiles', label: 'Headline tiles', node: <VisualGrid group="tiles" items={[{ id: 'tiles', bare: true, node: <OverviewTiles rows={rows} months={months} today={today} bands={bands} delivery={streamCounts(store.state, azure.connectionProfiles, months)} open={onOpenTab} openPulse={() => navigate('pulse')} /> }]} /> },
+        { id: 'demand', label: 'Demand against capacity and findings', node: <NoHours rows={rows}><VisualGrid group="demand" items={[{ id: 'demand', node: summary('demand') }, { id: 'findings', node: summary('findings') }]} /></NoHours> },
       ]} /></>
       // CAP-125: five visuals on Workload, four on Streams; each question is answered once.
-      case 'capacity': return <><SummaryTab rows={rows} months={months} bands={bands} parts={['rebalancing']} /><InsightsTab rows={rows} months={months} today={today} bands={bands} parts={['forecast']} /><MonthsTab rows={rows} months={months} bands={bands} /><InsightsTab rows={rows} months={months} today={today} bands={bands} parts={['look']} /></>
-      case 'streams': return <StreamsTab rows={rows} months={months} items={chartItems} settings={settings} bands={bands} streamFiltered={effective.streams.length > 0} />
-      case 'quality': return <><InsightsTab rows={rows} months={months} today={today} bands={bands} parts={['health', 'accuracy']} /><SummaryTab rows={rows} months={months} bands={bands} parts={['horizon']} /></>
-      case 'utilization': return <UtilizationTab rows={rows} terms={termsOf(settings, defaultProfile(settings).id)} items={azure.items} months={months} headerMonth={month} settings={settings} filter={effective} profiles={settings.profiles ?? {}} bands={bands} canLock={!offscreen && canLock} onLock={lockFigures} onUnlock={unlockFigures} />
+      case 'capacity': return <NoHours rows={rows}><ColourKey bands={bands} /><VisualGrid group="capacity" items={[{ id: 'rebalancing', node: summary('rebalancing') }, { id: 'forecast', node: insight('forecast') }, { id: 'heatmap', node: <MonthsTab rows={rows} months={months} bands={bands} /> }, { id: 'compare', node: <Comparison rows={rows} months={months} bands={bands} /> }, { id: 'look', node: insight('look') }]} /></NoHours>
+      case 'streams': return <NoHours rows={rows}><StreamsTab rows={rows} months={months} items={chartItems} settings={settings} bands={bands} streamFiltered={effective.streams.length > 0} /></NoHours>
+      case 'quality': return <NoHours rows={rows}><ColourKey bands={bands} /><VisualGrid group="quality" items={[{ id: 'health', node: insight('health') }, { id: 'accuracy', node: insight('accuracy') }, { id: 'horizon', node: summary('horizon') }]} /></NoHours>
+      case 'utilization': return <VisualGrid group="utilization" items={[{ id: 'utilization', node: <UtilizationTab rows={rows} terms={termsOf(settings, defaultProfile(settings).id)} items={azure.items} months={months} headerMonth={month} settings={settings} filter={effective} profiles={settings.profiles ?? {}} bands={bands} canLock={!offscreen && canLock} onLock={lockFigures} onUnlock={unlockFigures} /> }]} />
       case 'definitions': return <DefinitionsTab terms={termsOf(settings, defaultProfile(settings).id)} hoursPerDay={settings.hoursPerDay} absenceEpicId={settings.absenceEpicId} bands={bands} formula={profileFormula(defaultProfile(settings), settings)} />
     }
   }
@@ -138,7 +145,7 @@ export function DashboardPage({ month, azure, store, my, views, navigate, canSet
   // CAP-44: the calculation profile is a way to look at these tabs, not a filter: it stands in the tab.
   return <Page embedded bar={canLock ? <ProfilePicker settings={shared} value={viewProfile} onChange={onViewProfile} /> : undefined}>
     {scopeLine}
-    {!rows.length ? <EmptyState title="No Time Writing data for this selection." detail="Change the period or filters above the tabs, refresh from Azure, or load the synthetic sample." /> : tabBody(only)}
+    {!rows.length ? <EmptyState title="No Time Writing data for this selection." detail="Change the period or filters above the tabs, refresh from Azure, or load the synthetic sample." /> : <VisualsProvider offscreen={offscreen} datasets={() => capacityDatasets(rows, problemBreakdown(chartItems, months, settings))}>{tabBody(only)}</VisualsProvider>}
   </Page>
 }
 
@@ -192,9 +199,9 @@ export function DemandChart({ rows, months }: { rows: PersonMonth[]; months: str
   </div>
 }
 
-type SummaryPart = 'demand' | 'rebalancing' | 'horizon'
-function SummaryTab({ rows, months, bands, parts }: { rows: PersonMonth[]; months: string[]; bands: Bands; parts: SummaryPart[] }) {
-  const show = (part: SummaryPart) => parts.includes(part)
+type SummaryPart = 'demand' | 'findings' | 'rebalancing' | 'horizon'
+function SummaryTab({ rows, months, bands, part }: { rows: PersonMonth[]; months: string[]; bands: Bands; part: SummaryPart }) {
+  const show = (wanted: SummaryPart) => part === wanted
   const people = groupBy(rows, (row) => row.person)
   const all = totals(rows), moves = rebalancing(rows), series = monthSeries(rows, months)
   const withData = series.filter((point) => point.plan > 0 || point.actual > 0 || point.capacity > 0)
@@ -202,10 +209,9 @@ function SummaryTab({ rows, months, bands, parts }: { rows: PersonMonth[]; month
   const highest = [...people].filter((person) => person.planUtil != null).sort((a, b) => (b.planUtil ?? 0) - (a.planUtil ?? 0))[0]
   const overActual = groupBy(elapsed, (row) => row.person).filter((person) => bandOf(person.actualUtil, bands) === 'over')
   const gapPerson = groupBy(elapsed, (row) => row.person).sort((a, b) => (b.plan - b.actual) - (a.plan - a.actual))[0]
-  return <NoHours rows={rows}>
-    {show('demand') && <div className="dash-grid-wide">
-      <Panel title="Demand against available capacity" info="Monthly hours for the selected people: planned (Original Estimate), recorded (Completed Work) and net capacity (less absence)."><DemandChart rows={rows} months={months} /></Panel>
-      <Panel title="What the numbers mean" info="Findings for the selected period and filters, recalculated with every change.">
+  return <>
+    {show('demand') && <Panel title="Demand against available capacity" info="Monthly hours for the selected people: planned (Original Estimate), recorded (Completed Work) and net capacity (less absence)."><DemandChart rows={rows} months={months} /></Panel>}
+    {show('findings') && <Panel title="What the numbers mean" info="Findings for the selected period and filters, recalculated with every change.">
         <dl className="dash-findings">
           <dt>{signed(all.gap)} capacity − plan</dt><dd>{all.gap >= 0 ? `${formatHours(all.gap)}h of capacity is not yet planned. At most ${formatHours(moves.movable)}h of overload could move to headroom in the same role and month.` : `The plan is ${formatHours(-all.gap)}h above capacity. Review scope, timing and priorities.`}</dd>
           {highest && <><dt>{highest.name} has the highest planned utilization</dt><dd>{formatHours(highest.plan)}h planned against {formatHours(highest.capacity)}h capacity (<Util value={highest.planUtil} bands={bands} />).</dd></>}
@@ -213,10 +219,9 @@ function SummaryTab({ rows, months, bands, parts }: { rows: PersonMonth[]; month
           {gapPerson && gapPerson.plan - gapPerson.actual > 0 && <><dt>{gapPerson.name} has a {formatHours(gapPerson.plan - gapPerson.actual)}h plan-to-recorded gap</dt><dd>Elapsed months only: planned {formatHours(gapPerson.plan)}h, recorded {formatHours(gapPerson.actual)}h.</dd></>}
           <dt>{formatHours(all.absence)}h absence</dt><dd>Leave and public holidays lower capacity; they are not counted as demand.</dd>
         </dl>
-      </Panel>
-    </div>}
+      </Panel>}
     {show('rebalancing') && <Section eyebrow="REBALANCING" title="Rebalancing has a limit" info="Overload can only move to headroom of the same role and month, from the current month on.">
-      <div className="dash-cards dash-cards-4"><Card label="Gross monthly overload" value={`${formatHours(moves.overload)}h`} tone={moves.overload ? 'danger' : undefined} hint="Plan above capacity, summed per person and month" /><Card label="Headroom (current & future)" value={`${formatHours(moves.headroom)}h`} hint="Capacity above plan in months not yet over" /><Card label="Movable in same role & month" value={`${formatHours(moves.movable)}h`} hint="The most that could move" /><Card label="Remaining shortfall" value={`${formatHours(moves.shortfall)}h`} tone={moves.shortfall ? 'warning' : undefined} hint="Overload no move can absorb" /></div>
+      <div className="dash-cards dash-cards-4"><VisualTiles name="Cards"><Card label="Gross monthly overload" value={`${formatHours(moves.overload)}h`} tone={moves.overload ? 'danger' : undefined} hint="Plan above capacity, summed per person and month" /><Card label="Headroom (current & future)" value={`${formatHours(moves.headroom)}h`} hint="Capacity above plan in months not yet over" /><Card label="Movable in same role & month" value={`${formatHours(moves.movable)}h`} hint="The most that could move" /><Card label="Remaining shortfall" value={`${formatHours(moves.shortfall)}h`} tone={moves.shortfall ? 'warning' : undefined} hint="Overload no move can absorb" /></VisualTiles></div>
       {moves.unmapped.people > 0 && <p className="muted">{moves.unmapped.people} {moves.unmapped.people === 1 ? 'person' : 'people'} without a role ({formatHours(moves.unmapped.overload)}h overload, {formatHours(moves.unmapped.headroom)}h headroom) {moves.unmapped.people === 1 ? 'is' : 'are'} left out. Give them a role in Admin → People & access → People.</p>}
       <div className="dash-stack">
         <div><h3>Largest planned relief needs</h3>{moves.needs.length ? <MoreTable name="Largest planned relief needs" items={moves.needs} head={<tr><th>Person</th><th>Month</th><th>Plan h</th><th>Capacity h</th><th>Relief h</th></tr>} render={(entry) => <tr key={`${entry.person}-${entry.month}`} data-person><td>{entry.person}<small>{[entry.region, entry.role].filter(Boolean).join(' · ')}</small></td><td>{short(entry.month)}</td><td>{h(entry.plan)}</td><td>{h(entry.capacity)}</td><td className="negative">{h(entry.need)}</td></tr>} /> : <p className="muted">Nobody is planned above capacity.</p>}</div>
@@ -224,12 +229,12 @@ function SummaryTab({ rows, months, bands, parts }: { rows: PersonMonth[]; month
       </div>
     </Section>}
     {show('horizon') && <TablePanel title="Planning horizon & recording coverage" info="Blank actual: a planned Task without Completed Work. An entered 0 counts as recorded." count={`${withData.length} of ${months.length} month${months.length === 1 ? '' : 's'}`}>
-      {withData.length ? <table data-publish-name="Planning horizon & recording coverage"><thead><tr><th>Month</th><th>Plan h</th><th>Actual h</th><th>Capacity h</th><th>Planned utilization</th><th>Actual utilization</th><th>Lines with plan &gt; 0</th><th>Of these: blank actual</th><th>Absence h</th></tr></thead><tbody>
+      {withData.length ? <VisualTable name="Planning horizon & recording coverage"><thead><tr><th>Month</th><th>Plan h</th><th>Actual h</th><th>Capacity h</th><th>Planned utilization</th><th>Actual utilization</th><th>Lines with plan &gt; 0</th><th>Of these: blank actual</th><th>Absence h</th></tr></thead><tbody>
         {withData.map((point) => <tr key={point.month} data-people={point.people}><td><strong>{monthName(point.month)}</strong>{point.status && <small>{statusLabel[point.status]}</small>}</td><td>{h(point.plan)}</td><td>{h(point.actual)}</td><td>{h(point.capacity)}</td><td><Util value={point.planUtil} bands={bands} /></td><td><Util value={point.actualUtil} bands={bands} /></td><td>{point.planLines}</td><td>{point.blankActuals}</td><td>{h(point.absence)}</td></tr>)}
-      </tbody></table> : <p className="muted">No month of the period has data.</p>}
+      </tbody></VisualTable> : <p className="muted">No month of the period has data.</p>}
       {withData.length < months.length && <small className="muted">{months.length - withData.length} month{months.length - withData.length === 1 ? '' : 's'} without data hidden.</small>}
     </TablePanel>}
-  </NoHours>
+  </>
 }
 
 type Measure = 'actual' | 'plan'
@@ -263,12 +268,11 @@ function MonthsTab({ rows, months, bands }: { rows: PersonMonth[]; months: strin
   const [measure, setMeasure] = useState<Measure>('actual'), [group, setGroup] = useState<HeatGroup>('person')
   const by = (row: PersonMonth) => group === 'person' ? row.person : group === 'role' ? row.role ?? 'No role' : row.region ?? 'No region'
   const lines = groupBy(rows, by).sort((a, b) => a.name.localeCompare(b.name)).map((entry) => ({ name: entry.name, rows: entry.rows, ...(group === 'person' ? { person: true, detail: [entry.rows[0]?.region, entry.rows[0]?.role].filter(Boolean).join(' · ') } : {}) }))
-  return <NoHours rows={rows}>
+  return <>
     <Heatmap measure={measure} bands={bands} title={`${measure === 'actual' ? 'Recorded' : 'Planned'} utilization by month`} label={heatLabel[group]} months={months} lines={[{ name: 'Selected team', rows }, ...lines]}
       info={`${measure === 'actual' ? 'Recorded' : 'Planned'} hours ÷ net capacity. "No entry": no Time Writing Task that month. Point at a cell for the hours.`}
       action={<><Switch label="Group by" options={[['person', 'Team members'], ['role', 'Roles'], ['region', 'Regions']]} value={group} onChange={setGroup} /><MeasureSwitch value={measure} onChange={setMeasure} /></>} />
-    <Comparison rows={rows} months={months} bands={bands} />
-  </NoHours>
+  </>
 }
 
 function ChangeTable({ title, rows, previous, current, dimension, label, action }: { title: string; action: ReactNode; rows: PersonMonth[]; previous: string; current: string; dimension: Dimension; label: string }) {
@@ -276,7 +280,7 @@ function ChangeTable({ title, rows, previous, current, dimension, label, action 
   // PUB-15: the people behind a line (a line of the team member table is one person).
   const peopleOf = (name: string) => new Set(rows.filter((row) => (row.month === previous || row.month === current) && dimension(row).some((entry) => entry.name === name)).map((row) => row.person)).size
   return <TablePanel title={title} action={action} info="Recorded hours in both months under the same filters. Missing entries mean nothing was recorded, not zero effort." empty={lines.length ? undefined : 'Nothing recorded in either month.'}>
-    {lines.length > 0 && <table data-publish-name={title}><thead><tr><th>{label}</th><th>{short(previous)} h</th><th>{short(current)} h</th><th>Change h</th><th>Change %</th></tr></thead><tbody>{lines.map((line) => <tr key={line.name} data-person={dimension === byPerson || undefined} data-people={dimension === byPerson ? undefined : peopleOf(line.name)}><td>{line.name}</td><td>{h(line.previous)}</td><td>{h(line.current)}</td><td>{line.change == null ? <span className="muted">No comparable entries</span> : signed(line.change)}</td><td>{line.percent == null ? '—' : signed(line.percent, '%')}</td></tr>)}</tbody></table>}
+    {lines.length > 0 && <VisualTable name={title} part="Change"><thead><tr><th data-col="line">{label}</th><th data-col="before">{short(previous)} h</th><th data-col="now">{short(current)} h</th><th>Change h</th><th>Change %</th></tr></thead><tbody>{lines.map((line) => <tr key={line.name} data-person={dimension === byPerson || undefined} data-people={dimension === byPerson ? undefined : peopleOf(line.name)}><td>{line.name}</td><td>{h(line.previous)}</td><td>{h(line.current)}</td><td>{line.change == null ? <span className="muted">No comparable entries</span> : signed(line.change)}</td><td>{line.percent == null ? '—' : signed(line.percent, '%')}</td></tr>)}</tbody></VisualTable>}
   </TablePanel>
 }
 
@@ -292,12 +296,12 @@ function Comparison({ rows, months, bands }: { rows: PersonMonth[]; months: stri
   const max = Math.max(1, ...series.map((point) => point.actual))
   return <Section eyebrow="MONTH ON MONTH" title={`Recorded hours: ${monthName(current)} against ${monthName(previous)}`} info="Each month against the one before it, with the same filters." action={pairs.length > 1 ? <div className="chip-row">{pairs.map((month) => <button key={month} type="button" className={`chip ${month === current ? 'chip-on' : ''}`} onClick={() => setChosen(month)}>{short(month)}</button>)}</div> : undefined}>
     {now.status !== 'elapsed' && <Notice tone="warning">{monthName(current)} is a {now.status} month: its recorded hours are not comparable with a completed month.</Notice>}
-    <div className="dash-cards dash-cards-4">
-      <Card label={`${short(current)} recorded`} value={`${formatHours(now.actual)}h`} hint={<>Utilization <Util value={now.actualUtil} bands={bands} /></>} />
-      <Card label={`${short(previous)} recorded`} value={`${formatHours(before.actual)}h`} hint={<>Utilization <Util value={before.actualUtil} bands={bands} /></>} />
+    <div className="dash-cards dash-cards-4"><VisualTiles name="Cards">
+      <Card data-col="now" label={`${short(current)} recorded`} value={`${formatHours(now.actual)}h`} hint={<>Utilization <Util value={now.actualUtil} bands={bands} /></>} />
+      <Card data-col="before" label={`${short(previous)} recorded`} value={`${formatHours(before.actual)}h`} hint={<>Utilization <Util value={before.actualUtil} bands={bands} /></>} />
       <Card label="Change" delta={{ ...hoursDelta(Math.round((now.actual - before.actual) * 100) / 100, short(previous)), percent: before.actual > 0 ? Math.round((now.actual - before.actual) / before.actual * 1000) / 10 : undefined }} hint={before.actual > 0 ? undefined : 'New from zero'} />
       <Card label="People with entries" value={`${new Set(now.rows.filter((row) => row.actual > 0).map((row) => row.person)).size} / ${now.people}`} hint={short(current)} />
-    </div>
+    </VisualTiles></div>
     <div className="dash-columns">{series.map((point) => <div key={point.month} className={point.month === current ? 'is-current' : point.month === previous ? 'is-previous' : ''}><span>{formatHours(point.actual)}</span><i style={{ height: `${point.actual / max * 140}px` }} /><small>{short(point.month)}</small></div>)}</div>
     <ChangeTable title={`Change by ${changeBy === 'person' ? 'team member' : changeBy}`} rows={rows} previous={previous} current={current} dimension={changeBy === 'role' ? byRole : changeBy === 'stream' ? byStream : byPerson} label={changeBy === 'role' ? 'Role' : changeBy === 'stream' ? 'Stream (Epic)' : 'Team member'}
       action={<Switch label="Change by" options={[['role', 'By role'], ['stream', 'By stream'], ['person', 'By team member']]} value={changeBy} onChange={setChangeBy} />} />
@@ -311,9 +315,9 @@ const sumRows = (rows: PersonMonth[], key: 'contractual' | 'work' | 'training' |
 function PeriodTable({ rows, months, bands, terms }: { rows: PersonMonth[]; months: string[]; bands: Bands; terms: Record<TermKey, string> }) {
   const persistent = new Set(persistentOverload(rows, months, 'actual', T(bands).persistentMonths, bands))
   const people = groupBy(rows, (row) => row.person).sort((a, b) => (b.planUtil ?? 0) - (a.planUtil ?? 0))
-  return <div className="azure-table"><table data-publish-name="Utilization over the period"><thead><tr><th>Person</th><th>Region · role</th><th>{terms.funded}</th><th>{terms.absence}</th><th>{terms.available}</th><th>{terms.work}</th><th>Training</th><th>Other NPRA</th><th>Common activities</th><th>Total planned</th><th>Total actual</th><th>Planned utilization</th><th>Actual utilization</th><th>Actual − plan h</th></tr></thead><tbody>
+  return <div className="azure-table"><VisualTable name="Utilization over the period"><thead><tr><th>Person</th><th>Region · role</th><th>{terms.funded}</th><th>{terms.absence}</th><th>{terms.available}</th><th>{terms.work}</th><th>Training</th><th>Other NPRA</th><th>Common activities</th><th>Total planned</th><th>Total actual</th><th>Planned utilization</th><th>Actual utilization</th><th>Actual − plan h</th></tr></thead><tbody>
     {people.map((person) => <tr key={person.name} data-person><td><strong>{person.name}{persistent.has(person.name) && <span className="negative" title="Persistent overload on recorded hours"> ⚠</span>}</strong></td><td>{[person.rows[0]?.region, person.rows[0]?.role].filter(Boolean).join(' · ') || '—'}</td><td>{h(sumRows(person.rows, 'contractual'))}</td><td>{h(person.absence)}</td><td>{h(person.capacity)}</td><td>{h(sumRows(person.rows, 'work'))}</td><td>{h(sumRows(person.rows, 'training'))}</td><td>{h(sumRows(person.rows, 'npraOther'))}</td><td>{h(sumRows(person.rows, 'activities'))}</td><td>{h(person.plan)}</td><td>{h(person.actual)}</td><td><Util value={person.planUtil} bands={bands} /></td><td><Util value={person.actualUtil} bands={bands} /></td><td>{signed(Math.round((person.actual - person.plan) * 100) / 100)}</td></tr>)}
-  </tbody></table></div>
+  </tbody></VisualTable></div>
 }
 
 function StreamsTab({ rows, months, items, settings, bands, streamFiltered }: { rows: PersonMonth[]; months: string[]; items: Parameters<typeof monthlyHours>[0]; settings: ReturnType<typeof capacityContext>; bands: Bands; streamFiltered: boolean }) {
@@ -323,6 +327,7 @@ function StreamsTab({ rows, months, items, settings, bands, streamFiltered }: { 
   const trendOf = new Map(momentum.streams.map((entry) => [entry.key, entry])), restsOn = new Map(strength.streams.map((entry) => [entry.key, entry]))
   const assignments = streams.map((stream) => ({ stream, people: groupBy(rows.filter((row) => row.streams.some((entry) => entry.key === stream.key)).map((row) => { const entry = row.streams.find((item) => item.key === stream.key)!; return { ...row, plan: entry.plan, actual: entry.actual } }), (row) => row.person).sort((a, b) => b.actual - a.actual || b.plan - a.plan) }))
   const specialists = strength.people.filter((entry) => entry.specialist)
+  const store = useContext(VisualStoreContext), first = store?.change('who').rows ?? 3
   const [openStreams, setOpenStreams] = useState<string[]>([])
   // Epic mix and the Pareto charts read the Tasks themselves over the period's months (region, role and team member
   // filters applied; the stream filter is not).
@@ -333,39 +338,44 @@ function StreamsTab({ rows, months, items, settings, bands, streamFiltered }: { 
   const [unplanned, setUnplanned] = useState<'overrun' | 'adhoc'>('overrun'), [level, setLevel] = useState<'feature' | 'epic'>('feature')
   const sizes = useChartSizes()
   const shown = problems[unplanned], tasks = `${shown.tasks} Task${shown.tasks === 1 ? '' : 's'}`
-  return <NoHours rows={rows}>
+  const visuals: VisualItem[] = [
+    { id: 'streams', node: <>
     <TablePanel title="Planned demand and effort per stream" setting={gear('momentum')} info={`Hours per stream (the Epic above the Time Writing Task), without absence. Trend: average recorded hours per month in ${momentum.recentMonths.map(short).join(', ') || 'no month'} against ${momentum.earlierMonths.map(short).join(', ') || 'no earlier month'}; rising or falling from ${T(bands).momentumChange}% and ${T(bands).momentumMinHours} hours.`} count={`${streams.length} streams`} empty={streams.length ? undefined : 'No hours in this selection.'}>
-      {streams.length > 0 && <table data-publish-name="Planned demand and effort per stream"><thead><tr><th>Stream (Epic)</th><th>Plan h</th><th>Actual h</th><th>Actual − plan h</th><th>Share of plan</th><th>People</th><th>Plan vs recorded</th><th>Recent h / month</th><th>Earlier h / month</th><th>Trend</th></tr></thead><tbody>
+      {streams.length > 0 && <VisualTable name="Planned demand and effort per stream"><thead><tr><th>Stream (Epic)</th><th>Plan h</th><th>Actual h</th><th>Actual − plan h</th><th>Share of plan</th><th>People</th><th>Plan vs recorded</th><th>Recent h / month</th><th>Earlier h / month</th><th>Trend</th></tr></thead><tbody>
         {streams.map((stream) => { const trend = momentum.earlierMonths.length ? trendOf.get(stream.key) : undefined; return <tr key={stream.key} data-people={stream.people.length}><td><strong>{stream.title}</strong></td><td>{h(stream.plan)}</td><td>{h(stream.actual)}</td><td>{signed(Math.round((stream.actual - stream.plan) * 100) / 100)}</td><td>{stream.share == null ? '—' : `${stream.share.toFixed(1)}%`}</td><td title={stream.people.join(', ')}>{stream.people.length}</td><td className="dash-pair"><i className="dash-plan" style={{ width: `${stream.plan / max * 100}%` }} /><i className="dash-actual" style={{ width: `${stream.actual / max * 100}%` }} /></td><td>{h(trendOf.get(stream.key)?.recent)}</td><td>{h(trend?.earlier)}</td><td>{trend ? <Pill tone={trendTone[trend.trend]}>{`${trendLabel[trend.trend]}${trend.change == null ? '' : ` ${signedPct(trend.change)}`}`}</Pill> : '—'}</td></tr> })}
-      </tbody></table>}
+      </tbody></VisualTable>}
     </TablePanel>
     {streams.length > 0 && !momentum.earlierMonths.length && <p className="muted">A trend needs earlier elapsed months to compare with: choose a longer period.</p>}
-    {/* CAP-125: who works on each stream and where a stream rests on one person, in one table. */}
+    </> },
+    // CAP-125: who works on each stream and where a stream rests on one person, in one table.
+    { id: 'who', node:
     <Section item="resilience" eyebrow="PEOPLE" title="Who works on each stream" info={`The three people with the most recorded hours; open a stream for the rest. Rests on one person: ${T(bands).resilienceSinglePoint}% or more of the stream's hours in elapsed months. Specialist: ${T(bands).resilienceSpecialist}% or more of their hours in one stream.`}>
-      <div className="dash-cards dash-cards-4">
+      <div className="dash-cards dash-cards-4"><VisualTiles name="Cards">
         <Card label="Streams on one person" value={strength.singlePoints} tone={strength.singlePoints ? 'warning' : undefined} hint={`of ${strength.streams.length} with recorded hours`} />
         <Card label="Specialists" value={strength.specialists} hint={specialists.map((entry) => `${entry.person}: ${entry.main} ${entry.mainShare}%`).join(' · ') || `of ${strength.people.length} people with recorded hours`} />
-      </div>
-      <div className="azure-table"><table data-publish-name="Who works on each stream"><thead><tr><th>Stream (Epic)</th><th>Person</th><th>Plan h</th><th>Actual h</th><th>Rests on one person</th></tr></thead><tbody>
+      </VisualTiles></div>
+      <div className="azure-table"><VisualTable name="Who works on each stream"><thead><tr><th>Stream (Epic)</th><th>Person</th><th>Plan h</th><th>Actual h</th><th>Rests on one person</th></tr></thead><tbody>
         {assignments.flatMap(({ stream, people }) => { const open = openStreams.includes(stream.key), rests = restsOn.get(stream.key); return [
-          ...(open ? people : people.slice(0, 3)).map((person, index) => <tr key={`${stream.key}-${person.name}`} data-person><td>{index === 0 ? <strong>{stream.title}</strong> : ''}</td><td>{person.name}</td><td>{h(person.plan)}</td><td>{h(person.actual)}</td><td>{rests?.singlePoint && rests.top === person.name ? <Pill tone="warning">{`${rests.topShare}%`}</Pill> : ''}</td></tr>),
-          ...(people.length > 3 ? [<tr key={`${stream.key}-more`} data-publish-skip><td /><td colSpan={4}><button type="button" className="text-button" onClick={() => setOpenStreams(open ? openStreams.filter((key) => key !== stream.key) : [...openStreams, stream.key])}>{open ? 'Show fewer' : `Show all (+${people.length - 3} more)`}</button></td></tr>] : []),
+          ...(open ? people : people.slice(0, first)).map((person, index) => <tr key={`${stream.key}-${person.name}`} data-person><td>{index === 0 ? <strong>{stream.title}</strong> : ''}</td><td>{person.name}</td><td>{h(person.plan)}</td><td>{h(person.actual)}</td><td>{rests?.singlePoint && rests.top === person.name ? <Pill tone="warning">{`${rests.topShare}%`}</Pill> : ''}</td></tr>),
+          ...(people.length > first ? [<tr key={`${stream.key}-more`} data-publish-skip><td /><td colSpan={4}><button type="button" className="text-button" onClick={() => setOpenStreams(open ? openStreams.filter((key) => key !== stream.key) : [...openStreams, stream.key])}>{open ? 'Show fewer' : `Show all (+${people.length - first} more)`}</button></td></tr>] : []),
         ] })}
-      </tbody></table></div>
-    </Section>
-    {streamFiltered && <Notice tone="info">The stream filter does not apply to the charts below: they show every Epic for the selected people.</Notice>}
-    {/* CHT-19, CHT-48: the charts by stable id on the chart grid, each resizable in grid units (the viewer's own size, else
-        the Tool Owner's for everyone, else full width), in their order — not moved. */}
-    {trend.some((point) => point.actual != null) ? <BuiltInGrid sizes={sizes} ids={[builtInCharts.epicMix, builtInCharts.overrun]} titles={{ [builtInCharts.epicMix]: 'Epic mix by month', [builtInCharts.overrun]: 'Overrun and ad-hoc hours' }}>
+      </tbody></VisualTable></div>
+    </Section> },
+    // CHT-19, CHT-48: the charts by stable id on the chart grid, each resizable in grid units (the viewer's own size, else the
+    // Tool Owner's for everyone, else full width).
+    ...(trend.some((point) => point.actual != null) ? [{ id: 'epicMix' as const, node:
       <BuiltInChart sizes={sizes} id={builtInCharts.epicMix} title="Epic mix by month" info="Bars: recorded hours per Epic. Line: available hours.">
         <EpicMixChart series={trend} selected={[...trend].reverse().find((point) => point.actual)?.month ?? months[months.length - 1]} colors={colors} />
-      </BuiltInChart>
+      </BuiltInChart> }, { id: 'overrun' as const, node:
       <BuiltInChart sizes={sizes} id={builtInCharts.overrun} title="Overrun and ad-hoc hours" detail={unplanned === 'overrun' ? `${formatHours(shown.total)}h above estimate on ${tasks}` : `${formatHours(shown.total)}h on ${tasks} — ${formatPercent(problems.adhoc.share)} of recorded hours`} info="Overrun: Completed Work above Original Estimate per Task. Ad-hoc: hours on Tasks tagged ad-hoc, which arrived after planning locked. Start with those up to the 80% line."
         action={<><Switch label="Show hours" options={[['overrun', 'Overrun'], ['adhoc', 'Ad-hoc']]} value={unplanned} onChange={setUnplanned} /><Switch label="Group by" options={[['feature', 'By Feature'], ['epic', 'By Epic']]} value={level} onChange={setLevel} /></>}>
         <ParetoChart items={shown[level]} colors={colors} noun={level === 'feature' ? 'Feature' : 'Epic'} measure={unplanned === 'overrun' ? 'overrun hours' : 'ad-hoc hours'} shortLabel={level === 'feature' ? shortFeatureTitle : undefined} />
-      </BuiltInChart>
-    </BuiltInGrid> : null}
-  </NoHours>
+      </BuiltInChart> }] : []),
+  ]
+  return <>
+    {streamFiltered && <Notice tone="info">The stream filter does not apply to Epic mix and Overrun and ad-hoc hours: they show every Epic for the selected people.</Notice>}
+    <VisualGrid group="streams" items={visuals} />
+  </>
 }
 
 // Insights: what the numbers say beyond the totals — see insights.ts for every rule; the thresholds are in the Info
@@ -379,9 +389,10 @@ const trendLabel: Record<Momentum, string> = { rising: '↑ Rising', falling: '�
 const trendTone: Record<Momentum, 'open' | 'warning' | 'danger' | 'neutral' | 'info'> = { rising: 'info', falling: 'warning', steady: 'neutral', new: 'open', gone: 'neutral' }
 const scoreTone = (value: number | null, bands: Bands) => value == null ? 'neutral' : value >= T(bands).healthGreen ? 'open' : value >= T(bands).healthAmber ? 'warning' : 'danger'
 const scoreClass = (value: number | null, bands: Bands) => value == null ? '' : value >= T(bands).healthGreen ? 'heat-balanced' : value >= T(bands).healthAmber ? 'heat-mid' : 'heat-over'
+const ColourKey = ({ bands }: { bands: Bands }) => <p className="muted dash-key">Colours in this tab: <Pill tone="open">green</Pill> as planned · <Pill tone="warning">amber</Pill> deviates, worth a look · <Pill tone="danger">red</Pill> above {bands.overloadedAt}% of capacity · <Pill tone="info">blue</Pill> more than planned.</p>
 type InsightPart = 'health' | 'forecast' | 'accuracy' | 'look'
-function InsightsTab({ rows, months, today, bands, parts }: { rows: PersonMonth[]; months: string[]; today: string; bands: Bands; parts: InsightPart[] }) {
-  const show = (part: InsightPart) => parts.includes(part)
+function InsightsTab({ rows, months, today, bands, part }: { rows: PersonMonth[]; months: string[]; today: string; bands: Bands; part: InsightPart }) {
+  const show = (wanted: InsightPart) => part === wanted
   const current = months.find((month) => month === today.slice(0, 7)) ?? months.filter((month) => month <= today.slice(0, 7)).at(-1) ?? months[0]
   const forecast = monthForecast(rows, current, today, bands)
   const accuracy = planAccuracy(rows, bands)
@@ -392,60 +403,59 @@ function InsightsTab({ rows, months, today, bands, parts }: { rows: PersonMonth[
   const top = concentration(rows, 'actual', bands), gear = useSettingGear()
   const attention = forecast.people.filter((entry) => entry.status === 'behind' || entry.status === 'over-capacity')
   const forecastRows = useMore(forecast.people, 8), accuracyRows = useMore(accuracy.people, 8), unusualRows = useMore(unusual, 8)
-  return <NoHours rows={rows}>
-    {!show('look') && <p className="muted dash-key">Colours in this tab: <Pill tone="open">green</Pill> as planned · <Pill tone="warning">amber</Pill> deviates, worth a look · <Pill tone="danger">red</Pill> above {bands.overloadedAt}% of capacity · <Pill tone="info">blue</Pill> more than planned.</p>}
+  return <>
     {show('health') && <Section item="health" eyebrow="HEALTH" title="How healthy is the plan?" info={`0–100: the average of balance, recording and resilience. Green from ${T(bands).healthGreen}, amber from ${T(bands).healthAmber}. See Definitions.`}>
-      <div className="dash-cards dash-cards-4">
+      <div className="dash-cards dash-cards-4"><VisualTiles name="Cards">
         <Card label="Health score" value={<Pill tone={scoreTone(health.overall.score, bands)}>{health.overall.score ?? '—'}</Pill>} hint="Average of the three components" />
         <Card label="Balance" value={pctText(health.overall.balance)} tone={health.overall.balance == null ? undefined : health.overall.balance >= T(bands).healthGreen ? 'ok' : health.overall.balance >= T(bands).healthAmber ? 'warning' : 'danger'} hint={`People planned at ${bands.availableBelow}–${bands.overloadedAt}% of capacity`} />
         <Card label="Recording" value={pctText(health.overall.recording)} tone={health.overall.recording == null ? undefined : health.overall.recording >= T(bands).healthGreen ? 'ok' : health.overall.recording >= T(bands).healthAmber ? 'warning' : 'danger'} hint="Planned Tasks with an actual (elapsed months)" />
         <Card label="Resilience" value={pctText(health.overall.resilience)} tone={health.overall.resilience == null ? undefined : health.overall.resilience >= T(bands).healthGreen ? 'ok' : health.overall.resilience >= T(bands).healthAmber ? 'warning' : 'danger'} hint="Streams not resting on one person" />
-      </div>
+      </VisualTiles></div>
       {health.byMonth.some((entry) => entry.score != null) && <div className="azure-table"><table className="dash-heat" data-publish-name="Health by month" data-people={new Set(rows.map((row) => row.person)).size}><thead><tr><th>Component</th>{months.map((month) => <th key={month}>{short(month)}</th>)}</tr></thead><tbody>
         {([['Score', 'score'], ['Balance', 'balance'], ['Recording', 'recording'], ['Resilience', 'resilience']] as const).map(([label, key]) => <tr key={key}><td><strong>{label}</strong></td>{health.byMonth.map((entry) => <td key={entry.month} className={scoreClass(entry[key], bands)}>{pctText(entry[key])}</td>)}</tr>)}
       </tbody></table></div>}
     </Section>}
     {show('forecast') && <Section item="forecast" eyebrow="FORECAST" title={`Where ${monthName(current)} is heading`} info={`Projected month-end hours: recorded so far ÷ share of weekdays gone. On track: within ±${T(bands).forecastOnTrack}% of the plan. Heading over: ${bands.overloadedAt}% of net capacity or more.`}>
-      <div className="dash-cards dash-cards-4">
+      <div className="dash-cards dash-cards-4"><VisualTiles name="Cards">
         <Card label="Month elapsed" value={`${forecast.share}%`} hint="Share of weekdays gone" />
         <Card label="Projected hours" value={`${formatHours(forecast.projected)}h`} delta={hoursDelta(forecast.vsPlan, `${formatHours(forecast.plan)}h planned`)} />
         <Card label="Needs attention" value={attention.length} tone={attention.length ? 'danger' : undefined} hint={`${forecast.counts.behind} behind plan · ${forecast.counts['over-capacity']} heading over capacity`} />
         <Card label="On track" value={`${forecast.counts['on-track']} / ${forecast.people.length}`} hint={`${forecast.counts.ahead} more than planned · ${forecast.counts['no-data']} nothing recorded yet`} />
-      </div>
-      {forecast.people.length ? <><div className="azure-table"><table data-publish-name="Forecast by team member"><thead><tr><th>Person</th><th>Plan h</th><th>Recorded h</th><th>Projected h</th><th>vs plan</th><th>Capacity h</th><th>Status</th></tr></thead><tbody>
+      </VisualTiles></div>
+      {forecast.people.length ? <><div className="azure-table"><VisualTable name="Forecast by team member"><thead><tr><th>Person</th><th>Plan h</th><th>Recorded h</th><th>Projected h</th><th>vs plan</th><th>Capacity h</th><th>Status</th></tr></thead><tbody>
         {forecastRows.shown.map((entry) => <tr key={entry.person} data-person><td><strong>{entry.person}</strong>{entry.role && <small>{entry.role}</small>}</td><td>{h(entry.plan)}</td><td>{h(entry.actual)}</td><td>{h(entry.projected)}</td><td>{signed(entry.vsPlan)}</td><td>{h(entry.capacity)}</td><td><Pill tone={forecastTone[entry.status]}>{forecastLabel[entry.status]}</Pill></td></tr>)}
-      </tbody></table></div>{forecastRows.button}</> : <EmptyState title={`No rows for ${monthName(current)}.`} />}
+      </tbody></VisualTable></div>{forecastRows.button}</> : <EmptyState title={`No rows for ${monthName(current)}.`} />}
     </Section>}
     {show('accuracy') && <Section item="accuracy" eyebrow="PLAN ACCURACY" title="How well do plans predict the hours?" info={`Elapsed months. Error: how far hours land from the plan. Bias: − less recorded than planned, + more. Reliable: an error of ${T(bands).accuracyReliable}% or less. See Definitions.`}>
-      <div className="dash-cards dash-cards-4">
+      <div className="dash-cards dash-cards-4"><VisualTiles name="Cards">
         <Card label="Team error" value={pctText(accuracy.team.error)} hint={`Over ${accuracy.months} elapsed month${accuracy.months === 1 ? '' : 's'}`} />
         <Card label="Team bias" value={signedPct(accuracy.team.bias)} hint={accuracy.team.bias == null ? '' : accuracy.team.bias < 0 ? 'Less recorded than planned' : 'More recorded than planned'} />
         <Card label="Reliable planners" value={`${accuracy.people.filter((entry) => entry.verdict === 'reliable').length} / ${accuracy.people.length}`} hint={`Error ≤ ${T(bands).accuracyReliable}%`} />
         <Card label="Under-recording" value={accuracy.people.filter((entry) => entry.verdict === 'under-records').length} tone={accuracy.people.some((entry) => entry.verdict === 'under-records') ? 'warning' : undefined} hint={`Bias ≤ −${T(bands).accuracyBias}%: time not written or plans too generous`} />
-      </div>
+      </VisualTiles></div>
       {accuracy.people.length ? <div className="dash-grid-2">
-        <div><div className="azure-table"><table data-publish-name="Plan accuracy by team member"><thead><tr><th>Person</th><th>Months</th><th>Plan h</th><th>Actual h</th><th>Error</th><th>Bias</th><th>Verdict</th></tr></thead><tbody>
+        <div><div className="azure-table"><VisualTable name="Plan accuracy by team member"><thead><tr><th>Person</th><th>Months</th><th>Plan h</th><th>Actual h</th><th>Error</th><th>Bias</th><th>Verdict</th></tr></thead><tbody>
           {accuracyRows.shown.map((entry) => <tr key={entry.person} data-person><td><strong>{entry.person}</strong>{entry.role && <small>{entry.role}</small>}</td><td>{entry.months}</td><td>{h(entry.plan)}</td><td>{h(entry.actual)}</td><td>{pctText(entry.error)}</td><td>{signedPct(entry.bias)}</td><td><Pill tone={verdictTone[entry.verdict]}>{verdictLabel[entry.verdict]}</Pill></td></tr>)}
-        </tbody></table></div>{accuracyRows.button}</div>
-        <div className="azure-table"><table data-publish-name="Plan accuracy by month" data-people={new Set(rows.filter((row) => row.status === 'elapsed').map((row) => row.person)).size}><thead><tr><th>Month</th><th>Plan h</th><th>Actual h</th><th>Error</th><th>Bias</th></tr></thead><tbody>
+        </tbody></VisualTable></div>{accuracyRows.button}</div>
+        <div className="azure-table"><VisualTable name="Plan accuracy by month" people={new Set(rows.filter((row) => row.status === 'elapsed').map((row) => row.person)).size}><thead><tr><th>Month</th><th>Plan h</th><th>Actual h</th><th>Error</th><th>Bias</th></tr></thead><tbody>
           {accuracy.byMonth.map((entry) => <tr key={entry.month}><td><strong>{short(entry.month)}</strong></td><td>{h(entry.plan)}</td><td>{h(entry.actual)}</td><td>{pctText(entry.error)}</td><td>{signedPct(entry.bias)}</td></tr>)}
-        </tbody></table></div>
+        </tbody></VisualTable></div>
       </div> : <EmptyState title="No elapsed months with a plan in the selection." detail="Plan accuracy needs at least one month that has ended." />}
     </Section>}
     {/* CAP-125: repeated overload, concentration and unusual months in one panel. */}
     {show('look') && <Section item="monitor" eyebrow="PEOPLE" title="People to look at" info={`Repeated overload: above ${bands.overloadedAt}% of capacity in ${T(bands).persistentMonths} or more elapsed months in a row. Concentration: hours of the top ${T(bands).concentrationTop}% of people against their share of capacity; alert from 10 points.`}>
-      <div className="dash-cards dash-cards-4">
+      <div className="dash-cards dash-cards-4"><VisualTiles name="Cards">
         <Card label="Repeated overload · recorded" value={`${persistentActual.length} ${persistentActual.length === 1 ? 'person' : 'people'}`} hint={persistentActual.join(', ') || 'None'} tone={persistentActual.length ? 'danger' : undefined} />
         <Card label="Repeated overload · planned" value={`${persistentPlan.length} ${persistentPlan.length === 1 ? 'person' : 'people'}`} hint={persistentPlan.join(', ') || 'None'} tone={persistentPlan.length ? 'danger' : undefined} />
         <Card label="People with entries" value={`${covered} / ${new Set(rows.map((row) => row.person)).size}`} hint="At least one Time Writing Task" />
         <Card label="Concentration of recorded hours" value={`${top.hoursShare ?? 0}%`} tone={top.alert ? 'warning' : undefined} hint={`Top ${top.top.length} of ${top.of}: ${top.top.map((person) => person.name).join(', ') || '—'} · capacity share ${top.capacityShare ?? 0}%`} />
-      </div>
+      </VisualTiles></div>
       <h3>Unusual months {gear('unusual')} <Info label="Unusual months">{`Months that differ from the person's median by ${T(bands).unusualChange}% or more and at least ${T(bands).unusualMinHours} hours. Leave, a release or late entries can explain it.`}</Info></h3>
-      {unusual.length ? <><div className="azure-table"><table data-publish-name="Unusual months"><thead><tr><th>Person</th><th>Month</th><th>Recorded h</th><th>Typical h</th><th>Change</th><th></th></tr></thead><tbody>
+      {unusual.length ? <><div className="azure-table"><VisualTable name="Unusual months"><thead><tr><th>Person</th><th>Month</th><th>Recorded h</th><th>Typical h</th><th>Change</th><th></th></tr></thead><tbody>
         {unusualRows.shown.map((entry) => <tr key={`${entry.person}-${entry.month}`} data-person><td><strong>{entry.person}</strong></td><td>{short(entry.month)}</td><td>{h(entry.actual)}</td><td>{h(entry.typical)}</td><td>{signedPct(entry.change)}</td><td><Pill tone={entry.kind === 'spike' ? 'info' : 'warning'}>{entry.kind === 'spike' ? 'Spike' : 'Drop'}</Pill></td></tr>)}
-      </tbody></table></div>{unusualRows.button}</> : <EmptyState title="No unusual months." detail={`Nothing differs by ${T(bands).unusualChange}% or more, or there are fewer than ${T(bands).unusualMinMonths} elapsed months with data.`} />}
+      </tbody></VisualTable></div>{unusualRows.button}</> : <EmptyState title="No unusual months." detail={`Nothing differs by ${T(bands).unusualChange}% or more, or there are fewer than ${T(bands).unusualMinMonths} elapsed months with data.`} />}
     </Section>}
-  </NoHours>
+  </>
 }
 
 // CAP-39 Utilization: one month of the period, per person, the CAP-38 split (as Pulse Check → Last month). Region,
@@ -523,13 +533,13 @@ function OverviewTiles({ rows, months, today, bands, delivery, open, openPulse }
   const accuracy = planAccuracy(rows, bands)
   const health = healthScore(rows, months, bands)
   const releases = delivery.reduce((sum, stream) => sum + stream.releases, 0)
-  const tile = (label: string, value: ReactNode, hint: ReactNode, action: string, go: () => void, tone?: 'danger' | 'warning' | 'ok') => <article role="listitem" className={`dash-tile${tone ? ` dash-tile-${tone}` : ''}`}>
+  const tile = (label: string, value: ReactNode, hint: ReactNode, action: string, go: () => void, tone?: 'danger' | 'warning' | 'ok') => <article role="listitem" data-col={label} className={`dash-tile${tone ? ` dash-tile-${tone}` : ''}`}>
     <span>{label}</span><strong>{value}</strong><small>{hint}</small><button type="button" className="text-button" onClick={go}>{action} →</button>
   </article>
   void today
-  return <div className="dash-tiles" role="list" aria-label="Headline tiles">
+  return <div className="dash-tiles" role="list" aria-label="Headline tiles"><VisualTiles>
     {tile('Plan accuracy', pctText(accuracy.team.error), accuracy.months ? <>team error over {accuracy.months} elapsed month{accuracy.months === 1 ? '' : 's'} · bias {signedPct(accuracy.team.bias)}</> : 'No elapsed month with a plan yet', 'Plan quality', () => open('quality'))}
     {tile('Plan health', health.overall.score ?? '—', 'score 0–100: balance, recording, resilience', 'Plan quality', () => open('quality'), health.overall.score == null ? undefined : health.overall.score >= T(bands).healthGreen ? 'ok' : health.overall.score >= T(bands).healthAmber ? 'warning' : 'danger')}
     {tile('Delivery', releases, `releases in the period · ${delivery.filter((stream) => !stream.notSetUp).length} streams counted`, 'Pulse Check', openPulse)}
-  </div>
+  </VisualTiles></div>
 }

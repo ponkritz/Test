@@ -5,6 +5,7 @@ import { PublishButtonContext, PublishNoticeContext } from '../usePublishButton'
 import type { PageFilter } from '../publishReport'
 import { useTableDefaults } from './tableDesign'
 import { confirmParagraphs, watchConfirm, type PendingConfirm } from '../confirm'
+import { VisualSlotContext } from '../visualSlot'
 import { deltaText, deltaTone, type MetricDelta } from '../metricDelta'
 export { deltaText, deltaTone, type MetricDelta }
 
@@ -92,10 +93,13 @@ export function Info({ children, label = 'Info', iconOnly = false }: { children:
 // titleHidden (CHT-26, a chart's Chart heading element off): the title is read by screen readers but not shown.
 // setting (SET-46): the item ⚙ "Change <setting>" of a panel whose content depends on a shared setting — right after the
 // title (UI-STANDARDS §6), never in `action`.
-export function Panel({ children, className = '', eyebrow, title, detail, info, action, titleHidden = false, style, setting }: { children: ReactNode; className?: string; eyebrow?: string; title?: string; detail?: ReactNode; info?: ReactNode; action?: ReactNode; titleHidden?: boolean; style?: CSSProperties; setting?: ReactNode }) {
+export function Panel({ children, className = '', eyebrow, title: ownTitle, detail, info, action: ownAction, titleHidden = false, style, setting }: { children: ReactNode; className?: string; eyebrow?: string; title?: string; detail?: ReactNode; info?: ReactNode; action?: ReactNode; titleHidden?: boolean; style?: CSSProperties; setting?: ReactNode }) {
+  // CAP-127: a visual of Team Capacity gives its first panel the Tool Owner's title and the ⋯ menu.
+  const slot = useContext(VisualSlotContext)
+  const title = slot?.title ?? ownTitle, action = slot?.menu ? <span className="visual-actions">{ownAction}{slot.menu}</span> : ownAction
   return <article className={`panel ${className}`} style={style}>
     {(title || action || info) && <div className="panel-heading"><div>{eyebrow && <p className="eyebrow">{eyebrow}</p>}{title ? <h2>{titleHidden ? <span className="chart-title-hidden">{title}</span> : title}{setting}{info && <> <Info>{info}</Info></>}</h2> : info && <Info>{info}</Info>}{detail && <p className="muted">{detail}</p>}</div>{action}</div>}
-    {children}
+    {slot ? <VisualSlotContext.Provider value={null}>{children}</VisualSlotContext.Provider> : children}
   </article>
 }
 

@@ -1632,6 +1632,15 @@ The page opens on the tab you used last, at first **Overview**:
 
 **Definitions from every tab.** The link **Definitions**, beside the period, opens every formula and threshold.
 
+**Edit every visual.** With the right to set table, chart and page defaults, each visual on Overview, Workload, Streams, Plan quality and Utilization has a **⋯** menu. What you save counts for everyone.
+
+- **Edit…**: the title, width, height, columns or tiles, and how many lines show first.
+- **Change to another chart…**: draw the hours as another chart, with your own grouping, measure, filters and colours. It follows the period and filters of the page.
+- **Move up**, **Move down** and **Hide for everyone**. Hidden visuals are named on the tab, with **Show**.
+- **Reset to the original** removes all changes of that visual.
+
+The calculation behind a visual stays the same. In Team members, use **Column options** instead.
+
 The earlier way of counting is the profile **v1 — Old Calculation** (Admin → Capacity & time → Calculation profiles). An Admin can look at Team Capacity with it; its **Standard Hours** are edited below the profiles.
 
 **One period for every tab.** Above the tabs, **Show** sets the months that every tab counts:

@@ -151,7 +151,7 @@ function SummaryTable({ block, narrowed }: { block: DashboardBlock; narrowed: Na
 // tab, filters — with a live preview over the current period. Add block / Save to Git saves the dashboard at once.
 // CHT-70…CHT-73: the form in the chart editor's tabs, as the Insights pop-up (the data source, the period's Date column
 // and the dashboard tab on Data). MYD-14: saveNote / saveLabel — where the block is kept and the save button, for My dashboard's personal blocks.
-export function BlockDialog({ datasets, dashboard, block, isNew, preview, onCancel, onSave, saveNote, saveLabel, slide }: { slide?: { topics: readonly string[] }; datasets: Dataset[]; dashboard: Dashboard; block: DashboardBlock; isNew: boolean; preview: (dataset: Dataset, block: DashboardBlock) => Narrowed | null; onCancel: () => void; onSave: (block: DashboardBlock, colors: ColorPins | undefined) => Promise<void>; saveNote?: string; saveLabel?: string }) {
+export function BlockDialog({ datasets, dashboard, block, isNew, preview, onCancel, onSave, saveNote, saveLabel, heading, slide }: { heading?: { eyebrow: string; title: string }; slide?: { topics: readonly string[] }; datasets: Dataset[]; dashboard: Dashboard; block: DashboardBlock; isNew: boolean; preview: (dataset: Dataset, block: DashboardBlock) => Narrowed | null; onCancel: () => void; onSave: (block: DashboardBlock, colors: ColorPins | undefined) => Promise<void>; saveNote?: string; saveLabel?: string }) {
   const [draft, setDraft] = useState<DashboardBlock>(block)
   const [pins, setPins] = useState(dashboard.colors)
   const [error, setError] = useState('')
@@ -291,7 +291,7 @@ export function BlockDialog({ datasets, dashboard, block, isNew, preview, onCanc
     // CHT-66: a Narrative's own fields — the period, the sentences and rules, the width.
     narrative: () => <NarrativeFields part="narrative" page={page} insight={asDraft} onChange={onNarrative} />,
   }
-  return <Modal eyebrow="DASHBOARD · BLOCK" title={isNew ? 'Add a block' : 'Edit the block'} wide onClose={() => { if (!busy) onCancel() }}>
+  return <Modal eyebrow={heading?.eyebrow ?? 'DASHBOARD · BLOCK'} title={heading?.title ?? (isNew ? 'Add a block' : 'Edit the block')} wide onClose={() => { if (!busy) onCancel() }}>
     <form onSubmit={(event) => void submit(event)} className="od-insight-form" noValidate>
       <div className="od-insight-editor">
         <div className="od-insight-fields">
