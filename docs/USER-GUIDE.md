@@ -937,7 +937,8 @@ A formula column is computed for each row from its other columns, as in Excel; n
 
 - **Formula:** a column is written as [Column name], for example a date plus a number of days.
 - **Where:** On-Demand tables, and the Source data and Releases tables.
-- **Look up:** XLOOKUP or VLOOKUP takes a value from an On-Demand page.
+- **Functions:** 47 functions, named as in Excel: numbers, text, choices and dates.
+- **From another page:** XLOOKUP takes a value from an On-Demand page; COUNTIFS and SUMIFS total its rows.
 - **No value:** a row that cannot be computed shows — and says why.
 - **Never written back:** it does not change Azure DevOps or the query.
 
@@ -1794,10 +1795,10 @@ To switch it on or off, see [Streams and added streams](#streams-and-added-strea
 
 ### Formula columns in a view's table and in the Releases table
 
-Add a column that the app **computes for each row** to the **Source data** table of an Azure DevOps view (QMS-0025, a stream's query output, another view) or to the **Releases** table of a stream's Release page (QFC-01…QFC-18). It is the same **Formula column** as in an On-Demand table (see *Formula columns* below), with the same language — `[Column name]`, `+ − * /`, `IF`, `TODAY()`, `EDATE`, `DATEDIF` and the other date functions — so a formula works in both.
+Add a column that the app **computes for each row** to the **Source data** table of an Azure DevOps view (QMS-0025, a stream's query output, another view) or to the **Releases** table of a stream's Release page (QFC-01…QFC-18). It is the same **Formula column** as in an On-Demand table (see *Formula columns* below), with the same language — `[Column name]`, `+ − * /`, `IF`, `TODAY()`, `EDATE`, `DATEDIF` and the other functions (QFC-20) — so a formula works in both.
 
 1. Open the table's **Column options** and choose **Formula columns…** (it opens on top of Column options; close Column options afterwards with **Apply** or **Cancel**). You need the right to set up table defaults (the right of *Save view for everyone*); without it you can read the formulas but not change them, and the button says why.
-2. **Add**: give the column a **Name**, an optional **Description**, and type the **Formula**. Click a column to insert `[Name]`; the **preview** shows the first 3 rows. Up to **10** formula columns per table and 500 characters per formula. A text that looks like an e-mail or a token is refused (QFC-18).
+2. **Add**: give the column a **Name**, an optional **Description**, and type the **Formula**. Click a column to insert `[Name]`; the **preview** shows the first 3 rows. Up to **10** formula columns per table and 1,000 characters per formula. A text that looks like an e-mail or a token is refused (QFC-18).
 3. **Save to Git**. Everyone sees the column — after the next start or **Load from Git** — after the table's own columns, with the mark **ƒx** and, behind ⓘ, its description and formula. It is **never** written to Azure DevOps and never changes the query.
 
 What a formula can use:
@@ -2000,6 +2001,17 @@ A column of the type **Formula** (in **Set up columns…**, OND-145) is computed
 | Overdue? | `=IF(EDATE([Validation date], [Frequency (months)]) < TODAY(), "Overdue", "OK")` | text |
 
 Like Excel, `EDATE` keeps a month-end inside the month, and `DATE` refuses an impossible date. A row with an empty date or number shows **"—"**; point at it to see why. The months and numbers must be Number or Currency columns (OND-152).
+
+#### Functions in a formula
+
+Open **Functions** under the formula to see all 47, with what each does and an example. Type in **Find a function…** to search; click a name to put it at the cursor (OND-206).
+
+- **Number and text functions** (OND-202) — for example `=ROUND([Cost] / 3, 1)`, `=SUM([Design], [Test])`, `=LEFT([Title], 3)`, `=TEXT([Due], "mmm yyyy")`. SUM, AVERAGE, MIN and MAX leave out empty columns.
+- **Choice functions** (OND-203) — `=IFS([Cost] > 100, "High", [Cost] > 50, "Medium", TRUE, "Low")`; `=IFERROR([Cost] / [Quantity], 0)` shows 0 instead of **—**.
+- **Working-day functions** (OND-204) — `=NETWORKDAYS([Start], [End])` and `=WORKDAY([Start], 10)` count Monday to Friday. Holidays are not left out.
+- **Totals from another page** (OND-205) — `=COUNTIFS("Risks", "Status", "Open", "Owner", [Name])` counts rows; `=SUMIFS("CoNQ", "Hours", "Product", [Name])` adds a column. A match can be a value or a text such as `">=2026-01-01"`, `"<>Closed"` or `"Late*"`; `""` finds empty ones.
+
+All rows that match must have the same currency; else the row shows **—**.
 
 ### Start a table from a file
 

@@ -96,7 +96,7 @@ test('QFC-09 cycles, self reference, name clash, limits and removal are refused 
   assert.match(setupError(base, [setup('a', '', '1')]), /needs a name/)
   assert.match(setupError(base, [setup('a', 'x'.repeat(61), '1')]), /60 characters/)
   assert.match(setupError(base, [setup('a', 'A', '1', 'd'.repeat(201))]), /200 characters/)
-  assert.match(setupError(base, [setup('a', 'A', '1'.repeat(501))]), /longer than 500/)
+  assert.match(setupError(base, [setup('a', 'A', '1'.repeat(1001))]), /longer than 1000/)
   assert.match(setupError(base, [setup('a', 'A', '')]), /no formula/)
   assert.match(setupError(base, Array.from({ length: maxColumns + 1 }, (_, index) => setup(`f${index}`, `C${index}`, '1'))), /at most 10/)
   assert.equal(setupError(base, Array.from({ length: maxColumns }, (_, index) => setup(`f${index}`, `C${index}`, '[Quantity] + 1'))), '')
@@ -140,10 +140,10 @@ test('QFC-06 keys, ids and texts are checked; limits cut and are named; an inval
   const cut = parseTableFormulas(tooMany)
   assert.equal(Object.keys(cut.tables).length, 100)
   assert.ok(cut.cut.some((note) => /100 tables/.test(note)))
-  const long = parseTableFormulas(JSON.stringify({ schema: 1, kind: 'table-formulas', tables: { 'v/source': { columns: [{ id: 'a', name: 'Long', formula: `1${'+1'.repeat(300)}` }] } } }))
-  assert.ok(long.tables['v/source'][0].formula.length > 500)
+  const long = parseTableFormulas(JSON.stringify({ schema: 1, kind: 'table-formulas', tables: { 'v/source': { columns: [{ id: 'a', name: 'Long', formula: `1${'+1'.repeat(600)}` }] } } }))
+  assert.ok(long.tables['v/source'][0].formula.length > 1000)
   const base = formulaTable(raw, rows, [], today).base
-  assert.match(setupError(base, long.tables['v/source']), /longer than 500/)
+  assert.match(setupError(base, long.tables['v/source']), /longer than 1000/)
 })
 
 test('QFC-05 the file keeps only formulas, in one stable order; unchanged text is the same text; no PAT, email, value or row', () => {

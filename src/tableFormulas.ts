@@ -32,7 +32,7 @@ const idPattern = /^[A-Za-z0-9_./:-]{1,80}$/
 // ---- the file: strict reader, writer, merge (QFC-05, QFC-06) ----
 const record = (value: unknown): Record<string, unknown> | null => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null
 const clean = (value: unknown, max: number) => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : ''
-// A formula as kept: text only (anything else is none), control characters read as spaces; longer than 500 characters is
+// A formula as kept: text only (anything else is none), control characters read as spaces; longer than 1,000 characters is
 // kept (cut at four times the limit) and refused when compiled (OND-151).
 const formulaOfFile = (value: unknown) => typeof value === 'string' ? Array.from(value.slice(0, 4 * maxFormulaLength), (char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127 ? ' ' : char).join('').trim() : ''
 function cleanColumns(list: unknown, cut: string[], key: string): FormulaSetup[] {

@@ -75,7 +75,7 @@ test('OND-148: a formula that is not valid is refused with a plain reason — sy
   assert.match(error('[Cost] @ 2'), /“@” cannot be used/)
   assert.match(error('[Cost] != 2'), /Write <>/)
   assert.match(error('[Cots] * 2'), /\[Cots\] is not a column of this table/)
-  assert.match(error('SUM([Cost])'), /SUM is not a function/)
+  assert.match(error('SUMX([Cost])'), /SUMX is not a function/)
   assert.match(error('IF([Cost] > 1, 2)'), /IF needs 3 parts/)
   assert.match(error('TODAY(1)'), /TODAY\(\) takes nothing/)
   assert.match(error('[Topic] * [Quantity]'), /works on numbers only: “\[Topic\]” is text/)
@@ -90,7 +90,7 @@ test('OND-148: a formula that is not valid is refused with a plain reason — sy
   assert.match(error('NOT(1)'), /NOT takes a condition/)
   assert.match(error('[Cost] > 1'), /gives a condition \(true \/ false\), not a value/)
   assert.match(error('2 3'), /Expected an operator before “3”/)
-  assert.match(error(`1${' + 1'.repeat(200)}`), new RegExp(`longer than ${maxFormulaLength} characters`))
+  assert.match(error(`1${' + 1'.repeat(300)}`), new RegExp(`longer than ${maxFormulaLength} characters`))
   assert.match(error(`${'('.repeat(maxFormulaDepth + 1)}1${')'.repeat(maxFormulaDepth + 1)}`), /nests more than 30 levels/)
   assert.equal(compileFormula(`${'('.repeat(10)}1${')'.repeat(10)}`, columns).ok, true)
   assert.throws(() => parseFormula('1 +'), /missing/)
@@ -167,7 +167,7 @@ test('OND-146, OND-151: strict reading of a page file — the Formula type and i
     { id: 'f1', name: 'Total', type: 'formula', formula: '{c2} * {c3}', required: true, options: ['x'] },
     { id: 'f2', name: 'Odd', type: 'formula', formula: 42 },
     { id: 'f3', name: 'Broken', type: 'formula', formula: '{c2} *\u0007' },
-    { id: 'f4', name: 'Long', type: 'formula', formula: '1+'.repeat(400) + '1' },
+    { id: 'f4', name: 'Long', type: 'formula', formula: '1+'.repeat(700) + '1' },
     { id: 'f5', name: 'Gone', type: 'formula', formula: '{c99} + 1' }],
   rows: [{ id: 'r1', cells: { ...row.cells, f1: '999', f2: 'typed' } }] })
   const read = parseOnDemandPage(raw, 'waste')
@@ -179,7 +179,7 @@ test('OND-146, OND-151: strict reading of a page file — the Formula type and i
   assert.equal(formulaProblem(read, byId('f1')), '')
   assert.match(formulaProblem(read, byId('f2')), /Type a formula/)
   assert.match(formulaProblem(read, byId('f3')), /missing at the end/)
-  assert.match(formulaProblem(read, byId('f4')), /longer than 500 characters/)
+  assert.match(formulaProblem(read, byId('f4')), /longer than 1000 characters/)
   assert.match(formulaProblem(read, byId('f5')), /no longer on the page/)
   assert.equal(formulaProblem(read, byId('c2')), '')
   // Two people saving: one adds the formula column, the other a row — both kept, the formula with its ids.
@@ -333,7 +333,7 @@ test('TC-OND-157: wrong kinds, wrong argument count, unknown unit and impossible
   assert.match(error('DATE(2026, 1)', dated), /DATE needs 3 parts: DATE\(year, month, day\)\./)
   assert.match(error('DATEDIF([Validation date], [Closed on])', dated), /DATEDIF needs 3 parts/)
   assert.match(error('EDATE', dated), /needs its parts in brackets/)
-  assert.match(error('MONTHS([Validation date])', dated), /MONTHS is not a function a formula knows: use IF, AND, OR, NOT, TODAY, EDATE, EOMONTH, YEAR, MONTH, DAY, DATE or DATEDIF/)
+  assert.match(error('MONTHS([Validation date])', dated), /MONTHS is not a function a formula knows: did you mean MONTH\?/)
   assert.match(error('YEAR([Validation date]) & EDATE(1, 1)', dated), /EDATE needs a date first/)
   // Impossible dates are refused with a reason, never rolled over.
   assert.deepEqual(dv('DATE(2026, 4, 31)'), { error: '31 April 2026 is not a date' })
@@ -363,7 +363,7 @@ test('TC-OND-157: wrong kinds, wrong argument count, unknown unit and impossible
   }
   assert.deepEqual(dv('DATE(1000000000000000, 1, 1)').error, 'the year 1000000000000000 is not between 1 and 9999')
   assert.ok(Date.now() - started < 1000, 'bounded in time')
-  // The 500 characters and 30 levels still apply.
-  assert.match(error(`EDATE(${'1 + '.repeat(170)}1, 1)`, dated), /longer than 500/)
+  // The 1,000 characters and 30 levels still apply.
+  assert.match(error(`EDATE(${'1 + '.repeat(340)}1, 1)`, dated), /longer than 1000/)
   assert.match(error(`${'YEAR('.repeat(31)}[Validation date]${')'.repeat(31)}`, dated), /nests more than 30 levels/)
 })
