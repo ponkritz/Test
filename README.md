@@ -686,10 +686,10 @@ Each viewer reads a saved query with their own PAT when the dashboard opens. The
 
 The charts of **Insights** and of **On-Demand Dashboards** share one set of options, on the tabs of the chart editor.
 
-- **Types**: bar, line, pie, pivot table, Pareto, KPI, simple table and narrative. IDs: CHT-02, CHT-12.
+- **Types**: bar, line, area, pie, Pareto, heatmap, planned against actual, waterfall, histogram, pivot table, KPI, simple table and narrative. IDs: CHT-02, CHT-12, CHT-91…CHT-95.
 - **Measures**: count of rows, sum, average, median, minimum, maximum and distinct count. IDs: CHT-07, OND-208.
 - **Orientation**: horizontal bars (as before) or **vertical columns**, both stacked by the second field (CHT-01).
-- **Series**: stacked or grouped bars. IDs: CHT-40.
+- **Series**: stacked, grouped or 100% stacked bars. IDs: CHT-40, CHT-90.
 - **Group dates by**: Day, Week (ISO, from Monday), Month (as before), Quarter or Year when a Date column is used (CHT-03).
 - **Pivot table**: rows by up to 3 fields and columns by up to 2. IDs: CHT-74…CHT-82, LIM-104.
 - **Simple table**: the rows themselves, with the columns you tick. IDs: CHT-84…CHT-89, LIM-692.

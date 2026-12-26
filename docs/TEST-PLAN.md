@@ -4088,6 +4088,26 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 
 **TC-CHT-79 A Simple table block on an On-Demand Dashboard page** — Req CHT-84, CHT-85, CHT-86, CHT-87, CHT-89 — E2E `chart-simple-table.e2e.mjs` ("TC-CHT-79: on an On-Demand Dashboard page a Simple table block, sorted by Effort (descending) and cut to 2 rows; saved in the dashboard’s file"); browser check: the same block in the Insights PDF (OND-68) and in the file of Publish interactive HTML… (OND-98) lists the same rows with its search and Export.
 
+**TC-CHT-80 100% stacked bars** — Req CHT-90 — L1 `chart-types.test.mjs` ("CHT-90: 100% stacked bars show each part as a share of its own bar and need a measure that adds up (TC-CHT-80)").
+
+**TC-CHT-81 Area over time** — Req CHT-91 — L1 `chart-types.test.mjs` ("CHT-91: an area chart shows every month from the first to the last and only a measure that adds up (TC-CHT-81)").
+
+**TC-CHT-82 Heatmap** — Req CHT-92 — L1 `chart-types.test.mjs` ("CHT-92: a heatmap needs two columns and counts each cell; a second column is chosen when it is added (TC-CHT-82)").
+
+**TC-CHT-83 Planned against actual** — Req CHT-93 — L1 `chart-types.test.mjs` ("CHT-93: planned against actual measures both columns per category, also where only a plan is given (TC-CHT-83)", "CHT-93: two Currency columns are compared in one currency; a Number and a Currency column are refused (TC-CHT-83)").
+
+**TC-CHT-84 Waterfall** — Req CHT-94 — L1 `chart-types.test.mjs` ("CHT-94: a waterfall runs from zero, or from its first category, to the last total (TC-CHT-84)").
+
+**TC-CHT-85 Histogram** — Req CHT-95 — L1 `chart-types.test.mjs` ("CHT-95: a histogram counts the numbers in equal steps, shows empty steps and the median (TC-CHT-85)").
+
+**TC-CHT-86 The new charts in the page file** — Req CHT-90…CHT-95, CHT-13, CHT-35 — L1 `chart-types.test.mjs` ("CHT-90…CHT-95: the new types and their settings are read and written; settings of other types are dropped (TC-CHT-86)").
+
+**TC-CHT-87 The new charts on dashboards and slides** — Req CHT-90…CHT-95, PIS-05 — L1 `chart-types.test.mjs` ("CHT-90…CHT-95: on a dashboard and on a PI Review Meeting slide (TC-CHT-87)").
+
+**TC-CHT-88 The six new charts drawn** — Req CHT-90…CHT-95, CHT-10 — E2E `chart-new-types.e2e.mjs` ("TC-CHT-88: the six new charts of a page are drawn from its rows, with their Table view, the rows behind a step and the published page"); browser check: the numbers of the heatmap are readable in the light and the dark theme.
+
+**TC-CHT-89 Add a heatmap, Planned against actual and 100% stacked bars** — Req CHT-90, CHT-92, CHT-93 — E2E `chart-new-types.e2e.mjs` ("TC-CHT-89: a Tool Owner adds a heatmap and a Planned against actual chart, and stacks bars to 100% — saved in Git").
+
 ### 6.33 Tool Validations master list
 
 **TC-TVL-01 The master list file in Git: validated when read, merged when saved** — Req TVL-02, GIT-17, GIT-18 — L1 `tool-validations.test.mjs` ("TVL-02: the master list read from Git — round trip, each source and tool checked on its own, a broken file refused whole (TC-TVL-01)", "GIT-17, TVL-02: two saves of the master list are merged — tools by tool, sources by id, co-owners as sets; the file is mapped for “Newer data in Git” (TC-TVL-01)"); browser check with Git storage:
@@ -8024,6 +8044,12 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CHT-87 | TC-CHT-76, TC-CHT-78, TC-CHT-79 |
 | CHT-88 | TC-CHT-76 |
 | CHT-89 | TC-CHT-77, TC-CHT-79 |
+| CHT-90 | TC-CHT-80, TC-CHT-86, TC-CHT-87, TC-CHT-88, TC-CHT-89 |
+| CHT-91 | TC-CHT-81, TC-CHT-86, TC-CHT-87, TC-CHT-88 |
+| CHT-92 | TC-CHT-82, TC-CHT-86, TC-CHT-87, TC-CHT-88, TC-CHT-89 |
+| CHT-93 | TC-CHT-83, TC-CHT-86, TC-CHT-87, TC-CHT-88, TC-CHT-89 |
+| CHT-94 | TC-CHT-84, TC-CHT-86, TC-CHT-87, TC-CHT-88 |
+| CHT-95 | TC-CHT-85, TC-CHT-86, TC-CHT-87, TC-CHT-88 |
 | TVL-01 | TC-TVL-04, TC-TVL-07 |
 | TVL-02 | TC-TVL-01 |
 | TVL-03 | TC-TVL-02 |
@@ -8801,7 +8827,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-35 | TC-ADM-01, TC-ADM-02, TC-ADM-03 |
 | UC-36 | TC-STT-01, TC-STT-02, TC-STT-03, TC-STT-04, TC-STT-05, TC-STT-06 |
 | UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…158, TC-OND-201…208, TC-CHT-01…42, TC-CHT-50…79, TC-UI-20, TC-UI-25 |
-| UC-38 | TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-CHT-73…79, TC-DSH-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-PGB-01…31, TC-TVL-12, TC-TVL-23, TC-TVL-47, TC-PGB-34, TC-PGB-35, TC-PGB-36, TC-PGB-37, TC-PGB-38, TC-PGB-01…33, TC-PGB-39, TC-PGB-40, TC-PGB-41, TC-PGB-45…48 |
+| UC-38 | TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-CHT-73…89, TC-DSH-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-PGB-01…31, TC-TVL-12, TC-TVL-23, TC-TVL-47, TC-PGB-34, TC-PGB-35, TC-PGB-36, TC-PGB-37, TC-PGB-38, TC-PGB-01…33, TC-PGB-39, TC-PGB-40, TC-PGB-41, TC-PGB-45…48 |
 | UC-39 | TC-TVL-01…51, TC-TVL-01…33, TC-TVL-01…40, TC-TVL-54, TC-TVL-68, TC-TVL-64…67, TC-CON-125, TC-TVL-69, TC-TVL-70, TC-TVL-71…74, TC-TVL-90, TC-TVL-91 |
 | UC-40 | TC-CON-110, TC-CON-111, TC-EPS-10, TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-PIR-260…315, TC-PIR-319…343, TC-PIR-319…346, TC-PIR-347, TC-PIR-348, TC-PIR-355…357, TC-PIR-359…369, TC-PIR-370…374, TC-PIR-375, TC-PIR-376…393, TC-PIR-395…404, TC-REC-16, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-SET-42, TC-UI-27, TC-UI-29, TC-PIR-376…382, TC-PIR-406, TC-PIR-407, TC-PIR-408…410 |
 | UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99, TC-OND-160…163 |

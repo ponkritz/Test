@@ -13,7 +13,7 @@ import { MultiSelect } from '../components/MultiSelect'
 import { EmptyState, Info, Modal, Notice, Panel, Pill, RequiredLegend, RequiredMark, WriteBlocked } from '../components/ui'
 import { narrowPeriod, offeredMonths, offeredQuarters, periodQuarters, periodYears, type Period } from '../dashboard'
 import { amountProblem, anyCurrency, chartCurrency, cleanSetup, currenciesOf, filterCurrency, filterKind, filterRowColumns, insightsLocalKey, insightsViewerKey, isFiltered, maxInsightFilters, narrowInsightRows, offeredYears, periodColumns, readChoice, resolveFilterSetup, scopeText, emptyChoice, type FieldChoice, type ResolvedSetup, type ViewerChoice } from '../insightFilters'
-import { optionLabel, cleanOptions, hasOptions, narrativeError, insightKindOf as kindOf, newId, parseNarrative, type ColorPins, type Insight, type InsightFilter, type InsightFilterSetup, type InsightMeasure, type OnDemandColumn, type OnDemandPage } from '../onDemand'
+import { optionLabel, cleanOptions, hasOptions, hasSecond, narrativeError, overTime, insightKindOf as kindOf, newId, parseNarrative, type ColorPins, type Insight, type InsightFilter, type InsightFilterSetup, type InsightMeasure, type OnDemandColumn, type OnDemandPage } from '../onDemand'
 import type { PersonalViewsStore } from '../usePersonalViews'
 import { PageViewForEveryone } from '../components/ViewForEveryone'
 import { PdfExport, type PrintItem } from '../components/PrintView'
@@ -21,7 +21,7 @@ import { NarrativeFields } from '../components/NarrativeFields'
 import { EditorTabs } from '../components/EditorTabs'
 import { coloredColumnOf, editorCounts, editorTabLabels, editorTabsFor, filterError, firstErrorTab, panelId, splitProblems, tabId, type EditorTab } from '../chartEditor'
 import { narrativeInfo } from '../narratives'
-import { blankInsight, categoryColumns, filterColumns, filterText, insightError, insightProblems, insightRules, insightSubject, insightTypeLabel, insightTypes, measureColumns, measuresFor, noneKey, noneLabel, secondColumns, secondLabel, withPivotFields, withType } from '../onDemandInsights'
+import { blankInsight, categoryColumns, categoryLabelOf, filterColumns, filterText, insightError, insightProblems, insightRules, insightSubject, insightTypeLabel, insightTypes, measureColumns, measuresFor, noneKey, noneLabel, secondColumns, secondLabel, valueLabelOf, withPivotFields, withType } from '../onDemandInsights'
 import { PivotFields } from '../components/PivotFields'
 import { SimpleTableFields } from '../components/SimpleTable'
 import { pageMemory } from '../pageMemory'
@@ -227,6 +227,7 @@ function InsightDialog({ eyebrow, page, insight, isNew, onCancel, onSave }: { ey
     onSave({ ...draft, title: draft.title.trim().replace(/\s+/g, ' '), ...(draft.type === 'narrative' ? { narrative: parseNarrative(draft.narrative) } : {}) }, pins)
   }
   const measureNeedsNumber = draft.measure !== 'count'
+  const categoryLabel = categoryLabelOf(draft.type), valueLabel = valueLabelOf(draft)
   const preview = { ...draft, filters: draft.filters.filter((filter) => filter.values?.length || filter.from || filter.to) }
   const onOptions = (options: Insight['options']) => { const next = { ...draft }; if (options) next.options = options; else delete next.options; setDraft(next); setError('') }
   const panels: Record<EditorTab, () => ReactNode> = {
@@ -240,38 +241,38 @@ function InsightDialog({ eyebrow, page, insight, isNew, onCancel, onSave }: { ey
       {draft.type === 'table' && <PivotFields page={page} insight={{ ...draft, type: 'table' }} onChange={(rows, columns) => { setDraft(withPivotFields(draft, rows, columns)); setError('') }} />}
       {/* CHT-84: a Simple table's columns, sort and row limit take the place of the fields and the measure. */}
       {draft.type === 'list' && <SimpleTableFields page={page} spec={draft.list} onChange={(list) => edit({ list })} />}
-      {draft.type !== 'kpi' && draft.type !== 'narrative' && draft.type !== 'table' && draft.type !== 'list' && <label>{draft.type === 'line' ? 'Months of' : 'Categories by'}
-        <select aria-label={draft.type === 'line' ? 'Months of' : 'Categories by'} value={draft.category} onChange={(event) => edit({ category: event.target.value, second: draft.second === event.target.value ? '' : draft.second })}>
+      {draft.type !== 'kpi' && draft.type !== 'narrative' && draft.type !== 'table' && draft.type !== 'list' && <label>{categoryLabel}
+        <select aria-label={categoryLabel} value={draft.category} onChange={(event) => edit({ category: event.target.value, second: draft.second === event.target.value ? '' : draft.second })}>
           {!categoryColumns(page, draft.type).some((column) => column.id === draft.category) && <option value={draft.category}>— Choose —</option>}
-          {categoryColumns(page, draft.type).map((column) => <option key={column.id} value={column.id}>{column.name} ({column.type === 'date' ? 'by month' : column.type === 'multi' ? 'Multi-select' : column.type === 'dropdown' ? 'Dropdown' : 'Text'})</option>)}
+          {categoryColumns(page, draft.type).map((column) => <option key={column.id} value={column.id}>{column.name} ({column.type === 'date' ? 'by month' : column.type === 'multi' ? 'Multi-select' : column.type === 'dropdown' ? 'Dropdown' : column.type === 'number' ? 'Number' : column.type === 'currency' ? 'Currency' : 'Text'})</option>)}
         </select>
-        <small>{draft.type === 'line' ? 'A Date column, grouped by month (or as chosen in Group dates by).' : 'A Dropdown, Multi-select, Text or Date (by month, or as chosen in Group dates by) column.'}</small>
+        <small>{draft.type === 'histogram' ? 'The Number or Currency column whose values are counted.' : overTime(draft.type) ? 'A Date column, grouped by month (or as chosen in Group dates by).' : 'A Dropdown, Multi-select, Text or Date (by month, or as chosen in Group dates by) column.'}</small>
       </label>}
       {/* CHT-66: a Narrative's Group by takes the place of Categories by. */}
       {draft.type === 'narrative' && <NarrativeFields part="data" page={page} insight={draft} onChange={(next) => { setDraft(next); setError('') }} />}
-      {draft.type !== 'pie' && draft.type !== 'pareto' && draft.type !== 'kpi' && draft.type !== 'narrative' && draft.type !== 'table' && draft.type !== 'list' && <label>{secondLabel(draft.type)}
+      {hasSecond(draft.type) && draft.type !== 'table' && <label>{secondLabel(draft.type)}
         <select aria-label={secondLabel(draft.type)} value={draft.second} onChange={(event) => edit({ second: event.target.value })}>
           <option value="">— None —</option>
           {draft.second && !seconds.some((column) => column.id === draft.second) && <option value={draft.second}>(not available)</option>}
           {seconds.map((column) => <option key={column.id} value={column.id}>{column.name}</option>)}
         </select>
-        <small>A Dropdown or Multi-select column.</small>
+        <small>{draft.type === 'heatmap' ? 'A Dropdown, Multi-select, Text or Date column.' : 'A Dropdown or Multi-select column.'}</small>
       </label>}
-      {draft.type !== 'list' && <div className="form-row">
+      {draft.type !== 'list' && draft.type !== 'histogram' && <div className="form-row">
         <label>Measure
           <select aria-label="Measure" value={draft.measure} onChange={(event) => { const measure = event.target.value as InsightMeasure; const fits = measureColumns(page, measure); setDraft(withType(page, { ...draft, measure, value: measure === 'count' ? '' : fits.some((column) => column.id === draft.value) ? draft.value : fits[0]?.id || '' }, draft.type)); setError('') }}>
             {measuresFor(draft.type).map((measure) => { const none = measure.key !== 'count' && !measureColumns(page, measure.key).length; return <option key={measure.key} value={measure.key} disabled={none}>{measure.label}{none ? measure.key === 'distinct' ? ' (needs a column other than Long text)' : ' (needs a Number or Currency column)' : ''}</option> })}
           </select>
         </label>
-        {measureNeedsNumber && <label>{draft.measure === 'distinct' ? 'Of the column' : 'Of the Number column'}
-          <select aria-label={draft.measure === 'distinct' ? 'Of the column' : 'Of the Number column'} value={draft.value} onChange={(event) => edit({ value: event.target.value })}>
+        {measureNeedsNumber && <label>{valueLabel}
+          <select aria-label={valueLabel} value={draft.value} onChange={(event) => edit({ value: event.target.value })}>
             {!numbers.some((column) => column.id === draft.value) && <option value={draft.value}>— Choose —</option>}
             {numbers.map((column) => <option key={column.id} value={column.id}>{column.name}{column.type === 'currency' ? ' (Currency)' : ''}</option>)}
           </select>
         </label>}
       </div>}
       {draft.type !== 'narrative' && draft.type !== 'list' && <ChartOptionsFields part="data" page={page} insight={draft} pins={pins} onPins={setPins} onOptions={onOptions} />}
-      {draft.type !== 'line' && draft.type !== 'pareto' && draft.type !== 'kpi' && draft.type !== 'narrative' && draft.type !== 'list' && <label>Sort
+      {!overTime(draft.type) && draft.type !== 'histogram' && draft.type !== 'pareto' && draft.type !== 'kpi' && draft.type !== 'narrative' && draft.type !== 'list' && <label>Sort
         <select aria-label="Sort" value={draft.sort} onChange={(event) => edit({ sort: event.target.value === 'label' ? 'label' : 'value' })}>
           <option value="value">Largest first</option>
           <option value="label">By option order, month or name</option>
@@ -336,7 +337,7 @@ function insightTabErrors(page: OnDemandPage, insight: Insight, tabs: EditorTab[
   const split = splitProblems(insightProblems(page, insight), insightProblems(page, { ...insight, filters: [] }))
   const target = insight.options?.target
   const errors: Partial<Record<EditorTab, string>> = {
-    data: !insight.title.trim() ? 'Give the chart or table a title.' : insight.type === 'line' && !categoryColumns(page, 'line').length ? 'A line over time needs a Date column on the page.' : split.data,
+    data: !insight.title.trim() ? 'Give the chart or table a title.' : overTime(insight.type) && !categoryColumns(page, 'line').length ? `${insight.type === 'line' ? 'A line' : 'An area'} over time needs a Date column on the page.` : split.data,
     filters: filterError(insight.filters, (id) => page.columns.find((column) => column.id === id)?.name ?? '?') || split.filters,
     format: target && !Number.isFinite(target.value) ? 'The target line needs a number.' : '',
     narrative: insight.type === 'narrative' ? narrativeError(insight.narrative, Boolean(insight.category)) : '',

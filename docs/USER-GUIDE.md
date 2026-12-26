@@ -923,7 +923,7 @@ So several **On-Demand** tables can be read on one page, the same for everyone; 
 
 Insights is the tab of a table page with charts, KPI cards, tables and narratives built from that page's rows.
 
-- **Chart:** bar, line, pie or Pareto; Table shows the numbers behind it.
+- **Chart:** any chart type, such as a bar, line, pie or heatmap; Table shows the numbers behind it.
 - **KPI card:** one number: a count, a sum or an average.
 - **Narrative:** a few sentences worked out from the rows by rules, without AI.
 - **Filter row:** narrows every chart of the tab, only for you.
@@ -1297,7 +1297,7 @@ Its built-in sections — My hours, My open work and My streams and releases —
 **Add a block**
 
 1. Press **＋ Add block…**.
-2. On **Data**, type a **Title**, choose the type — KPI tile, Bar chart, Line chart, Pie chart, Pareto, Pivot table, Narrative (text) or Simple table — and the **Data source**.
+2. On **Data**, type a **Title**, choose the type — KPI tile, Bar chart, Line chart, Area chart, Pie chart, Pareto, Heatmap, Planned against actual, Waterfall, Histogram, Pivot table, Narrative (text) or Simple table — and the **Data source**.
 3. Choose **Categories by** (or, for a Pivot table, **Rows** and **Columns** with **＋ then by**), the **Measure** and its column, and, when the source has dates, **Period filter on**.
 4. Set the other tabs if you need them (**Filters**, **Format**, **Elements**; see [Add a chart or table](#add-a-chart-or-table)) and press **Add block**.
 
@@ -2240,7 +2240,7 @@ Each chart also has **Data labels** (your own choice) and **Table** (the numbers
 
 People who may set up the page add charts with **＋ Add chart / table**. The pop-up holds its fields in **tabs**, with a live **Preview** beside them (under them in a narrow window). **Cancel** and the main button always stay in view.
 
-1. On **Data**: type a **Title**, choose the **Type** — Bar / column, Line over time, Pie / donut, Pareto, KPI (one number), Pivot table, Narrative (text) or Simple table — then **Categories by** (the column to group by; for a bar chart an optional **Stacked by**), the **Measure** — Count of rows, Sum, Average, **Median** (the middle value), Minimum, Maximum (of a Number or Currency column) or Distinct count — and **Group dates by**, **Show** and the sort.
+1. On **Data**: type a **Title**, choose the **Type** — Bar / column, Line over time, Area over time, Pie / donut, Pareto, Heatmap, Planned against actual, Waterfall, Histogram, KPI (one number), Pivot table, Narrative (text) or Simple table — then **Categories by** (the column to group by; for a bar chart an optional **Stacked by**), the **Measure** — Count of rows, Sum, Average, **Median** (the middle value), Minimum, Maximum (of a Number or Currency column) or Distinct count — and **Group dates by**, **Show** and the sort.
 2. On **Filters**: **＋ Add filter** narrows this chart only (values of a Dropdown or Multi-select, or a range of months).
 3. On **Format**: the look of the chart — see [Chart options](#chart-options).
 4. On **Elements**: the chart elements and the axis names — see [Chart elements](#chart-elements).
@@ -2283,11 +2283,22 @@ A chart's **⋯** has **Move up**, **Move down**, **Edit…**, **Size…** and *
 
 The block pop-up of an On-Demand Dashboard and of My dashboard has the same tabs, with the **Data source**, **Period filter on** and the dashboard tab on Data.
 
+### Which chart to choose
+
+- **Area over time** — a filled area per month (CHT-91). With **One area per**, one area lies on top of the other.
+- **Heatmap** — a grid of two columns, such as stream and month (CHT-92). The darker the cell, the higher its value.
+- **Planned against actual** — choose the **Actual** and the **Planned** column (CHT-93). A mark shows the plan, and the percentage is actual ÷ planned.
+- **Waterfall** — how the categories add up step by step to the last total (CHT-94). Tick **The first category is the starting total** if you begin with an opening total.
+- **Histogram** — how often a value occurs, in equal steps, with the median (CHT-95). Leave **Step** empty for an automatic step.
+- **100% stacked** — compares shares: every stack is 100% (CHT-90). Choose **Bar / column** with **Stacked by**, then on **Format** set **Series** to 100% stacked.
+
+An older app version does not know these types and leaves them out when it saves the page (LIM-23). Update the app everywhere first.
+
 ### Chart options
 
 The **Format** tab, showing only the options that fit the type:
 
-- **Orientation** — horizontal bars or vertical columns. **Series** — stacked or grouped side by side.
+- **Orientation** — horizontal bars or vertical columns. **Series** — stacked, grouped side by side or 100% stacked.
 - **Running total** and **Percent of total**.
 - **Target line** — a dashed line at a number, with an optional label.
 - **Show as** (KPI) — a compact **Card** in the row above the charts, or a **Panel** among them.
