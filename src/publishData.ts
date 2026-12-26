@@ -1,7 +1,7 @@
 import { periodMonths, periodOf, type Period } from './dashboard.ts'
 import { hoursSource, hoursSourceName, isToolSource, narrowRows, pageDataset, pageSource, type Dashboard, type DashboardBlock, type Dataset, type ViewerFilter } from './dashboardPages.ts'
 import { fieldText, narrowInsightRows, periodText, readChoice, resolveFilterSetup, type ViewerChoice } from './insightFilters.ts'
-import { hiddenFigure, lastUpdate, pageLookups, withFormulaValues, withoutHidden, type ColorPins, type Insight, type InsightFilterSetup, type OnDemandColumn, type OnDemandPage, type OnDemandRow } from './onDemand.ts'
+import { hiddenFigure, lastUpdate, pageLookups, withFormulaValues, chartPage, type ColorPins, type Insight, type InsightFilterSetup, type OnDemandColumn, type OnDemandPage, type OnDemandRow } from './onDemand.ts'
 import { noneLabel } from './onDemandInsights.ts'
 import { localToday } from './onDemandFormula.ts'
 import { readReport, type PublishedReport } from './publishReport.ts'
@@ -109,7 +109,7 @@ const rowsText = (count: number) => `${count} row${count === 1 ? '' : 's'}`
 // as the charts count them, OND-54); a Table page (no Insights) or one without a filter row: every row not hidden.
 export function cutTablePage(page: OnDemandPage, { kind, choice, publishedBy, now, at, scheduled = false }: { kind: string; choice: ViewerChoice; publishedBy: string; now: Date; at: string; scheduled?: boolean }): PublishedFile {
   if (page.sample) throw new Error(sampleRefusal(page.name))
-  const visible = withoutHidden(page)
+  const visible = chartPage(page, localToday(now)) // OND-207: the filter row may use a Formula column's values
   const charts = kind === 'table-insights'
   const currentYear = Number(now.toISOString().slice(0, 4))
   const setup = charts ? resolveFilterSetup(visible) : { fields: [], dropped: [] }
@@ -247,7 +247,7 @@ export function cutDashboard({ name, description, dashboard, pageOf, period, cho
     if (!id || pages.has(id)) continue
     const found = pageOf(id)
     if (found?.sample) throw new Error(sampleRefusal(found.name))
-    if (found) pages.set(id, withoutHidden(found))
+    if (found) pages.set(id, chartPage(found, localToday(now)))
   }
   const currentYear = Number(now.toISOString().slice(0, 4))
   const months = periodMonths(period, currentYear)

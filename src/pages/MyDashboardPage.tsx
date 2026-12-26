@@ -36,7 +36,7 @@ import { entryOf, removedSourceOf, sourceEntries, type LoadAction, type SourceIn
 import { useToolValidationsEnv } from '../useToolValidations'
 import { addMyTabReason, moveBlock, moveMyTab, myOpenTabKey, myTabKey, myTabNameProblem, myTabOut, myTabsKey, myTabsOut, openTabOf, overviewLabel, overviewTab, parseMyTab, parseMyTabs, removeMyTab, renameMyTab, withMyTab, type MyTab } from '../myDashboard'
 import { arrangeMyItems, isSection, limitToMe, maxMyBlocks, myBlankBlock, myDashboardKey, myDashboardOut, myDashboardPage, myDashboardViewKey, mySections, parseMyDashboard, sectionKindSize, withBlock, withoutBlock, type MyDashboard } from '../myDashboard'
-import { cleanOptions, insightKindOf as kindOf, withoutHidden } from '../onDemand'
+import { cleanOptions, insightKindOf as kindOf, chartPage } from '../onDemand'
 import { runInBackground } from '../backgroundJobs'
 import { adhocFigures, adhocHoursText, adhocShareText } from '../adhocFigures'
 import { usePageSettingsGear, useSettingGear } from '../usePageSettingsGear'
@@ -112,7 +112,7 @@ export function MyDashboardPage({ month, azure, store, my, navigate, views, canS
   const excludedKey = (views.filter(pulseStreamsKey, readPulseStreams)?.excluded ?? []).join('\u0000')
   const entries = useMemo(() => {
     if (!sources || !settings) return []
-    const visibleStored = (id: string) => { const found = onDemand!.stored(id); return found ? withoutHidden(found) : null }
+    const visibleStored = (id: string) => { const found = onDemand!.stored(id); return found ? chartPage(found) : null }
     const input: SourceInput = {
       sees, months: monthsKey ? monthsKey.split(',') : [], today: utcToday(), me: my.me, items, settings,
       // STR-37: IEN counted from its Pulse Check source, the same count as Pulse Check (ienEpics.ts countingReleases).

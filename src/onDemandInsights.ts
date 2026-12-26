@@ -11,13 +11,13 @@ export const insightTypes: { key: InsightType; label: string; hint: string }[] =
   { key: 'line', label: 'Line over time', hint: 'A value per month of a Date column.' },
   { key: 'pie', label: 'Pie / donut', hint: 'Each category’s share of the total; more than 5 categories: the 5 largest and “Other”.' },
   { key: 'pareto', label: 'Pareto', hint: 'Categories largest first as columns, the cumulative share (%) as a line on a 0–100% axis and an 80% line.' },
-  { key: 'kpi', label: 'KPI (one number)', hint: 'One number: the count, sum, average, minimum, maximum or distinct count of the rows.' },
+  { key: 'kpi', label: 'KPI (one number)', hint: 'One number: the count, sum, average, median, minimum, maximum or distinct count of the rows.' },
   { key: 'table', label: 'Pivot table', hint: 'Rows by up to 3 fields and optional columns by up to 2 (＋ then by), with subtotals and totals; groups open and close, and a click lists the rows behind a number.' },
   { key: 'narrative', label: 'Narrative (text)', hint: 'Sentences about the measure — the total, the highest and lowest, the change against the previous period — and rules of your own, as plain text.' },
   { key: 'list', label: 'Simple table', hint: 'The rows themselves with the columns you tick, in that order, after the filters; optionally sorted and cut to a number of rows; with search, Filter by column and Export.' },
 ]
 export const insightTypeLabel = (type: InsightType) => insightTypes.find((entry) => entry.key === type)?.label ?? type
-export const measures: { key: InsightMeasure; label: string }[] = [{ key: 'count', label: 'Count of rows' }, { key: 'sum', label: 'Sum' }, { key: 'average', label: 'Average' }, { key: 'min', label: 'Minimum' }, { key: 'max', label: 'Maximum' }, { key: 'distinct', label: 'Distinct count' }]
+export const measures: { key: InsightMeasure; label: string }[] = [{ key: 'count', label: 'Count of rows' }, { key: 'sum', label: 'Sum' }, { key: 'average', label: 'Average' }, { key: 'median', label: 'Median' }, { key: 'min', label: 'Minimum' }, { key: 'max', label: 'Maximum' }, { key: 'distinct', label: 'Distinct count' }]
 // CHT-07: the measures a type offers — a pie or Pareto shows shares of a total, so only the measures that add up.
 export const measuresFor = (type: InsightType) => measures.filter((measure) => type === 'list' ? measure.key === 'count' : type !== 'pie' && type !== 'pareto' || additive(measure.key))
 
@@ -105,7 +105,7 @@ export function withType(page: OnDemandPage, insight: Insight, type: InsightType
 // ---- references (OND-17) ----
 const columnOf = (page: OnDemandPage, id: string) => page.columns.find((column) => column.id === id)
 const typeName: Record<OnDemandType, string> = { text: 'Text', longtext: 'Long text', number: 'Number', currency: 'Currency', date: 'Date', dropdown: 'Dropdown', multi: 'Multi-select', formula: 'Formula' }
-const measureWord: Record<InsightMeasure, string> = { count: 'count', sum: 'sum', average: 'average', min: 'minimum', max: 'maximum', distinct: 'distinct count' }
+const measureWord: Record<InsightMeasure, string> = { count: 'count', sum: 'sum', average: 'average', median: 'median', min: 'minimum', max: 'maximum', distinct: 'distinct count' }
 const allowed = (types: OnDemandType[]) => types.map((type) => typeName[type]).join(', ').replace(/, ([^,]*)$/, ' or $1')
 // Why an insight cannot be drawn with the page's columns as they are now — empty when it can. A removed column is named
 // by its role (its name went with it); a renamed column is simply followed.
@@ -236,19 +236,27 @@ export interface InsightData {
   currency: string
 }
 // CHT-07: the smallest and largest number; for Distinct count the set of the values seen.
-interface Acc { sum: number; n: number; min: number; max: number; seen?: Set<string> }
-const result = (measure: InsightMeasure, acc: Acc | undefined): number | null => {
+// OND-208: for a Median also every number (all).
+export interface Acc { sum: number; n: number; min: number; max: number; seen?: Set<string>; all?: number[] }
+const middle = (all: number[]) => {
+  if (all.some(Number.isNaN)) return NaN // OND-143: a withheld figure withholds the median too
+  const sorted = [...all].sort((a, b) => a - b), half = sorted.length >> 1
+  return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2
+}
+export const result = (measure: InsightMeasure, acc: Acc | undefined): number | null => {
   if (measure === 'average') return acc && acc.n ? acc.sum / acc.n : null
   if (measure === 'count') return acc?.n ?? 0
+  if (measure === 'median') return acc?.all?.length ? middle(acc.all) : null
   if (measure === 'min') return acc && acc.n ? acc.min : null
   if (measure === 'max') return acc && acc.n ? acc.max : null
   if (measure === 'distinct') return acc?.seen?.size ?? 0
   return acc?.sum ?? 0
 }
-const add = (map: Map<string, Acc>, key: string, value: number, distinct?: string[]) => {
+export const add = (map: Map<string, Acc>, key: string, value: number, distinct?: string[], keep = false) => {
   const acc = map.get(key) ?? { sum: 0, n: 0, min: Infinity, max: -Infinity }
   acc.sum += value; acc.n += 1; acc.min = Math.min(acc.min, value); acc.max = Math.max(acc.max, value)
   if (distinct) { acc.seen ??= new Set(); for (const entry of distinct) acc.seen.add(entry) }
+  if (keep) (acc.all ??= []).push(value)
   map.set(key, acc)
 }
 const dedupe = (buckets: Bucket[]) => buckets.filter((bucket, index) => buckets.findIndex((entry) => entry.key === bucket.key) === index)
@@ -300,11 +308,11 @@ export function aggregate(page: OnDemandPage, insight: Insight, limits: { maxCat
   const { category, second, matched, prepared, currencies, currency, noNumber, noDate, multi, otherCurrency } = prepare(page, insight, limits.currency)
   const empty: InsightData = { categories: [], series: [], values: [], categoryTotals: [], seriesTotals: [], total: null, rows: { all: page.rows.length, matched: matched.length, used: 0, noNumber: 0, noDate: 0, multi: false, otherCurrency: 0 }, currencies, currency }
   if (!category) return empty
-  const grain = grainOf(insight)
+  const grain = grainOf(insight), keepAll = insight.measure === 'median'
   // Keep the largest (by the measure over each row once), the rest in "Other".
   const keep = (pick: (entry: Prepared) => Bucket[], max: number | undefined) => {
     const totals = new Map<string, Acc>()
-    for (const entry of prepared) for (const bucket of dedupe(pick(entry))) add(totals, bucket.key, entry.x, entry.d)
+    for (const entry of prepared) for (const bucket of dedupe(pick(entry))) add(totals, bucket.key, entry.x, entry.d, keepAll)
     const real = [...totals.keys()].filter((key) => key !== noneKey)
     if (!max || real.length <= max) return null
     // Grouping: "(none)" goes into "Other" too, so the chart has at most max colours and one neutral.
@@ -318,9 +326,9 @@ export function aggregate(page: OnDemandPage, insight: Insight, limits: { maxCat
   const catSeen = new Map<string, Bucket>(), serSeen = new Map<string, Bucket>()
   for (const entry of prepared) {
     const cats = other(keptCats, entry.cats), sers = other(keptSers, entry.sers)
-    for (const cat of cats) { catSeen.set(cat.key, cat); add(catTotals, cat.key, entry.x, entry.d); for (const ser of sers) add(cells, `${cat.key}\u0001${ser.key}`, entry.x, entry.d) }
-    for (const ser of sers) { serSeen.set(ser.key, ser); add(serTotals, ser.key, entry.x, entry.d) }
-    add(all, '', entry.x, entry.d)
+    for (const cat of cats) { catSeen.set(cat.key, cat); add(catTotals, cat.key, entry.x, entry.d, keepAll); for (const ser of sers) add(cells, `${cat.key}\u0001${ser.key}`, entry.x, entry.d, keepAll) }
+    for (const ser of sers) { serSeen.set(ser.key, ser); add(serTotals, ser.key, entry.x, entry.d, keepAll) }
+    add(all, '', entry.x, entry.d, keepAll)
   }
   // Order: Dropdown / Multi-select by their option order, Date by period, Text by name; "(none)" and "Other" last.
   const natural = (column: OnDemandColumn | undefined) => (a: Bucket, b: Bucket) => {
@@ -341,7 +349,7 @@ export function aggregate(page: OnDemandPage, insight: Insight, limits: { maxCat
     categories.sort((a, b) => rank(a) - rank(b) || (result(insight.measure, catTotals.get(b.key)) ?? -Infinity) - (result(insight.measure, catTotals.get(a.key)) ?? -Infinity) || natural(category)(a, b))
   }
   const series = second ? [...serSeen.values()].sort(natural(second)) : [{ key: '', label: '' }]
-  const blank = insight.measure === 'average' || insight.measure === 'min' || insight.measure === 'max'
+  const blank = insight.measure === 'average' || insight.measure === 'median' || insight.measure === 'min' || insight.measure === 'max'
   return {
     categories, series,
     values: categories.map((cat) => series.map((ser) => result(insight.measure, cells.get(`${cat.key}\u0001${ser.key}`)))),
@@ -430,7 +438,7 @@ export function drillRows(page: OnDemandPage, insight: Insight, data: InsightDat
 export const formatValue = (value: number | null | undefined) => value == null ? '—' : isHiddenFigure(value) ? hiddenFigure : formatInteger(Number(value.toFixed(2)))
 // CHT-06: a value as the chart shows it — a share in % with one decimal, else as formatValue.
 export const formatShown = (value: number | null | undefined, unit: '' | '%' = '') => unit === '%' ? value == null ? '—' : isHiddenFigure(value) ? hiddenFigure : `${formatInteger(Number(value.toFixed(1)))}%` : formatValue(value)
-const measureName: Record<InsightMeasure, string> = { count: 'Count of rows', sum: 'Sum', average: 'Average', min: 'Minimum', max: 'Maximum', distinct: 'Distinct count' }
+const measureName: Record<InsightMeasure, string> = { count: 'Count of rows', sum: 'Sum', average: 'Average', median: 'Median', min: 'Minimum', max: 'Maximum', distinct: 'Distinct count' }
 // currency: the currency shown (OND-24), named after the column: "Sum of Cost (EUR)".
 export function measureText(page: OnDemandPage, insight: Insight, currency = '') {
   const value = columnOf(page, insight.value)?.name ?? '?'
@@ -510,6 +518,7 @@ export function insightRules(page: OnDemandPage, insight: Insight): string[] {
   const used = [...new Set([...pivotRowFields(insight), ...pivotColumnFields(insight)])].map((id) => columnOf(page, id)).filter((column): column is OnDemandColumn => Boolean(column))
   const valueName = columnOf(page, insight.value)?.name ?? 'Number'
   lines.push(insight.measure === 'count' ? 'Each row counts once in its category.' : insight.measure === 'sum' ? `The ${valueName} values of the rows are added up; rows without a number are left out.`
+    : insight.measure === 'median' ? `The median of the ${valueName} values of the rows: the middle value, or the mean of the two middle ones; rows without a number are left out.`
     : insight.measure === 'average' ? `The average of the ${valueName} values of the rows; rows without a number are left out.`
       : insight.measure === 'distinct' ? `The number of different ${valueName} values among the rows (each value of a Multi-select on its own); rows without a value add none.`
         : `The ${insight.measure === 'min' ? 'smallest' : 'largest'} ${valueName} value of the rows; rows without a number are left out.`)
@@ -526,7 +535,7 @@ export function insightRules(page: OnDemandPage, insight: Insight): string[] {
   else if (isNestedPivot(insight)) {
     // CHT-75, CHT-76: how a nested Pivot table orders and adds up.
     lines.push(`${insight.sort === 'value' ? 'The outer rows largest first' : 'The outer rows in the order of the options, by month or by name'}; the rows inside a group and the columns in the order of the options, by date or by name (“(none)” and “Other” last).`)
-    lines.push('Each group has a subtotal (on its own row; for an outer column a Subtotal column) and the table a Total row and column. Subtotals and totals are measured over the group’s rows, each row once — an average, minimum, maximum or distinct count is never made by adding up the cells.')
+    lines.push('Each group has a subtotal (on its own row; for an outer column a Subtotal column) and the table a Total row and column. Subtotals and totals are measured over the group’s rows, each row once — an average, median, minimum, maximum or distinct count is never made by adding up the cells.')
     lines.push('▸ / ▾ close and open a group, for you and this visit only. A click on a number lists the rows behind it.')
   }
   else if (insight.type !== 'table' || !insight.second) lines.push(insight.sort === 'value' ? 'Largest first.' : 'In the order of the options, by month or by name.')

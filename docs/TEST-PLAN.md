@@ -3397,7 +3397,7 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 
 **TC-OND-153 Setting up a Formula column** — Req OND-147, OND-06 — L1 `on-demand-formula.test.mjs` ("OND-147: setting up a Formula column — refused while not valid, values of a column made Formula said and dropped (TC-OND-153)"); browser check: a viewer without "Set up On-Demand pages" (and no co-ownership) sees Set up columns… disabled with the reason (as TC-OND-07).
 
-**TC-OND-154 Computed values sorted, filtered, exported and published — never in Insights** — Req OND-150, OND-145 — L1 `on-demand-formula.test.mjs` ("OND-150: the computed values sort, filter and export by their result type; never offered to Insights, uploads or as a typed type (TC-OND-154)"); browser check: Filter by column on a Formula column keeps the rows whose value as shown contains the text; Export (Excel) writes the numbers as numbers; Publish interactive HTML… shows the column with its values; the Insights pop-up and a Dashboard block never offer the Formula column.
+**TC-OND-154 Computed values sorted, filtered, exported and published** — Req OND-150, OND-145 — L1 `on-demand-formula.test.mjs` ("OND-150: the computed values sort, filter and export by their result type; the formula itself never offered to charts, uploads or as a typed type (TC-OND-154)"); browser check: Filter by column on a Formula column keeps the rows whose value as shown contains the text; Export (Excel) writes the numbers as numbers; Publish interactive HTML… shows the column with its values.
 
 **TC-OND-155 A Tool Owner adds Formula columns: preview, refusal, saved as ids, table sorted** — Req OND-145, OND-146, OND-147, OND-148, OND-149, OND-150 — **UAT** — E2E `on-demand-formula.e2e.mjs` ("TC-OND-155: a Tool Owner adds Formula columns [Cost] * [Quantity] and an IF — preview, a wrong formula refused with the reason, saved as ids, the table shows and sorts the computed values"); browser check: as the E2E, and the row drawer shows the values read only, recomputed while a field is edited.
 
@@ -3441,6 +3441,12 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 **TC-OND-207 Totals from another On-Demand page** — Req OND-205, QFC-20 — L1 `formula-functions.test.mjs` ("OND-205: COUNTIFS, SUMIFS and AVERAGEIFS total the rows of another page that match; hidden rows left out, currencies never mixed (TC-OND-207)"; "OND-205: totals stay fast — 5,000 rows over a page of 5,000 rows, and a match of many * (TC-OND-207)").
 
 **TC-OND-208 Every listed function is known** — Req OND-206, QFC-20 — L1 `formula-functions.test.mjs` ("OND-206: every function of the list is known, has an example that is valid, and nests without the work doubling (TC-OND-208)").
+
+**TC-OND-209 Formula columns in charts** — Req OND-207, OND-150 — L1 `on-demand-formula.test.mjs` ("OND-207: charts, KPI cards, filters and dashboards use a Formula column by its result type (TC-OND-209)").
+
+**TC-OND-210 Median** — Req OND-208, CHT-07 — L1 `on-demand-formula.test.mjs` ("OND-208: Median is the middle value, or the mean of the two middle ones — chart, total and Pivot table (TC-OND-210)").
+
+**TC-OND-211 A formula in a chart and its Median on a dashboard** — Req OND-207, OND-208 — E2E `chart-simple-table.e2e.mjs` ("TC-OND-211: a Tool Owner sums a Formula column by another one in a chart and shows its Median on a dashboard — no value saved").
 
 **TC-OND-103 Grouped and filtered On-Demand rows: drawer, search and Export** — Req OND-132, UI-25, UI-26 — E2E `table-group-filter.e2e.mjs` ("TC-OND-103: on a grouped and filtered On-Demand table a row opens in the drawer with Previous / Next in the order shown, a text filter works with the search, and Export writes the filtered rows in the order of the groups"); browser check: group an On-Demand page by a Multi-select column and filter a text column:
 - A row opens in the drawer with "n of m" over the rows shown; Edit, Hide and a row locked by someone else (TC-OND-30) behave as without grouping.
@@ -4068,7 +4074,7 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 
 **TC-CHT-72 The value's own name everywhere in one chart** — Req CHT-83 — L1 `pivot-table.test.mjs` ("CHT-83: the value’s own name — the Value name, else the value axis title, else the measure — in every place the chart names its value (TC-CHT-72)"); E2E `pivot-table.e2e.mjs` ("TC-CHT-72: the Y axis title the owners gave a chart ("Services") names its value in the legend and in the Table view — not "Count of rows""); browser check: Value name on the Data tab, the tooltip and a data label with Series name show it.
 
-**TC-CHT-73 Choose the columns of a Simple table** — Req CHT-84 — L1 `simple-table.test.mjs` ("CHT-84: Simple table is a chart type of its own — no category, measure or sort; nothing ticked at first; Data, Filters and Format tabs (TC-CHT-73)", "CHT-84: the columns are ticked in the order they are to appear, moved up and down; a Formula column is not offered (TC-CHT-73)"); E2E `chart-simple-table.e2e.mjs` (TC-CHT-78, TC-CHT-79); browser check: nothing is ticked at first and the line under the boxes says "Choose at least one column."; Save then marks the Data tab; Move … up / down reorder the Column order list and the preview.
+**TC-CHT-73 Choose the columns of a Simple table** — Req CHT-84 — L1 `simple-table.test.mjs` ("CHT-84: Simple table is a chart type of its own — no category, measure or sort; nothing ticked at first; Data, Filters and Format tabs (TC-CHT-73)", "CHT-84: the columns are ticked in the order they are to appear, moved up and down; a Formula column too (TC-CHT-73)"); E2E `chart-simple-table.e2e.mjs` (TC-CHT-78, TC-CHT-79); browser check: nothing is ticked at first and the line under the boxes says "Choose at least one column."; Save then marks the Data tab; Move … up / down reorder the Column order list and the preview.
 
 **TC-CHT-74 The rows of a Simple table: filters, sort and row limit** — Req CHT-85 — L1 `simple-table.test.mjs` ("CHT-85: the rows after the Simple table’s own filters, sorted by its column (empty last) and cut to its row limit (TC-CHT-74)"); E2E `chart-simple-table.e2e.mjs` (TC-CHT-79).
 
@@ -7802,6 +7808,8 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | OND-204 | TC-OND-206 |
 | OND-205 | TC-OND-202, TC-OND-207 |
 | OND-206 | TC-OND-202, TC-OND-208 |
+| OND-207 | TC-OND-209, TC-OND-211 |
+| OND-208 | TC-OND-210, TC-OND-211 |
 | CON-103 | TC-OND-06, TC-OND-07, TC-OND-13, TC-PUB-01 |
 | CON-104 | TC-CON-65 |
 | CON-105 | TC-CON-66, TC-CON-113 |
@@ -7938,7 +7946,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CHT-03 | TC-CHT-04 |
 | CHT-04 | TC-CHT-01, TC-CHT-05 |
 | CHT-05, CHT-06 | TC-CHT-06, TC-CHT-12 |
-| CHT-07 | TC-CHT-07 |
+| CHT-07 | TC-CHT-07, TC-OND-210 |
 | CHT-08 | TC-CHT-01, TC-CHT-10 |
 | CHT-09 | TC-CHT-01, TC-CHT-02, TC-CHT-10 |
 | CHT-10 | TC-CHT-01, TC-CHT-02, TC-CHT-09 |

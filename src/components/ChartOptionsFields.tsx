@@ -14,7 +14,7 @@ import { chartKind, contentLabels, contentsFor, defaultContent, defaultGridlines
 // for the values of the coloured Dropdown / Multi-select column.
 
 const tops: { value: string; label: string }[] = [{ value: '5', label: 'Top 5 + Other' }, { value: '10', label: 'Top 10 + Other' }, { value: '15', label: 'Top 15 + Other' }, { value: '20', label: 'Top 20 + Other' }, { value: 'all', label: 'All categories' }]
-const notAdditive = 'Only for Count of rows or Sum: an average, minimum, maximum or distinct count does not add up.'
+const notAdditive = 'Only for Count of rows or Sum: an average, median, minimum, maximum or distinct count does not add up.'
 
 export function ChartOptionsFields({ page, insight, pins, onOptions, onPins, scope = 'page', part }: { page: OnDemandPage; insight: Insight; pins: ColorPins | undefined; onOptions: (options: ChartOptions | undefined) => void; onPins: (pins: ColorPins | undefined) => void; scope?: 'page' | 'dashboard'; part: 'data' | 'format' | 'elements' }) {
   const options = insight.options ?? {}
@@ -45,7 +45,7 @@ export function ChartOptionsFields({ page, insight, pins, onOptions, onPins, sco
   // CHT-44: the owners' size in grid units (the presets, or columns and rows when it is none of them).
   const gridKind = kindOf(type)
   const current = { ...factoryOf(gridKind), ...sizeFromOptions(options, gridKind) }
-  // The currency code in a label: only for a Sum, Average, Minimum or Maximum of a Currency column.
+  // The currency code in a label: only for a Sum, Average, Median, Minimum or Maximum of a Currency column.
   const money = column(insight.value)?.type === 'currency' && insight.measure !== 'count' && insight.measure !== 'distinct'
   // A dashboard's KPI tile sits in the tile row: nothing to choose.
   if (type === 'kpi' && scope === 'dashboard') return null
@@ -91,7 +91,7 @@ export function ChartOptionsFields({ page, insight, pins, onOptions, onPins, sco
         <option value="stacked">Stacked</option>
         <option value="grouped">Grouped (side by side)</option>
       </select>
-      <small>{options.grouping === 'grouped' ? 'One bar per value side by side: any measure (Average, Minimum, Maximum too).' : 'Stacked bars add their parts up: Count of rows or Sum only.'}</small>
+      <small>{options.grouping === 'grouped' ? 'One bar per value side by side: any measure (Average, Median, Minimum, Maximum too).' : 'Stacked bars add their parts up: Count of rows or Sum only.'}</small>
     </label>}
     {(type === 'bar' || type === 'line') && <label className="check" title={adds ? undefined : notAdditive}><input type="checkbox" disabled={!adds} checked={Boolean(options.cumulative)} onChange={(event) => set({ cumulative: event.target.checked || undefined })} />Running total</label>}
     {(type === 'bar' || type === 'line' || type === 'table') && <label className="check" title={adds ? undefined : notAdditive}><input type="checkbox" disabled={!adds} checked={Boolean(options.percent)} onChange={(event) => set({ percent: event.target.checked || undefined })} />Percent of total</label>}

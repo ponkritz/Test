@@ -8,7 +8,7 @@ import { periodMonths } from '../dashboard'
 import { utcToday } from '../businessTime'
 import { outcomeText } from '../gitSaveQueue'
 import { defaultIcon, isDashboard, kindLabel, kindOf, placementOf, type PageKind } from '../menuLayout'
-import { withoutHidden, type OnDemandPage as PageFile } from '../onDemand'
+import { chartPage, type OnDemandPage as PageFile } from '../onDemand'
 import { ownedMenu } from '../ownedMenu'
 import { addPageTab, addTabReason, maxPageTabName, movePageTab, removePageTab, renamePageTab, tabNameProblem, tabPageName, tabsListProblem, tabsReason, type InsightTarget, type PageTab, type TabsHost } from '../pageTabs'
 import { changeOtherDashboard } from '../useDashboardPage'
@@ -167,7 +167,7 @@ export function AddInsightsDialog({ env, tools, targets, current, onClose }: { e
   const [error, setError] = useState('')
   const target = targets.find((entry) => entry.id === targetId)
   const store = env.onDemand, layout = env.menu.layout
-  const visibleStored = (id: string) => { const found = store.stored(id); return found ? withoutHidden(found) : null }
+  const visibleStored = (id: string) => { const found = store.stored(id); return found ? chartPage(found) : null }
   const year = Number(utcToday().slice(0, 4))
   const hours = env.hours
   const hoursDataset = hours?.settings ? hoursFor(hours.allowed, hours.allowed ? hoursLinesCached(hours.items, periodMonths({ years: [], quarters: [], months: [] }, year), utcToday(), hours.settings) : []) : null
