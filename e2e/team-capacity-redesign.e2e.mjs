@@ -11,7 +11,7 @@ after(async () => { await app.stop() })
 // the others with one shared period and filters — and no Team overview in the menu. Synthetic
 // sample (SMP-01). E2E_SHOTS=<folder> also saves the screenshots of the pull request. Every step waits on what it needs.
 const shots = process.env.E2E_SHOTS
-const tabNames = ['Overview', 'Team members', 'Workload', 'Streams', 'Plan quality', 'Utilization', 'Old Calculation', 'Definitions']
+const tabNames = ['Overview', 'Team members', 'Workload', 'Streams', 'Plan quality', 'Utilization']
 
 test('TC-CAP-60: Team Capacity opens on Overview and has all its tabs under one period and filter row; Team overview is not in the menu', async () => {
   const { page, context, errors } = await openPage(app, { roles: true, scale: shots ? 2 : undefined, width: 1440 })
@@ -40,7 +40,7 @@ test('TC-CAP-60: Team Capacity opens on Overview and has all its tabs under one 
   if (shots) await page.screenshot({ path: `${shots}/team-capacity-tab-row.png` })
 
   // Step 2: each other tab, under the one period and filter row above the tabs (CAP-123).
-  const expectations = [['Workload', 'Repeated overload & concentration'], ['Streams', 'Who works on each stream'], ['Plan quality', 'How well do plans predict the hours?'], ['Definitions', 'Definitions, assumptions & source']]
+  const expectations = [['Workload', 'People to look at'], ['Streams', 'Who works on each stream'], ['Plan quality', 'How well do plans predict the hours?']]
   for (const [name, heading] of expectations) {
     await tablist.getByRole('tab', { name, exact: true }).click()
     await content.getByRole('heading', { name: heading }).first().waitFor()
@@ -51,11 +51,36 @@ test('TC-CAP-60: Team Capacity opens on Overview and has all its tabs under one 
   // The period of these tabs: the top-bar month, as on Team members.
   await tablist.getByRole('tab', { name: 'Workload', exact: true }).click()
   await content.locator('.dash-scope', { hasText: `${monthName} ·` }).waitFor()
-  await tablist.getByRole('tab', { name: 'Old Calculation', exact: true }).click()
-  const old = content.getByRole('table', { name: 'Old Calculation' })
-  await old.waitFor()
-  assert.ok(await old.locator('tbody tr').count() > 0, 'Old Calculation lists people')
-  await content.getByRole('group', { name: 'Standard Hours' }).getByRole('button', { name: 'Edit Standard Hours' }).waitFor()
+  // CAP-125: one heatmap with a switch, one change table with a switch, one stream chart with a switch.
+  const heat = content.locator('.panel', { has: page.getByRole('heading', { name: 'Recorded utilization by month' }) })
+  await heat.locator('th', { hasText: /^Team member$/ }).first().waitFor()
+  await heat.getByRole('button', { name: 'Roles', exact: true }).click()
+  await heat.locator('th', { hasText: /^Role$/ }).first().waitFor()
+  await heat.getByRole('button', { name: 'Regions', exact: true }).click()
+  await heat.locator('th', { hasText: /^Region$/ }).first().waitFor()
+  await heat.getByRole('button', { name: 'Planned', exact: true }).click()
+  await content.getByRole('heading', { name: 'Planned utilization by month' }).waitFor()
+  await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'Year / Quarter / Month' }).click()
+  await content.locator('table[data-publish-name="Change by stream"]').waitFor()
+  await content.getByRole('group', { name: 'Change by' }).getByRole('button', { name: 'By team member' }).click()
+  await content.locator('table[data-publish-name="Change by team member"]').waitFor()
+  assert.equal(await content.locator('table[data-publish-name^="Change by"]').count(), 1, 'one change table')
+  if (shots) await page.screenshot({ path: `${shots}/clean-workload.png`, fullPage: true })
+  await tablist.getByRole('tab', { name: 'Streams', exact: true }).click()
+  await content.locator('th', { hasText: /^Trend$/ }).first().waitFor()
+  await content.locator('th', { hasText: /^Rests on one person$/ }).first().waitFor()
+  const unplanned = content.locator('.panel', { has: page.getByRole('heading', { name: 'Overrun and ad-hoc hours' }) })
+  await unplanned.getByText(/above estimate on/).waitFor()
+  if (shots) await page.screenshot({ path: `${shots}/clean-streams.png`, fullPage: true })
+  await unplanned.getByRole('button', { name: 'Ad-hoc', exact: true }).click()
+  await unplanned.getByText(/of recorded hours/).waitFor()
+  await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'Selected month' }).click()
+  // CAP-126: every definition behind one link, on every tab.
+  await content.getByRole('button', { name: 'Definitions', exact: true }).click()
+  const definitions = page.getByRole('dialog', { name: 'Definitions, assumptions & source' })
+  await definitions.getByText('Persistent overload', { exact: true }).waitFor()
+  await page.keyboard.press('Escape')
+  await definitions.waitFor({ state: 'detached' })
   // Team members again: the page as before.
   await tablist.getByRole('tab', { name: 'Team members' }).click()
   await page.getByRole('heading', { name: 'Team workload' }).waitFor()
@@ -68,9 +93,9 @@ test('TC-CAP-60: Team Capacity opens on Overview and has all its tabs under one 
   assert.deepEqual(errors, [])
 })
 
-// CAP-90: the rights of Team Capacity — a Scrum Master (Team insights, no "Change defaults for everyone") sees the tabs
-// but cannot change Standard Hours or the groups counted; a Team Member (no Team insights) does not have the page.
-test('TC-CAP-60: the rights of Team Capacity’s tabs — a Scrum Master reads Old Calculation, a Team Member has no Team Capacity', async () => {
+// CAP-36, CAP-90: a Scrum Master (Team insights) reads the tabs; a Team Member (no Team insights) does not have the page.
+// Standard Hours are edited with the calculation profiles by a role that manages shared settings.
+test('TC-CAP-60: the rights of Team Capacity’s tabs — a Scrum Master reads them, a Team Member has no Team Capacity', async () => {
   for (const role of ['Scrum Master', 'Team Member']) {
     const { page, context, errors } = await openPage(app, { roles: role })
     await loadSample(page)
@@ -79,14 +104,35 @@ test('TC-CAP-60: the rights of Team Capacity’s tabs — a Scrum Master reads O
       assert.ok(!entries.some((entry) => /Team Capacity/.test(entry)), 'no Team Capacity in the menu')
     } else {
       await openTeamMembers(page)
-      await page.getByRole('tablist', { name: 'Team Capacity tabs' }).getByRole('tab', { name: 'Old Calculation', exact: true }).click()
-      await page.getByRole('table', { name: 'Old Calculation' }).waitFor()
-      const standard = page.getByRole('group', { name: 'Standard Hours' })
-      assert.equal(await standard.getByRole('button', { name: 'Edit Standard Hours' }).count(), 0, 'no Edit Standard Hours without the right')
-      assert.match(await text(standard), /changed by roles that manage shared settings/)
-      for (const box of await page.getByRole('group', { name: 'Shared time counted' }).getByRole('checkbox').all()) assert.equal(await box.isDisabled(), true, 'the groups counted cannot be changed')
+      await page.getByRole('tablist', { name: 'Team Capacity tabs' }).getByRole('tab', { name: 'Utilization', exact: true }).click()
+      await page.locator('.content table tbody tr').first().waitFor()
+      assert.equal(await page.getByRole('button', { name: /^Lock figures/ }).count(), 0, 'no Lock figures without the right')
     }
     assert.deepEqual(errors, [])
     await context.close()
   }
+})
+
+test('TC-CAP-11: Standard Hours — shown and edited below the calculation profiles, the breakup sets the total', async () => {
+  const { page, context, errors } = await openPage(app, { roles: true })
+  await loadSample(page)
+  await navigate(page, 'Capacity & time')
+  await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Calculation profiles' }).click()
+  const content = page.locator('.content')
+  await content.getByText('32h per person per month (Standard hours 32h)').waitFor()
+  await content.getByRole('button', { name: 'Edit Standard Hours…' }).click()
+  const editor = page.getByRole('dialog', { name: 'Edit Standard Hours' })
+  await editor.getByRole('textbox', { name: 'Breakup 1' }).fill('Team meetings')
+  await editor.getByRole('spinbutton', { name: 'Hours 1' }).fill('8')
+  await editor.getByRole('button', { name: '＋ Add breakup line' }).click()
+  await editor.getByRole('textbox', { name: 'Breakup 2' }).fill('Admin')
+  await editor.getByRole('spinbutton', { name: 'Hours 2' }).fill('800')
+  assert.equal(await editor.getByRole('button', { name: 'Save Standard Hours' }).isDisabled(), true, 'at most 744 h')
+  await editor.getByRole('spinbutton', { name: 'Hours 2' }).fill('16')
+  assert.match(await text(editor), /Standard Hours \(total\)\s*24h/i)
+  await editor.getByRole('button', { name: 'Save Standard Hours' }).click()
+  await editor.waitFor({ state: 'detached' })
+  await content.getByText('24h per person per month (Team meetings 8h · Admin 16h)').waitFor()
+  assert.deepEqual(errors, [])
+  await context.close()
 })

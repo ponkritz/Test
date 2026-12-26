@@ -1,14 +1,15 @@
 import { useState } from 'react'
-import { Notice, Panel, RequiredLegend, RequiredMark } from './ui'
+import { Modal, Notice, Panel, RequiredLegend, RequiredMark, SettingsSummary } from './ui'
+import { formatHours } from '../format'
 import { FormulaBar } from './FormulaBar'
 import { checkFormula, formulaFromParts } from '../formula'
 import { absenceKindsOf, allProfiles, bucketKeys, bucketLabel, defaultProfile, defaultTerms, npraPartLabel, npraParts, npraPartsOf, plannedSourceLabel, plannedSources, profileFormula, formulaSentence, termHints, termKeys, termMeaning, termsOf, type CalculationProfile, type ProfileTerms, type TermKey } from '../calculationProfiles'
-import { absenceKinds, sharedTimeScopeLabel, sharedTimeScopes, type CapacitySettings } from '../capacity'
+import { absenceKinds, defaultStandardHours, sharedTimeScopeLabel, sharedTimeScopes, standardHoursTotal, type CapacitySettings, type StandardHourLine } from '../capacity'
 import { askConfirm } from '../confirm'
 
 // CAP-41/42: Admin → Capacity & time → Calculation profiles. Every profile can be copied and edited (built-ins too, CAP-53, with Reset to built-in); custom
 // profiles are edited here by roles that manage shared settings. One profile is the default for every page.
-export function CalculationProfilesPanel({ settings, canEdit, onSave, onSaveTerms }: { settings: CapacitySettings; canEdit: boolean; onSave: (profiles: CalculationProfile[], defaultId: string, detail: string) => void; onSaveTerms: (terms: ProfileTerms, detail: string) => void }) {
+export function CalculationProfilesPanel({ settings, canEdit, onSave, onSaveTerms, onSaveStandard }: { settings: CapacitySettings; canEdit: boolean; onSaveStandard: (lines: StandardHourLine[]) => void; onSave: (profiles: CalculationProfile[], defaultId: string, detail: string) => void; onSaveTerms: (terms: ProfileTerms, detail: string) => void }) {
   const profiles = allProfiles(settings), custom = settings.calculationProfiles ?? [], current = defaultProfile(settings)
   const [draft, setDraft] = useState<CalculationProfile | null>(null)
   const [message, setMessage] = useState('')
@@ -31,6 +32,7 @@ export function CalculationProfilesPanel({ settings, canEdit, onSave, onSaveTerm
       </tr>)}
     </tbody></table></div>
     {!canEdit && <p className="muted">Profiles are changed by roles that manage shared settings.</p>}
+    <StandardHours lines={settings.standardHours ?? defaultStandardHours} canEdit={canEdit} onSave={(lines) => { onSaveStandard(lines); setMessage('Standard Hours changed. Save to Git so everyone gets it.') }} />
     {message && <Notice tone="success">{message}</Notice>}
     {naming && <form className="standard-hours" aria-label={`Names in ${naming.name}`} onSubmit={(event) => { event.preventDefault(); const own = Object.fromEntries(termKeys.flatMap((key) => naming.terms[key].trim() && naming.terms[key].trim() !== defaultTerms[key] ? [[key, naming.terms[key].trim()]] : [])); const next = { ...(settings.profileTerms ?? {}) }; if (Object.keys(own).length) next[naming.id] = own; else delete next[naming.id]; onSaveTerms(next, `Names in the calculation profile ${naming.name}: ${termKeys.map((key) => `${defaultTerms[key]} = ${naming.terms[key].trim() || defaultTerms[key]}`).join('; ')}`); setMessage(`Names in ${naming.name} saved here. Save to Git so everyone gets them.`); setNaming(null) }}>
       <strong>Names in “{naming.name}”</strong><p className="muted">The names its cards, columns and formula use. Letters, digits, spaces and ( ) &amp; / + . % -, up to 40 characters; empty = the built-in name.</p>
@@ -43,6 +45,32 @@ export function CalculationProfilesPanel({ settings, canEdit, onSave, onSaveTerm
       setDraft(null)
     }} />}
   </Panel>
+}
+
+// CAP-36: Standard Hours, taken off by the profiles that use them (v1); the total is the sum of its breakup lines.
+function StandardHours({ lines, canEdit, onSave }: { lines: StandardHourLine[]; canEdit: boolean; onSave: (lines: StandardHourLine[]) => void }) {
+  const [draft, setDraft] = useState<{ label: string; hours: string }[] | null>(null)
+  const total = draft ? Math.round(draft.reduce((sum, line) => sum + (Number(line.hours) || 0), 0) * 100) / 100 : 0
+  const invalid = draft?.some((line) => line.hours.trim() === '' || !Number.isFinite(Number(line.hours)) || Number(line.hours) < 0 || Number(line.hours) > 744) ?? false
+  const setLine = (index: number, change: Partial<{ label: string; hours: string }>) => setDraft((current) => current && current.map((line, at) => at === index ? { ...line, ...change } : line))
+  const text = `${formatHours(standardHoursTotal(lines))}h per person per month${lines.length ? ` (${lines.map((line) => `${line.label} ${formatHours(line.hours)}h`).join(' · ')})` : ''}`
+  return <>
+    <SettingsSummary rows={[['Standard Hours (taken off by the profiles that use them, such as v1)', text, canEdit ? <button type="button" className="text-button" onClick={() => setDraft(lines.map((line) => ({ label: line.label, hours: String(line.hours) })))}>Edit Standard Hours…</button> : undefined]]} />
+    {draft && <Modal eyebrow="SETTINGS · CALCULATION PROFILES" title="Edit Standard Hours" onClose={() => setDraft(null)}>
+      <form aria-label="Edit Standard Hours" onSubmit={(event) => { event.preventDefault(); if (invalid) return; onSave(draft.map((line) => ({ label: line.label.trim() || 'Standard hours', hours: Number(line.hours) }))); setDraft(null) }}>
+        <div className="azure-table"><table><thead><tr><th>Breakup</th><th className="num">Hours</th><th /></tr></thead><tbody>
+          {draft.map((line, index) => <tr key={index}>
+            <td><input aria-label={`Breakup ${index + 1}`} value={line.label} maxLength={80} placeholder="e.g. Team meetings" onChange={(event) => setLine(index, { label: event.target.value })} /></td>
+            <td className="num"><input aria-label={`Hours ${index + 1}`} type="number" min={0} max={744} step={0.25} value={line.hours} onChange={(event) => setLine(index, { hours: event.target.value })} /></td>
+            <td><button type="button" className="text-button" aria-label={`Remove breakup ${index + 1}`} onClick={() => setDraft((current) => current && current.filter((_, at) => at !== index))}>Remove</button></td>
+          </tr>)}
+        </tbody><tfoot><tr><th>Standard Hours (total)</th><th className="num">{formatHours(total)}h</th><th /></tr></tfoot></table></div>
+        <button type="button" className="ghost" disabled={draft.length >= 20} onClick={() => setDraft((current) => current && [...current, { label: '', hours: '0' }])}>＋ Add breakup line</button>
+        {invalid && <p className="warning-text">Each line needs hours between 0 and 744.</p>}
+        <div className="modal-actions"><button type="button" className="ghost" onClick={() => setDraft(null)}>Cancel</button><button type="submit" className="primary" disabled={invalid}>Save Standard Hours</button></div>
+      </form>
+    </Modal>}
+  </>
 }
 
 function ProfileEditor({ draft, settings, onChange, onCancel, onSave }: { draft: CalculationProfile; settings: CapacitySettings; onChange: (profile: CalculationProfile) => void; onCancel: () => void; onSave: (profile: CalculationProfile) => void }) {
@@ -74,7 +102,7 @@ function ProfileEditor({ draft, settings, onChange, onCancel, onSave }: { draft:
         <div className="formula-divide" aria-hidden="true">÷</div>
         <div role="group" aria-label="Bottom: taken off Funded Hours"><strong>Bottom — Funded Hours minus</strong><small className="muted">The capacity base below, less the ticked figures (never below 0).</small>
           {bucketKeys.map((key) => <label key={key} className="inline-check formula-term"><input type="checkbox" aria-label={`${bucketLabel[key]} in the bottom`} checked={draft.treatment[key] === 'deduct'} onChange={(event) => set({ treatment: { ...draft.treatment, [key]: event.target.checked ? 'deduct' : 'ignore' } })} /> {bucketLabel[key]}</label>)}
-          <label className="inline-check formula-term"><input type="checkbox" aria-label="Standard Hours in the bottom" checked={draft.minusStandardHours} onChange={(event) => set({ minusStandardHours: event.target.checked })} /> Standard Hours (Team Capacity → Old Calculation)</label>
+          <label className="inline-check formula-term"><input type="checkbox" aria-label="Standard Hours in the bottom" checked={draft.minusStandardHours} onChange={(event) => set({ minusStandardHours: event.target.checked })} /> Standard Hours ({formatHours(standardHoursTotal(settings.standardHours))}h, set below the profiles)</label>
           <label className="inline-check formula-term"><input type="checkbox" aria-label="Standard deductions in the bottom" checked={draft.minusStandardDeductions === true} onChange={(event) => set({ minusStandardDeductions: event.target.checked })} /> Standard deductions (Travel + Breaks + Meetings, pro rata to the days employed)</label>
         </div>
       </div>

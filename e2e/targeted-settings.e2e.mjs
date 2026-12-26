@@ -347,10 +347,9 @@ test('TC-SET-35: the item ⚙s of My dashboard and Team Capacity — the tiles, 
     ['Plan quality', /^How healthy is the plan\?/, 'Plan health', ['Plan health']],
     ['Plan quality', /^How well do plans predict the hours\?/, 'Plan accuracy', ['Plan accuracy']],
     ['Workload', /^Where .+ is heading/, 'Month-end forecast', ['Month-end forecast']],
-    ['Workload', /^Which months stand out for a person\?/, 'Unusual months', ['Unusual months']],
-    ['Workload', /^Repeated overload & concentration/, 'Persistent overload and Concentration', ['Persistent overload', 'Concentration']],
-    ['Streams', /^Which streams gain or lose effort\?/, 'Stream momentum', ['Stream momentum']],
-    ['Streams', /^Where does the team depend on one person\?/, 'Resilience', ['Resilience']],
+    ['Workload', /^People to look at/, 'Persistent overload and Concentration', ['Persistent overload', 'Concentration']],
+    ['Streams', /^Planned demand and effort per stream/, 'Stream momentum', ['Stream momentum']],
+    ['Streams', /^Who works on each stream/, 'Resilience', ['Resilience']],
   ]
   for (const [tab, title, setting, groups] of insights) {
     await overviewTab(page, tab)
@@ -375,10 +374,12 @@ test('TC-SET-35: the item ⚙s of My dashboard and Team Capacity — the tiles, 
   const profilesDialog = await openSetting(page, change(line, 'Calculation profiles'), 'Calculation profiles', 'Team Capacity')
   await profilesDialog.getByRole('table', { name: 'Calculation profiles' }).waitFor()
   await closeSetting(page, profilesDialog, 'Change Calculation profiles')
-  // Step 6: Old Calculation — no ⚙ in the tab (Standard Hours and groups are edited in place).
-  await overviewTab(page, 'Old Calculation')
-  await page.locator('.content [role="tab"][aria-selected="true"]', { hasText: 'Old Calculation' }).waitFor()
-  assert.deepEqual(await gearNames(page.locator('.content')), [], 'Old Calculation has no ⚙')
+  // Step 6: the ⚙ of the Unusual months, inside People to look at.
+  await overviewTab(page, 'Workload')
+  const unusual = page.locator('.content h3', { hasText: /^Unusual months/ })
+  const unusualDialog = await openSetting(page, change(unusual, 'Insight thresholds: Unusual months'), 'Insight thresholds: Unusual months', 'Team Capacity')
+  assert.deepEqual(await shownInsights(unusualDialog), ['Unusual months'])
+  await closeSetting(page, unusualDialog, 'Change Insight thresholds: Unusual months')
   assert.deepEqual(errors, [])
   await context.close()
 })
@@ -484,9 +485,9 @@ test('TC-SET-38: Settings for My dashboard and Team Capacity list their settings
       // CAP-89: the settings of Team Capacity's tiles and tabs.
       ['Calculation profiles', 'Default: v3 — Current with standard deductions', 'The Utilization tab’s profile and formula'],
       ['Insight thresholds: Month-end forecast', '10 %', 'Where the month is heading'], ['Insight thresholds: Plan accuracy', '15 % · 20 %', 'How well do plans predict the hours?'],
-      ['Insight thresholds: Stream momentum', '3 months · 20 % · 8 h', 'Which streams gain or lose effort?'], ['Insight thresholds: Resilience', '80 % · 90 %', 'Where does the team depend on one person?'],
-      ['Insight thresholds: Unusual months', '50 % · 8 h · 3 months', 'Which months stand out for a person?'], ['Insight thresholds: Plan health', '75 points · 50 points', 'How healthy is the plan?'],
-      ['Insight thresholds: Persistent overload', '3 months', 'Repeated overload & concentration'], ['Insight thresholds: Concentration', '20 %', 'Repeated overload & concentration'],
+      ['Insight thresholds: Stream momentum', '3 months · 20 % · 8 h', 'Planned demand and effort per stream'], ['Insight thresholds: Resilience', '80 % · 90 %', 'Who works on each stream'],
+      ['Insight thresholds: Unusual months', '50 % · 8 h · 3 months', 'People to look at: Unusual months'], ['Insight thresholds: Plan health', '75 points · 50 points', 'How healthy is the plan?'],
+      ['Insight thresholds: Persistent overload', '3 months', 'People to look at'], ['Insight thresholds: Concentration', '20 %', 'People to look at'],
     ],
   }
   for (const [name, rows] of Object.entries(expected)) {

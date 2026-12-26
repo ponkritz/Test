@@ -90,7 +90,7 @@ function FieldsEditor({ kind, kindKey, env, saved, legacy, store, onClose }: { k
   return <>
     <Modal eyebrow={area} title={`Edit the fields of ${kindMany[kindKey]}`} wide onClose={onClose}>
       <form onSubmit={(event) => { event.preventDefault(); if (preview.report && deletesData(preview.report)) setConfirm(preview.report); else save() }}>
-        <p className="muted">The order here is the order of the Record pop-up, Change…, the columns of the page{kindKey === 'risks' ? ' and the Risks slide' : ''}. Up to {maxFields} fields. The title{spec.statuses ? ' and the Status (Stopped stays)' : ' and the Status (Open and Closed stay)'} are core fields: renamed, moved, given more values — never removed.</p>
+        <p className="muted">The order here is the order of the Record pop-up, Change…, the columns of the page{kindKey === 'risks' ? ' and the Risks slide' : ''}. Up to {maxFields} fields. The title{spec.statuses ? ' and the Status (Stopped stays)' : ' and the Status (Open and Closed stay)'} are core fields: renamed, moved, given more values — never removed. For a field worked out from the others, use Column options → Formula columns… on the table of the page.</p>
         <div className="azure-table"><table className="epic-fields record-fields">
           <thead><tr><th>Field</th><th>Type</th><th>Shown</th><th>Values</th><th>Actions</th></tr></thead>
           <tbody>{fields.map((field, at) => <tr key={field.key}>

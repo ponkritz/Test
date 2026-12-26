@@ -13,8 +13,6 @@ export const pageTabList: PageTabEntry[] = [
   { page: 'teamcapacity', tab: 'streams', label: 'Streams' },
   { page: 'teamcapacity', tab: 'quality', label: 'Plan quality' },
   { page: 'teamcapacity', tab: 'utilization', label: 'Utilization', words: 'lock figures' },
-  { page: 'teamcapacity', tab: 'old', label: 'Old Calculation' },
-  { page: 'teamcapacity', tab: 'definitions', label: 'Definitions', words: 'terms glossary' },
   { page: 'pulse', tab: 'releases', label: 'Releases' },
   { page: 'pulse', tab: 'last', label: 'Last month' },
   { page: 'pulse', tab: 'ongoing', label: 'Ongoing activities' },

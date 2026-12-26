@@ -476,7 +476,7 @@ So each stream is set up once for the team, and every page counts its releases t
 - **Planned and actual:** planned work is the Original Estimate of the month Tasks, actual work their Completed Work.
 - **Plan status and Actual status:** Planning (or Actuals) not completed, Overloaded, Balanced, Capacity or No capacity.
 - **Who is listed:** everyone in the team for the month, also members who have not written time yet.
-- **Tabs:** Overview first (the KPI tiles, then three tiles that open the tab behind them), then Team members, Workload, Streams, Plan quality, Utilization, Old Calculation and Definitions. The earlier page Team overview is these tabs now.
+- **Tabs:** Overview first (the KPI tiles, then three tiles that open the tab behind them), then Team members, Workload, Streams, Plan quality and Utilization. **Definitions**, beside the period, opens every formula.
 
 So the team sees who has room and who is overloaded, from the same hours everyone writes in **Time Writing**.
 
@@ -1621,10 +1621,18 @@ The page opens on the tab you used last, at first **Overview**:
 
 - **Overview** — six KPI tiles for a period and a group of people, then **Plan accuracy**, **Plan health** and **Delivery**. Click one of these three to open the tab that explains it (Delivery opens Pulse Check). Below them: the demand against capacity. **Customize** hides or moves the sections.
 - **Team members** — each member's hours in the period (the steps below).
-- **Workload**, **Streams**, **Plan quality** — who is over or under, how the streams run, how good the plans are.
-- **Utilization** — one month per person; an Admin can lock its figures here.
-- **Old Calculation** — the earlier way of counting.
-- **Definitions** — every formula and threshold.
+- **Workload** — rebalancing, where the month is heading, utilization by month, this month against the one before, and **People to look at**.
+- **Streams** — planned demand and effort per stream, who works on each stream, Epic mix, overrun and ad-hoc hours.
+- **Plan quality** — plan health, plan accuracy and the planning horizon.
+- **Utilization** — see the next paragraph.
+
+**Utilization per person.** The tab Utilization shows the hours per person over the whole period. Choose a month to see that month; an Admin can lock its figures here.
+
+**One place per question.** A visual that can be read in several ways has a switch: the heatmap shows **Team members**, **Roles** or **Regions**, recorded or planned; the month-to-month table changes **By role**, **By stream** or **By team member**; the overrun chart also shows ad-hoc hours.
+
+**Definitions from every tab.** The link **Definitions**, beside the period, opens every formula and threshold.
+
+The earlier way of counting is the profile **v1 — Old Calculation** (Admin → Capacity & time → Calculation profiles). An Admin can look at Team Capacity with it; its **Standard Hours** are edited below the profiles.
 
 **One period for every tab.** Above the tabs, **Show** sets the months that every tab counts:
 
@@ -1808,7 +1816,7 @@ To switch it on or off, see [Streams and added streams](#streams-and-added-strea
 
 ### Formula columns in a view's table and in the Releases table
 
-Add a column that the app **computes for each row** to the **Source data** table of an Azure DevOps view (QMS-0025, a stream's query output, another view) or to the **Releases** table of a stream's Release page (QFC-01…QFC-18), or to **Team workload** on Team Capacity (QFC-21). It is the same **Formula column** as in an On-Demand table (see *Formula columns* below), with the same language — `[Column name]`, `+ − * /`, `IF`, `TODAY()`, `EDATE`, `DATEDIF` and the other functions (QFC-20) — so a formula works in both.
+Add a column that the app **computes for each row** to the **Source data** table of an Azure DevOps view (QMS-0025, a stream's query output, another view) or to the **Releases** table of a stream's Release page (QFC-01…QFC-18), to **Team workload** on Team Capacity (QFC-21), or to the table of **Risks**, **Improvements** or **AI Initiatives** (QFC-22). It is the same **Formula column** as in an On-Demand table (see *Formula columns* below), with the same language — `[Column name]`, `+ − * /`, `IF`, `TODAY()`, `EDATE`, `DATEDIF` and the other functions (QFC-20) — so a formula works in both.
 
 1. Open the table's **Column options** and choose **Formula columns…** (it opens on top of Column options; close Column options afterwards with **Apply** or **Cancel**). You need the right to set up table defaults (the right of *Save view for everyone*); without it you can read the formulas but not change them, and the button says why.
 2. **Add**: give the column a **Name**, an optional **Description**, and type the **Formula**. Click a column to insert `[Name]`; the **preview** shows the first 3 rows. Up to **10** formula columns per table and 1,000 characters per formula. A text that looks like an e-mail or a token is refused (QFC-18).

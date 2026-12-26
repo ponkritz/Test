@@ -83,7 +83,7 @@ test('TC-PGB-33: a co-owner of Team Capacity adds a tab — it shows after Team 
   // The tab row: Team Capacity's own tabs first (CAP-87), then the new tab, which opens.
   const tabs = page.getByRole('tablist', { name: 'Team Capacity tabs' })
   await tabs.getByRole('tab', { name: 'Leave plans', selected: true }).waitFor()
-  assert.deepEqual(await tabs.getByRole('tab').allInnerTexts(), ['Overview', 'Team members', 'Workload', 'Streams', 'Plan quality', 'Utilization', 'Old Calculation', 'Definitions', 'Leave plans'])
+  assert.deepEqual(await tabs.getByRole('tab').allInnerTexts(), ['Overview', 'Team members', 'Workload', 'Streams', 'Plan quality', 'Utilization', 'Leave plans'])
   const host = await waitWrite(writes, (write) => write.path === 'builtin-page-tabs.json' && write.data.pages.teamcapacity?.tabs.length)
   const tabId = host.data.pages.teamcapacity.tabs[0].id
   assert.deepEqual(host.data.pages.teamcapacity, { owners: ['ada@example.com'], tabs: [{ id: tabId, name: 'Leave plans' }] })

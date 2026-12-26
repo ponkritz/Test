@@ -278,9 +278,9 @@ test('TC-CHT-19: on Team Capacity someone resizes a built-in chart for themselve
   await loadSample(page)
   await navigate(page, 'Team Capacity')
   await page.getByRole('tab', { name: 'Streams' }).click()
-  const mix = panel(page, 'Epic mix by month'), overrun = panel(page, 'Overrun hours')
+  const mix = panel(page, 'Epic mix by month'), overrun = panel(page, 'Overrun and ad-hoc hours')
   await mix.locator('svg[role="img"]').waitFor()
-  // Everyone's size: Overrun hours at half width, in the grid; no "Size: yours" for it.
+  // Everyone's size: Overrun and ad-hoc hours at half width, in the grid; no "Size: yours" for it.
   await page.locator('div.chart-grid').waitFor()
   assert.match(await overrun.getAttribute('class'), /chart-w-half/)
   assert.equal(await overrun.locator('.chart-size-note').count(), 0)

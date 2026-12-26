@@ -175,7 +175,7 @@ test('TC-PUB-13: Schedule Team Capacity, published the next time it is opened', 
   const data = dataOf(html)
   assert.equal(data.meta.scheduled, true)
   assert.ok(data.meta.cut.includes('Stream: DP stream'), 'the filter on screen then')
-  assert.ok(data.meta.cut.includes('Tabs: Overview, Team members, Workload, Streams, Plan quality, Old Calculation, Definitions'), 'Utilization unticked')
+  assert.ok(data.meta.cut.includes('Tabs: Overview, Team members, Workload, Streams, Plan quality'), 'Utilization unticked')
   assert.ok(data.page.tables.every((table) => !table.name.startsWith('Utilization — ')))
   assert.deepEqual(data.page.people, { names: false, hideSmall: true }, 'Totals only')
   for (const name of ['Ana Costa', 'Ben Okafor', 'Chen Wei', 'Diya Sharma']) assert.ok(!html.includes(name), `${name} is not in the file`)
