@@ -7,7 +7,7 @@ import { formatNumber } from './format.ts'
 // element differs from its default, validated when read. A chart without `elements` is drawn with the defaults.
 // Kept free of React (tests/chart-elements.test.mjs).
 
-export type ChartKind = 'bar' | 'column' | 'pareto' | 'line' | 'pie'
+export type ChartKind = 'bar' | 'column' | 'pareto' | 'line' | 'pie' | 'area' | 'histogram' | 'heatmap' | 'bullet' | 'waterfall'
 export type LabelPosition = 'center' | 'insideEnd' | 'insideBase' | 'outsideEnd' | 'left' | 'right' | 'above' | 'below' | 'bestFit'
 export type LabelContent = 'value' | 'percent' | 'category' | 'series'
 export type LegendPosition = 'none' | 'top' | 'bottom' | 'left' | 'right'
@@ -36,12 +36,16 @@ export const legendPositions: LegendPosition[] = ['none', 'top', 'bottom', 'left
 // The kind of drawing an insight gets: horizontal bars, vertical columns, a Pareto, a line or a pie (none for a KPI or table).
 export function chartKind(type: InsightType, orientation?: 'vertical'): ChartKind | null {
   if (type === 'bar') return orientation === 'vertical' ? 'column' : 'bar'
-  return type === 'pareto' || type === 'line' || type === 'pie' ? type : null
+  return type === 'table' || type === 'kpi' || type === 'narrative' || type === 'list' ? null : type
 }
+// CHT-91…CHT-94: a heatmap, a Planned against actual chart and a waterfall have one way to draw their labels (on unless
+// switched off), no data table and no choice of gridlines.
+export const fixedLook = (kind: ChartKind) => kind === 'heatmap' || kind === 'bullet' || kind === 'waterfall'
 const hasAxes = (kind: ChartKind) => kind !== 'pie'
 // Excel's positions per chart type; a stacked bar or column has no Outside End (Excel does not offer it either).
 export function labelPositions(kind: ChartKind, stacked = false): LabelPosition[] {
-  if (kind === 'line') return ['center', 'left', 'right', 'above', 'below']
+  if (kind === 'line' || kind === 'area') return ['center', 'left', 'right', 'above', 'below']
+  if (fixedLook(kind)) return ['center']
   if (kind === 'pie') return ['center', 'insideEnd', 'outsideEnd', 'bestFit']
   return stacked ? ['center', 'insideEnd', 'insideBase'] : ['center', 'insideEnd', 'insideBase', 'outsideEnd']
 }
@@ -50,20 +54,23 @@ export const contentLabels: Record<LabelContent, string> = { value: 'Value', per
 export const gridlineLabels: Record<Gridline, string> = { majorH: 'Major horizontal', majorV: 'Major vertical', minorH: 'Minor horizontal', minorV: 'Minor vertical' }
 export const legendLabels: Record<LegendPosition, string> = { none: 'None', top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right' }
 // Percentage is a share of a total: a pie's slices, or a chart with Percent of total.
-export const contentsFor = (kind: ChartKind, percent = false): LabelContent[] => kind === 'pie' || (percent && (kind === 'bar' || kind === 'column' || kind === 'line')) ? labelContents : labelContents.filter((entry) => entry !== 'percent')
+export const contentsFor = (kind: ChartKind, percent = false): LabelContent[] => fixedLook(kind) ? ['value'] : kind === 'pie' || (percent && (kind === 'bar' || kind === 'column' || kind === 'line')) ? labelContents : labelContents.filter((entry) => entry !== 'percent')
 export const trendlineFor = (kind: ChartKind) => kind === 'bar' || kind === 'column' || kind === 'line'
 
 // The defaults: what each chart drew before chart elements.
-export const defaultPosition = (kind: ChartKind, stacked = false): LabelPosition => kind === 'line' ? 'above' : kind === 'pie' ? 'center' : stacked ? 'center' : 'outsideEnd'
+export const defaultPosition = (kind: ChartKind, stacked = false): LabelPosition => kind === 'line' || kind === 'area' ? 'above' : kind === 'pie' || fixedLook(kind) ? 'center' : stacked ? 'center' : 'outsideEnd'
 export const defaultContent = (kind: ChartKind, percent = false): LabelContent[] => kind === 'pie' || (percent && kind !== 'pareto') ? ['percent'] : ['value']
-export const defaultGridlines = (kind: ChartKind): Gridline[] => kind === 'bar' ? ['majorV'] : kind === 'pie' ? [] : ['majorH']
+export const defaultGridlines = (kind: ChartKind): Gridline[] => kind === 'bar' ? ['majorV'] : kind === 'pie' || fixedLook(kind) ? [] : ['majorH']
 export const defaultLegend = (kind: ChartKind): LegendPosition => kind === 'pie' ? 'right' : 'top'
 
 const same = <T>(a: T[], b: T[]) => a.length === b.length && a.every((entry, index) => entry === b[index])
 
+// CHT-90: the labels of 100% stacked bars are percentages, as with Percent of total.
+export interface ElementScope { orientation?: 'vertical'; percent?: true; grouping?: 'grouped' | 'share' }
+const shownAsPercent = (options: ElementScope | undefined) => Boolean(options?.percent) || options?.grouping === 'share'
 // CHT-35: `options.elements` as read from a file or set in the pop-up — unknown keys and values dropped, an element the
 // chart type does not take dropped, a value equal to its default left out; nothing left: undefined (not written).
-export function cleanElements(type: InsightType, options: { orientation?: 'vertical'; percent?: true } | undefined, raw: unknown): ChartElements | undefined {
+export function cleanElements(type: InsightType, options: ElementScope | undefined, raw: unknown): ChartElements | undefined {
   const kind = chartKind(type, options?.orientation)
   if (!kind || !raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
   const item = raw as Record<string, unknown>
@@ -75,13 +82,13 @@ export function cleanElements(type: InsightType, options: { orientation?: 'verti
   // as Center, CHT-28); the default for an unstacked chart is left out.
   if (typeof item.position === 'string' && labelPositions(kind).includes(item.position as LabelPosition) && item.position !== defaultPosition(kind)) out.position = item.position as LabelPosition
   if (Array.isArray(item.content)) {
-    const offered = contentsFor(kind, Boolean(options?.percent))
+    const offered = contentsFor(kind, shownAsPercent(options))
     const content = labelContents.filter((entry) => item.content && (item.content as unknown[]).includes(entry) && offered.includes(entry))
-    if (content.length && !same(content, defaultContent(kind, Boolean(options?.percent)))) out.content = content
+    if (content.length && !same(content, defaultContent(kind, shownAsPercent(options)))) out.content = content
   }
   if (item.decimals === 0 || item.decimals === 1 || item.decimals === 2) out.decimals = item.decimals
   if (item.code === true) out.code = true
-  if (hasAxes(kind)) {
+  if (hasAxes(kind) && !fixedLook(kind)) {
     if (item.dataTable === true) out.dataTable = true
     if (Array.isArray(item.gridlines)) {
       const lines = gridlineKeys.filter((key) => (item.gridlines as unknown[]).includes(key))
@@ -118,7 +125,7 @@ export function resolveElements(kind: ChartKind, elements: ChartElements | undef
   }
 }
 // A change from the pop-up: the elements with one key set (undefined removes it), cleaned as when read.
-export function withElement<K extends keyof ChartElements>(type: InsightType, options: { orientation?: 'vertical'; percent?: true } | undefined, elements: ChartElements | undefined, key: K, value: ChartElements[K] | undefined) {
+export function withElement<K extends keyof ChartElements>(type: InsightType, options: ElementScope | undefined, elements: ChartElements | undefined, key: K, value: ChartElements[K] | undefined) {
   const next: Record<string, unknown> = { ...(elements ?? {}) }
   if (value === undefined) delete next[key]
   else next[key] = value

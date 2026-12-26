@@ -10,13 +10,13 @@ import { ChartCountInfo, InsightView } from './InsightCharts'
 import { NestedPivot } from './NestedPivot'
 import { SimpleTableFields, SimpleTableView } from './SimpleTable'
 import { EmptyState, Info, Metric, Modal, Notice, Pill, RequiredLegend, RequiredMark } from './ui'
-import { optionLabel, hasOptions, hiddenFigure, isHiddenFigure, insightKindOf as kindOf, narrativeError, type ColorPins, type InsightFilter, type InsightMeasure } from '../onDemand'
+import { optionLabel, hasOptions, hasSecond, hiddenFigure, isHiddenFigure, insightKindOf as kindOf, narrativeError, type ColorPins, type InsightFilter, type InsightMeasure } from '../onDemand'
 import { narrativeInfo } from '../narratives'
 import { NarrativeFields } from './NarrativeFields'
 import { EditorTabs } from './EditorTabs'
 import { coloredColumnOf, editorCounts, editorTabLabels, editorTabsFor, filterError, firstErrorTab, panelId, splitProblems, tabId, type EditorTab } from '../chartEditor'
 import { PivotFields } from './PivotFields'
-import { currencyText, formatShown, insightRules, isNestedPivot, withPivotFields, measureColumns, measuresFor, noneKey, noneLabel, secondLabel, valueText } from '../onDemandInsights'
+import { categoryLabelOf, currencyText, formatShown, insightRules, isNestedPivot, withPivotFields, measureColumns, measuresFor, noneKey, noneLabel, secondLabel, valueLabelOf, valueText } from '../onDemandInsights'
 import { asInsight, noData, blockData, blockDataset, isToolSource, withStatusShown, blockError, blockProblems, blockSubject, blockTypeLabel, blockTypes, categoryColumns, filterColumns, kpiText, kpiValue, periodColumns, periodNote, secondColumns, summaryExportTotals, summaryRows, tableLimit, withBlockType, withSource, scopeText, teamWideText, type Dashboard, type DashboardBlock, type Dataset, type Narrowed, type SummaryRow } from '../dashboardPages'
 
 // DSH-05, DSH-06 The blocks of a Dashboard page: a KPI tile (Metric, UI-STANDARDS §9), a bar, line or pie chart — the
@@ -190,7 +190,7 @@ export function BlockDialog({ datasets, dashboard, block, isNew, preview, onCanc
   }
   const shown = { ...draft, filters: draft.filters.filter((filter) => filter.values?.length || filter.from || filter.to) }
   const narrowed = dataset.problem ? null : preview(dataset, shown)
-  const categoryLabel = draft.type === 'line' ? 'Months of' : 'Categories by'
+  const categoryLabel = categoryLabelOf(draft.type), valueLabel = valueLabelOf(draft)
   const onOptions = (options: DashboardBlock['options']) => { const next = { ...draft }; if (options && draft.type !== 'kpi') next.options = options; else delete next.options; setDraft(next); setError('') }
   const onNarrative = (next: ReturnType<typeof asInsight>) => { const out: DashboardBlock = { ...draft, category: next.category }; if (next.narrative) out.narrative = next.narrative; if (next.options) out.options = next.options; else delete out.options; setDraft(out); setError('') }
   const panels: Record<EditorTab, () => ReactNode> = {
@@ -216,35 +216,35 @@ export function BlockDialog({ datasets, dashboard, block, isNew, preview, onCanc
       {chart && chart !== 'table' && <label>{categoryLabel}
         <select aria-label={categoryLabel} value={draft.category} onChange={(event) => edit({ category: event.target.value, second: draft.second === event.target.value ? '' : draft.second })}>
           {!categories.some((column) => column.id === draft.category) && <option value={draft.category}>— Choose —</option>}
-          {categories.map((column) => <option key={column.id} value={column.id}>{column.name} ({column.type === 'date' ? 'by month' : column.type === 'multi' ? 'Multi-select' : column.type === 'dropdown' ? 'Dropdown' : 'Text'})</option>)}
+          {categories.map((column) => <option key={column.id} value={column.id}>{column.name} ({column.type === 'date' ? 'by month' : column.type === 'multi' ? 'Multi-select' : column.type === 'dropdown' ? 'Dropdown' : column.type === 'number' ? 'Number' : column.type === 'currency' ? 'Currency' : 'Text'})</option>)}
         </select>
       </label>}
       {/* CHT-66: a Narrative's Group by takes the place of Categories by. */}
       {narrative && <NarrativeFields part="data" page={page} insight={asDraft} onChange={onNarrative} />}
       {/* CHT-84: a Simple table's columns, sort and row limit take the place of the fields and the measure. */}
       {listed && <SimpleTableFields key={draft.source} page={page} spec={draft.list} onChange={(list) => edit({ list })} />}
-      {chart && chart !== 'pie' && chart !== 'pareto' && chart !== 'table' && <label>{secondLabel(chart)}
+      {chart && hasSecond(chart) && chart !== 'table' && <label>{secondLabel(chart)}
         <select aria-label={secondLabel(chart)} value={draft.second} onChange={(event) => edit({ second: event.target.value })}>
           <option value="">— None —</option>
           {draft.second && !seconds.some((column) => column.id === draft.second) && <option value={draft.second}>(not available)</option>}
           {seconds.map((column) => <option key={column.id} value={column.id}>{column.name}</option>)}
         </select>
       </label>}
-      {!listed && <div className="form-row">
+      {!listed && draft.type !== 'histogram' && <div className="form-row">
         <label>Measure
           <select aria-label="Measure" value={draft.measure} onChange={(event) => { const measure = event.target.value as InsightMeasure; const fits = measureColumns(page, measure); setDraft(withBlockType(dataset, { ...draft, measure, value: measure === 'count' ? '' : fits.some((column) => column.id === draft.value) ? draft.value : fits[0]?.id || '' }, draft.type)); setError('') }}>
             {measuresFor(draft.type).map((measure) => { const none = measure.key !== 'count' && !measureColumns(page, measure.key).length; return <option key={measure.key} value={measure.key} disabled={none}>{measure.label}{none ? measure.key === 'distinct' ? ' (needs a column other than Long text)' : ' (needs a Number or Currency column)' : ''}</option> })}
           </select>
         </label>
-        {draft.measure !== 'count' && <label>{draft.measure === 'distinct' ? 'Of the column' : 'Of the Number column'}
-          <select aria-label={draft.measure === 'distinct' ? 'Of the column' : 'Of the Number column'} value={draft.value} onChange={(event) => edit({ value: event.target.value })}>
+        {draft.measure !== 'count' && <label>{valueLabel}
+          <select aria-label={valueLabel} value={draft.value} onChange={(event) => edit({ value: event.target.value })}>
             {!numbers.some((column) => column.id === draft.value) && <option value={draft.value}>— Choose —</option>}
             {numbers.map((column) => <option key={column.id} value={column.id}>{column.name}{column.type === 'currency' ? ' (Currency)' : ''}</option>)}
           </select>
         </label>}
       </div>}
       {!narrative && !listed && <ChartOptionsFields part="data" page={page} insight={asDraft} pins={pins} onPins={setPins} scope="dashboard" onOptions={onOptions} />}
-      {(draft.type === 'bar' || draft.type === 'pie') && <label>Sort
+      {(draft.type === 'bar' || draft.type === 'pie' || draft.type === 'heatmap' || draft.type === 'bullet' || draft.type === 'waterfall') && <label>Sort
         <select aria-label="Sort" value={draft.sort} onChange={(event) => edit({ sort: event.target.value === 'label' ? 'label' : 'value' })}>
           <option value="value">Largest first</option>
           <option value="label">By option order, month or name</option>

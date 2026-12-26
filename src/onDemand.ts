@@ -84,7 +84,11 @@ export interface OnDemandPage { schema: 1; kind: 'on-demand-page'; id: string; n
 // to by id, so a renamed column is followed; a removed one (or one whose type no longer fits) is kept as written and
 // the insight says so instead of drawing (OND-17).
 // CHT-01…: 'pareto' and 'kpi' are chart types of their own; 'min', 'max' and 'distinct' further measures.
-export type InsightType = 'bar' | 'line' | 'pie' | 'table' | 'pareto' | 'kpi' | 'narrative' | 'list'
+// CHT-91…CHT-95: 'area', 'heatmap', 'bullet' (planned against actual), 'waterfall' and 'histogram'.
+export type InsightType = 'bar' | 'line' | 'area' | 'pie' | 'table' | 'pareto' | 'heatmap' | 'bullet' | 'waterfall' | 'histogram' | 'kpi' | 'narrative' | 'list'
+// The types drawn over the periods of a Date column, and those that take a second field.
+export const overTime = (type: InsightType) => type === 'line' || type === 'area'
+export const hasSecond = (type: InsightType) => type === 'bar' || type === 'line' || type === 'area' || type === 'table' || type === 'heatmap'
 export type InsightMeasure = 'count' | 'sum' | 'average' | 'median' | 'min' | 'max' | 'distinct'
 // A filter on a Dropdown / Multi-select column (values: the options kept; '' is "(none)") or on a Date column (from / to
 // month, YYYY-MM, either may be open).
@@ -94,7 +98,10 @@ export interface InsightFilter { column: string; values?: string[]; from?: strin
 export type DateGroup = 'day' | 'week' | 'month' | 'quarter' | 'year'
 export interface ChartOptions {
   orientation?: 'vertical' // a bar chart as vertical columns (horizontal bars when absent)
-  grouping?: 'grouped' // CHT-40: a bar chart's series side by side (Excel's clustered bars) instead of stacked (stacked when absent)
+  grouping?: 'grouped' | 'share' // CHT-40: a bar chart's series side by side (Excel's clustered bars); CHT-90: 'share' stacks them to 100% (stacked when absent)
+  plan?: string // CHT-93: the column with the planned numbers of a Planned against actual chart
+  startTotal?: true // CHT-94: a waterfall's first category is its starting total
+  step?: number // CHT-95: the width of a histogram's steps (automatic when absent)
   dateGroup?: DateGroup // a Date column grouped by day, ISO week, quarter or year (month when absent)
   top?: number | 'all' // the N largest categories and "Other" (1…50) or all of them; absent: the type's usual limit
   cumulative?: true // a running total along the categories (bar, line)
@@ -135,7 +142,7 @@ export const pivotLevelsOut = ({ type, rows2, rows3, second2 }: Pick<Insight, 't
 export type ColorPin = number | string
 export type ColorPins = Record<string, ColorPin>
 export const isHexColor = (value: unknown): value is string => typeof value === 'string' && /^#[0-9a-f]{6}$/.test(value)
-export const insightTypeKeys: InsightType[] = ['bar', 'line', 'pie', 'table', 'pareto', 'kpi', 'narrative', 'list']
+export const insightTypeKeys: InsightType[] = ['bar', 'line', 'area', 'pie', 'table', 'pareto', 'heatmap', 'bullet', 'waterfall', 'histogram', 'kpi', 'narrative', 'list']
 export const measureKeys: InsightMeasure[] = ['count', 'sum', 'average', 'median', 'min', 'max', 'distinct']
 // Count and Sum add up; the others cannot be stacked, shown as shares, summed into a running total or a Pareto.
 export const additive = (measure: InsightMeasure) => measure === 'count' || measure === 'sum'
@@ -149,29 +156,36 @@ export const dateGroups: DateGroup[] = ['day', 'week', 'month', 'quarter', 'year
 export const maxTop = 50, maxTargetLabel = 40, maxColorPins = 200, maxAxisTitle = 60, maxValueName = 60
 // CHT-09: the colours of the chart palette a value can be pinned to (--viz-series-1…5).
 export const paletteSize = 5
+// The types whose axis titles the owners may type (CHT-24): every chart with axes.
+export const hasAxisTitles = (type: InsightType) => type !== 'pie' && type !== 'table' && type !== 'kpi' && type !== 'narrative' && type !== 'list'
 // Which options each type takes; the others are dropped when read and when the type changes.
 export function cleanOptions(type: InsightType, measure: InsightMeasure, raw: unknown): ChartOptions | undefined {
   const item = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : {}
   const out: ChartOptions = {}
   if (type === 'bar' && item.orientation === 'vertical') out.orientation = 'vertical'
   // CHT-40: grouped bars (only a bar chart; drawn only with a second field — stacked when absent).
-  if (type === 'bar' && item.grouping === 'grouped') out.grouping = 'grouped'
-  if (type !== 'kpi' && type !== 'narrative' && type !== 'list' && typeof item.dateGroup === 'string' && item.dateGroup !== 'month' && dateGroups.includes(item.dateGroup as DateGroup)) out.dateGroup = item.dateGroup as DateGroup
-  if (type === 'bar' || type === 'pie' || type === 'pareto' || type === 'table') {
+  // CHT-90: 100% stacked — only for a measure that adds up.
+  if (type === 'bar' && (item.grouping === 'grouped' || item.grouping === 'share' && additive(measure))) out.grouping = item.grouping
+  const share = out.grouping === 'share'
+  if (type === 'bullet' && typeof item.plan === 'string' && idPattern.test(item.plan)) out.plan = item.plan
+  if (type === 'waterfall' && item.startTotal === true) out.startTotal = true
+  if (type === 'histogram' && typeof item.step === 'number' && Number.isFinite(item.step) && item.step > 0 && item.step <= 1e12) out.step = item.step
+  if (type !== 'kpi' && type !== 'narrative' && type !== 'list' && type !== 'histogram' && typeof item.dateGroup === 'string' && item.dateGroup !== 'month' && dateGroups.includes(item.dateGroup as DateGroup)) out.dateGroup = item.dateGroup as DateGroup
+  if (type === 'bar' || type === 'pie' || type === 'pareto' || type === 'table' || type === 'heatmap' || type === 'bullet') {
     if (item.top === 'all') out.top = 'all'
     else if (typeof item.top === 'number' && Number.isFinite(item.top) && item.top >= 1) out.top = Math.min(maxTop, Math.round(item.top))
   }
-  if ((type === 'bar' || type === 'line') && additive(measure) && item.cumulative === true) out.cumulative = true
-  if ((type === 'bar' || type === 'line' || type === 'table') && additive(measure) && item.percent === true) out.percent = true
+  if ((type === 'bar' || overTime(type)) && !share && additive(measure) && item.cumulative === true) out.cumulative = true
+  if ((type === 'bar' || type === 'line' || type === 'table') && !share && additive(measure) && item.percent === true) out.percent = true
   const target = item.target as Record<string, unknown> | undefined
-  if ((type === 'bar' || type === 'line' || type === 'pareto') && target && typeof target === 'object' && typeof target.value === 'number' && Number.isFinite(target.value) && Math.abs(target.value) <= 1e12) {
+  if ((type === 'bar' || overTime(type) || type === 'pareto') && target && typeof target === 'object' && typeof target.value === 'number' && Number.isFinite(target.value) && Math.abs(target.value) <= 1e12) {
     out.target = { value: target.value, label: typeof target.label === 'string' ? target.label.trim().replace(/\s+/g, ' ').slice(0, maxTargetLabel) : '' }
   }
   // CHT-15, CHT-16: a width of ⅓, ½, ⅔ or Full (v10 knew half and full and drops the others: LIM-36) and a height.
   if (item.size === 'third' || item.size === 'half' || item.size === 'twothirds' || item.size === 'full') out.size = item.size
   if (type !== 'kpi' && type !== 'table' && type !== 'narrative' && type !== 'list' && (item.height === 'small' || item.height === 'large')) out.height = item.height
   // CHT-24: the axis titles of a chart with axes, plain text of up to 60 characters; empty means automatic.
-  if (type === 'bar' || type === 'line' || type === 'pareto') for (const key of ['xTitle', 'yTitle'] as const) { const text = typeof item[key] === 'string' ? (item[key] as string).trim().replace(/\s+/g, ' ').slice(0, maxAxisTitle) : ''; if (text) out[key] = text }
+  if (hasAxisTitles(type)) for (const key of ['xTitle', 'yTitle'] as const) { const text = typeof item[key] === 'string' ? (item[key] as string).trim().replace(/\s+/g, ' ').slice(0, maxAxisTitle) : ''; if (text) out[key] = text }
   // CHT-83: the value's own name — plain text of up to 60 characters, for every type with a measure shown by name.
   if (type !== 'kpi' && type !== 'narrative' && type !== 'list' && typeof item.valueName === 'string') { const name = item.valueName.trim().replace(/\s+/g, ' ').slice(0, maxValueName); if (name) out.valueName = name }
   // CHT-35: the chart elements, each checked against the type (and its orientation and Percent of total).
@@ -828,7 +842,7 @@ export function parseInsights(list: unknown): Insight[] {
     if (!item || typeof item !== 'object' || typeof item.id !== 'string' || !idPattern.test(item.id) || seen.has(item.id) || !insightTypeKeys.includes(item.type as InsightType)) return []
     seen.add(item.id)
     const type = item.type as InsightType
-    const measure: InsightMeasure = type !== 'list' && measureKeys.includes(item.measure as InsightMeasure) ? item.measure as InsightMeasure : 'count'
+    const measure: InsightMeasure = type !== 'list' && type !== 'histogram' && measureKeys.includes(item.measure as InsightMeasure) ? item.measure as InsightMeasure : 'count'
     const filters = (Array.isArray(item.filters) ? item.filters : []).flatMap((raw): InsightFilter[] => {
       const filter = raw as Partial<Record<keyof InsightFilter, unknown>> | null
       const column = ref(filter?.column)
@@ -842,7 +856,7 @@ export function parseInsights(list: unknown): Insight[] {
     const options = cleanOptions(type, measure, item.options)
     // CHT-60, CHT-68: a Narrative's sentences and rules, validated (unknown sentences, operators and placeholders dropped).
     const narrative = type === 'narrative' ? { narrative: parseNarrative((item as { narrative?: unknown }).narrative) } : {}
-    return [{ id: item.id, title: cleanName(text(item.title, 120)) || 'Untitled', type, category: type === 'kpi' || type === 'list' ? '' : ref(item.category), second: type === 'pie' || type === 'pareto' || type === 'kpi' || type === 'narrative' || type === 'list' ? '' : ref(item.second), measure, value: measure === 'count' ? '' : ref(item.value), filters, sort: type === 'line' ? 'label' : type === 'pareto' || type === 'narrative' ? 'value' : item.sort === 'label' ? 'label' : 'value', ...(options ? { options } : {}), ...narrative, ...pivotLevels(type, item as Record<string, unknown>, ref), ...(type === 'list' ? { list: parseList((item as { list?: unknown }).list) } : {}) }]
+    return [{ id: item.id, title: cleanName(text(item.title, 120)) || 'Untitled', type, category: type === 'kpi' || type === 'list' ? '' : ref(item.category), second: hasSecond(type) ? ref(item.second) : '', measure, value: measure === 'count' ? '' : ref(item.value), filters, sort: overTime(type) || type === 'histogram' ? 'label' : type === 'pareto' || type === 'narrative' ? 'value' : item.sort === 'label' ? 'label' : 'value', ...(options ? { options } : {}), ...narrative, ...pivotLevels(type, item as Record<string, unknown>, ref), ...(type === 'list' ? { list: parseList((item as { list?: unknown }).list) } : {}) }]
   }).slice(0, maxInsights)
 }
 // CHT: the options are written only when an insight has any.
