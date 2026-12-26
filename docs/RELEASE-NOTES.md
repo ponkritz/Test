@@ -2,6 +2,19 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v23.7.0 — 2026-12-26
+
+**Added**
+- **Top bar on a phone** — the data status, the theme and your profile open from one ⋯ button, so nothing is off the screen (UI-95).
+- **Streams in the sample** — with the synthetic sample you may add, change and remove streams to try them; nothing is saved to Git (SMP-08).
+
+**Changed**
+- **Streams without data** — on Pulse Check a stream without data shows — with the reason, and the total names it (QV-133).
+
+DF-1783, DF-1784, SM-894; TC-UI-76…81, TC-QV-119, TC-SMP-04, TC-REC-31. Also: no page scrolls sideways (UI-91, UI-92), the keyboard goes back after a pop-up (UI-93), larger group names in the menu, and names and own icons on tablets (UI-94), pop-up buttons stay in view (UI-96), larger tap targets (UI-97), readable grey text and a dark backlog table in dark mode (UI-98), the record buttons ask for your name first (REC-36), and each figure once on Team Capacity (MYD-10).
+
+PR #379 by ponkritz.
+
 ## v23.6.0 — 2026-12-26
 
 **Added**
