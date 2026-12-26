@@ -17,6 +17,7 @@ import { countedFromText, share, utilOf, type TeamCapacityRow } from '../teamCap
 import { recordJob } from '../backgroundJobs'
 import { formatDate, formatHours, monthName, formatInteger } from '../format'
 import { linkProfile } from '../people'
+import { ProfileNote, ProfileSelect } from '../components/CalculationProfilesPanel'
 import { adhocSums, capacitySums, taskSums, teamCapacity, teamCapacityPeriod, type CapacitySums, type TeamCapacityTask } from '../teamCapacity'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import type { GitStorage } from '../useGitStorage'
@@ -44,8 +45,8 @@ import { pageMemory } from '../pageMemory'
 // app: openTab — a headline tile opens another tab; profile — the calculation profile an Admin views the tabs with
 // (CAP-44); offscreen — drawn out of view for Publish (PUB-16).
 type OverviewTab = 'overview' | 'capacity' | 'streams' | 'quality' | 'utilization' | 'definitions'
-export interface OverviewTabOptions { openTab: (tab: OverviewTab) => void; profile: string; setProfile: (profile: string) => void; offscreen: boolean; selection: TeamSelection }
-type Props = { azure: AzureWorkspace; store: PageProps['store']; month: string; git?: GitStorage; team?: readonly { name: string }[]; historyCutoff?: string; views?: PersonalViewsStore; me?: string; overviewTab?: (tab: OverviewTab, options: OverviewTabOptions) => ReactNode }
+export interface OverviewTabOptions { openTab: (tab: OverviewTab) => void; profile: string; offscreen: boolean; selection: TeamSelection }
+type Props = { setMonth: (month: string) => void; canPickProfile?: boolean; azure: AzureWorkspace; store: PageProps['store']; month: string; git?: GitStorage; team?: readonly { name: string }[]; historyCutoff?: string; views?: PersonalViewsStore; me?: string; overviewTab?: (tab: OverviewTab, options: OverviewTabOptions) => ReactNode }
 // CAP-87, CAP-121: Overview first, then Team members and the other tabs over a period, then the page's added tabs (PGB-41).
 const firstTab: [OverviewTab, string] = ['overview', 'Overview']
 const laterTabs: [OverviewTab, string][] = [['capacity', 'Workload'], ['streams', 'Streams'], ['quality', 'Plan quality'], ['utilization', 'Utilization']]
@@ -57,7 +58,7 @@ const hours = (value: number | undefined) => value == null ? '—' : formatHours
 const kindLabel: Record<TeamCapacityTask['kind'], string> = { work: 'Work', pto: 'PTO', holiday: 'Holiday', shared: 'Common activity', other: 'Other (NPRA, training)' }
 type Row = TeamCapacityRow
 const datesText = (entry: { joinedOn?: string; leftOn?: string }) => [entry.joinedOn && `from ${formatDate(entry.joinedOn)}`, entry.leftOn && `left on ${formatDate(entry.leftOn)}`].filter(Boolean).join(', ')
-export function TeamCapacityPage({ azure, store, month, git, team, historyCutoff, views, me = '', overviewTab }: Props) {
+export function TeamCapacityPage({ setMonth, canPickProfile = false, azure, store, month, git, team, historyCutoff, views, me = '', overviewTab }: Props) {
   // SET-50, SET-52: the page ⚙ and the item ⚙s of the tiles a shared setting drives (null without the right, SET-53).
   const settingsGear = usePageSettingsGear(), gear = useSettingGear()
   // PGB-41: tabs of the page's own after its content (＋ Add tab…, Tabs…, Co-owners… in the page's ⋯).
@@ -79,7 +80,7 @@ export function TeamCapacityPage({ azure, store, month, git, team, historyCutoff
   // CAP-44: the profile an Admin views the tabs with, for this visit to the page.
   const [viewProfile, setViewProfile] = useState('')
   const nothing = <EmptyState title="Nothing counted in this range." detail="Team Capacity counts whole months only." />
-  const drawTab = (key: OverviewTab, offscreen = false) => <Suspense fallback={<p className="muted" role="status" data-publish-loading>Loading the tab…</p>}>{overviewTab?.(key, { openTab: chooseTab, profile: viewProfile, setProfile: setViewProfile, offscreen, selection })}</Suspense>
+  const drawTab = (key: OverviewTab, offscreen = false) => <Suspense fallback={<p className="muted" role="status" data-publish-loading>Loading the tab…</p>}>{overviewTab?.(key, { openTab: chooseTab, profile: viewProfile, offscreen, selection })}</Suspense>
   const withTabs = (members: ReactNode) => {
     // PUB-11, CAP-123: every tab names the same period and filters, so a published file writes them once.
     const named = JSON.stringify(filters.published(model.options.streams))
@@ -94,13 +95,16 @@ export function TeamCapacityPage({ azure, store, month, git, team, historyCutoff
     </PublishedTabs>
   }
   // UI-STANDARDS §6: the page ⚙ stays last in the page actions.
-  const actions = <>{tabsUi.items.length > 0 && <ViewActions label="page Team Capacity" items={tabsUi.items} />}{settingsGear}</>
   // CAP-123, CAP-124: the one period and the one set of filters of every tab, above the tabs.
-  const filters = useTeamFilters({ month, azure, views })
+  const filters = useTeamFilters({ month, setMonth, azure, views })
   const { ranged, whole, wholeText, nothingCounted, name: periodName, slices, members: filter } = filters
   const [linking, setLinking] = useState<string | null>(null)
   // CAP-126: every formula and threshold, for all tabs.
   const [definitions, setDefinitions] = useState(false)
+  // CAP-131: Definitions and the view for everyone stand with the page's own buttons, not in rows of their own.
+  const actions = <>{filters.viewForEveryone}<button type="button" className="text-button" onClick={() => setDefinitions(true)}>Definitions</button>{tabsUi.items.length > 0 && <ViewActions label="page Team Capacity" items={tabsUi.items} />}{settingsGear}</>
+  // CAP-44: the profile, on the tabs over a period (Team members does not use it).
+  const profileSettings = capacityContext(store.state), withProfile = canPickProfile && shownTab !== membersKey && builtIn.some(([key]) => key === shownTab)
   // CAP-70: linking changes the People profiles, as the People drawer does (Edit people); PAL-04: saved to Git at once,
   // so it is disabled with the reason wherever such a save cannot be made (no writable Git token, sample, View as, the
   // roles not loaded, the planning data still one file).
@@ -183,8 +187,8 @@ export function TeamCapacityPage({ azure, store, month, git, team, historyCutoff
   }
   return <Page className="team-capacity-page" intro={`Capacity in ${periodName} beside planned and actual work${historicalUntil ? ` — from Historical hours, as every month before ${historicalUntil}` : ''}.`} actions={actions}>
     {tabsUi.notice}
-    <div className="team-period" role="group" aria-label="Period">{filters.bar}<button type="button" className="text-button team-definitions" onClick={() => setDefinitions(true)}>Definitions</button></div>
-    {filters.filters(model.options, me)}
+    {filters.filters(model.options, me, withProfile && <ProfileSelect settings={profileSettings} value={viewProfile} onChange={setViewProfile} />)}
+    {withProfile && <ProfileNote settings={profileSettings} value={viewProfile} />}
     {filters.notice}
     {definitions && <Modal eyebrow="TEAM CAPACITY" title="Definitions, assumptions & source" wide form={false} onClose={() => setDefinitions(false)}>{drawTab('definitions')}</Modal>}
     {nothingCounted && <Notice tone="warning" className="team-capacity-nothing">{wholeText} Choose a range that holds at least one whole month, a PI, or Selected month.</Notice>}

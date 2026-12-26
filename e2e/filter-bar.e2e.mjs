@@ -2,14 +2,14 @@ import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { loadSample, openPage, openTeamMembers, startApp } from './helpers.mjs'
 
-// UI-49 (TC-UI-44): the one filter row on Team Capacity's Team workload with the synthetic sample, in a 1300 px window.
+// UI-49 (TC-UI-44): the one filter row on Team Capacity's Team workload with the synthetic sample, in a 1366 px window.
 // Every step waits for what it needs (the More filters button, the fold), never for a time.
 let app
 before(async () => { app = await startApp() })
 after(async () => { await app.stop() })
 
 test('TC-UI-44: Team Capacity\'s filters on one line — More filters shows the rest, Reset filters stays, Filters folds the row with the count in use and stays folded after a reload', async () => {
-  const { page, context, errors } = await openPage(app, { roles: true, width: 1100, allFilters: false })
+  const { page, context, errors } = await openPage(app, { roles: true, width: 1366, allFilters: false })
   await loadSample(page)
   await openTeamMembers(page)
   const bar = page.locator('.filter-bar').first()

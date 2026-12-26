@@ -1627,7 +1627,7 @@ browser check: group the one-member Time Writing table by Type: each group row s
   4. As a Scrum Master open Team Capacity → Utilization. Expected: no Lock figures. As a Team Member look at the menu. Expected: no Team Capacity.
 
 **TC-CAP-81 Each question answered once, and the definitions** — Req CAP-125, CAP-126, MYD-11 — **UAT** — E2E `team-capacity-redesign.e2e.mjs` ("TC-CAP-60: Team Capacity opens on Overview and has all its tabs under one period and filter row; Team overview is not in the menu")
-- Pre: a quarter chosen under Show: Year / Quarter / Month.
+- Pre: a quarter chosen under Period: Year / Quarter / Month.
 - Steps, each with its expected result:
   1. Open Workload. Expected: Rebalancing, the forecast, one utilization heatmap, month on month and People to look at.
   2. In the heatmap choose Roles, Regions, then Planned. Expected: one line per role, then per region; the title and figures change to planned.
@@ -1639,6 +1639,13 @@ browser check: group the one-member Time Writing table by Type: each group row s
 
 **TC-CAP-83 A viewer sees the edited visuals** — Req CAP-127 — E2E `team-capacity-visuals.e2e.mjs` ("TC-CAP-83: someone without the right sees what the Tool Owner saved, without the ⋯ menus"). Expected: the saved title and order, no ⋯ menu.
 
+**TC-CAP-84 One filter row with one period** — Req CAP-131, CAP-123, CAP-124, CAP-126 — **UAT** — E2E `team-capacity-redesign.e2e.mjs` ("TC-CAP-84: Team Capacity has one filter row with one period; the month is not in the top bar too")
+- Pre: the synthetic sample; a window 1366 px and one 1920 px wide.
+- Steps, each with its expected result:
+  1. Open Team Capacity. Expected: Period, Month and the filters stand on one line; the tabs follow directly. The top bar has no month.
+  2. Choose April in Month. Expected: the page counts April.
+  3. Choose Period: Date range. Expected: From and To replace Month, still on one line.
+
 **TC-CAP-61 Team Capacity over a period adds up its months** — Req CAP-92, CAP-91 — L1 `team-capacity-period.test.mjs` ("CAP-92: a range of whole months is the sum of its months, per person, in the total and in the tiles"; "CAP-92: utilization and the statuses are worked out again from the sums, and the status filters apply after the sums"; "CAP-92: whole months only — a month only partly in a Date range is left out, not pro-rated (TC-CAP-61)"; "CAP-92: a Date range without a whole month counts nothing and says so (TC-CAP-61)"; "CAP-92: a PI counts its whole months, the same as their sum"; "CAP-91: Selected month stays as before — one whole month is that month exactly"; "CAP-92: Actuals not completed over a period — a person flagged in a month of the period whose check is open")
 - Pre: synthetic items with Tasks in October, November and December; a joiner from 16 November.
 - Expected: 1 Oct – 30 Nov: each person's figures and the totals equal October + November. 1 Oct – 15 Nov: October exactly (joiner not listed, only October's Tasks), and the line names the month counted and the days left out. 1–15 Nov: nothing counted, and the page says so. A PI over October–December counts the three months. One whole month equals that month exactly.
@@ -1646,11 +1653,11 @@ browser check: group the one-member Time Writing table by Type: each group row s
 **TC-CAP-62 Team Capacity → Date range** — Req CAP-91, CAP-92, CAP-93 — E2E `team-capacity-period.e2e.mjs` ("TC-CAP-62: Team Capacity → Date range — the figures are the sums of the whole months; a partial month is left out; a range with no whole month counts nothing; Selected month as before")
 - Pre: synthetic data — two people with Tasks in April and May.
 - Steps, each with its expected result:
-  1. Open Team Capacity; read the tiles for May, then for April. Expected: Show offers Selected month (chosen), Year / Quarter / Month, PI and Date range, no All months.
-  2. Show: Date range, To 31 May. Expected: the intro names 1 Apr – 31 May; each tile is April + May.
+  1. Open Team Capacity; read the tiles for May, then for April. Expected: Period offers Month (chosen), Year / Quarter / Month, PI and Date range, no All months.
+  2. Period: Date range, To 31 May. Expected: the intro names 1 Apr – 31 May; each tile is April + May.
   3. Hover ⓘ of Team workload. Expected: whole months only: a month only partly in a Date range is left out.
-  4. Set To 15 May. Expected: the period bar says "Counts April …; 1 May – 15 May is left out (whole months only)." and every tile is April's exactly. Set To 15 April. Expected: the notice says there is no whole month in the range and nothing is counted; "Nothing counted in this range." and no tiles.
-  5. Reload, open Team Capacity. Expected: Date range was remembered. Choose Selected month. Expected: April as in step 1. Open the Workload tab. Expected: the same Show control above the tabs, and the scope line names April.
+  4. Set To 15 May. Expected: the line under the filter row says "Counts April …; 1 May – 15 May is left out (whole months only)." and every tile is April's exactly. Set To 15 April. Expected: the notice says there is no whole month in the range and nothing is counted; "Nothing counted in this range." and no tiles.
+  5. Reload, open Team Capacity. Expected: Date range was remembered. Choose Period: Month. Expected: April as in step 1. Open the Workload tab. Expected: the same Period control above the tabs, and the scope line names April.
 
 **TC-CAP-80 People as a page of its own** — Req CAP-120 — **UAT** — L1 `format.test.mjs` ("page registry has unique ids, known groups and header text for every page"), `git-watch.test.mjs` ("GIT-18: …"); E2E `admin-seven-pages.e2e.mjs` ("TC-CAP-80: People is a page of its own with the list and editor of Admin → People & access → People, and stays there; only with “Edit people”") ; UAT: as a Tool Owner open People in the menu, change a region and Save to Git; Admin → People & access → People shows the same. Move People to another group with Edit… → Group.
 
@@ -7437,6 +7444,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CAP-128 | TC-CAP-82 |
 | CAP-129 | TC-CAP-82 |
 | CAP-130 | TC-CAP-82 |
+| CAP-131 | TC-CAP-84 |
 | GIT-01 | TC-GIT-01 |
 | GIT-03, GIT-04, GIT-08 | TC-GIT-02, TC-GIT-05 |
 | GIT-02…04, GIT-06, GIT-08, GIT-12 | TC-GIT-02 |
@@ -8858,7 +8866,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-BKL-31, TC-BKL-32, TC-SPD-07, TC-SPD-08, TC-NAV-59 |
 | UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-BKL-51, TC-UI-35, TC-SET-37, TC-MON-12, TC-BKL-52, TC-BKL-53, TC-BKL-54, TC-BKL-55, TC-BKL-56, TC-NAV-59 |
 | UC-08 | TC-QV-119, TC-CON-169, TC-QV-118, TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55, TC-QV-56, TC-STR-11…16, TC-QV-86…90, TC-QV-94, TC-CON-124, TC-CON-126, TC-TVL-64, TC-TVL-66, TC-NAV-64, TC-UI-56, TC-UI-58, TC-UI-67, TC-UI-61, TC-UI-60 |
-| UC-09 | TC-OV-11…15, TC-CAP-82, TC-CAP-83, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32, TC-UI-33, TC-CAP-54, TC-CAP-55, TC-UI-34, TC-CAP-56, TC-CAP-57, TC-UI-66 |
+| UC-09 | TC-OV-11…15, TC-CAP-82, TC-CAP-83, TC-CAP-84, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32, TC-UI-33, TC-CAP-54, TC-CAP-55, TC-UI-34, TC-CAP-56, TC-CAP-57, TC-UI-66 |
 | UC-10 | TC-OV-11 (Months, Streams) |
 | UC-12 | TC-GIT-62, TC-GIT-63, TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44, TC-GIT-45, TC-GIT-47, TC-PERF-04 |
 | UC-14 | TC-CAP-80, TC-SET-46, TC-SET-47, TC-SET-01…06, TC-SET-41, TC-CAP-02, TC-CAP-03, TC-NAV-34, TC-CAP-07, TC-CAP-09, TC-CAP-30, TC-CAP-31, TC-CAP-32, TC-CAP-33, TC-CAP-34, TC-UI-15…17, TC-UI-41, TC-UI-42, TC-UI-45, TC-UI-46, TC-UI-47…55, TC-UI-20, TC-SET-09, TC-SET-10, TC-SET-11, TC-SET-12, TC-SET-13, TC-SET-14, TC-SET-15, TC-SET-16, TC-SET-17…20 (retired), TC-SET-21…24, TC-SET-27, TC-SET-28, TC-SET-26, TC-SET-31…40, TC-SET-42, TC-SET-43, TC-SPD-04, TC-UI-64, TC-UI-65, TC-UI-60 |

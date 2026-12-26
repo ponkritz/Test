@@ -50,7 +50,7 @@ const init = ({ data }) => {
 }
 const tile = (page, label) => page.locator('.metric-grid article').filter({ has: page.getByText(label, { exact: true }) })
 const checkTile = (page, label, expected) => tile(page, label).getByText(String(expected), { exact: true }).waitFor()
-const chooseMonth = (page, key) => page.locator('header.topbar input[aria-label="Month"]').fill(key)
+const chooseMonth = (page, key) => page.locator('input[type="month"][aria-label="Month"]').fill(key)
 const rowOf = (page, name) => page.getByRole('row').filter({ has: page.getByRole('cell', { name, exact: true }) })
 
 test('TC-CAP-49: Team Capacity shows the Historical hours for a month before the cut-off and Azure DevOps from it on, never both', async () => {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { FilterBar } from './components/FilterBar'
 import { MultiSelect } from './components/MultiSelect'
 import { useReleasePeriod, type PiAzure } from './components/PeriodPickers'
@@ -47,7 +47,7 @@ const showOf = (stored: unknown): ReleasePeriodChoice | undefined => { const sho
 const monthLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const shortMonth = (month: string) => `${monthLabels[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`
 
-export function useTeamFilters({ month, azure, views }: { month: string; azure: PiAzure & Pick<AzureWorkspace, 'items'>; views?: PersonalViewsStore }) {
+export function useTeamFilters({ month, setMonth, azure, views }: { month: string; setMonth: (month: string) => void; azure: PiAzure & Pick<AzureWorkspace, 'items'>; views?: PersonalViewsStore }) {
   const [stored] = useState(() => views?.filter('dashboard', (entry) => entry))
   const [saved, setSaved] = useState(() => readSaved(month, stored))
   const owners = useOwnerFilter('dashboard')
@@ -68,7 +68,7 @@ export function useTeamFilters({ month, azure, views }: { month: string; azure: 
   }
   const setPeriod = (next: Period) => update({ period: narrowPeriod(next, currentYear) })
   const show = useReleasePeriod(pageKey, month, azure, {
-    allMonths: false, initial: showOf(stored), onChange: (choice) => keep(saved, choice),
+    allMonths: false, monthField: <label className="dash-select">Month<input type="month" aria-label="Month" value={month} onChange={(event) => /^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value) && setMonth(event.target.value)} /></label>, initial: showOf(stored), onChange: (choice) => keep(saved, choice),
     months: { label, months, controls: <span className="team-period-months" role="group" aria-label="Year, quarter and month">
       <MultiSelect label="Year" options={years.map((year) => [String(year), String(year)])} value={period.years.map(String)} onChange={(value) => setPeriod({ ...period, years: value.map(Number) })} />
       <MultiSelect label="Quarter" options={offeredQuarters(countingYears).map((quarter) => [quarter, several ? `Q${quarter.slice(6)} ${quarter.slice(0, 4)}` : `Q${quarter.slice(6)}`])} value={period.quarters} onChange={(value) => setPeriod({ ...period, quarters: value })} />
@@ -106,21 +106,25 @@ export function useTeamFilters({ month, azure, views }: { month: string; azure: 
   const changed = inUse.length > 0 || show.choice.kind !== 'month'
   const reset = () => { const value = { period: defaultPeriod(month), filter: noFilter, statuses: [] }; setSaved(value); show.setChoice({ kind: 'month', key: '' }, true); keep(value, { kind: 'month', key: '' }); owners.change([]) }
 
-  const bar = <>{show.bar}{wholeText && <small className="muted team-capacity-counted">{wholeText}</small>}</>
-  const filters = (options: { people: readonly string[]; streams: readonly [string, string][] }, me: string) => <>
+  // CAP-131: one row — the period, the filters and what the page adds (extra: the calculation profile).
+  const partly = wholeText && <small className="muted team-capacity-counted">{wholeText}</small>
+  const filters = (options: { people: readonly string[]; streams: readonly [string, string][] }, me: string, extra?: ReactNode) => <>
     <FilterBar id="page:team-capacity" className="dash-filters" label="Team capacity filters" active={inUse.length}>
+      {show.bar}
       <MultiSelect label="Region" options={regions.map((region) => [region, region])} value={saved.filter.regions} onChange={(value) => setFilter({ regions: value as Region[] })} />
       <MultiSelect label="Role" options={resourceRoles.map((role) => [role, role])} value={saved.filter.roles} onChange={(value) => setFilter({ roles: value as ResourceRole[] })} />
       <MultiSelect label="Team member" options={options.people.map((person) => [person, person === me ? `${person} (me)` : person])} value={saved.filter.people} onChange={(value) => setFilter({ people: value })} search />
       <MultiSelect label="Stream" options={[...options.streams]} value={saved.filter.streams} onChange={(value) => setFilter({ streams: value })} search />
       <ProductOwnerFilter filter={owners} />
       <MultiSelect label="Status" options={statusOptions} value={saved.statuses} onChange={(value) => update({ statuses: value })} />
+      {extra}
       <button type="button" className="ghost" disabled={!changed} onClick={reset}>Reset filters</button>
     </FilterBar>
-    <PageViewForEveryone entryKey="dashboard" what="Team Capacity: period and filters" value={{ ...saved, show: show.choice }} onUse={(value) => { setSaved(readSaved(month, value)); show.setChoice(showOf(value) ?? { kind: 'month', key: '' }, true) }} />
+    {partly}
   </>
+  const viewForEveryone = <PageViewForEveryone entryKey="dashboard" what="Team Capacity: period and filters" value={{ ...saved, show: show.choice }} onUse={(value) => { setSaved(readSaved(month, value)); show.setChoice(showOf(value) ?? { kind: 'month', key: '' }, true) }} />
   // PUB-09, PUB-11: the period and the filters, written once in a published file (the team member names only with names).
   const published = (streams: readonly [string, string][]) => { const titles = new Map(streams); return [{ label: 'Period', values: [name] }, { label: 'Region', values: [...saved.filter.regions] }, { label: 'Role', values: [...saved.filter.roles] }, { label: 'Team member', values: [...saved.filter.people], person: true }, { label: 'Stream', values: saved.filter.streams.map((key) => titles.get(key) ?? key) }, { label: 'Product Owner', values: owners.active ? ['filtered'] : [] }, { label: 'Status', values: [...saved.statuses] }] }
-  return { bar, filters, published, notice: show.notice, shown: show.shown, ranged, whole, wholeText, months: counted, nothingCounted, name, slices, filter, members, inUse }
+  return { viewForEveryone, filters, published, notice: show.notice, shown: show.shown, ranged, whole, wholeText, months: counted, nothingCounted, name, slices, filter, members, inUse }
 }
 export type TeamFilters = ReturnType<typeof useTeamFilters>

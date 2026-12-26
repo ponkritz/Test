@@ -33,7 +33,7 @@ test('TC-CAP-60: Team Capacity opens on Overview and has all its tabs under one 
   assert.equal(await tablist.getByRole('tab', { name: 'Team members' }).getAttribute('aria-selected'), 'true')
   await page.getByRole('heading', { name: 'Team workload' }).waitFor()
   await page.getByRole('group', { name: 'Team capacity filters' }).waitFor()
-  const key = await page.locator('header.topbar input[aria-label="Month"]').inputValue()
+  const key = await page.locator('input[type="month"][aria-label="Month"]').inputValue()
   const monthName = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${key}-15T00:00:00Z`))
   await page.getByText(`Capacity in ${monthName} beside`, { exact: false }).waitFor()
   assert.equal(await content.locator('.dash-tile').count(), 0, 'no headline tiles')
@@ -44,7 +44,7 @@ test('TC-CAP-60: Team Capacity opens on Overview and has all its tabs under one 
   for (const [name, heading] of expectations) {
     await tablist.getByRole('tab', { name, exact: true }).click()
     await content.getByRole('heading', { name: heading }).first().waitFor()
-    assert.equal(await content.getByRole('radiogroup', { name: 'Show' }).count(), 1)
+    assert.equal(await content.getByLabel('Period', { exact: true }).count(), 1)
     assert.equal(await content.getByRole('group', { name: 'Team capacity filters' }).count(), 1)
     if (name === 'Workload' && shots) await page.screenshot({ path: `${shots}/team-capacity-workload.png` })
   }
@@ -60,7 +60,7 @@ test('TC-CAP-60: Team Capacity opens on Overview and has all its tabs under one 
   await heat.locator('th', { hasText: /^Region$/ }).first().waitFor()
   await heat.getByRole('button', { name: 'Planned', exact: true }).click()
   await content.getByRole('heading', { name: 'Planned utilization by month' }).waitFor()
-  await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'Year / Quarter / Month' }).click()
+  await page.getByLabel('Period', { exact: true }).selectOption('months')
   await content.locator('table[data-publish-name="Change by stream"]').waitFor()
   await content.getByRole('group', { name: 'Change by' }).getByRole('button', { name: 'By team member' }).click()
   await content.locator('table[data-publish-name="Change by team member"]').waitFor()
@@ -74,7 +74,7 @@ test('TC-CAP-60: Team Capacity opens on Overview and has all its tabs under one 
   if (shots) await page.screenshot({ path: `${shots}/clean-streams.png`, fullPage: true })
   await unplanned.getByRole('button', { name: 'Ad-hoc', exact: true }).click()
   await unplanned.getByText(/of recorded hours/).waitFor()
-  await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'Selected month' }).click()
+  await page.getByLabel('Period', { exact: true }).selectOption('month')
   // CAP-126: every definition behind one link, on every tab.
   await content.getByRole('button', { name: 'Definitions', exact: true }).click()
   const definitions = page.getByRole('dialog', { name: 'Definitions, assumptions & source' })
@@ -135,4 +135,36 @@ test('TC-CAP-11: Standard Hours — shown and edited below the calculation profi
   await content.getByText('24h per person per month (Team meetings 8h · Admin 16h)').waitFor()
   assert.deepEqual(errors, [])
   await context.close()
+})
+
+// CAP-131 (TC-CAP-84 UAT): one row for the period and every filter, one month field, at a laptop's and a monitor's width.
+test('TC-CAP-84: Team Capacity has one filter row with one period; the month is not in the top bar too', async () => {
+  for (const width of [1366, 1920]) {
+    const { page, context, errors } = await openPage(app, { roles: true, width, allFilters: false })
+    await loadSample(page)
+    await navigate(page, 'Team Capacity')
+    const row = page.getByRole('group', { name: 'Team capacity filters' }), period = page.getByLabel('Period', { exact: true })
+    await row.getByRole('button', { name: 'Reset filters' }).waitFor()
+    assert.equal(await page.locator('input[type="month"]').count(), 1, 'one month field')
+    assert.equal(await page.locator('header.topbar input[type="month"]').count(), 0)
+    const oneLine = async (what) => {
+      const bottoms = await row.locator('button.multi-button, select, input, button.ghost').evaluateAll((list) => list.filter((element) => element.getClientRects().length).map((element) => Math.round(element.getBoundingClientRect().bottom)))
+      assert.ok(bottoms.length > 5 && Math.max(...bottoms) - Math.min(...bottoms) <= 1, `${width} px, ${what}: one line (${bottoms})`)
+    }
+    await oneLine('Month')
+    // Nothing but the row stands between the page's own buttons and the tabs.
+    const gap = await page.evaluate(() => document.querySelector('[role="tablist"][aria-label="Team Capacity tabs"]').getBoundingClientRect().top - document.querySelector('.filter-bar').getBoundingClientRect().bottom)
+    assert.ok(gap >= 0 && gap < 30, `the tabs follow the row (${gap} px)`)
+    // The month field changes the page's month; a Date range replaces it by From and To.
+    const month = page.locator('input[type="month"]'), year = (await month.inputValue()).slice(0, 4)
+    await month.fill(`${year}-04`)
+    await page.getByText(`Capacity in April ${year} beside`, { exact: false }).waitFor()
+    await period.selectOption('range')
+    await page.getByLabel('From', { exact: true }).waitFor()
+    assert.equal(await month.count(), 0)
+    assert.equal(await row.locator('input[type="date"]').count(), 2)
+    await oneLine('Date range')
+    assert.deepEqual(errors, [])
+    await context.close()
+  }
 })

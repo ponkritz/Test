@@ -60,7 +60,7 @@ async function open(files, { role, email, scale } = {}) {
   await page.reload()
   await page.locator('.sidebar nav').waitFor()
   await openTeamMembers(page)
-  await page.locator('header.topbar input[aria-label="Month"]').fill(`${year}-04`)
+  await page.locator('input[type="month"][aria-label="Month"]').fill(`${year}-04`)
   await page.getByRole('heading', { name: 'Team workload' }).waitFor()
   return { page, context, errors, writes }
 }

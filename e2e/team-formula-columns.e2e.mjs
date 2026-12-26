@@ -48,7 +48,7 @@ async function open(role, files) {
   })
   const opened = await openPage(app, { roles: role, init, initArg: data, routes })
   await openTeamMembers(opened.page)
-  await opened.page.locator('header.topbar input[aria-label="Month"]').fill(`${year}-04`)
+  await opened.page.locator('input[type="month"][aria-label="Month"]').fill(`${year}-04`)
   await opened.page.getByText(`Capacity in April ${year} beside`, { exact: false }).waitFor()
   return { ...opened, writes, table: opened.page.locator('.team-capacity-striped') }
 }
