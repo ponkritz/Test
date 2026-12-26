@@ -90,6 +90,8 @@ const dataOf = (html) => { const start = html.indexOf('id="dp-published">') + 'i
 async function teamOverview(page) {
   await page.locator('.sidebar nav button', { hasText: 'Team Capacity' }).first().click()
   await page.locator('header.topbar h1', { hasText: 'Team Capacity' }).waitFor()
+  // CAP-123: the quarter of the month, so the month-to-month tables have two months to compare.
+  await page.getByRole('radio', { name: 'Year / Quarter / Month' }).click()
   await page.getByRole('tab', { name: 'Workload' }).click()
   await page.locator('table[data-publish-name="Change by stream"] tbody tr', { hasText: 'CP stream' }).waitFor()
 }

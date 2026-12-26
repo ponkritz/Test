@@ -13,7 +13,7 @@ after(async () => { await app.stop() })
 const shots = process.env.E2E_SHOTS
 const tabNames = ['Overview', 'Team members', 'Workload', 'Streams', 'Plan quality', 'Utilization', 'Old Calculation', 'Definitions']
 
-test('TC-CAP-60: Team Capacity opens on Overview and has all its tabs, each with its period; Team overview is not in the menu', async () => {
+test('TC-CAP-60: Team Capacity opens on Overview and has all its tabs under one period and filter row; Team overview is not in the menu', async () => {
   const { page, context, errors } = await openPage(app, { roles: true, scale: shots ? 2 : undefined, width: 1440 })
   if (shots) mkdirSync(shots, { recursive: true })
   await loadSample(page)
@@ -39,19 +39,18 @@ test('TC-CAP-60: Team Capacity opens on Overview and has all its tabs, each with
   assert.equal(await content.locator('.dash-tile').count(), 0, 'no headline tiles')
   if (shots) await page.screenshot({ path: `${shots}/team-capacity-tab-row.png` })
 
-  // Step 2: each other tab, with the shared filter row (Year, Quarter, Month …) inside the tab.
+  // Step 2: each other tab, under the one period and filter row above the tabs (CAP-123).
   const expectations = [['Workload', 'Repeated overload & concentration'], ['Streams', 'Who works on each stream'], ['Plan quality', 'How well do plans predict the hours?'], ['Definitions', 'Definitions, assumptions & source']]
   for (const [name, heading] of expectations) {
     await tablist.getByRole('tab', { name, exact: true }).click()
     await content.getByRole('heading', { name: heading }).first().waitFor()
-    const bar = content.getByRole('group', { name: 'Dashboard filters' })
-    for (const label of ['Year', 'Quarter', 'Month']) await bar.getByRole('button', { name: new RegExp(`^${label}: `) }).waitFor()
+    assert.equal(await content.getByRole('radiogroup', { name: 'Show' }).count(), 1)
+    assert.equal(await content.getByRole('group', { name: 'Team capacity filters' }).count(), 1)
     if (name === 'Workload' && shots) await page.screenshot({ path: `${shots}/team-capacity-workload.png` })
   }
-  // The period of these tabs: the quarter of the top-bar month (OV-15).
+  // The period of these tabs: the top-bar month, as on Team members.
   await tablist.getByRole('tab', { name: 'Workload', exact: true }).click()
-  const quarter = `Q${Math.ceil(Number(key.slice(5)) / 3)}`
-  await content.locator('.dash-scope', { hasText: `${quarter} ${key.slice(0, 4)}` }).waitFor()
+  await content.locator('.dash-scope', { hasText: `${monthName} ·` }).waitFor()
   await tablist.getByRole('tab', { name: 'Old Calculation', exact: true }).click()
   const old = content.getByRole('table', { name: 'Old Calculation' })
   await old.waitFor()

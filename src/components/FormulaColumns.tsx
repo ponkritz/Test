@@ -3,7 +3,7 @@ import { Info, Modal, Notice, RequiredLegend, RequiredMark, WriteBlocked } from 
 import { FormulaField } from './FormulaField'
 import type { DataColumn } from './DataTable'
 import { formulaFromStored, formulaSortValue, formulaText, formulaToStored, localToday, resultTypeLabel, type Evaluated, type FormulaColumn } from '../onDemandFormula'
-import { engineColumns, engineId, formulaTable, maxColumns, maxDescription, maxName, newFormulaId, removalProblem, setupError, tableKey, type FormulaSetup, type FormulaTable, type FormulaTableModel, type RawColumn } from '../tableFormulas'
+import { engineColumns, engineId, formulaTable, formulaTableName, maxColumns, maxDescription, maxName, newFormulaId, removalProblem, setupError, tableKey, type FormulaSetup, type FormulaTable, type FormulaTableModel, type RawColumn } from '../tableFormulas'
 import { useTableFormulasEnv } from '../useTableFormulas'
 import { usesLookup } from '../formulaLookups'
 
@@ -32,8 +32,8 @@ export function useFormulaColumns<T extends object>({ viewId, table, tableName, 
   </>
   const columnsExtra = <>
     <button type="button" className="text-button" aria-haspopup="dialog" onClick={() => setOpen(true)}>Formula columns…</button>
-    {open && <FormulaColumnsDialog tableLabel={table === 'source' ? 'SOURCE DATA' : 'RELEASES'} tableName={tableName} model={model} setups={setups} previews={rows.slice(0, 3)} canChange={env.canChange} why={env.why}
-      label={(row) => previewLabel(raw, row)} onSave={(next) => env.save(key, next, `${tableName} · ${table === 'source' ? 'Source data' : 'Releases'}`)} onClose={() => setOpen(false)} />}
+    {open && <FormulaColumnsDialog tableLabel={formulaTableName[table].toUpperCase()} tableName={tableName} model={model} setups={setups} previews={rows.slice(0, 3)} canChange={env.canChange} why={env.why}
+      label={(row) => previewLabel(raw, row)} onSave={(next) => env.save(key, next, table === 'team' ? tableName : `${tableName} · ${formulaTableName[table]}`)} onClose={() => setOpen(false)} />}
   </>
   return { columns, columnsExtra, notices, active: true }
 }

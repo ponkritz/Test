@@ -163,6 +163,8 @@ test('QFC-05 the file keeps only formulas, in one stable order; unchanged text i
 test('QFC-01 the key is the view id and the table, never a display name; an id outside the pattern gives no key', () => {
   assert.equal(tableKey('azure-1', 'source'), 'azure-1/source')
   assert.equal(tableKey('azure-1', 'releases'), 'azure-1/releases')
+  assert.equal(tableKey('teamcapacity', 'team'), 'teamcapacity/team') // QFC-21
+  assert.ok(keyPattern.test('teamcapacity/team'))
   assert.equal(tableKey('', 'source'), '')
   assert.equal(tableKey('bad id', 'source'), '')
   assert.ok(keyPattern.test('a/b:c.d-e_f/source'))

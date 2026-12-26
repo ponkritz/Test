@@ -470,7 +470,7 @@ So each stream is set up once for the team, and every page counts its releases t
 
 ### Team Capacity concept
 
-**Team Capacity** shows the team at a glance for a period, and each member's capacity, planned work and actual work for a month, a PI or a date range.
+**Team Capacity** shows the team at a glance for a period, and each member's capacity, planned work and actual work. One period and one row of filters count for every tab.
 
 - **Capacity:** working days × hours per day, less leave, the public holidays of the region and the standard deductions (Admin → Capacity & time → Capacity).
 - **Planned and actual:** planned work is the Original Estimate of the month Tasks, actual work their Completed Work.
@@ -1620,24 +1620,33 @@ PI Review reads your headings and still the built-in ones and the earlier format
 The page opens on the tab you used last, at first **Overview**:
 
 - **Overview** — six KPI tiles for a period and a group of people, then **Plan accuracy**, **Plan health** and **Delivery**. Click one of these three to open the tab that explains it (Delivery opens Pulse Check). Below them: the demand against capacity. **Customize** hides or moves the sections.
-- **Team members** — each member's month (the steps below).
+- **Team members** — each member's hours in the period (the steps below).
 - **Workload**, **Streams**, **Plan quality** — who is over or under, how the streams run, how good the plans are.
 - **Utilization** — one month per person; an Admin can lock its figures here.
 - **Old Calculation** — the earlier way of counting.
 - **Definitions** — every formula and threshold.
 
-All tabs except Team members share one row of filters: **Year**, **Quarter** and **Month** (nothing ticked: the current year), **Region**, **Role**, **Team member**, **Stream** and **Product Owner**. **Reset filters** goes back to the start. Utilization is red at or above the overloaded threshold, blue below the available one, green in between.
+**One period for every tab.** Above the tabs, **Show** sets the months that every tab counts:
+
+- **Selected month** — the month of the top bar (at first).
+- **Year / Quarter / Month** — tick one or more of each; no year ticked is the current year. Choose at least two months to see trends and month-to-month changes.
+- **PI** — pick the PI.
+- **Date range** — From and To. Whole months only: a month only partly in the range is left out, and the line beside it names the days left out.
+
+**One filter row above the tabs.** **Region**, **Role**, **Team member**, **Stream**, **Product Owner** and **Status** also count for every tab. **Reset filters** clears them and goes back to the selected month. Your period and filters are remembered.
+
+Utilization is red at or above the overloaded threshold, blue below the available one, green in between.
 
 The page Team overview is gone; links to it open Team Capacity. If you had pinned it, pin Team Capacity.
 
 On **Team members**:
 
-1. Choose the month in the top bar. To see a longer period, choose **Show: PI** (pick the PI) or **Show: Date range** (From and To) on the page's row; **Selected month** goes back to the top-bar month. For a PI or a Date range every figure is the sum of the months of the period. Whole months only: a month only partly in a Date range is left out (Time Writing books hours per month), and the line under the period names the months counted and the days left out; a range without a whole month counts nothing. Utilization and the statuses are worked out again from the sums. Your choice is kept in this browser.
-2. Narrow the team with **Region**, **Role** or **Team member**, the work with **Stream** (the capacity stays each member's own), and the rows with **Status**. **Reset filters** clears them.
-3. Read **Team workload**. It opens grouped by **Role**, then by **Region**, each group with its subtotals. Change the grouping with **Group by** on the filters' line, after Reset filters; your choice (also no grouping) is kept, and **Reset layout** goes back to Role and Region.
+1. Choose the period above the tabs. Over several months every figure is the sum of the months; utilization and the statuses are worked out again from the sums. A range without a whole month counts nothing.
+2. Narrow the team with **Region**, **Role** or **Team member**, the work with **Stream** (the capacity stays each member's own), and the rows with **Status**.
+3. Read **Team workload**. It opens grouped by **Role**, then by **Region**, each group with its subtotals. Change the grouping with **Group by** above the table; your choice (also no grouping) is kept, and **Reset layout** goes back to Role and Region.
 4. Choose one member to see their Time Writing Tasks of the month.
 
-The Product owner filter is gone (v15.22.0): use **Stream**.
+**Formula columns in Team workload.** To add your own column, open **Column options → Formula columns…** above Team workload. Write a formula with the table's columns, for example `[Available (h)] - [Planned work (h)]`, or look a value up in an On-Demand page with XLOOKUP. **Save to Git** adds the column for everyone. You need the right to set up table defaults. See *Formula columns in a view's table and in the Releases table*.
 
 **Plan status and Actual status.** Each member has two status columns:
 
@@ -1799,7 +1808,7 @@ To switch it on or off, see [Streams and added streams](#streams-and-added-strea
 
 ### Formula columns in a view's table and in the Releases table
 
-Add a column that the app **computes for each row** to the **Source data** table of an Azure DevOps view (QMS-0025, a stream's query output, another view) or to the **Releases** table of a stream's Release page (QFC-01…QFC-18). It is the same **Formula column** as in an On-Demand table (see *Formula columns* below), with the same language — `[Column name]`, `+ − * /`, `IF`, `TODAY()`, `EDATE`, `DATEDIF` and the other functions (QFC-20) — so a formula works in both.
+Add a column that the app **computes for each row** to the **Source data** table of an Azure DevOps view (QMS-0025, a stream's query output, another view) or to the **Releases** table of a stream's Release page (QFC-01…QFC-18), or to **Team workload** on Team Capacity (QFC-21). It is the same **Formula column** as in an On-Demand table (see *Formula columns* below), with the same language — `[Column name]`, `+ − * /`, `IF`, `TODAY()`, `EDATE`, `DATEDIF` and the other functions (QFC-20) — so a formula works in both.
 
 1. Open the table's **Column options** and choose **Formula columns…** (it opens on top of Column options; close Column options afterwards with **Apply** or **Cancel**). You need the right to set up table defaults (the right of *Save view for everyone*); without it you can read the formulas but not change them, and the button says why.
 2. **Add**: give the column a **Name**, an optional **Description**, and type the **Formula**. Click a column to insert `[Name]`; the **preview** shows the first 3 rows. Up to **10** formula columns per table and 1,000 characters per formula. A text that looks like an e-mail or a token is refused (QFC-18).

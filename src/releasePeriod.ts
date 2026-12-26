@@ -13,7 +13,8 @@ import type { CountedRelease, ReleaseStream } from './releaseOverview.ts'
 // the counting itself is Pulse Check's (QV-80…QV-82: the slices of pulseRange.ts, each stream's day clip and
 // periodEntries), so a Release page and Pulse Check give the same numbers for the same period.
 
-export type ReleasePeriodKind = 'month' | 'pi' | 'range' | 'all'
+// 'months' (CAP-123): Year / Quarter / Month, offered on Team Capacity only (useReleasePeriod's months).
+export type ReleasePeriodKind = 'month' | 'months' | 'pi' | 'range' | 'all'
 export interface ReleasePeriodChoice { kind: ReleasePeriodKind; key: string; from?: string; to?: string }
 // The default (UI-STANDARDS §12): the month in the top bar.
 export const selectedMonth: ReleasePeriodChoice = { kind: 'month', key: '' }
@@ -24,7 +25,7 @@ export const releasePeriodKey = (page: string) => `release-period:${page}`
 export function readReleasePeriod(value: unknown): ReleasePeriodChoice {
   if (!value || typeof value !== 'object') return selectedMonth
   const saved = value as { kind?: unknown; key?: unknown; from?: unknown; to?: unknown }
-  if (saved.kind === 'all') return { kind: 'all', key: '' }
+  if (saved.kind === 'all' || saved.kind === 'months') return { kind: saved.kind, key: '' }
   // A PI by its name ('' : the current PI); a PI no longer listed is explained on the page, once the PIs are read.
   if (saved.kind === 'pi') return { kind: 'pi', key: typeof saved.key === 'string' && saved.key.length <= 200 ? saved.key : '' }
   if (saved.kind === 'range') return isDay(saved.from) && isDay(saved.to) && !rangeProblem(saved.from, saved.to) ? { kind: 'range', key: '', from: saved.from, to: saved.to } : selectedMonth
