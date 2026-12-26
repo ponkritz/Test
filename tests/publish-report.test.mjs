@@ -138,12 +138,12 @@ test('PUB-16: the tables and tiles of each ticked tab follow the page’s own, i
   const own = { tiles: [{ label: 'Planned utilization', value: '82%', people: 4 }], tables: [] }
   const merged = mergeParts(own, [
     { label: 'Workload', page: { tiles: [], tables: [table('Change by role'), table('Change by stream')] } },
-    { label: 'Streams', page: { tiles: [{ label: 'Streams', value: '3' }], tables: [table('Where planned demand sits')] } },
+    { label: 'Streams', page: { tiles: [{ label: 'Streams', value: '3' }], tables: [table('Planned demand and effort per stream')] } },
     { label: 'Definitions', page: { tiles: [], tables: [] } },
   ])
   assert.deepEqual(merged.tiles.map((tile) => tile.label), ['Planned utilization', 'Streams — Streams'])
   assert.equal(merged.tiles[0].people, 4, 'the page’s own tiles as they are')
-  assert.deepEqual(merged.tables.map((entry) => entry.name), ['Workload — Change by role', 'Workload — Change by stream', 'Streams — Where planned demand sits'])
+  assert.deepEqual(merged.tables.map((entry) => entry.name), ['Workload — Change by role', 'Workload — Change by stream', 'Streams — Planned demand and effort per stream'])
   assert.deepEqual(merged.tables[2].rows, [{ cells: ['Stream A'] }], 'nothing but the name changed')
   assert.deepEqual(mergeParts(own, []), own, 'no tab ticked: the page’s own')
 })

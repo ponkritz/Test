@@ -164,6 +164,7 @@ test('QFC-01 the key is the view id and the table, never a display name; an id o
   assert.equal(tableKey('azure-1', 'source'), 'azure-1/source')
   assert.equal(tableKey('azure-1', 'releases'), 'azure-1/releases')
   assert.equal(tableKey('teamcapacity', 'team'), 'teamcapacity/team') // QFC-21
+  assert.equal(tableKey('risks', 'records'), 'risks/records') // QFC-22
   assert.ok(keyPattern.test('teamcapacity/team'))
   assert.equal(tableKey('', 'source'), '')
   assert.equal(tableKey('bad id', 'source'), '')

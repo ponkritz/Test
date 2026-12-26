@@ -77,7 +77,7 @@ export const settingsCatalogue: Record<SettingId, SettingDef> = {
   'thr:health': insight('thr:health'),
   'thr:persistent': insight('thr:persistent'),
   'thr:concentration': insight('thr:concentration'),
-  // Team Capacity's panel "Repeated overload & concentration" shows both insights: one pop-up with both (SET-49).
+  // Team Capacity's panel "People to look at" shows both insights: one pop-up with both (SET-49).
   'thr:monitor': def('thr:monitor', 'Insight thresholds: Persistent overload and Concentration', 'capacity', 'thresholds', ['capacity.rules'], ['insightThresholds'], { groups: [insightSettings['thr:persistent'], insightSettings['thr:concentration']] }),
   locks: def('locks', 'Month locks', 'capacity', 'locks', ['capacity.periods'], ['planLockDay', 'actualsLockDay', 'monthLocks'], { wide: true }),
   mapping: def('mapping', 'Stream mapping', 'connections', 'mapping', ['streams.manage', 'streams.options'], ['the stream’s mapping row'], { wide: true }),
@@ -101,9 +101,9 @@ export const settingOf = (id: SettingId): SettingDef => settingsCatalogue[id]
 // SET-52: the settings each page lists, in this order, each with where on the page it counts.
 const row = (id: SettingId, where: string) => ({ id, where })
 const insightRows = [
-  row('thr:forecast', 'Where the month is heading'), row('thr:accuracy', 'How well do plans predict the hours?'), row('thr:momentum', 'Which streams gain or lose effort?'),
-  row('thr:resilience', 'Where does the team depend on one person?'), row('thr:unusual', 'Which months stand out for a person?'), row('thr:health', 'How healthy is the plan?'),
-  row('thr:persistent', 'Repeated overload & concentration'), row('thr:concentration', 'Repeated overload & concentration'),
+  row('thr:forecast', 'Where the month is heading'), row('thr:accuracy', 'How well do plans predict the hours?'), row('thr:momentum', 'Planned demand and effort per stream'),
+  row('thr:resilience', 'Who works on each stream'), row('thr:unusual', 'People to look at: Unusual months'), row('thr:health', 'How healthy is the plan?'),
+  row('thr:persistent', 'People to look at'), row('thr:concentration', 'People to look at'),
 ]
 export const pageSettingRows: Record<SettingsPage, { id: SettingId; where: string }[]> = {
   activities: [

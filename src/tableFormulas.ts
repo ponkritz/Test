@@ -16,8 +16,9 @@ export const tableFormulasKind = 'table-formulas'
 export const maxResultText = 32767
 export const maxTables = 100, maxColumns = 10, maxKey = 80, maxName = 60, maxDescription = 200
 // QFC-21: 'team' — Team workload of Team Capacity (teamcapacity/team).
-export type FormulaTable = 'source' | 'releases' | 'team'
-export const formulaTableName: Record<FormulaTable, string> = { source: 'Source data', releases: 'Releases', team: 'Team workload' }
+// QFC-22: 'records' — the table of Risks, Improvements and AI Initiatives (risks/records …).
+export type FormulaTable = 'source' | 'releases' | 'team' | 'records'
+export const formulaTableName: Record<FormulaTable, string> = { source: 'Source data', releases: 'Releases', team: 'Team workload', records: 'Records' }
 export interface FormulaSetup { id: string; name: string; formula: string; description?: string }
 export interface TableFormulasFile { schema: 1; kind: typeof tableFormulasKind; tables: Record<string, FormulaSetup[]> }
 export type ReadTableFormulas = TableFormulasFile & { cut: string[] }

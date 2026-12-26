@@ -33,7 +33,7 @@ import type { StartView } from '../homeTiles'
 import { EmptyState, Info, Modal, Notice, Page, Panel, Pill, SettingsSummary } from '../components/ui'
 import { formatDate, formatHours, monthName } from '../format'
 import { utcToday } from '../businessTime'
-import { azureResources, capacityContext, capacityModel, profileKeyOf, profileOf, type CapacityRoles, normalizeCapacitySettings, normalizeProfiles, resourceRows, type CapacitySettings, type MonthLock, type ResourceProfile, type SharedTimeRule } from '../capacity'
+import { azureResources, capacityContext, capacityModel, profileKeyOf, profileOf, type CapacityRoles, normalizeCapacitySettings, normalizeProfiles, resourceRows, standardHoursTotal, type StandardHourLine, type CapacitySettings, type MonthLock, type ResourceProfile, type SharedTimeRule } from '../capacity'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import type { GitStorage } from '../useGitStorage'
 import { GitSyncBar } from '../components/GitStorage'
@@ -281,6 +281,17 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
     })
   }
 
+  // CAP-36: Standard Hours, kept with the capacity settings.
+  function saveStandardHours(lines: StandardHourLine[]) {
+    if (only?.blocked) return // SET-53
+    store.update((draft) => {
+      const next = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), standardHours: lines })
+      draft.capacitySettings = next
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: 'standard-hours', detail: `Standard Hours ${standardHoursTotal(next.standardHours)}h: ${(next.standardHours ?? []).map((line) => `${line.label} ${line.hours}h`).join(', ') || 'none'}`.slice(0, 2000) })
+      return draft
+    })
+  }
+
   // CAP-52: the names of the figures per calculation profile, shared in Git and audited.
   function saveProfileTerms(terms: ProfileTerms, detail: string) {
     if (only?.blocked) return // SET-53: View as — a ⚙ pop-up is read only, nothing is written
@@ -436,7 +447,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
         {/* CAP-57: the Capacity roles. */}
         {(can('capacity.settings') || can('people.capacityRoles')) && gitBar}
         {can('people.capacityRoles') && capacityRolesPanel}</>,
-      profiles: <>{gitBar}<CalculationProfilesPanel settings={capacity} canEdit={can('capacity.settings')} onSave={saveProfiles} onSaveTerms={saveProfileTerms} /></>,
+      profiles: <>{gitBar}<CalculationProfilesPanel settings={capacity} canEdit={can('capacity.settings')} onSave={saveProfiles} onSaveTerms={saveProfileTerms} onSaveStandard={saveStandardHours} /></>,
       // Hour classification: the Bucket rules (CAP-46) and the Holidays and common activities.
       classification: <>{gitBar}{can('capacity.rules') && bucketRulesPanel}{can('capacity.time') && sharedTimePanel}</>,
       // Thresholds: the Insight thresholds (CAP-47); the Overloaded / Has capacity bands stay with the capacity settings.

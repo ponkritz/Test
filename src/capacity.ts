@@ -672,29 +672,6 @@ export function resourceRows(timeWriting: AzureResource[], assignees: string[], 
   return [...rows.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
-// CAP-35 Old Calculation (Team Capacity tab): per person for one month, every hour counted against the full capacity.
-// Net capacity = working days employed × funded hours per day; planned hours = all planned hours (work, absence,
-// holidays, training, NPRA, shared time); available = net capacity − planned (negative when planned above capacity);
-// status from the planned utilization in the Settings bands; actual hours = all hours recorded.
-export interface OldCalculationRow { name: string; funded: number; netCapacity: number; planned: number; plannedUtilization: number | null; available: number; status: LoadStatus; actual: number; actualUtilization: number | null }
-export function oldCalculation(model: CapacityModel): { rows: OldCalculationRow[]; standardHours: number; totals: Omit<OldCalculationRow, 'name' | 'status'> } {
-  const round = (value: number) => Math.round(value * 100) / 100
-  // CAP-36: Net Capacity = working days employed × funded hours per day − Standard Hours (never below 0).
-  const standardHours = standardHoursTotal(model.settings.standardHours)
-  const excluded = model.settings.oldCalcExcludedScopes ?? []
-  const rows = model.people.filter((person) => person.name !== 'Unassigned').map((person) => {
-    const net = Math.max(0, person.funded - standardHours)
-    // CAP-37: a disabled group's shared hours leave both Planned and Actual Hours.
-    const left = excluded.reduce((sum, scope) => ({ planned: sum.planned + (person.sharedByScope[scope]?.planned ?? 0), actual: sum.actual + (person.sharedByScope[scope]?.actual ?? 0) }), { planned: 0, actual: 0 })
-    const planned = Math.max(0, person.allPlanned - left.planned), actual = Math.max(0, person.allActual - left.actual)
-    const plannedUtilization = planned > 0 ? percent(planned, net) : null
-    return { name: person.name, funded: round(person.funded), netCapacity: round(net), planned: round(planned), plannedUtilization, available: round(net - planned), status: loadStatus(plannedUtilization, model.settings), actual: round(actual), actualUtilization: actual > 0 ? percent(actual, net) : null }
-  }).sort((a, b) => a.name.localeCompare(b.name))
-  const sum = (key: 'funded' | 'netCapacity' | 'planned' | 'actual') => round(rows.reduce((total, row) => total + row[key], 0))
-  const netCapacity = sum('netCapacity'), planned = sum('planned'), actual = sum('actual')
-  return { rows, standardHours, totals: { funded: sum('funded'), netCapacity, planned, plannedUtilization: percent(planned, netCapacity), available: round(netCapacity - planned), actual, actualUtilization: percent(actual, netCapacity) } }
-}
-
 // CAP-56: why a person has no capacity in a month (shown instead of a bare 0h): removed, a role not counted, not
 // employed on any working day, or no month Time Writing Task of theirs yet. undefined when they are counted.
 export function capacityGap(model: Pick<CapacityModel, 'people' | 'removed' | 'notCounted' | 'outsideEmployment'>, names: string[]): string | undefined {
