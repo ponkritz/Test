@@ -2,6 +2,24 @@
 
 Version history of the I&D Quality Demand Planning app, newest first. Every merged change gets a version and its entry here (CI-09; [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md) §4). Since v7.43.0 the pull request adds a change note in [`docs/changes/`](changes/README.md) instead, and after the merge CI writes the version into `package.json` and the entry (with the PR number) at the top of this file in a release commit (CI-11): **major** for a change that breaks existing data, shared setup files or the way users work; **minor** for a new or changed feature; **patch** for a fix, a dependency update or documentation only. `pnpm test` fails when the newest version here is not the version in `package.json`. CI tags each version `vX.Y.Z` on its merge commit and publishes its GitHub release with the installers and this entry (CI-10); the build number of a version is the CI build of that merge (shown in the app under Force Update, and in `latest.json`). Open bugs and accepted limitations of every version are in [KNOWN-ISSUES.md](KNOWN-ISSUES.md); the third-party components of every version are in [SWBOM.md](SWBOM.md).
 
+## v23.9.0 — 2026-12-26
+
+**Added**
+- **Definitions from every tab** — the link Definitions beside the period of Team Capacity opens every formula and threshold in a pop-up. It is no longer a tab (CAP-126).
+- **Formula columns** — the tables of Risks, Improvements and AI Initiatives take columns worked out from their fields: Column options → Formula columns… (QFC-22).
+
+**Changed**
+- **One place per question** — Team Capacity shows each figure once. Workload has five visuals instead of ten, Streams four instead of seven; switches choose team members, roles, regions or streams (CAP-125).
+- **Utilization per person** — the hours per person over the whole period are on the tab Utilization now; choose a month to see or lock it (CAP-39).
+- **Standard Hours** — they are shown and edited below the calculation profiles in Admin → Capacity & time (CAP-36).
+
+**Removed**
+- **Old Calculation** — the tab is gone; the calculation stays as the profile v1 — Old Calculation (CAP-41).
+
+CAP-35 retired. DF-71, DF-72, DF-73, DF-1632, DF-1787, DF-1788; SM-896; TC-QFC-19; TC-CAP-11, TC-CAP-12, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-60, TC-CAP-81; TC-CAP-10 retired.
+
+PR #381 by ponkritz.
+
 ## v23.8.0 — 2026-12-26
 
 **Added**
