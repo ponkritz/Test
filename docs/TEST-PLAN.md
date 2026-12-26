@@ -3428,6 +3428,20 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 
 **TC-OND-201 Look up a value in another On-Demand page** — Req OND-201 — L1 `formula-lookup.test.mjs` ("OND-201: a Formula column of an On-Demand page looks in another page — table, export, published page, Set up columns and Start from a file; the pages looked in never reach the page file (TC-OND-201)"); E2E `on-demand-formula.e2e.mjs` ("TC-OND-201: a Tool Owner adds a Formula column with XLOOKUP to an On-Demand page — live preview, an unknown page refused, the table shows the values of the other page").
 
+**TC-OND-202 The list of functions and totals from another page** — Req OND-206, OND-205, OND-202, OND-203, OND-147 — E2E `on-demand-formula.e2e.mjs` ("TC-OND-202: a Tool Owner finds COUNTIFS in the list of functions, counts the rows of another page and shows TEXT and IFERROR results — preview, table, the file with formulas only"); browser check at 360 px: the list is one column and the page does not scroll sideways.
+
+**TC-OND-203 Number functions** — Req OND-202, QFC-20 — L1 `formula-functions.test.mjs` ("OND-202: the number functions give the Excel values; an empty column is left out of SUM, AVERAGE, MIN and MAX (TC-OND-203)").
+
+**TC-OND-204 Text functions** — Req OND-202, QFC-20 — L1 `formula-functions.test.mjs` ("OND-202: the text functions give the Excel values, count characters and never make an endless text (TC-OND-204)").
+
+**TC-OND-205 Choice functions** — Req OND-203, QFC-20 — L1 `formula-functions.test.mjs` ("OND-203: IFS, SWITCH, IFERROR and ISBLANK choose a value; a formula that is not valid is never hidden by IFERROR (TC-OND-205)").
+
+**TC-OND-206 Working-day functions** — Req OND-204, QFC-20 — L1 `formula-functions.test.mjs` ("OND-204: the working-day functions agree with a count day by day, in both directions (TC-OND-206)").
+
+**TC-OND-207 Totals from another On-Demand page** — Req OND-205, QFC-20 — L1 `formula-functions.test.mjs` ("OND-205: COUNTIFS, SUMIFS and AVERAGEIFS total the rows of another page that match; hidden rows left out, currencies never mixed (TC-OND-207)"; "OND-205: totals stay fast — 5,000 rows over a page of 5,000 rows, and a match of many * (TC-OND-207)").
+
+**TC-OND-208 Every listed function is known** — Req OND-206, QFC-20 — L1 `formula-functions.test.mjs` ("OND-206: every function of the list is known, has an example that is valid, and nests without the work doubling (TC-OND-208)").
+
 **TC-OND-103 Grouped and filtered On-Demand rows: drawer, search and Export** — Req OND-132, UI-25, UI-26 — E2E `table-group-filter.e2e.mjs` ("TC-OND-103: on a grouped and filtered On-Demand table a row opens in the drawer with Previous / Next in the order shown, a text filter works with the search, and Export writes the filtered rows in the order of the groups"); browser check: group an On-Demand page by a Multi-select column and filter a text column:
 - A row opens in the drawer with "n of m" over the rows shown; Edit, Hide and a row locked by someone else (TC-OND-30) behave as without grouping.
 - Export (Excel and CSV) holds the filtered rows once each, in group order, without rows in closed groups (TC-UI-25), with a hidden grouped-by column included.
@@ -7783,6 +7797,11 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | OND-162 | TC-OND-160, TC-OND-163 |
 | OND-163 | TC-OND-161, TC-OND-163 |
 | OND-201 | TC-OND-201 |
+| OND-202 | TC-OND-202, TC-OND-203, TC-OND-204 |
+| OND-203 | TC-OND-202, TC-OND-205 |
+| OND-204 | TC-OND-206 |
+| OND-205 | TC-OND-202, TC-OND-207 |
+| OND-206 | TC-OND-202, TC-OND-208 |
 | CON-103 | TC-OND-06, TC-OND-07, TC-OND-13, TC-PUB-01 |
 | CON-104 | TC-CON-65 |
 | CON-105 | TC-CON-66, TC-CON-113 |
@@ -8659,6 +8678,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | QFC-17 | TC-QFC-01, TC-QFC-15 |
 | QFC-18 | TC-QFC-16, TC-QFC-15 |
 | QFC-19 | TC-QFC-17 |
+| QFC-20 | TC-OND-203, TC-OND-204, TC-OND-205, TC-OND-206, TC-OND-207, TC-OND-208 |
 | PIS-01 | TC-PIS-01, TC-PIS-02, TC-PIS-20 |
 | PIS-02 | TC-PIS-03, TC-PIS-04, TC-PIS-19, TC-PIS-20 |
 | PIS-03 | TC-PIS-05, TC-PIS-06, TC-PIS-19, TC-PIS-20 |
@@ -8772,7 +8792,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-34 | TC-EPS-01, TC-EPS-02, TC-EPS-03, TC-EPS-04, TC-EPS-05, TC-EPS-08, TC-EPS-09, TC-EPS-10, TC-EPS-11 |
 | UC-35 | TC-ADM-01, TC-ADM-02, TC-ADM-03 |
 | UC-36 | TC-STT-01, TC-STT-02, TC-STT-03, TC-STT-04, TC-STT-05, TC-STT-06 |
-| UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…158, TC-OND-201, TC-CHT-01…42, TC-CHT-50…79, TC-UI-20, TC-UI-25 |
+| UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…158, TC-OND-201…208, TC-CHT-01…42, TC-CHT-50…79, TC-UI-20, TC-UI-25 |
 | UC-38 | TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-CHT-73…79, TC-DSH-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-PGB-01…31, TC-TVL-12, TC-TVL-23, TC-TVL-47, TC-PGB-34, TC-PGB-35, TC-PGB-36, TC-PGB-37, TC-PGB-38, TC-PGB-01…33, TC-PGB-39, TC-PGB-40, TC-PGB-41, TC-PGB-45…48 |
 | UC-39 | TC-TVL-01…51, TC-TVL-01…33, TC-TVL-01…40, TC-TVL-54, TC-TVL-68, TC-TVL-64…67, TC-CON-125, TC-TVL-69, TC-TVL-70, TC-TVL-71…74, TC-TVL-90, TC-TVL-91 |
 | UC-40 | TC-CON-110, TC-CON-111, TC-EPS-10, TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-PIR-260…315, TC-PIR-319…343, TC-PIR-319…346, TC-PIR-347, TC-PIR-348, TC-PIR-355…357, TC-PIR-359…369, TC-PIR-370…374, TC-PIR-375, TC-PIR-376…393, TC-PIR-395…404, TC-REC-16, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-SET-42, TC-UI-27, TC-UI-29, TC-PIR-376…382, TC-PIR-406, TC-PIR-407, TC-PIR-408…410 |
@@ -8789,7 +8809,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-51 | TC-RCF-01…19, TC-REC-01 |
 | UC-52 | TC-RFE-01…07 |
 | UC-54 | TC-PAL-01…14, TC-CAP-31, TC-CAP-32, TC-CAP-37 |
-| UC-55 | TC-QFC-01…17 |
+| UC-55 | TC-QFC-01…17, TC-OND-203…208 |
 | UC-56 | TC-PIS-01…20, TC-PIS-22…27, TC-CHT-77 |
 | UC-57 | TC-BRD-01…09, TC-BRD-10, TC-BRD-11, TC-BRD-12, TC-BRD-13, TC-SET-13, TC-BRD-14, TC-BRD-25 |
 | UC-58 | TC-PGR-01, TC-PGR-02, TC-PGR-03, TC-PGR-04, TC-PGR-06, TC-PGR-07 |

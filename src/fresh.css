@@ -1027,6 +1027,15 @@ th .info-button{margin-left:4px;padding:0 6px;font-size:10px}
 .od-formula textarea{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;min-height:2.6em}
 .od-formula-columns{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
 .od-formula-columns small{color:var(--muted)}
+.od-functions summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--accent-text)}
+.od-functions input{margin:6px 0;max-width:280px}
+.od-functions-list{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:12px}
+.od-functions-group{display:block;margin-top:6px;color:var(--text-2)}
+.od-functions-list ul{list-style:none;margin:2px 0 6px;padding:0}
+.od-functions-list li{display:grid;grid-template-columns:110px minmax(0,1fr) minmax(0,1fr);gap:2px 12px;align-items:baseline;padding:3px 0;border-top:1px solid var(--line-soft)}
+.od-functions-list li .text-button{justify-self:start}
+.od-functions-list code{overflow-wrap:anywhere;color:var(--text-2)}
+@media (max-width:640px){.od-functions-list li{grid-template-columns:minmax(0,1fr)}}
 .od-formula-preview small{color:var(--muted)}
 .od-formula-preview ul{margin:4px 0 0;padding-left:18px;font-size:12px}
 .od-formula-error{white-space:normal}

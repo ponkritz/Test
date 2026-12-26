@@ -1116,6 +1116,17 @@ Detail for OND-xx requirements goes here.
 
 Like Excel, `EDATE` keeps a month-end inside the month (31 Jan + 1 month is 28 Feb, or 29 in a leap year) and cuts a decimal number of months to whole months (1.9 becomes 1). `DATE` refuses an impossible date such as 31 April; `DATEDIF` gives no value when the end is before the start. A row whose date or number is empty shows **"—"** with the reason on hover. The months and numbers are Number or Currency columns (or calculations); a Text column there is refused with the reason (OND-152).
 
+*Functions of a formula (OND-202…OND-206, QFC-20)*
+
+- **Files:** `src/onDemandFormula.ts` reads and checks a formula and has the operators and date functions; `src/formulaFunctions.ts` has the list of all functions and the number, text, choice and working-day functions; `src/formulaPages.ts` has the lookups and totals of another page.
+- **Rounding:** a half goes away from zero. Numbers are first cut to 15 digits, as Excel calculates, so `INT(4.35 * 100)` is 435.
+- **Text:** functions count characters, so an emoji is one. SEARCH ignores case and knows no `*` or `?`. SUBSTITUTE keeps case.
+- **TEXT:** knows the number formats `0`, `000`, `0.00`, `#,##0`, `#,##0.00` and `0%`, and the date parts yyyy, yy, mmmm, mmm, mm, m, dddd, ddd, dd and d with English names. Another format is refused.
+- **Different from Excel:** an empty number or date gives "—", not 0. SUM, AVERAGE, MIN and MAX leave out empty columns, and give "—" when all are empty.
+- **IFERROR** catches a row without a value only. An unknown column or page is still refused, so a mistake is not hidden.
+- **Totals:** each column of a page is read once per loaded page (`readColumn`). A match on a whole value uses an index; other matches go through the rows. `*` and `?` are matched in one pass with one step back, so no pattern can be slow. `~*` means the sign itself.
+- **Match on a Multi-select:** each value alone or all together. `<>` means that none is the value.
+
 *User guide: On-Demand pages → Built-in lists: the QE list from Azure DevOps*
 
 1. In **Admin → Feature setup → Lists**, under the Value lists, the panel **Team lists from Azure DevOps** lists the team lists. **＋ New list…**: give the list a name (e.g. *QE team*), check the server and project (your Time Writing connection's to start with), type the team and press **↻ Read the team**. The members are listed (with their emails as a hint); **Save to Git** saves the list for everyone — names and Azure DevOps ids only, no emails.
