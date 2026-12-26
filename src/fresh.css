@@ -1758,3 +1758,4 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 .dash-filters :is(.dash-select,.inline-select) :is(input,select){font-size:13px;letter-spacing:0;text-transform:none;border-color:var(--border-strong,var(--line))}
 .dash-filters select[aria-label="Period"]{min-width:0;width:170px}
 .page-actions .view-for-everyone,.page-actions .view-for-everyone .button-row{margin:0}
+.panel+.dash-filters{margin-top:16px}

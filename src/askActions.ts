@@ -43,7 +43,7 @@ export const pageTasks: Record<Page, Task[]> = {
   home: [], admin: [], docs: [['Search documents']],
   mydash: [['Set the default layout', 'layout.defaults']],
   teamcapacity: [['Compare planned and actual hours'], ['Review workload'], publish, exportTable],
-  pulse: [['Compare periods'], ['Edit monthly pack text', 'pack.text'], exportTable],
+  pulse: [['Compare periods'], ['Edit monthly pack text', 'pack.text'], ['Open a monthly snapshot'], ['Save the monthly snapshot', 'pulse.snapshot'], ['Choose the pages in the snapshot', 'pulse.snapshot'], exportTable],
   pireview: [['Review features'], ['Conduct PI Review meeting', 'pireview.conduct'], ['Post team reviews', 'pireview.post', 'work.comment'], ['Set up PI Review', 'pireview.setup']],
   people: [['Edit people', 'people.edit'], exportTable],
   mypireview: [['Write a review', 'work.comment']],

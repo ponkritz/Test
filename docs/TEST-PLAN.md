@@ -7057,6 +7057,31 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 
 **TC-HLP-09 No request, loaded on demand, only places one may open** — Req HLP-01, HLP-05, HLP-06, HLP-09 — L1 `ask-the-app.test.mjs` ("HLP-09: in the browser only — the answer code makes no request and holds no key; the drawer loads on demand (TC-HLP-09)"); `bundle-split.test.mjs` (TC-PERF-01). Expected: the answer code and the drawer (`src/askTheApp.ts`, `src/components/AskTheApp.tsx`) make no request, name no http(s) address and use no browser storage; the button needs the Documentation page; Go to … → is offered only for allowed pages and Settings sections, Open in Documentation → only with the Documentation page; the drawer never asks to discard. Inspection: the built main script `index-*.js` holds no passage text and stays under 300,000 bytes compressed.
 
+### 6.52 The monthly snapshot of Pulse Check
+
+**TC-PSN-01 The month due and what the snapshot waits for** — Req PSN-01, PSN-03 — L1 `pulse-snapshot.test.mjs` ("PSN-01: from the 15th the previous month is due, before it the month before that, also over a year (TC-PSN-01)"; "PSN-03: it waits for hours read from the 15th and release data read after the month; from the 20th only release data may be older (TC-PSN-01)")
+
+**TC-PSN-02 The content, the file and the workbook** — Req PSN-02, PSN-03, PSN-04, PSN-06, PSN-07, PSN-09 — L1 `pulse-snapshot.test.mjs` ("PSN-02, PSN-04: a snapshot holds the releases, work, hours by name and by name and stream, members and gaps as finished tables, and reads back the same (TC-PSN-02)"; "PSN-03, PSN-09: a page chosen that cannot be read is waited for and named, never left out silently (TC-PSN-02)"; "PSN-07: the workbook has a cover sheet and one sheet per table, with unique names of at most 31 characters (TC-PSN-02)"; "PSN-06: a file that is not the snapshot of its month is refused as a whole with the reason (TC-PSN-02)")
+
+**TC-PSN-03 The right and the list of pages** — Req PSN-05, PSN-09 — L1 `pulse-snapshot.test.mjs` ("PSN-05: Tool Owner, Admin and People Manager may save a snapshot and choose its pages, other roles not; an older file gives it to them, a newer one keeps what it says (TC-PSN-03)"; "PSN-09: the pages of the snapshot — every part without a file, the saved list with one, a damaged list refused (TC-PSN-03)")
+
+**TC-PSN-04 Saved once by itself and shown read-only** — Req PSN-01, PSN-02, PSN-04, PSN-06 — **UAT** — E2E `pulse-snapshots.e2e.mjs` ("TC-PSN-04: the app saves the month due once by itself; Pulse Check → Monthly snapshots shows it read-only by page, name and stream, and a later start writes nothing")
+- Pre: a Tool Owner, Admin or People Manager; Git storage connected; Time Writing fetched on or after the 15th; no snapshot of the month due.
+- Steps, each with its expected result:
+  1. Start the app; wait for the data. Expected: Background jobs says the snapshot of the month is saved.
+  2. Pulse Check → Monthly snapshots. Expected: the month, who saved it and when; Releases per stream.
+  3. Page: Utilization. Expected: Hours by name and stream. Nothing can be edited.
+  4. Reload the app. Expected: no second save; the same figures.
+
+**TC-PSN-05 Choose the pages; a viewer** — Req PSN-05, PSN-09 — **UAT** — E2E `pulse-snapshots.e2e.mjs` ("TC-PSN-05: who has the right adds and removes pages for the next snapshots; the saved month keeps its pages; a Scrum Master sees the snapshot and cannot change it")
+- Pre: a saved snapshot.
+- Steps, each with its expected result:
+  1. Edit pages…, tick Risks, untick Time Writing gaps, Save to Git. Expected: the new list; the saved month still has Gaps.
+  2. Edit pages…, untick all. Expected: Save to Git is disabled with the reason.
+  3. As a Scrum Master, open the tab. Expected: the snapshot; Edit pages… is disabled with the reason.
+
+**TC-PSN-06 Save it by hand when data is missing** — Req PSN-03, PSN-08 — E2E `pulse-snapshots.e2e.mjs` ("TC-PSN-06: with older hours the app saves nothing by itself; the tab names what it waits for, and Save snapshot… saves it after a confirmation")
+
 ## 7. Requirements coverage matrix
 
 | Requirement | Test cases |
@@ -8676,6 +8701,15 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | RIN-01 | TC-RIN-01, TC-RIN-04 |
 | RIN-02 | TC-RIN-02, TC-RIN-03, TC-RIN-04 |
 | RIN-03 | TC-RIN-02, TC-RIN-04 |
+| PSN-01 | TC-PSN-01, TC-PSN-04 |
+| PSN-02 | TC-PSN-02, TC-PSN-04 |
+| PSN-03 | TC-PSN-01, TC-PSN-02, TC-PSN-06 |
+| PSN-04 | TC-PSN-02, TC-PSN-04 |
+| PSN-05 | TC-PSN-03, TC-PSN-05 |
+| PSN-06 | TC-PSN-02, TC-PSN-04 |
+| PSN-07 | TC-PSN-02 |
+| PSN-08 | TC-PSN-06 |
+| PSN-09 | TC-PSN-02, TC-PSN-03, TC-PSN-05 |
 | DSC-01 | TC-DSC-01 |
 | DSC-02 | TC-DSC-02, TC-DSC-15, TC-DSC-45, TC-DSC-46 |
 | DSC-03 | TC-DSC-03, TC-DSC-20, TC-DSC-21, TC-DSC-27, TC-DSC-40, TC-DSC-45, TC-DSC-47 |
@@ -8878,7 +8912,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04, TC-DOC-05, TC-DOC-06, TC-DOC-07, TC-DOC-13, TC-DOC-14, TC-DOC-18 |
 | UC-21 | TC-SCR-01, TC-NAV-53, TC-NAV-54, TC-NAV-55, TC-NAV-60, TC-CON-105, TC-CON-112, TC-NAV-61, TC-NAV-65 |
 | UC-22 | TC-ACC-01, TC-ACC-02, TC-CON-57, TC-CON-58, TC-CON-63, TC-CON-64, TC-CON-65, TC-CON-66, TC-PGB-06, TC-GIT-15, TC-MYD-07, TC-CON-70, TC-CON-71, TC-LST-07, TC-CON-73, TC-CON-90, TC-CON-91, TC-CON-92, TC-CON-93, TC-CON-94, TC-CON-95, TC-CON-110, TC-CON-113, TC-CON-124, TC-CON-127, TC-CON-129 |
-| UC-24 | TC-PCK-01…10 |
+| UC-24 | TC-PCK-01…10, TC-PSN-01…06 |
 | UC-25 | TC-WSP-01…07 |
 | UC-26 | TC-CON-102, TC-MYD-01…05, TC-MYD-38, TC-MYD-39, TC-MYD-40, TC-MYD-07, TC-MYD-08, TC-MYD-09, TC-MYD-10, TC-MYD-11, TC-MYD-15, TC-MYD-16, TC-MYD-17, TC-MYD-18, TC-MYD-19, TC-MYD-20, TC-MYD-21, TC-QV-31, TC-QV-32, TC-QV-33, TC-QV-34, TC-QV-35, TC-QV-36, TC-QV-37, TC-QV-47, TC-QV-48, TC-QV-57, TC-QV-58, TC-QV-59, TC-QV-65…69, TC-UI-17, TC-QV-82, TC-QV-86…90, TC-QV-91, TC-QV-92, TC-QV-95, TC-QV-98, TC-MYD-22, TC-MYD-23, TC-MYD-24, TC-MYD-25, TC-QV-100, TC-QV-101, TC-QV-102, TC-QV-103, TC-UI-66 |
 | UC-27 | TC-HIS-01…11, TC-PIR-158, TC-CAP-49 |

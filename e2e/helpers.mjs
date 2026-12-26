@@ -70,10 +70,10 @@ export const rolesFile = (role = 'Tool Owner') => ({ type: 'file', encoding: 'ba
 // scenarios that change people: the planning data as its part files (setup/…, GIT-43), access.json (by default everyone a
 // Tool Owner) and any other files; git: { repo, email } connects this browser to it (the token, the work email) before
 // the first load.
-export function peopleRepo({ profiles = {}, capacity = {}, policy, files = {} } = {}) {
+export function peopleRepo({ profiles = {}, capacity = {}, policy, files = {}, monthlySnapshot } = {}) {
   const parts = splitPlanning(planningData({ baselineRules: [], releaseScopes: [], resourceProfiles: profiles, capacitySettings: normalizeCapacitySettings(capacity) }))
   const roles = policy ?? (() => { const fallback = defaultPolicy(); fallback.defaultRole = 'Tool Owner'; return fallback })()
-  return fakeGitHub({ files: { 'access.json': serializeAccess(roles), ...Object.fromEntries(planningParts.map(({ part, file }) => [`setup/${file}`, parts[part]])), ...files } })
+  return fakeGitHub({ monthlySnapshot, files: { 'access.json': serializeAccess(roles), ...Object.fromEntries(planningParts.map(({ part, file }) => [`setup/${file}`, parts[part]])), ...files } })
 }
 // PAL-04: the synthetic sample's work items and people, NOT marked as the sample (so People and access can save), with the
 // planning data and the roles in a fake data repository: the scenarios that change people on the sample's data.
@@ -82,9 +82,9 @@ export function sampleOnGitState() {
   const sample = sampleDataset({ organization: preset.organization, project: preset.project, team: preset.team }, new Date().toISOString().slice(0, 7))
   return { ...seedState, azureWorkItems: sample.items, azureBacklogScope: { ...sample.scope, sample: false }, releaseSource: sample.releaseSource, releasePlans: sample.releasePlans, resourceProfiles: sampleProfiles }
 }
-export async function openSampleOnGit(app, { email = 'lead@example.com', policy, profiles = sampleProfiles, capacity, ...options } = {}) {
-  const repo = peopleRepo({ policy, profiles, capacity })
-  const opened = await openPage(app, { ...options, git: { repo, email }, initArg: sampleOnGitState(), init: (data) => {
+export async function openSampleOnGit(app, { email = 'lead@example.com', policy, profiles = sampleProfiles, capacity, files, state = sampleOnGitState(), monthlySnapshot, ...options } = {}) {
+  const repo = peopleRepo({ policy, profiles, capacity, files, monthlySnapshot })
+  const opened = await openPage(app, { ...options, git: { repo, email }, initArg: state, init: (data) => {
     if (!sessionStorage.getItem('sample-on-git')) { localStorage.setItem('demand-planning-mvp-v1', JSON.stringify(data)); sessionStorage.setItem('sample-on-git', 'loaded') }
   } })
   return { ...opened, repo }

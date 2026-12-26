@@ -28,6 +28,12 @@ export function setTableFormulasGuard(allowed: boolean) { tableFormulasAllowed =
 export const tableFormulasBlockedText = 'Not saved: only people with “Table, chart and page defaults” can change the Formula columns of the tables. Nothing was changed in Git.'
 export function assertCanChangeTableFormulas() { if (!tableFormulasAllowed) throw new Error(tableFormulasBlockedText) }
 
+// PSN-05: a monthly snapshot of Pulse Check is written and its pages are chosen only by who has pulse.snapshot, never in
+// View as; useAccess sets it, fail closed until a policy is loaded.
+let snapshotsAllowed = false
+export function setPulseSnapshotsGuard(allowed: boolean) { snapshotsAllowed = allowed }
+export function assertCanSavePulseSnapshot() { if (!snapshotsAllowed) throw new Error('Not saved: only people with “Pulse Check: save the monthly snapshot and choose its pages” can do this. Nothing was changed in Git.') }
+
 // BRD-02, BRD-11: the broadcasts (broadcasts.json) are written only while the viewer may manage them (broadcast.manage),
 // never in View as; useAccess sets it, fail closed until a policy is loaded.
 let broadcastsAllowed = false

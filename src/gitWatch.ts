@@ -38,6 +38,8 @@ const fileNames: [RegExp, string][] = [
   [/(^|\/)other-views\/[^/]+\.json$/, 'Your Other views'],
   [/(^|\/)monthly-pack-setup\.json$/, 'Monthly pack setup'],
   [/(^|\/)monthly-pack\/(\d{4}-\d{2})\.json$/, 'Monthly pack $2'],
+  [/(^|\/)pulse-snapshots\/(\d{4}-\d{2})\.json$/, 'Pulse Check snapshot $2'],
+  [/(^|\/)pulse-snapshots\/setup\.json$/, 'Pages of the Pulse Check snapshot'],
   [/(^|\/)personal-views-defaults\.json$/, 'Default views'],
   [/(^|\/)personal-views\/[^/]+\.json$/, 'Your views'],
   [/(^|\/)history-hours\.json$/, 'Historical hours'],
@@ -142,6 +144,8 @@ export function pagesOfFile(path: string, planningPath: string, dashboardsReadin
   if (/^other-views\/[^/]+\.json$/.test(name)) return { pages: ['admin:connections', 'admin:storage'], loader: 'connections' }
   if (name === 'azure-views.json') return { pages: ['admin:connections', 'admin:storage'], loader: 'connections' }
   if (name === 'monthly-pack-setup.json' || /^monthly-pack\/\d{4}-\d{2}\.json$/.test(name)) return { pages: ['pulse', 'admin:pages'], loader: 'monthlyPack' }
+  // PSN-02: a snapshot is written once and read when its tab opens: it never raises a notice.
+  if (/^pulse-snapshots\//.test(name)) return { pages: [], loader: 'none' }
   if (name === 'history-hours.json') return { pages: [...reportPages, 'admin:storage'], loader: 'history' }
   // TVL-02: the Tool Validations master list is shown on its Release page (a read-only view of the board page).
   if (name === 'tool-validations.json') return { pages: ['board'], loader: 'toolValidations' }
