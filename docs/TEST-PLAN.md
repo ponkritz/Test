@@ -309,7 +309,7 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-NAV-30 Duplicate connections** — Req NAV-30 — L1 `view-definitions.test.mjs` ("duplicate connections: same server, project, role and query …"; "duplicates: the copy from Git is kept over a preset copy and a local one; saving a duplicate is refused").
 
-**TC-NAV-31 Phones and tablets** — Req NAV-31 — browser check at 390 × 844 and 820 × 1180: the menu opens from ☰ as an off-canvas panel with a backdrop and closes on a page change; tablets show the narrow menu rail; Dashboard tabs scroll sideways; no page scrolls horizontally. **UAT**
+**TC-NAV-31 Phones and tablets** — Req NAV-31 — browser check at 390 × 844 and 820 × 1180: the menu opens from ☰ as an off-canvas panel with a backdrop and closes on a page change; tablets show the narrow menu rail with a name under each icon; Dashboard tabs scroll sideways; no page scrolls horizontally. **UAT**
 
 **TC-NAV-32 Other views in the menu** — Req NAV-32, NAV-17 — L1 `connections.test.mjs` ("Other views: read-only views and Windchill exports that are not a default stream, from the cloud or on-prem"); browser check: add an on-prem connection named e.g. "Risk register" with Show in menu on: it appears under Other views (not under Release Details), opens its view, and the heading is highlighted while it is collapsed and the view is open; with Show in menu off it disappears, and the heading is hidden when empty. **UAT**
 
@@ -1380,6 +1380,8 @@ Cases marked **UAT** are also run in acceptance testing.
 **TC-QV-117 Pulse Check — Export of the charts and the period tables** — Req QV-131, QV-110, QV-128, UI-10, CON-94 — L1 `pulse-yoy.test.mjs` ("QV-130, QV-131: Years 3 adds the year before last; the Table view and its CSV hold every line, the Total and Change, formulas neutralised (TC-QV-116, TC-QV-117)"); E2E `pulse-yoy.e2e.mjs` ("TC-QV-102: Pulse Check → Year — completed releases per month and cumulative, 2026 against 2025, shown by default; the months add up to the period table’s Total"); Expected: the monthly Table view holds Month, each period, Change and a Total row; the cumulative one each period's month and running total. A CSV cell starting like a formula (`=HYPERLINK(…)`) is written with an apostrophe first. In the browser Export ▾ → CSV (.csv) on the cumulative panel saves `Completed-releases-2026-and-2025-cumulative.csv` with the header “Month,2026 month,2026 cumulative,2025 month,2025 cumulative”; Chart image (.png) saves a PNG of the same name; the monthly panel's and the period table's CSV end with “Total,5,3”. Browser check at 1440 px (light and dark): the PNG shows the title, the legend and the lines on white in the light theme's colours, at twice the size. In the Table view Chart image (.png) is disabled with its reason. Excel (.xlsx) opens with the same rows. A person without “Export tables” sees no Export. The result is listed in Background jobs.
 
 **TC-QV-118 State, Type and People as filters** — Req QV-132, QV-06 — **UAT** — E2E `documents-and-data.e2e.mjs` ("TC-QV-118: a stream’s Releases table has State, Type and People as filters with their counts, no summary rows; they narrow the table and Reset filters shows all").
+
+**TC-QV-119 A stream without data is not 0** — Req QV-133 — L1 `ui-gaps.test.mjs` ("QV-133: a stream not set up or not fetched has no count; a real 0 and an entered count stay (TC-QV-119)"); E2E `ui-gaps.e2e.mjs` ("TC-QV-119: streams that are not set up show — and are named beside the total").
 - Steps: open Digital Platform (Releases), then Clinical Platform, Interoperability and Content / Model Releases (Source data) with All months; choose a Type, then a person; Reset filters.
 - Expected: no State / Type / People rows above the table; each filter lists its values with the number of rows; the count line says "n of m items · filtered · x overdue · y changed in 7 days"; Reset filters shows every row.
 
@@ -1479,11 +1481,11 @@ TC-OVR-01 to TC-OVR-03 tested the earlier Overview and are **retired** with OVR-
 
 **TC-CAP-09 Remove a person; who counts in capacity** — Req CAP-33, CAP-34 — L1 `capacity.test.mjs` ("CAP-33: a person removed in Resources is left out of capacity, utilization and team totals (hours too), listed apart; restore brings them back"); E2E `shell.e2e.mjs` ("TC-CAP-09: Capacity & time shows who counts in the month's capacity; Not part of the team takes a person out of capacity, Restore brings them back": from the person's drawer; the person is listed under the Status filter "Not part of the team") — **UAT**; browser check with real data: Capacity & time → Capacity shows "Capacity in <Month>: n people, X h available" and Info lists the people. In People mark a person Not part of the team: it is written to `setup/people.json` at once, no Save to Git (PAL-04). The count drops by one, and Pulse Check → Last month and Team Capacity Utilization tile no longer count them. Reload in another browser: still removed. Restore, also written at once, brings them back.
 
-**TC-CAP-10 Old Calculation tab** — Req CAP-35 — L1 `capacity.test.mjs` ("CAP-35/36: Old Calculation — every hour (absence, holidays, NPRA included) against working days × funded hours − Standard Hours; status from planned") ; E2E `shell.e2e.mjs` ("TC-MYD-05: Team Capacity shows six headline tiles; each opens its analysis; Delivery opens Pulse Check": the Old Calculation tab lists people with the eight columns and a Month choice) — **UAT**; browser check with real data: Team Capacity → Old Calculation, choose a month. For one person check by hand: Net Capacity = working days × 8 h − Standard Hours (CAP-36, TC-CAP-11); Planned and Actual Hours include PTO, holidays and NPRA; the two utilisations and Available Hours. Status follows the Planned Utilisation.
+**TC-CAP-10 Old Calculation tab** — Req CAP-35 — L1 `capacity.test.mjs` ("CAP-35/36: Old Calculation — every hour (absence, holidays, NPRA included) against working days × funded hours − Standard Hours; status from planned") ; E2E `shell.e2e.mjs` ("TC-MYD-05: Team Capacity shows three headline tiles; each opens its analysis; Delivery opens Pulse Check": the Old Calculation tab lists people with the eight columns and a Month choice) — **UAT**; browser check with real data: Team Capacity → Old Calculation, choose a month. For one person check by hand: Net Capacity = working days × 8 h − Standard Hours (CAP-36, TC-CAP-11); Planned and Actual Hours include PTO, holidays and NPRA; the two utilisations and Available Hours. Status follows the Planned Utilisation.
 
-**TC-CAP-11 Standard Hours and their breakup** — Req CAP-36, CAP-35 — L1 `capacity.test.mjs` ("CAP-35/36: Old Calculation — every hour (absence, holidays, NPRA included) against working days × funded hours − Standard Hours; status from planned") ; E2E `shell.e2e.mjs` ("TC-MYD-05: Team Capacity shows six headline tiles; each opens its analysis; Delivery opens Pulse Check": Standard Hours: 32h shown; Edit Standard Hours with Team meetings 8 h and Admin 16 h shows a 24 h total; Save shows the breakup and the first Net Capacity grows by 8 h) — **UAT**; browser check with real data: Team Capacity → Old Calculation shows Standard Hours: 32h and Net Capacity = working days × 8 h − 32 h. As an Admin, Edit Standard Hours, enter the real breakup, Save, Save to Git, reload in another browser: same breakup and figures. A role without shared-settings rights sees no Edit.
+**TC-CAP-11 Standard Hours and their breakup** — Req CAP-36, CAP-35 — L1 `capacity.test.mjs` ("CAP-35/36: Old Calculation — every hour (absence, holidays, NPRA included) against working days × funded hours − Standard Hours; status from planned") ; E2E `shell.e2e.mjs` ("TC-MYD-05: Team Capacity shows three headline tiles; each opens its analysis; Delivery opens Pulse Check": Standard Hours: 32h shown; Edit Standard Hours with Team meetings 8 h and Admin 16 h shows a 24 h total; Save shows the breakup and the first Net Capacity grows by 8 h) — **UAT**; browser check with real data: Team Capacity → Old Calculation shows Standard Hours: 32h and Net Capacity = working days × 8 h − 32 h. As an Admin, Edit Standard Hours, enter the real breakup, Save, Save to Git, reload in another browser: same breakup and figures. A role without shared-settings rights sees no Edit.
 
-**TC-CAP-12 Shared-time groups on or off in the Old Calculation** — Req CAP-37, CAP-35 — L1 `capacity.test.mjs` ("CAP-37: Old Calculation — an unticked shared-time group (All, All-<Region>) leaves Planned and Actual Hours") ; E2E `shell.e2e.mjs` ("TC-MYD-05: Team Capacity shows six headline tiles; each opens its analysis; Delivery opens Pulse Check": All, All-India, All-Netherlands and All-US ticked by default; All-India can be unticked and ticked again) — **UAT**; browser check with real data: Team Capacity → Old Calculation, untick All-India. An India person's Planned and Actual Hours drop by the All-India hours shown; others do not change; Pulse Check and Workload do not change. Save to Git and reload elsewhere: still unticked.
+**TC-CAP-12 Shared-time groups on or off in the Old Calculation** — Req CAP-37, CAP-35 — L1 `capacity.test.mjs` ("CAP-37: Old Calculation — an unticked shared-time group (All, All-<Region>) leaves Planned and Actual Hours") ; E2E `shell.e2e.mjs` ("TC-MYD-05: Team Capacity shows three headline tiles; each opens its analysis; Delivery opens Pulse Check": All, All-India, All-Netherlands and All-US ticked by default; All-India can be unticked and ticked again) — **UAT**; browser check with real data: Team Capacity → Old Calculation, untick All-India. An India person's Planned and Actual Hours drop by the All-India hours shown; others do not change; Pulse Check and Workload do not change. Save to Git and reload elsewhere: still unticked.
 
 **TC-CAP-13 Utilization = utilized ÷ (contractual − absence)** — Req CAP-38, CAP-05, CAP-06, CAP-11, CAP-13, CAP-16, CAP-34 — L1 `capacity.test.mjs` ("CAP-38: Utilization = (work + trainings + other NPRA + common activities) ÷ (contractual − absence); NPRA split, checked against the maximum"; "holidays and common activities: mapped Epics / Features apply their month Tasks to everyone in scope"), `monthly-hours.test.mjs` ("monthly hours series spans the requested months and matches the capacity model per month") ; E2E `shell.e2e.mjs` ("TC-CAP-13: Pulse Check shows Utilization = utilized ÷ (contractual − absence) with Trainings and Other NPRA apart") — **UAT**; browser check with real data: Pulse Check → Last month → Who has capacity. For one person check Contractual = working days × 8 h; Absence = PTO + sick + unplanned + public holidays + other absence; Available = Contractual − Absence; Utilized = Work + Trainings + Other NPRA + Common activities; Utilization = Utilized ÷ Available. The team tile equals Σ Utilized ÷ Σ Available, and Team Capacity shows the same figure.
 
@@ -1620,7 +1622,7 @@ browser check: group the one-member Time Writing table by Type: each group row s
 **TC-CAP-60 The tabs of Team Capacity; Team overview is gone** — Req CAP-87, CAP-89, CAP-90, CAP-121, CAP-35, CAP-65, CAP-66, MYD-10, MYD-11 — **UAT** — L1 `pi-meeting-actions.test.mjs` ("TC-PIR-365: PIR-261 — PI Review Testing retired: no page, no area, no Role rights row; an access.json, pin, hidden entry or count naming it is read without an error; its key opens PI Review"); E2E `team-capacity-redesign.e2e.mjs` ("TC-CAP-60: Team Capacity opens on Overview and has all its tabs, each with its period; Team overview is not in the menu"; "TC-CAP-60: the rights of Team Capacity’s tabs — a Scrum Master reads Old Calculation, a Team Member has no Team Capacity")
 - Pre: synthetic sample; a Tool Owner (steps 1–3), a Scrum Master and a Team Member (step 4).
 - Steps, each with its expected result:
-  1. Open Team Capacity. Expected: the tabs Overview (chosen), Team members, Workload, Streams, Plan quality, Utilization, Old Calculation, Definitions, in this order; six headline tiles; a tile's link opens its tab.
+  1. Open Team Capacity. Expected: the tabs Overview (chosen), Team members, Workload, Streams, Plan quality, Utilization, Old Calculation, Definitions, in this order; six KPI tiles, then three tiles with a link; a tile's link opens its tab.
   2. Open each tab. Expected: Team members has the top-bar month and the Team workload table; every other tab has the filter row Year, Quarter, Month …, on the quarter of the top-bar month; a filter set on one is set on the others; Old Calculation has Edit Standard Hours for a Tool Owner.
   3. Look at the menu; open an old broadcast link to Team overview. Expected: no Team overview in the menu; the link opens Team Capacity.
   4. As a Scrum Master open Team Capacity → Old Calculation. Expected: no Edit Standard Hours ("changed by roles that manage shared settings"), the shared-time tick boxes disabled. As a Team Member look at the menu. Expected: no Team Capacity.
@@ -2130,6 +2132,8 @@ Stored keys, {GroupName} / {GroupShort}, General / Misc and test names keep the 
 **TC-SMP-02 Sample mode writes nothing; the reset asks first** — Req SMP-05, SMP-06 — L1 `sample-guard.test.mjs` ("OI-10: with the synthetic sample loaded, every write to Azure DevOps is refused before anything is sent (TC-SMP-02)"); E2E `shell.e2e.mjs` ("TC-SMP-02: Reset synthetic MVP data asks first and is recorded in History"); browser check: with the sample loaded, New Feature and Time Writing saves report that nothing is written.
 
 **TC-SMP-03 The sample user is a Tool Owner; ＋ Add page stays in this browser** — Req SMP-07, SMP-05 — L1 `small-fixes-batch.test.mjs` ("SMP-07: the sample user is a Tool Owner with every menu area and action; Azure DevOps and Git stay guarded (TC-SMP-03)"); E2E `sample-tool-owner.e2e.mjs` ("TC-SMP-03: the sample user is a Tool Owner — every page and ＋ Add page… work, the added page stays in this browser", "TC-SMP-03: with Git storage and a roles file, a Team Member who loads the sample keeps their own rights and nothing is written to Git"); L1 also "SMP-07: while the sample is loaded every Git write is refused before anything is sent (TC-SMP-03, SM-833)" ; browser check: with no roles file and no Git storage, Load synthetic sample shows Admin and every page; ＋ Add page… adds a page that opens and is in the menu, Background jobs says it is kept in this browser only; a reload without the sample no longer has it. A Team Member with a roles file gets ＋ Add page… offering only My Playground (the page stays in this tab) (PGB-90).
+
+**TC-SMP-04 Streams in the sample** — Req SMP-08, STR-07 — E2E `ui-gaps.e2e.mjs` ("TC-SMP-04: the sample’s Tool Owner adds and removes a stream; nothing is written to Git and it is gone after a reload").
 - Steps:
   1. From an empty state, press "Load synthetic sample".
   2. Repeat from Settings with real data saved, and cancel.
@@ -2447,6 +2451,18 @@ browser check: the forms in light and dark mode at 1440 and 390 px.
 
 **TC-UI-75 Saved settings as a list** — Req UI-90 — E2E `home-per-role.e2e.mjs` ("TC-UI-75: saved settings are a list — one line per setting, its Edit… at the right end; under each other on a narrow screen")
 
+**TC-UI-76 No page scrolls sideways** — Req UI-91, UI-92, NAV-31 — E2E `ui-gaps.e2e.mjs` ("TC-UI-76: no page scrolls sideways at 320, 768 and 1024 px; the tab row scrolls by itself").
+
+**TC-UI-77 The keyboard goes back when a pop-up closes** — Req UI-93, UI-18 — E2E `ui-gaps.e2e.mjs` ("TC-UI-77: a closed pop-up gives the keyboard back to what opened it, or to its menu’s button").
+
+**TC-UI-78 Names and own icons in the menu** — Req UI-94 — L1 `ui-gaps.test.mjs` ("UI-94: every built-in page in the menu has an icon of its own (TC-UI-78)"); E2E `ui-gaps.e2e.mjs` ("TC-UI-78: at tablet width every menu entry shows its name").
+
+**TC-UI-79 The top bar on a phone** — Req UI-95, UI-97 — E2E `ui-gaps.e2e.mjs` ("TC-UI-79: on a phone the whole top bar is on the screen; ⋯ opens the data status, the theme and the profile; backlog targets are 24 px").
+
+**TC-UI-80 Pop-up buttons stay in view** — Req UI-96 — E2E `ui-gaps.e2e.mjs` ("TC-UI-80: Cancel and Add page stay in view while the form scrolls").
+
+**TC-UI-81 Text is readable in light and dark** — Req UI-98, NAV-58 — L1 `ui-gaps.test.mjs` ("UI-98: text colours reach 4.5 : 1 on every surface, light and dark (TC-UI-81)", "NAV-58: white text on the record buttons reaches 4.5 : 1 (TC-UI-81)"); E2E `ui-gaps.e2e.mjs` ("TC-UI-81: the backlog table is dark in dark mode").
+
 **TC-UI-60 One Column options on every table** — Req UI-76, UI-08, UI-20, BKL-47 — **UAT** (UC-08, UC-14) — L1 `column-options.test.mjs` ("UI-76: the board's saved column list and a DataTable view open unchanged in Column options and come back the same (TC-UI-60)", "UI-76: DataTable and the QMS-0025 board use the one Column options pop-up; no Columns panel or second pop-up is left (TC-UI-60)", "UI-76: UI-STANDARDS §5 and the tables skill name Column options as the one building block (TC-UI-60)"; columns that no longer exist are dropped and new ones come last); E2E `column-options.e2e.mjs` ("TC-UI-60: the QMS-0025 board and the People list open the same Column options pop-up; a column hidden or shown there is kept after a reload").
 - Pre: the synthetic sample, the Tool Owner's rights.
 - Steps, each with its expected result:
@@ -2578,7 +2594,7 @@ browser check at 1440 and 1920 px: Risks, Improvements, AI Initiatives, an On-De
 
 **TC-MYD-04 Customize sections and menu** — Req MYD-06, MYD-07, MYD-08 — E2E `shell.e2e.mjs` ("TC-MYD-04: a person hides and moves the sections of My dashboard and pins a page to the menu; both survive a reload"); browser check (Git storage, work email): the file `personal-views/<email>.json` appears in Git and the layout comes back on another computer; an admin's "Use as default for everyone" applies to a person who changed nothing; the Dashboard and Pulse Check periods are remembered; Customize menu lists the pages under their menu groups with Pinned and In menu boxes; the sidebar shows Customize menu and View as… as full-width buttons like Desktop app.
 
-**TC-MYD-05 Team Capacity tiles and tabs** — Req MYD-10, MYD-11, MYD-12 — E2E `shell.e2e.mjs` ("TC-MYD-05: Team Capacity shows six headline tiles; each opens its analysis; Delivery opens Pulse Check"); unit tests of the calculations as before (`dashboard.test.mjs`, `insights.test.mjs`); inspection: the menu offers no Insights workspace and `src/workspace.ts` is gone.
+**TC-MYD-05 Team Capacity tiles and tabs** — Req MYD-10, MYD-11, MYD-12 — E2E `shell.e2e.mjs` ("TC-MYD-05: Team Capacity shows three headline tiles; each opens its analysis; Delivery opens Pulse Check"); unit tests of the calculations as before (`dashboard.test.mjs`, `insights.test.mjs`); inspection: the menu offers no Insights workspace and `src/workspace.ts` is gone.
 
 **TC-MYD-07 My dashboard with blocks of my own from every data source** — Req MYD-14, MYD-15, MYD-16, MYD-17, MYD-18, MYD-23, MYD-24 — **UAT** — E2E `my-dashboard.e2e.mjs` ("TC-MYD-07: My dashboard with blocks of my own from every data source — added, moved, resized, kept, private, per role, reset"; also at 4x CPU slowdown, CI-12), with the synthetic sample and a mocked GitHub:
 - The default My dashboard shows My hours, My open work, My streams and releases in order and no block.
@@ -6572,6 +6588,8 @@ Test data for this section (TD-REC): TD-RSK and TD-IMP, with a few risks, improv
 
 **TC-REC-30 A co-owner of Risks; a change in the drawer is in the History** — Req REC-29…REC-35, REC-02, REC-05, PGR-11 — **UAT** (UC-49) — L1 `records-owners-history.test.mjs` ("REC-32: an entry opens in the drawer from its row, with its fields and its History (ChangeHistory) last; Edit and Remove by the row’s rights (TC-REC-30)"); E2E `records-owners-history.e2e.mjs` ("TC-REC-30: the Tool Owner names a co-owner of Risks; a change made in the drawer is in the risk’s History; the co-owner changes anyone’s risk"). Pre: access.json with Tom Owner a Tool Owner and Tia Member a Team Member; risks/risks.json with one risk "Supplier delay" recorded by Ken Ito; the Time Writing data fetched. Steps: 1. As Tia open Risks; click the row. 2. As Tom open Risks, ⋯ → Page rights…, tick Tia Member under Co-owners, Save to Git. 3. Click the row; Edit; type a description; Save to Git. 4. As Tia open Risks; click the row. 5. Close the drawer; ⋯ → Page rights…. Expected: (1) no Change… on the row; the drawer's Edit is disabled with "You can change the risks you recorded; this one was recorded by Ken Ito."; (2) builtin-page-tabs.json holds Tia's work e-mail as the co-owner of Risks and no tabs; (3) the drawer says "No changes recorded yet" first; after the save risks/risks-history.json holds one entry by Tom Owner with Description: (empty) → the text, shown in the History; risks/risks.json keeps the risk's id; no e-mail address in the History; (4) Tia has Change… on Ken's risk and sees Tom's change in its History; (5) Page rights… is open to Tia, the Owner shown is the Tool Owner and everyone contributes (PGR-11); no page errors.
 
+**TC-REC-31 Your name first** — Req REC-36, RSK-07 — E2E `ui-gaps.e2e.mjs` ("TC-REC-31: without a known name the record buttons ask for it first and open My settings").
+
 ### 6.44 Content / Model Releases
 
 Test data for this section (TD-CMR): the synthetic sample with a Content connection, and an S&S IT Windchill export (CSV) whose Location column holds group folders at the 2nd folder — e.g. `/Models/GRP-A/Model X/1.0`, `/Models/GRP-A/Model X/v1.0`, `/Models/grp-b/Model Y`, `/Models/GRP-A` (a document directly in a group folder), `/Models/GRP-A 2/Model Q/1.0` (a similar name that must not match) and rows outside the group folders (fixture `e2e/fixtures/windchill-model-releases.csv`). Placeholder folder and model names only.
@@ -7321,6 +7339,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | QV-130 | TC-QV-116 |
 | QV-131 | TC-QV-117, TC-QV-102 |
 | QV-132 | TC-QV-118 |
+| QV-133 | TC-QV-119 |
 | QV-38 | TC-CON-42, TC-UI-61 |
 | OV-11 | TC-OV-11 |
 | OV-12 | TC-OV-12 |
@@ -7444,6 +7463,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | SMP-05 | TC-SMP-02 |
 | SMP-06 | TC-SMP-02 |
 | SMP-07 | TC-SMP-03 |
+| SMP-08 | TC-SMP-04 |
 | DOC-01…03, DOC-05 | TC-DOC-01 |
 | DOC-04, DOC-06…08 | TC-DOC-02 |
 | DOC-09…11 | TC-DOC-03 |
@@ -7527,6 +7547,14 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UI-88 | TC-UI-73 |
 | UI-89 | TC-UI-74 |
 | UI-90 | TC-UI-75 |
+| UI-91 | TC-UI-76 |
+| UI-92 | TC-UI-76 |
+| UI-93 | TC-UI-77 |
+| UI-94 | TC-UI-78 |
+| UI-95 | TC-UI-79 |
+| UI-96 | TC-UI-80 |
+| UI-97 | TC-UI-79 |
+| UI-98 | TC-UI-81 |
 | UI-82 | TC-UI-66 |
 | UI-83 | TC-UI-67 |
 | CI-01…04 | TC-INS-04, TC-CI-01 |
@@ -8613,6 +8641,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | REC-33 | TC-REC-27, TC-REC-30 |
 | REC-34 | TC-REC-28, TC-REC-30 |
 | REC-35 | TC-REC-28 |
+| REC-36 | TC-REC-31 |
 | RIN-01 | TC-RIN-01, TC-RIN-04 |
 | RIN-02 | TC-RIN-02, TC-RIN-03, TC-RIN-04 |
 | RIN-03 | TC-RIN-02, TC-RIN-04 |
@@ -8796,14 +8825,14 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 
 | Use case | Test cases |
 |---|---|
-| UC-01 | TC-NAV-69, TC-NAV-67, TC-CON-168, TC-NAV-68, TC-CON-166, TC-CON-167, TC-NAV-66, TC-NAV-01…06, TC-NAV-33, TC-NAV-37, TC-UI-01, TC-UI-02, TC-UI-03, TC-CON-36, TC-CON-38, TC-NAV-38, TC-NAV-39, TC-NAV-40, TC-NAV-41, TC-NAV-42, TC-NAV-45, TC-NAV-46, TC-NAV-47, TC-NAV-48, TC-UI-09, TC-UI-10, TC-UI-11, TC-UI-12, TC-NAV-50, TC-SET-08, TC-NAV-51, TC-NAV-52, TC-NAV-53, TC-NAV-54, TC-NAV-56, TC-NAV-57, TC-UI-37, TC-UI-38, TC-NAV-65, TC-UI-68 |
+| UC-01 | TC-UI-76…81, TC-NAV-69, TC-NAV-67, TC-CON-168, TC-NAV-68, TC-CON-166, TC-CON-167, TC-NAV-66, TC-NAV-01…06, TC-NAV-33, TC-NAV-37, TC-UI-01, TC-UI-02, TC-UI-03, TC-CON-36, TC-CON-38, TC-NAV-38, TC-NAV-39, TC-NAV-40, TC-NAV-41, TC-NAV-42, TC-NAV-45, TC-NAV-46, TC-NAV-47, TC-NAV-48, TC-UI-09, TC-UI-10, TC-UI-11, TC-UI-12, TC-NAV-50, TC-SET-08, TC-NAV-51, TC-NAV-52, TC-NAV-53, TC-NAV-54, TC-NAV-56, TC-NAV-57, TC-UI-37, TC-UI-38, TC-NAV-65, TC-UI-68 |
 | UC-02 | TC-STR-47, TC-CON-165, TC-STR-18, TC-STR-19, TC-STR-21, TC-STR-22, TC-STR-23, TC-STR-24, TC-STR-25, TC-STR-26, TC-STR-27, TC-STR-28, TC-STR-32, TC-STR-33, TC-STR-34, TC-STR-35, TC-STR-36, TC-STR-37, TC-STR-38, TC-STR-39, TC-CON-01…07, TC-CON-160, TC-CON-162, TC-CON-17…19, TC-CON-44, TC-CON-28, TC-NAV-02, TC-NAV-34, TC-QV-14, TC-QV-16, TC-QV-23, TC-CON-46, TC-QV-25, TC-CON-47, TC-QV-38, TC-QV-39, TC-QV-40, TC-FET-11, TC-FET-13, TC-FET-14, TC-STR-02, TC-STR-03, TC-CON-75, TC-CON-76, TC-CON-77, TC-CON-78, TC-CON-79, TC-CON-80, TC-CON-100, TC-CON-101, TC-CON-103, TC-STR-12…14, TC-STR-16, TC-CON-128, TC-CON-124…127, TC-STR-42…46 |
 | UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09, TC-FET-12, TC-FET-15, TC-FET-16 |
 | UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-MON-11, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-31, TC-BKL-33, TC-NAV-51, TC-SPD-07, TC-SPD-08, TC-MON-12, TC-MON-13, TC-BKL-55 |
 | UC-05 | TC-FET-11, TC-FET-13, TC-FET-14 |
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-BKL-31, TC-BKL-32, TC-SPD-07, TC-SPD-08, TC-NAV-59 |
 | UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-BKL-51, TC-UI-35, TC-SET-37, TC-MON-12, TC-BKL-52, TC-BKL-53, TC-BKL-54, TC-BKL-55, TC-BKL-56, TC-NAV-59 |
-| UC-08 | TC-CON-169, TC-QV-118, TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55, TC-QV-56, TC-STR-11…16, TC-QV-86…90, TC-QV-94, TC-CON-124, TC-CON-126, TC-TVL-64, TC-TVL-66, TC-NAV-64, TC-UI-56, TC-UI-58, TC-UI-67, TC-UI-61, TC-UI-60 |
+| UC-08 | TC-QV-119, TC-CON-169, TC-QV-118, TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55, TC-QV-56, TC-STR-11…16, TC-QV-86…90, TC-QV-94, TC-CON-124, TC-CON-126, TC-TVL-64, TC-TVL-66, TC-NAV-64, TC-UI-56, TC-UI-58, TC-UI-67, TC-UI-61, TC-UI-60 |
 | UC-09 | TC-OV-11…15, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-10, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32, TC-UI-33, TC-CAP-54, TC-CAP-55, TC-UI-34, TC-CAP-56, TC-CAP-57, TC-UI-66 |
 | UC-10 | TC-OV-11 (Months, Streams) |
 | UC-12 | TC-GIT-62, TC-GIT-63, TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44, TC-GIT-45, TC-GIT-47, TC-PERF-04 |
@@ -8811,7 +8840,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-15 | TC-STO-01…05 |
 | UC-16 | TC-UPD-01, TC-UPD-02, TC-UPD-03 |
 | UC-17 | TC-DSK-01…06, TC-INS-02 |
-| UC-18 | TC-SMP-01, TC-ATM-06, TC-GIT-04, TC-SMP-02, TC-SMP-03 |
+| UC-18 | TC-SMP-01, TC-ATM-06, TC-GIT-04, TC-SMP-02, TC-SMP-03, TC-SMP-04 |
 | UC-19 | TC-INS-04, TC-CI-01, TC-CI-02, TC-CI-03, TC-CI-07, TC-CI-08, TC-CI-18, TC-DOC-03 |
 | UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04, TC-DOC-05, TC-DOC-06, TC-DOC-07, TC-DOC-13, TC-DOC-14, TC-DOC-18 |
 | UC-21 | TC-SCR-01, TC-NAV-53, TC-NAV-54, TC-NAV-55, TC-NAV-60, TC-CON-105, TC-CON-112, TC-NAV-61, TC-NAV-65 |
@@ -8835,7 +8864,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-43 | TC-TOUR-01…06 |
 | UC-44 | TC-SPD-01…16 |
 | UC-45 | TC-DMS-01…17 |
-| UC-46 | TC-RSK-01…12, TC-PIR-279, TC-PIR-280, TC-PIR-281, TC-RCF-16 |
+| UC-46 | TC-REC-31, TC-RSK-01…12, TC-PIR-279, TC-PIR-280, TC-PIR-281, TC-RCF-16 |
 | UC-47 | TC-IMP-01…06, TC-AII-01…07 |
 | UC-48 | TC-DSC-01…15 |
 | UC-49 | TC-REC-01…17, TC-RIN-01, TC-RIN-02, TC-RIN-03, TC-RIN-04, TC-REC-19, TC-REC-27…30 |

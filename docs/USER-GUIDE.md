@@ -207,6 +207,7 @@ You can look around before anything is connected.
 
 - Nothing is written to Azure DevOps while the sample is loaded: every write is refused with "Synthetic sample data is loaded: nothing is written to Azure DevOps. Fetch your data first."
 - On-Demand pages are read only while the sample is loaded.
+- **Streams in the sample**: you may add, change and remove streams to try them (**Admin → Streams → ＋ Add stream…**). They stay in the sample; nothing is saved to Git.
 - **↻ Refresh** in the top bar fetches your real data and replaces the sample.
 
 ## Finding your way around
@@ -291,6 +292,7 @@ On a phone the menu is behind **☰** at the top left; it closes when you choose
 - The **month** for pages that show one month.
 - The **theme** button: **Auto → Light → Dark**.
 - **Ask the app**: ask how to do something, where to find it or what the app can do (below).
+- **Top bar on a phone**: the data status with ↻, the theme and your profile open from the **⋯** button beside the page name.
 - Your **profile** (your initial): My settings, Look & feel, Classic / Tile view, View as… (Admins), Search pages and settings (**Ctrl K**, **⌘ K** on a Mac), Customize menu, **Take the tour** and **User guide**.
 
 ### Ask the app
@@ -474,7 +476,7 @@ So each stream is set up once for the team, and every page counts its releases t
 - **Planned and actual:** planned work is the Original Estimate of the month Tasks, actual work their Completed Work.
 - **Plan status and Actual status:** Planning (or Actuals) not completed, Overloaded, Balanced, Capacity or No capacity.
 - **Who is listed:** everyone in the team for the month, also members who have not written time yet.
-- **Tabs:** Overview first (six headline tiles; a click opens the tab behind it), then Team members, Workload, Streams, Plan quality, Utilization, Old Calculation and Definitions. The earlier page Team overview is these tabs now.
+- **Tabs:** Overview first (the KPI tiles, then three tiles that open the tab behind them), then Team members, Workload, Streams, Plan quality, Utilization, Old Calculation and Definitions. The earlier page Team overview is these tabs now.
 
 So the team sees who has room and who is overloaded, from the same hours everyone writes in **Time Writing**.
 
@@ -1365,6 +1367,8 @@ A block's **⋯** also has Move up, Move down, Edit… and Remove…; drag its b
 - **Current month releases**.
 - **Monthly pack** (below).
 
+**Streams without data.** A stream that is not set up, fetched or imported yet shows **—** with the reason. The total names it under **Not in the total**. So 0 always means: no release in that month.
+
 **Streams not counted.** Tick streams in **Streams not counted** (next to Period) to leave them out of the counts. They stay on the page, greyed and marked **Not counted**. **Reset filters** counts every stream again.
 
 **IEN Pulse Check source.** Pulse Check can count IEN (Capabilities) from its Windchill exports (the default), from the **Features of chosen Epics** on the QMS-0025 board, or from **both**. The Tool Owner sets it (see *Streams and added streams*). With Epics, each Feature under a chosen Epic — also under its child Epics, at any depth — is one release, **Completed** in the month of its **Closed Date**; it is never a Supported release (Supported: —). The same Features count in every part of Pulse Check: the Month tabs (IEN's quadrant lists them), the period table, **Counted releases** (one Completed row per Feature with its ID, link, Closed Date and Epic), the charts and **Download (Excel)**. With Epics and Windchill, a Feature whose title starts with the project number of a Windchill release ("PJ-1234 …") is that release and counts once, as the Windchill release. ⓘ of the period table and of Counted releases says which source is used. My dashboard's release sources, the Monthly pack (a line on the stream ECP) and PI Review (the Meeting's Releases slides and PI Review → Summary) count IEN the same way, with the same number; IEN's own Release page keeps the Windchill exports.
@@ -1615,7 +1619,7 @@ PI Review reads your headings and still the built-in ones and the earlier format
 
 The page opens on the tab you used last, at first **Overview**:
 
-- **Overview** — six tiles for a period and a group of people: Utilization, Overload and headroom, Plan accuracy, Plan health, Delivery and Forecast. Click one to open the tab that explains it (Delivery opens Pulse Check). Below them: the demand against capacity. **Customize** hides or moves the sections.
+- **Overview** — six KPI tiles for a period and a group of people, then **Plan accuracy**, **Plan health** and **Delivery**. Click one of these three to open the tab that explains it (Delivery opens Pulse Check). Below them: the demand against capacity. **Customize** hides or moves the sections.
 - **Team members** — each member's month (the steps below).
 - **Workload**, **Streams**, **Plan quality** — who is over or under, how the streams run, how good the plans are.
 - **Utilization** — one month per person; an Admin can lock its figures here.

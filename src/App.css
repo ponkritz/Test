@@ -14,7 +14,7 @@
 .backlog-toolbar-actions{display:flex;align-items:center;gap:14px;padding-bottom:6px}
 .backlog-level{display:flex;align-items:center;gap:8px;font-weight:400;font-size:12px}
 .backlog-level select{width:auto;padding:6px 10px;border-color:transparent;background:var(--surface-2)}
-.backlog-table-scroll{overflow:auto;max-height:65vh;background:white;border:1px solid var(--line-soft);border-radius:3px;margin-top:12px}
+.backlog-table-scroll{overflow:auto;max-height:65vh;background:var(--surface);border:1px solid var(--line-soft);border-radius:3px;margin-top:12px}
 .backlog-table{font-family:'Segoe UI',Arial,sans-serif;table-layout:fixed;min-width:100%;font-size:12px}
 .backlog-table th{position:sticky;top:0;z-index:1;background:var(--surface);color:var(--text-2);text-transform:none;letter-spacing:0;font-size:12px;font-weight:400;border-top:0;padding:10px 8px;white-space:nowrap}
 .backlog-table th:not(:first-child){border-left:1px solid var(--line-soft)}

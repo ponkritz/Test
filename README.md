@@ -196,7 +196,7 @@ NPRA Hours are a separate Feature category and do not change utilization. Only w
 
 **Team Capacity** (Data Insights): how much time each member has in the month, and how their planned and actual hours compare. IDs: CAP-65…CAP-72, CAP-74, CAP-75, CAP-77, CAP-78, CAP-79…CAP-83, CAP-84, CAP-85, CAP-86, SET-46, UI-37.
 
-**Team Capacity tabs** (CAP-87…CAP-90, CAP-121): **Overview** (six headline tiles, the demand chart), **Team members** (each member's month), **Workload**, **Streams**, **Plan quality**, **Utilization** (one month, Lock figures), **Old Calculation** and **Definitions**; added tabs (＋ Add tab) come last. All but Team members share one filter row: Year, Quarter, Month, Region, Role, Team member, Stream, Product Owner. The former page Team overview is these tabs; links to it open Team Capacity.
+**Team Capacity tabs** (CAP-87…CAP-90, CAP-121): **Overview** (KPI tiles, the demand chart), **Team members** (each member's month), **Workload**, **Streams**, **Plan quality**, **Utilization** (one month, Lock figures), **Old Calculation** and **Definitions**; added tabs (＋ Add tab) come last. All but Team members share one filter row: Year, Quarter, Month, Region, Role, Team member, Stream, Product Owner. The former page Team overview is these tabs; links to it open Team Capacity.
 
 **Team Capacity by PI and Date range** (CAP-91…CAP-93): Team members has the Release pages' control **Show: Selected month / PI / Date range**. Selected month (the top-bar month) is the default and works as before. For a PI or a Date range every figure is the sum of the months of the period — whole months only: a month only partly in a Date range is left out, and the period bar and ⓘ say which months are counted. Utilization and the statuses are worked out from the sums. ⓘ says how.
 
@@ -473,11 +473,11 @@ Each Azure DevOps connection has a **role**: *Time tracking (Read & Write)* or *
 
 **Buttons.** Each button's colour shows what it does: main, secondary, save or delete.
 
-**Team Capacity.** Opens on **Overview**: six tiles with links to the details.
+**Team Capacity.** Opens on **Overview**: six KPI tiles, then three with links to the details.
 
 **Insights (Dashboard).** A health score and short insights from the same Time Writing rows.
 
-**Screen sizes.** Wide screens show the full sidebar; tablets a rail of icons; phones a ☰ menu.
+**Screen sizes.** Wide screens show the full sidebar; tablets a rail of icons with names; phones a ☰ menu, and ⋯ for the data status, theme and profile.
 
 **Layout.** Shared rules for tables, panels, charts and pages, the same on every page.
 

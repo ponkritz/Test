@@ -1,3 +1,4 @@
+import { returnFocus } from '../returnFocus'
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type RefObject, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { PublishButtonContext, PublishNoticeContext } from '../usePublishButton'
@@ -283,10 +284,7 @@ export function Modal({ title, eyebrow, onClose, children, wide = false, full = 
     return () => {
       document.removeEventListener('keydown', key)
       openDialogs.splice(openDialogs.indexOf(me), 1)
-      const lost = !document.activeElement || document.activeElement === document.body || box?.contains(document.activeElement) || !document.activeElement.isConnected
-      const usable = (element: HTMLElement | null | undefined): element is HTMLElement => Boolean(element?.isConnected && !(element as HTMLButtonElement).disabled && element !== document.body)
-      const target = [opener, restore.current?.()].find(usable)
-      if (lost && target) target.focus()
+      returnFocus(box, [restore.current?.(), opener])
     }
   }, [])
   // The question is outside the backdrop, so a click in it never reaches the backdrop's own handler.
@@ -355,8 +353,7 @@ export function Drawer({ title, eyebrow, onClose, children, footer, headerAction
     return () => {
       document.removeEventListener('keydown', key)
       openDialogs.splice(openDialogs.indexOf(me), 1)
-      const back = restore.current?.() ?? opener
-      if (back?.isConnected && (!document.activeElement || document.activeElement === document.body || box?.contains(document.activeElement) || !document.activeElement.isConnected)) back.focus()
+      returnFocus(box, [restore.current?.(), opener])
     }
   }, [])
   return <>{createPortal(<div className="drawer-backdrop" role="presentation" onMouseDown={() => close.current()}>

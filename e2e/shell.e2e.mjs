@@ -1139,14 +1139,14 @@ test('TC-MYD-18: a Release Details entry (DP) is pinned in Customize menu with t
   await context.close()
 })
 
-test('TC-MYD-05: Team Capacity shows six headline tiles; each opens its analysis; Delivery opens Pulse Check', async () => {
+test('TC-MYD-05: Team Capacity shows three headline tiles; each opens its analysis; Delivery opens Pulse Check', async () => {
   const { page, context, errors } = await openPage(app, { roles: true })
   await loadSample(page)
   await navigate(page, 'Team Capacity')
   const content = page.locator('.content')
   const tiles = content.locator('.dash-tile')
   await tiles.first().waitFor()
-  assert.deepEqual((await tiles.locator('> span').allInnerTexts()).map((label) => label.trim().toLowerCase()), ['utilization', 'overload and headroom', 'plan accuracy', 'plan health', 'delivery', 'forecast'])
+  assert.deepEqual((await tiles.locator('> span').allInnerTexts()).map((label) => label.trim().toLowerCase()), ['plan accuracy', 'plan health', 'delivery'])
   assert.deepEqual((await content.getByRole('tab').allInnerTexts()).map((label) => label.trim()), ['Overview', 'Team members', 'Workload', 'Streams', 'Plan quality', 'Utilization', 'Old Calculation', 'Definitions'])
   // TC-CAP-10: Old Calculation — one month, per person: every hour against working days × funded hours.
   await content.getByRole('tab', { name: 'Old Calculation' }).click()

@@ -21,8 +21,8 @@ export function MultiSelect({ label, options, value, onChange, emptyLabel = 'All
       if (event instanceof KeyboardEvent) { if (event.key === 'Escape') { setOpen(false); button.current?.focus() } }
       else if (!box.current?.contains(event.target as Node)) setOpen(false)
     }
-    document.addEventListener('mousedown', close, true); document.addEventListener('keydown', close)
-    return () => { document.removeEventListener('mousedown', close, true); document.removeEventListener('keydown', close) }
+    document.addEventListener('click', close, true); document.addEventListener('keydown', close)
+    return () => { document.removeEventListener('click', close, true); document.removeEventListener('keydown', close) }
   }, [open])
   const chosen = value.filter((entry) => options.some(([key]) => key === entry))
   const summary = !chosen.length ? emptyLabel : chosen.length === 1 ? options.find(([key]) => key === chosen[0])?.[1] ?? chosen[0] : `${chosen.length} selected`

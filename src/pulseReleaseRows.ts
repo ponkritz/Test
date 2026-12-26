@@ -71,7 +71,8 @@ function windchillMonth(windchill: WindchillData, month: string, days?: DayRange
     const view = exports[index]?.view, source = view ? windchill.sources.find((entry) => entry.viewId === view.id) : undefined
     const releases = found[index]?.releases.length === line.releases.length ? found[index].releases : []
     const column = source && view ? cachedWindchillReleases(source.rows, source.columns.length ? source.columns : view.columns, windchillOptionsForView(view)).dateColumn : undefined
-    return { name: line.name, releases: line.releases, rowOf: (at: number, kind: CountedKind): Row => windchillRow(line.name, line.releases[at], kind, month, releases[at], column, view?.name ?? line.name, source?.fetchedAt ?? '', days, windchillKindOf(source)) }
+    // QV-133: an export not imported yet has no count: it is not a 0.
+    return { name: line.name, releases: line.releases, why: source || line.releases.length ? '' : 'not imported', rowOf: (at: number, kind: CountedKind): Row => windchillRow(line.name, line.releases[at], kind, month, releases[at], column, view?.name ?? line.name, source?.fetchedAt ?? '', days, windchillKindOf(source)) }
   })
 }
 function windchillRow(stream: string, label: string, kind: CountedKind, month: string, release: WindchillRelease | undefined, dateColumn: string | undefined, source: string, fetchedAt: string, days?: DayRange, sourceKind = 'Windchill'): Row {
@@ -84,7 +85,7 @@ function windchillRow(stream: string, label: string, kind: CountedKind, month: s
 // The Supported summary's lines of a month (QV-33, QV-34, QV-36) with the row behind each release: DP's, IOCC's, CP's and
 // (two queries) Tool Validations' Supported Releases; the tools of a Tool Validations stream read from one query; then
 // each Windchill export's releases with a document dated in the month. `releases` are the texts the summary shows.
-export interface SupportedLineRows { name: string; releases: string[]; rows: Row[]; stream?: ReleaseStream }
+export interface SupportedLineRows { name: string; releases: string[]; rows: Row[]; stream?: ReleaseStream; why?: string }
 // days (PIS-13): only the days of the month kept (the PI's days in PI Review's Insights); the streams were counted with them.
 export function supportedLinesOf(streams: ReleaseStream[], windchill: WindchillData, month: string, profiles: readonly SourceProfile[] = [], days?: DayRange): SupportedLineRows[] {
   return [
@@ -92,7 +93,7 @@ export function supportedLinesOf(streams: ReleaseStream[], windchill: WindchillD
     // Tool Validations: the unique tools with a document in the month (validated or supported), one entry per tool;
     // with its two queries (TVL-21) its Supported tools are listed above, as supportedEntries.
     ...streams.filter((stream) => { const rule = allStreams().find((def) => def.name === stream.name)?.rule; return rule === 'tool' && !stream.supportedEntries }).map((stream) => ({ name: stream.name, stream, releases: stream.releases.map(nameOf), rows: stream.releases.map((entry) => releaseRow(stream, entry, 'Supported', month, profiles)) })),
-    ...windchillMonth(windchill, month, days).map((line) => ({ name: line.name, releases: line.releases, rows: line.releases.map((_, at) => line.rowOf(at, 'Supported')) })),
+    ...windchillMonth(windchill, month, days).map((line) => ({ name: line.name, releases: line.releases, why: line.why, rows: line.releases.map((_, at) => line.rowOf(at, 'Supported')) })),
   ]
 }
 

@@ -117,8 +117,8 @@ td small{color:var(--text-3)}
    (--field-border, 3:1), each tab a box with rounded top corners, the inactive ones tinted (--surface-2) with their own
    border, the chosen one on the page surface with an accent bar on top and open towards the content, a hover tint and a
    focus ring inside the tab (a scrolling row would clip an outer ring). Tokens only, light and dark. */
-.overview-tabs{display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid var(--field-border)}
-.overview-tabs .backlog-tab{box-sizing:border-box;margin-bottom:-1px;padding:9px 16px;border:1px solid var(--line);border-bottom-color:var(--field-border);border-radius:8px 8px 0 0;background:var(--surface-2);color:var(--text-2);font-size:13px;font-weight:500;white-space:nowrap}
+.overview-tabs{display:flex;align-items:flex-end;gap:4px;border-bottom:1px solid var(--field-border);overflow:auto hidden;scrollbar-width:thin}
+.overview-tabs .backlog-tab{box-sizing:border-box;margin-bottom:-1px;padding:9px 16px;border:1px solid var(--line);border-bottom-color:var(--field-border);border-radius:8px 8px 0 0;background:var(--surface-2);color:var(--text-2);font-size:13px;font-weight:500;white-space:nowrap;flex-shrink:0}
 .overview-tabs .backlog-tab:hover{background:var(--accent-soft);border-color:var(--accent-line);border-bottom-color:var(--field-border);color:var(--text)}
 .overview-tabs .backlog-tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .overview-tabs .backlog-tab-active,.overview-tabs .backlog-tab.active,.overview-tabs .backlog-tab[aria-selected="true"],.overview-tabs .backlog-tab[aria-selected="true"]:hover{background:var(--surface);border-color:var(--field-border);border-bottom-color:var(--surface);box-shadow:inset 0 3px 0 var(--accent);color:var(--text);font-weight:600}
@@ -132,7 +132,7 @@ td small{color:var(--text-3)}
 /* Data status chip */
 .data-status .icon-refresh{border-radius:8px}
 
-@media(max-width:1000px){.app-shell{grid-template-columns:72px 1fr}.topbar{padding-inline:20px}.content{padding-inline:20px}}
+@media(max-width:1000px){.app-shell{grid-template-columns:96px minmax(0,1fr)}.topbar{padding-inline:20px}.content{padding-inline:20px}}
 @media(max-width:700px){.app-shell{display:block}.sidebar{border-right:0;border-bottom:1px solid var(--sidebar-line)}.content{padding:12px}}
 .table-panel+.panel,.panel+.table-panel{margin-top:24px}
 
@@ -194,7 +194,7 @@ td small{color:var(--text-3)}
   .topbar{position:sticky;top:0;z-index:40;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-height:56px;padding:8px 12px}
   .topbar h1{font-size:18px;margin:0;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .topbar-slot{order:3;flex-basis:100%}
-  .topbar-actions{order:4;flex-basis:100%;display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;margin-top:0;padding-bottom:2px;scrollbar-width:none}
+  .topbar-actions{order:4;flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;margin-top:0}
   .topbar-actions>*{flex-shrink:0}
   .content{padding:12px}
   .data-notices{padding:0 12px}
@@ -224,16 +224,15 @@ td small{color:var(--text-3)}
   .metric-grid,.metric-grid:has(> article:nth-child(5)),.metric-grid:not(.od-kpi-cards,.od-kpi):has(> article:nth-child(7):nth-last-child(-n+2)),.metric-grid:not(.od-kpi-cards,.od-kpi):has(> article:nth-child(6):last-child),.dash-filters{grid-template-columns:1fr}
   .topbar h1{font-size:17px}
 }
-/* Tablets (761–1000px): the narrow icon rail shows icons only — no clipped brand text, group headings or labels; the
-   active page keeps a short label under its icon. */
+/* Tablets (761–1000px): the narrow icon rail shows icons with names — no clipped brand text, group headings; every page has
+   its name under its icon (UI-94). */
 @media(min-width:761px) and (max-width:1000px){
   .sidebar{padding:14px 8px;overflow-x:hidden}
   .sidebar .brand{justify-content:center;padding:0 0 14px}
-  .sidebar .brand>div:last-child{display:none}
+  .sidebar .brand>div:nth-child(2){display:none}
   .nav-collapsed{display:block}
-  .sidebar nav button,.sidebar nav button:not(.nav-active),.sidebar nav .nav-items button.nav-missing{font-size:0!important;font-style:normal;display:grid;justify-items:center;padding:10px 4px;width:100%}
+  .sidebar nav button,.sidebar nav button:not(.nav-active),.sidebar nav .nav-items button.nav-missing{font-size:11px!important;line-height:1.25;text-align:center;overflow-wrap:break-word;font-style:normal;display:grid;justify-items:center;padding:10px 0;width:100%}
   .sidebar nav button.nav-group{display:none}
-  .sidebar nav button.nav-active{font-size:9.5px!important;line-height:1.2;text-align:center}
   .nav-icon{font-size:18px}
   .nav-badge{position:absolute;top:2px;right:4px}
 }
@@ -881,7 +880,7 @@ kbd{font-size:11px;border:1px solid var(--accent-line);border-radius:4px;padding
 @media(max-width:700px){.home-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.home-card.home-card-medium{grid-column:1/-1}.home-card:nth-child(4):nth-last-child(2),.home-card:last-child:nth-child(5){grid-column:auto}.home-card:last-child:nth-child(4),.home-card:last-child:nth-child(6){grid-column:1/-1}}
 @media(max-width:560px){.home-head{padding:20px}.home-search{flex:1 1 100%}.home-cards{gap:10px}.home-card{padding:14px}.home-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px;padding:14px 10px}}
 .home-link{gap:4px;padding:0 10px;font-weight:600;max-width:100%}.home-link-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.home-link-icon{font-size:11px;opacity:.75}.home-link-note{opacity:.7;border-style:dashed}.home-link-more{font-weight:600;opacity:.85}
+.home-link-icon{font-size:11px;opacity:.75}.home-link-note{opacity:.9;border-style:dashed}.home-link-more{font-weight:600;opacity:.85}
 /* BKL-34: ＋ Time Writing Task — months and hours. */
 .month-tasks{display:flex;flex-direction:column;gap:12px}
 .month-tasks th input[type=month]{max-width:170px}
@@ -1586,7 +1585,7 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 .sidebar{background:var(--brand)!important}
 .home-tile-badge,.pill,.efe-badge,.act-kind,.act-pct,.od-flag,.stt-chip,.scope-chip,.milestone-chip,.ovw-chips button{border-radius:6px!important}
 .home-search input{border-radius:10px!important}
-.sidebar nav button.nav-group,.sidebar .nav-group{letter-spacing:0!important;font-weight:500!important;font-size:12px!important;color:#8fa1b8!important;text-transform:none!important}
+.sidebar nav button.nav-group,.sidebar .nav-group{letter-spacing:0!important;font-weight:700!important;font-size:14px!important;color:var(--sidebar-text)!important;text-transform:none!important}
 .sidebar nav button.nav-group>span[aria-hidden]:first-child{display:none}
 .nav-group-dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:8px;vertical-align:middle;background:#94a3b8}
 .nav-group-dot-insights{background:#8b5cf6}.nav-group-dot-work{background:#3b82f6}.nav-group-dot-release{background:#d97706}.nav-group-dot-admin{background:#2563eb}
@@ -1594,9 +1593,8 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 .sidebar nav .nav-items button.nav-active,.sidebar nav .nav-active{color:#fff!important;background:rgba(255,255,255,.08)!important;box-shadow:inset 2px 0 0 #7dd3c7!important}
 .home-record{color:#fff!important;border:0!important;font-weight:600!important;box-shadow:none!important}
 .home-record-risk{background:#dc2626!important}.home-record-risk:hover{background:#b91c1c!important}
-.home-record-improvement{background:#16a34a!important}.home-record-improvement:hover{background:#15803d!important}
-.home-record-initiative{background:linear-gradient(90deg,#e11d48,#d97706,#16a34a,#2563eb,#7c3aed)!important}
-.home-record-initiative:hover{filter:brightness(.92)}
+.home-record-improvement{background:#15803d!important}.home-record-improvement:hover{background:#166534!important}
+.home-record-initiative{background:#6d28d9!important}.home-record-initiative:hover{background:#5b21b6!important}
 /* KB-347 (NAV-62): a page's Home button (NAV-62) has the colour of a main action (accent, white text) — without its own
    background the white text of .home-record was invisible on the light theme. */
 .home-record-page{background:var(--accent)!important;color:var(--surface)!important}
@@ -1711,3 +1709,30 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 .team-capacity-page .team-capacity-counted{flex-basis:100%}
 /* MYD-65: Completed work — a long description takes a readable width and is shown whole. */
 .completed-description{min-width:260px;max-width:520px}
+/* UI-92: the page actions wrap inside the page; the note why a button is off takes a line of its own under them. */
+.page-toolbar>.page-actions{flex-wrap:wrap;min-width:0;max-width:100%}
+.page-actions>.write-blocked{flex:1 1 100%;text-align:right}
+@media(max-width:1180px){
+  .page-toolbar:has(>.page-actions>.write-blocked){flex-wrap:wrap}
+  .page-toolbar:has(>.page-actions>.write-blocked)>.page-actions{flex:1 1 100%;justify-content:flex-start}
+  .page-actions>.write-blocked{text-align:left}
+}
+/* UI-95: the data status, theme and profile stand in the top bar's row; on a phone behind its ⋯ button. */
+.topbar{flex-wrap:wrap;justify-content:flex-end}.topbar h1{margin-right:auto}.topbar-more{position:relative;flex:none}.topbar-person,.topbar-person .person-picker,.topbar-person input{min-width:0;max-width:100%}.topbar-more-items{display:flex;align-items:center;gap:10px}.topbar-more-button{display:none}
+.month-picker{position:relative}
+@media(max-width:760px){
+  .topbar-more{order:2}
+  .topbar-more-button{display:block;min-width:40px;padding:0 10px}
+  .topbar-more-items{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:60;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px var(--shadow-strong)}
+  .topbar-more-open>.topbar-more-items{display:flex}
+}
+/* UI-96: the buttons of a pop-up stay in view while its form scrolls. */
+.modal:not(.modal-full)>form>.modal-actions:last-child,.modal:not(.modal-full)>.modal-actions:last-child{position:sticky;bottom:0;z-index:3;padding-bottom:0;background:var(--surface);box-shadow:0 24px 0 var(--surface)}
+/* UI-97: on a phone nothing to tap is under 24 px. */
+@media(max-width:760px){
+  .tree-toggle,.backlog-title .tree-toggle,.summary-edit,.sort-button{min-width:24px;min-height:24px!important}
+  .backlog-title a,.backlog-cell-id>a,.nav-fold .text-button,.text-button{display:inline-block;min-width:24px;min-height:24px;line-height:24px}
+  .backlog-expand-controls button,.notice-close{min-width:24px;min-height:24px}
+  .backlog-title .tree-toggle{flex-basis:24px}
+  .azure-table input[type="checkbox"]{width:24px;height:24px}
+}

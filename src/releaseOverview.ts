@@ -278,6 +278,9 @@ function computeStreams(state: Pick<AppState, 'azureSources' | 'releaseSource'> 
 // QV-58: the Completed and Supported counts of a stream in a month — its data, else the counts an Admin entered.
 export const completedCount = (stream: Pick<ReleaseStream, 'releases' | 'entered' | 'noData'>) => stream.noData && stream.entered?.completed != null ? stream.entered.completed : stream.releases.length
 export const supportedCount = (stream: Pick<ReleaseStream, 'supported' | 'entered' | 'noData'>) => stream.noData && stream.entered?.supported != null ? stream.entered.supported : stream.supported
+// QV-133: why a stream has no count for the month ('' = it has one, a real 0 included): not set up, or not fetched yet,
+// and no number entered for it. Its count is shown as "—" and the total names it, so 0 always means "no release".
+export const uncounted = (stream: Pick<ReleaseStream, 'noData' | 'entered' | 'notSetUp'>) => stream.entered ? '' : stream.noData || (stream.notSetUp ? 'not set up' : '')
 function computeStreamsOnly(state: Pick<AppState, 'azureSources' | 'releaseSource'> & Partial<Pick<AppState, 'releaseSourceSettings'>>, profiles: AzureConnectionProfileSummary[], month: string, timeZone?: string, days?: DayRange): ReleaseStream[] {
   const releaseConnections = profiles.filter((profile) => profile.role === 'release-source').length
   // STR-02: the built-in streams, then the custom ones. A custom stream "Like DP" reads its releases with DP's path rule

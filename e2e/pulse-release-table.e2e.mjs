@@ -75,10 +75,10 @@ const perStream = (rows) => { const counts = {}; for (const row of rows) { count
 // "supported") and the Supported summary's lines "Stream [n]".
 async function monthCounts(page) {
   const quadrants = await page.locator('.release-quadrant:not(.release-quadrant-total)').evaluateAll((panels) => panels.map((panel) => {
-    const counts = [...panel.querySelectorAll('.quadrant-counts > div')].map((entry) => ({ value: Number(entry.querySelector('strong').textContent), label: entry.querySelector('span').textContent.trim() }))
+    const counts = [...panel.querySelectorAll('.quadrant-counts > div')].map((entry) => ({ value: Number(entry.querySelector('strong').textContent.replace('—', '0')), label: entry.querySelector('span').textContent.trim() }))
     return { name: panel.querySelector('h2').textContent.trim(), completed: counts[0].value, supported: counts[1].label === 'supported' ? counts[1].value : undefined }
   }))
-  const lines = await page.locator('.supported-summary li').evaluateAll((items) => items.map((entry) => { const found = /^(.*) \[(\d+)\]$/.exec(entry.querySelector('strong').textContent.trim()); return { name: found[1], count: Number(found[2]) } }))
+  const lines = await page.locator('.supported-summary li').evaluateAll((items) => items.map((entry) => { const found = /^(.*) \[(\d+|—)\]$/.exec(entry.querySelector('strong').textContent.trim()); return { name: found[1], count: Number(found[2]) || 0 } }))
   const expected = {}
   for (const quadrant of quadrants) expected[quadrant.name] = { Completed: quadrant.completed, Supported: quadrant.supported ?? lines.find((line) => line.name === quadrant.name)?.count ?? 0 }
   // The Windchill exports have no quadrant: their Supported summary line is their count.
