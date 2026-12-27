@@ -140,7 +140,7 @@ export function renamedSheet(sheet: WorkbookSheet, header: number, drafts: Start
 }
 // OND-138, OND-140: what saving would do — the page with the new columns, the sheet renamed and the upload's plan over it
 // (every row checked for the columns as chosen; on a new page every row is added).
-export function planWithColumns(page: OnDemandPage, sheet: WorkbookSheet, header: number, drafts: StartDraft[], options: { locked?: Set<string> } = {}): UploadPlan {
+export function planWithColumns(page: OnDemandPage, sheet: WorkbookSheet, header: number, drafts: StartDraft[], options: { locked?: Set<string>; fileName?: string } = {}): UploadPlan {
   return planUpload(withNewColumns(page, drafts), renamedSheet(sheet, header, drafts), options)
 }
 // The header index of each column the page does not have (Upload Excel…, OND-140), in the file's order; a "Row ID" or

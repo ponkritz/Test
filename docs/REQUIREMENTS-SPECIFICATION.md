@@ -1553,6 +1553,10 @@ OVR-01 to OVR-08 ([retired](RETIRED-REQUIREMENTS.md)) describe the earlier Overv
 | OND-206 | **List of functions** — The Formula field shall show a list of its 47 functions by group, each with what it does and an example. The list can be searched, and a click puts the function at the cursor. | T | S | UC-37 |
 | OND-207 | **Formula columns in charts** — The charts, tables, KPI cards, narratives and filters of an On-Demand page and of the dashboards shall offer its Formula columns as columns of their result type (number, text or date). They use the values of today; no value is saved to Git. | T | M | UC-37, UC-38 |
 | OND-208 | **Median** — Every measure list shall offer Median of a Number or Currency column: the middle value, or the mean of the two middle ones. Subtotals and totals are the median of their rows. Pie, Pareto and stacked bars do not offer or accept it. | T | S | UC-37, UC-38 |
+| OND-209 | **Row ID finds the rows on every page**: Upload Excel… shall read the column Row ID (else the first ID) as the row's ID, also when the page has a column of that name. When the page has a column ID and rows, and the file has one ID and no Row ID, the upload shall be refused with the reason. | T | M | UC-37 |
+| OND-210 | **Two columns of the same name**: Upload Excel… shall refuse a file with a header that names two columns of the page. Case and spaces do not count. A change shall be saved by the column's ID, never by its name. | T | M | UC-37 |
+| OND-211 | **The row limit at the save**: an upload shall be refused as a whole when the page in Git, with the new rows, has more than 5,000 rows. | T | M | UC-37 |
+| OND-212 | **The same file adds its rows once**: a new row with the same cells, from a file of the same name, shall be added once. This holds for a save whose answer was lost, for Retry, for the same file chosen again and for the file with its wrong rows corrected. Equal rows in one file stay separate rows. The preview names the rows added before. | T | M | UC-37 |
 
 ### 5.37 Custom streams (STR) — UC-02, UC-08, UC-37
 

@@ -259,7 +259,7 @@ export function OnDemandPage({ git, store, pageId, me, onOpen, kind = 'table-ins
   // with the right of Set up columns (the page's setup right); the new columns go after the page's own, applied to the
   // page as it is in Git when the save runs.
   async function uploadNow(plan: UploadPlan, fileName: string, added: StartDraft[] = []) {
-    let done: Omit<UploadDone, 'page'> = { added: 0, updated: 0, locked: 0, missing: 0 }
+    let done: Omit<UploadDone, 'page'> = { added: 0, updated: 0, locked: 0, missing: 0, repeated: 0 }
     await inBackground(`Bulk upload · ${page.name} · ${fileName}`, async () => {
       const saved = await store.update(page.id, (base) => { const next = applyUpload(withNewColumns(base, added), plan, { by: me, fileName, locked: lockedKeys }); done = next; return next.page }, uploadCommit(page, fileName, plan, added.length))
       return { value: saved, text: resultText(saved, `${uploadResult(done, plan.errors.length)}${added.length ? `; ${added.length} column${added.length === 1 ? '' : 's'} added: ${added.map((draft) => draft.name.trim()).join(', ')}` : ''}`) }
@@ -270,7 +270,7 @@ export function OnDemandPage({ git, store, pageId, me, onOpen, kind = 'table-ins
   // Upload Excel…: also while viewing as someone else and, on a page of row files, without a work email (the rows' log).
   const startReason = setupReason || meReason || (viewer.viewingAs ? 'Read only while viewing as someone else: nothing is saved. Exit View as to start from a file.' : '')
   async function startNow(drafts: StartDraft[], plan: UploadPlan, fileName: string) {
-    let done: Omit<UploadDone, 'page'> = { added: 0, updated: 0, locked: 0, missing: 0 }
+    let done: Omit<UploadDone, 'page'> = { added: 0, updated: 0, locked: 0, missing: 0, repeated: 0 }
     await inBackground(`Start from a file · ${page.name} · ${uploadName(fileName)}`, async () => {
       const saved = await store.update(page.id, (base) => { const next = applyUpload(withNewColumns(base, drafts), plan, { by: me, fileName }); done = next; return next.page }, startCommit(page, uploadName(fileName), drafts.length, plan.added.length))
       return { value: saved, text: resultText(saved, `${drafts.length} column${drafts.length === 1 ? '' : 's'} added, ${uploadResult(done, plan.errors.length)}`) }

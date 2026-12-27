@@ -84,7 +84,7 @@ export function UploadDialog({ eyebrow, page, locked, rowFiles, setupReason, onS
   // The plan follows the page as it is now (a save by someone else, a row lock taken meanwhile).
   const planned = useMemo(() => {
     if (!read) return null
-    try { return planWithColumns(page, read.sheet, headerRow(read.sheet), columnsProblem ? [] : chosen, { locked }) } catch (failure) { return failure instanceof Error ? failure.message : String(failure) }
+    try { return planWithColumns(page, read.sheet, headerRow(read.sheet), columnsProblem ? [] : chosen, { locked, fileName: read.name }) } catch (failure) { return failure instanceof Error ? failure.message : String(failure) }
   }, [read, page, locked, chosen, columnsProblem])
   const plan = typeof planned === 'string' ? null : planned
   async function choose(file: File | undefined) {

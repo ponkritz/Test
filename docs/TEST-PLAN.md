@@ -3520,6 +3520,14 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 
 **TC-OND-211 A formula in a chart and its Median on a dashboard** — Req OND-207, OND-208 — E2E `chart-simple-table.e2e.mjs` ("TC-OND-211: a Tool Owner sums a Formula column by another one in a chart and shows its Median on a dashboard — no value saved").
 
+**TC-OND-212 Row ID finds the rows on every page** — Req OND-209 — L1 `bulk-upload.test.mjs` ("OND-209: “Row ID” finds the rows also on a page with a column named “ID” or “Row ID” (TC-OND-212)").
+
+**TC-OND-213 Two columns of the same name** — Req OND-210 — L1 `bulk-upload.test.mjs` ("OND-210: a file that names one of two columns of the same name is refused; the plan carries the column’s ID (TC-OND-213)").
+
+**TC-OND-214 The row limit at the save** — Req OND-211 — L1 `bulk-upload.test.mjs` ("OND-211: the 5,000 rows are checked again on the page as it is in Git when the save runs (TC-OND-214)").
+
+**TC-OND-215 The same file adds its rows once** — Req OND-212 — L1 `bulk-upload.test.mjs` ("OND-212: a second save of the same file adds no row twice; another file still adds its rows (TC-OND-215)"); E2E `bulk-upload.e2e.mjs` ("TC-OND-215: …"). Steps: 1. Upload a file with 2 new rows; Git takes the save, its answer is lost. 2. Choose Save to Git again. 3. Choose the same file again. Expected: 2. the page has the 2 rows once. 3. 0 added, 2 unchanged, “Already added from a file of this name. To add it again, rename the file.”; Save to Git is disabled.
+
 **TC-OND-103 Grouped and filtered On-Demand rows: drawer, search and Export** — Req OND-132, UI-25, UI-26 — E2E `table-group-filter.e2e.mjs` ("TC-OND-103: on a grouped and filtered On-Demand table a row opens in the drawer with Previous / Next in the order shown, a text filter works with the search, and Export writes the filtered rows in the order of the groups"); browser check: group an On-Demand page by a Multi-select column and filter a text column:
 - A row opens in the drawer with "n of m" over the rows shown; Edit, Hide and a row locked by someone else (TC-OND-30) behave as without grouping.
 - Export (Excel and CSV) holds the filtered rows once each, in group order, without rows in closed groups (TC-UI-25), with a hidden grouped-by column included.
@@ -7961,6 +7969,10 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | OND-206 | TC-OND-202, TC-OND-208 |
 | OND-207 | TC-OND-209, TC-OND-211 |
 | OND-208 | TC-OND-210, TC-OND-211 |
+| OND-209 | TC-OND-212 |
+| OND-210 | TC-OND-213 |
+| OND-211 | TC-OND-214 |
+| OND-212 | TC-OND-215 |
 | CON-103 | TC-OND-06, TC-OND-07, TC-OND-13, TC-PUB-01 |
 | CON-104 | TC-CON-65 |
 | CON-105 | TC-CON-66, TC-CON-113 |
@@ -8981,7 +8993,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-34 | TC-EPS-01, TC-EPS-02, TC-EPS-03, TC-EPS-04, TC-EPS-05, TC-EPS-08, TC-EPS-09, TC-EPS-10, TC-EPS-11, TC-EPS-13, TC-EPS-14 |
 | UC-35 | TC-ADM-01, TC-ADM-02, TC-ADM-03 |
 | UC-36 | TC-STT-01, TC-STT-02, TC-STT-03, TC-STT-04, TC-STT-05, TC-STT-06 |
-| UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…158, TC-OND-201…208, TC-CHT-01…42, TC-CHT-50…79, TC-UI-20, TC-UI-25, TC-GIT-66, TC-GIT-67 |
+| UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…158, TC-OND-201…208, TC-CHT-01…42, TC-CHT-50…79, TC-UI-20, TC-UI-25, TC-GIT-66, TC-GIT-67, TC-OND-212…215 |
 | UC-38 | TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-CHT-73…89, TC-DSH-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-PGB-01…31, TC-TVL-12, TC-TVL-23, TC-TVL-47, TC-PGB-34, TC-PGB-35, TC-PGB-36, TC-PGB-37, TC-PGB-38, TC-PGB-01…33, TC-PGB-39, TC-PGB-40, TC-PGB-41, TC-PGB-45…48 |
 | UC-39 | TC-TVL-01…51, TC-TVL-01…33, TC-TVL-01…40, TC-TVL-54, TC-TVL-68, TC-TVL-64…67, TC-CON-125, TC-TVL-69, TC-TVL-70, TC-TVL-71…74, TC-TVL-90, TC-TVL-91 |
 | UC-40 | TC-CON-110, TC-CON-111, TC-EPS-10, TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-PIR-260…315, TC-PIR-319…343, TC-PIR-319…346, TC-PIR-347, TC-PIR-348, TC-PIR-355…357, TC-PIR-359…369, TC-PIR-370…374, TC-PIR-375, TC-PIR-376…393, TC-PIR-395…404, TC-REC-16, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-SET-42, TC-UI-27, TC-UI-29, TC-PIR-376…382, TC-PIR-406, TC-PIR-407, TC-PIR-408…410 |

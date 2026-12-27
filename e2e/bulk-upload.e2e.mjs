@@ -158,6 +158,46 @@ test('TC-OND-100: ⋯ → Upload Excel… — 2 rows added, 1 updated, 1 unchang
   await context.close()
 })
 
+test('TC-OND-215: the answer of a save is lost after Git took it — Save to Git again, and the same file chosen again, add no row twice', async () => {
+  const gh = repository()
+  const { page, context, errors } = await openPage(gh)
+  // The first write of the page reaches Git, but its answer does not reach the browser; then Git is out of reach.
+  let lost = 0, away = false
+  await context.route('https://api.github.com/**', async (route) => {
+    const request = route.request()
+    if (away) return route.abort('connectionreset')
+    if (lost || request.method() !== 'PUT' || !request.url().includes('supplier-issues.json')) return gh.route(route)
+    lost += 1; away = true
+    await gh.route({ request: () => request, fulfill: async () => undefined })
+    return route.abort('connectionreset')
+  })
+  const file = { name: 'more.csv', mimeType: 'text/csv', buffer: Buffer.from('Category,Cost\r\nScrap,11\r\nScrap,11\r\n') }
+  const upload = async () => {
+    const menu = await menuOf(page, 'page Supplier issues')
+    await menu.getByRole('menuitem', { name: 'Upload Excel…' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Upload Excel' })
+    await dialog.getByLabel('Excel or CSV file').setInputFiles(file)
+    return dialog
+  }
+  let dialog = await upload()
+  await dialog.getByText('2 added · 0 updated · 0 unchanged · 0 with errors').waitFor()
+  const save = dialog.getByRole('button', { name: 'Save to Git', exact: true })
+  await save.click()
+  await dialog.locator('.notice').last().waitFor()
+  away = false
+  assert.equal(lost, 1)
+  assert.equal(JSON.parse(gh.read('on-demand/supplier-issues.json')).rows.length, 5, 'Git has the rows')
+  await save.click()
+  await dialog.waitFor({ state: 'detached' })
+  assert.equal(JSON.parse(gh.read('on-demand/supplier-issues.json')).rows.length, 5, 'not added again')
+  dialog = await upload()
+  await dialog.getByText('0 added · 0 updated · 2 unchanged · 0 with errors').waitFor()
+  assert.match(await text(dialog), /Already added from a file of this name/)
+  assert.equal(await dialog.getByRole('button', { name: 'Save to Git', exact: true }).isDisabled(), true)
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
 // OND-136…OND-142 Start from a file (TC-OND-142, UAT; TC-OND-141): a Table (Build your own) page started from an .xlsx
 // file in ＋ Add page… — the columns with their suggested types, one changed, the rows previewed — an empty page's Start
 // from a file…, and a column the page does not have added from Upload Excel…. Synthetic data only.

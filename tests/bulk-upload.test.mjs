@@ -283,3 +283,60 @@ test('OND-105: a CSV file is read the same way (TC-OND-100)', () => {
   const plan = planUpload(page(), sheetOf(readCsv('Row ID;Category;Cost\r\nCONQ-0002;Rework;99\r\n;Scrap;1\r\n'), 'upload'))
   assert.equal(planSummary(plan), '1 added · 1 updated · 0 unchanged · 0 with errors')
 })
+
+// ---- group 4 of the review: no row twice, no wrong column, no row over the limit ----
+const withColumns = (extra, rows) => parseOnDemandPage(JSON.stringify({ schema: 1, kind: 'on-demand-page', id: 'conq', name: 'CoNQ', description: '', keyPrefix: 'CONQ', insights: [], columns: [...columns.slice(0, 2), ...extra], rows: rows ?? [row(1, 'CONQ-261120-K7Q2', { c1: 'Scrap', c2: '10', x1: 'A-1' })] }), 'conq')
+
+test('OND-209: “Row ID” finds the rows also on a page with a column named “ID” or “Row ID” (TC-OND-212)', () => {
+  for (const name of ['ID', 'Row ID']) {
+    const target = withColumns([{ id: 'x1', name, type: 'text', options: [], required: false }])
+    const plan = planUpload(target, sheetOf([['Row ID', 'Category', 'Cost', name], ['CONQ-0001', 'Scrap', '11', 'A-1']]))
+    assert.deepEqual([plan.header.idIndex, plan.added.length, plan.updated.length, plan.refused], [0, 0, 1, ''], name)
+    assert.deepEqual(plan.updated[0].cells, { c2: '11' })
+  }
+  const target = withColumns([{ id: 'x1', name: 'ID', type: 'text', options: [], required: false }])
+  // One "ID" only: the file does not say whether it finds the rows, so nothing is saved.
+  const one = planUpload(target, sheetOf([['ID', 'Category'], ['CONQ-0001', 'Scrap']]))
+  assert.match(one.refused, /^The page has a column “ID”, and the file has one column of that name\. Add a column “Row ID”/)
+  assert.deepEqual([one.added.length, one.updated.length], [0, 0])
+  // A page without rows has nothing to update: "ID" is its column.
+  const first = planUpload(withColumns([{ id: 'x1', name: 'ID', type: 'text', options: [], required: false }], []), sheetOf([['ID', 'Category'], ['A-7', 'Scrap']]))
+  assert.deepEqual([first.refused, first.added.length, first.added[0].cells.x1], ['', 1, 'A-7'])
+  // Without such a column "ID" finds the rows, as before.
+  assert.equal(planUpload(page(), sheetOf([['ID', 'Cost'], ['CONQ-0001', '11']])).updated.length, 1)
+})
+
+test('OND-210: a file that names one of two columns of the same name is refused; the plan carries the column’s ID (TC-OND-213)', () => {
+  const target = withColumns([{ id: 'x1', name: 'cost', type: 'number', options: [], required: false }], [row(1, 'CONQ-261120-K7Q2', { c1: 'Scrap', c2: '10', x1: '20' })])
+  assert.equal(target.columns.length, 3)
+  const plan = planUpload(target, sheetOf([['Row ID', 'Category', 'Cost'], ['CONQ-0001', 'Scrap', '30']]))
+  assert.match(plan.refused, /^The page has two columns named “Cost”: the file cannot say which one it means\. Rename one/)
+  assert.equal(plan.updated.length, 0)
+  assert.equal(planUpload(target, sheetOf([['Row ID', 'Category'], ['CONQ-0001', 'Rework']])).updated.length, 1, 'a file without that name is read')
+  assert.deepEqual(planUpload(page(), sheetOf([['Row ID', 'Cost'], ['CONQ-0001', '30']])).updated[0].changes, [{ id: 'c2', column: 'Cost', from: '10', to: '30' }])
+})
+
+test('OND-211: the 5,000 rows are checked again on the page as it is in Git when the save runs (TC-OND-214)', () => {
+  const many = (count) => ({ ...page(), rows: Array.from({ length: count }, (_, n) => ({ id: `m${n}`, cells: { c1: 'Scrap' } })) })
+  const file = sheetOf([['Category'], ...Array.from({ length: 10 }, () => ['Scrap'])])
+  const plan = planUpload(many(4980), file)
+  assert.equal(plan.refused, '')
+  assert.equal(applyUpload(many(4990), plan, { fileName: 'a.xlsx' }).page.rows.length, 5000)
+  assert.throws(() => applyUpload(many(4995), plan, { fileName: 'a.xlsx' }), /CoNQ would have 5,005 rows; a page holds at most 5,000\. Someone added rows meanwhile\. Nothing was saved\./)
+})
+
+test('OND-212: a second save of the same file adds no row twice; another file still adds its rows (TC-OND-215)', () => {
+  const file = sheetOf([['Category', 'Cost'], ['Scrap', '1'], ['Scrap', '1'], ['Rework', '2']])
+  const plan = planUpload(page(), file)
+  assert.equal(new Set(plan.added.map((entry) => entry.id)).size, 3, 'two equal lines are two rows')
+  const once = applyUpload(page(), plan, { by: 'ana@example.com', fileName: 'a.xlsx' })
+  const twice = applyUpload(once.page, plan, { by: 'ana@example.com', fileName: 'a.xlsx' })
+  assert.deepEqual([once.added, twice.added, twice.repeated, twice.page.rows.length], [3, 0, 3, 6])
+  assert.match(uploadResult(twice, 0), /0 rows added, 0 rows updated; 3 rows already added from this file/)
+  const again = planUpload(parseOnDemandPage(serializeOnDemandPage(once.page), 'conq'), file)
+  assert.deepEqual([again.added.length, again.unchanged], [0, 3])
+  assert.match(again.lines[0].text, /^Already added from a file of this name\. To add it again, rename the file\.$/)
+  // A row with an error corrected in the file: only that row is new. A file of another name adds all its rows.
+  const fixed = sheetOf([['Category', 'Cost'], ['Scrap', '1'], ['Rework', '5'], ['Scrap', '1'], ['Rework', '2']])
+  assert.deepEqual([planUpload(once.page, fixed).added.length, planUpload(once.page, fixed, { fileName: 'b.xlsx' }).added.length], [1, 4])
+})

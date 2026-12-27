@@ -1272,6 +1272,8 @@ Each viewer reads a saved query **with their own PAT** when the dashboard opens 
 
 - **The same offline file as the On-Demand pages**: one `.html` file that opens from a folder, a share or an e-mail attachment, makes no request of any kind and holds no token (OND-94); its header names the page, who published it and when, the month and the filters, and what is left out; then the tiles and the tables — sort, Column options, search and Export in each (PUB-11).
 
+**Upload: which row, which column, once** (OND-209…OND-212; `src/bulkUpload.ts`). `matchHeader` finds the ID column before the page's columns and gives `unclear` when the file cannot say which column it means; `planUpload` then refuses. `PlannedRow.changes` holds the column's ID; the name is for display. An added row gets the ID `r-<mark>-<n>` (`rowMarks`): the mark is a hash of the file's name and the row's cells; n counts equal rows in the file. `applyUpload` skips an ID that the page has, and checks `maxRows` on the page it saves. When someone removed such a row, the same file adds it again. To add an equal row on purpose, rename the file.
+
 ### Custom streams (STR)
 
 Detail for STR-xx requirements goes here.

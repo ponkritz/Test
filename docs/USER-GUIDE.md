@@ -2219,7 +2219,7 @@ To add or change many rows at once, fill the page's Excel template and upload it
 
 **New columns from the file.** A column of the file that the page does not have is listed with a suggested type and the tick box **Add “<column>” as a new column** (not ticked). Tick it to add the column with its values in the same save. This needs the right of Set up columns; otherwise the tick boxes are greyed out with the reason.
 
-The result is in **Background jobs**. Each changed row's **History** says "Bulk upload from {file}". An upload reads at most 10 MB and 5,000 rows, and adds or updates up to 2,000 rows. Without the rights or Git storage, **Upload Excel…** is greyed out with the reason.
+The result is in **Background jobs**. Each changed row's **History** says "Bulk upload from {file}". If a save fails, choose **Save to Git** again: a file adds the same new row once. To add an equal row again on purpose, rename the file. *OND-212* An upload reads at most 10 MB and 5,000 rows, and adds or updates up to 2,000 rows. Without the rights or Git storage, **Upload Excel…** is greyed out with the reason.
 
 ### Convert to row files
 

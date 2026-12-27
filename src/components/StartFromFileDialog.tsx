@@ -30,7 +30,7 @@ export function StartFromFileDialog({ eyebrow, page, file: initial, reason, rowF
   const problem = drafts.length ? startError(page, drafts) : ''
   const planned = useMemo(() => {
     if (!read || !columns || columns.refused || !drafts.length || problem) return null
-    try { return planWithColumns(page, read.sheet, columns.header, drafts) } catch (failure) { return failure instanceof Error ? failure.message : String(failure) }
+    try { return planWithColumns(page, read.sheet, columns.header, drafts, { fileName: read.name }) } catch (failure) { return failure instanceof Error ? failure.message : String(failure) }
   }, [read, columns, drafts, page, problem])
   const plan = typeof planned === 'string' ? null : planned
   async function choose(chosen: File | undefined) {
