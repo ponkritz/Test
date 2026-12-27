@@ -316,8 +316,8 @@ function ReadOnlyView({ id, name, role, azure, store, month, setMonth, gitNote, 
     ownPatterns ? 'Your naming patterns (My settings) name the releases here, for you only. Counts use the shared patterns.' : '',
   ].filter(Boolean)
 
-  // (2) QV-58: CP, DP and IOCC count their Completed and Supported releases of the header month (as Pulse Check), with
-  // the counts an Admin entered while the stream has no data; Releases in the month as the Releases table lists them.
+  // (2) QV-58: CP, DP and IOCC count their Completed and Supported releases of the header month (as Pulse Check), —
+  // while the stream has no data; Releases in the month as the Releases table lists them.
   // STR-03: a custom stream "Like IOCC" counts its Completed and Supported releases by IOCC's rules.
   const slices = period.shown.slices
   const dpCounts = useMemo(() => !isDp || !source ? null : span ? dpPeriodCounts(source.items, slices) : dpMonthCounts(source.items, month), [isDp, source, month, span, slices])
@@ -371,13 +371,13 @@ function ReadOnlyView({ id, name, role, azure, store, month, setMonth, gitNote, 
   }
   if (countStream && counted) {
     const rules = countRules[isDp ? 'DP' : countStream] ?? countRules.IOCC
-    const value = (count: number | undefined, hint: ReactNode): CountValue => counted.noData && (span || !counted.entered) ? { value: '—', hint: `No data (${counted.noData}) — placeholder` } : counted.noData ? { value: count ?? '—', hint: `Entered by an Admin · no data (${counted.noData})` } : { value: count ?? '—', hint }
+    const value = (count: number | undefined, hint: ReactNode): CountValue => counted.noData ? { value: '—', hint: `No data (${counted.noData}) — placeholder` } : { value: count ?? '—', hint }
     const listed = isDp ? monthItems.length : isCp && cp ? (span && cpShown ? cpShown : cp).report.rows.length : ioccMonth
     counts = <ReleaseCounts inline={toolPage} month={month} {...periodProps} pick={counting}
       releases={counted.noData ? { value: '—', hint: `No data (${counted.noData})` } : { value: listed, hint: `${streamLabel(countStream)} releases the Releases table lists for ${span ? periodName : 'the month'}` }}
       completed={value(completedCount(counted), rules.completed)}
       supported={value(supportedCount(counted), dpCounts ? `${rules.supported} · ${dpCounts.milestones.length} milestone${dpCounts.milestones.length === 1 ? '' : 's'}: ${dpMilestones.map(([milestone]) => `${dpMilestoneNames[milestone].short} ${dpCounts.byMilestone[milestone]}`).join(' · ')}` : rules.supported)}
-      counted={<ul><li><strong>Releases in {periodName}</strong>: the releases listed for the month{isDp ? ' (by DDT Date, else by Planned / ToBePlanned milestones)' : isCp ? ' (each Release container with a QA/QE signature in the month)' : ' (by Author Approval Date, else Changed Date)'}.</li><li><strong>Completed</strong>: {rules.completed}.</li><li><strong>Supported</strong>: {rules.supported}.{isCp ? ' Supported includes Completed.' : ''}</li><li>The same counts as Pulse Check and the Monthly pack. Without data for {countStream}, the counts an Admin entered are shown, else —.</li></ul>}>
+      counted={<ul><li><strong>Releases in {periodName}</strong>: the releases listed for the month{isDp ? ' (by DDT Date, else by Planned / ToBePlanned milestones)' : isCp ? ' (each Release container with a QA/QE signature in the month)' : ' (by Author Approval Date, else Changed Date)'}.</li><li><strong>Completed</strong>: {rules.completed}.</li><li><strong>Supported</strong>: {rules.supported}.{isCp ? ' Supported includes Completed.' : ''}</li><li>The same counts as Pulse Check and the Monthly pack. Without data for {countStream} they are —.</li></ul>}>
       {dpCounts && dpCounts.supported.length > 0 && <details className="dp-counted"><summary>Supported releases counted ({dpCounts.supported.length} release{dpCounts.supported.length === 1 ? '' : 's'}, {dpCounts.milestones.length} milestone{dpCounts.milestones.length === 1 ? '' : 's'})</summary>
         <SupportedReleasesTable releases={dpCounts.supported} />
       </details>}

@@ -20,13 +20,10 @@ import { labelOf, modelStream, sitStream } from './streams.ts'
 // matchThreshold: the % a fuzzy Feature match (DP, IOCC) needs to count as the release's Feature (default 80).
 // featureEpics (QV-57): per stream, the QMS-0025 Epics whose Features (and User Stories) a release may be matched to;
 // a stream without an entry (or with an empty list) is matched across the whole board.
-// countOverrides (QV-58): Completed / Supported release counts entered by an Admin for CP, DP and IOCC per month, used
-// only while the stream has no data for the month (not set up or not fetched).
-export interface EnteredCounts { completed?: number; supported?: number }
 // toolValidations (TVL-19, TVL-20): Tool Validations' two queries — which connection is the Signed documents query
 // (its view name or name; "@none": none) and the field whose date makes a tool Completed (default System.ChangedDate).
 export interface ToolValidationsSettings { documentsQuery?: string; completionField?: string }
-export interface ReleaseSourceSettings { approvalDateField?: string; matchThreshold?: number; namingPatterns?: NamingPatterns; featureEpics?: Record<string, number[]>; countOverrides?: Record<string, Record<string, EnteredCounts>>; bulkEpics?: Partial<Record<BulkStream, number>>; dpBulkDates?: Partial<DpBulkDates>; dpBulkDatesByStream?: Record<string, Partial<DpBulkDates>>; dpMilestoneSprintsByStream?: Record<string, DpMilestoneSprintSettings>; dpMilestoneSprints?: DpMilestoneSprintSettings; toolValidations?: ToolValidationsSettings; modelReleases?: ModelReleaseSettings; ienPulse?: IenPulseSettings; streamSources?: Record<string, StreamSourceRef[]> }
+export interface ReleaseSourceSettings { approvalDateField?: string; matchThreshold?: number; namingPatterns?: NamingPatterns; featureEpics?: Record<string, number[]>; bulkEpics?: Partial<Record<BulkStream, number>>; dpBulkDates?: Partial<DpBulkDates>; dpBulkDatesByStream?: Record<string, Partial<DpBulkDates>>; dpMilestoneSprintsByStream?: Record<string, DpMilestoneSprintSettings>; dpMilestoneSprints?: DpMilestoneSprintSettings; toolValidations?: ToolValidationsSettings; modelReleases?: ModelReleaseSettings; ienPulse?: IenPulseSettings; streamSources?: Record<string, StreamSourceRef[]> }
 export const defaultReleaseSourceSettings: ReleaseSourceSettings = {}
 export interface ReleaseSourceSnapshot { organization: string; project: string; query: string; fetchedAt: string; items: AzureWorkItem[]; columns?: { ref: string; name: string }[]; orderBy?: { ref: string; desc: boolean }[] }
 // origin, folder, windchillDocuments (CMR-05, CMR-06): a Windchill release of Content / Model Releases — its group
@@ -56,7 +53,6 @@ export function normalizeReleaseSourceSettings(value: unknown): ReleaseSourceSet
   const threshold = Number(input.matchThreshold)
   const namingPatterns = normalizeNamingPatterns((input as Record<string, unknown>).namingPatterns)
   const featureEpics = normalizeFeatureEpics((input as Record<string, unknown>).featureEpics)
-  const countOverrides = normalizeCountOverrides((input as Record<string, unknown>).countOverrides)
   const bulkEpics = normalizeBulkEpics((input as Record<string, unknown>).bulkEpics)
   // DPF-13: the DP query's date columns that give a bulk-created Feature its Start and Target dates (defaults not stored).
   const dpBulkDates = normalizeDpBulkDates((input as Record<string, unknown>).dpBulkDates)
@@ -68,7 +64,7 @@ export function normalizeReleaseSourceSettings(value: unknown): ReleaseSourceSet
   const modelReleases = normalizeModelReleaseSettings((input as Record<string, unknown>).modelReleases)
   const ienPulse = normalizeIenPulseSettings((input as Record<string, unknown>).ienPulse)
   const streamSources = normalizeStreamSources((input as Record<string, unknown>).streamSources)
-  return { ...(approvalDateField ? { approvalDateField } : {}), ...(Number.isInteger(threshold) && threshold >= 1 && threshold <= 100 ? { matchThreshold: threshold } : {}), ...(namingPatterns ? { namingPatterns } : {}), ...(featureEpics ? { featureEpics } : {}), ...(countOverrides ? { countOverrides } : {}), ...(bulkEpics ? { bulkEpics } : {}), ...(dpBulkDates ? { dpBulkDates } : {}), ...(dpMilestoneSprints ? { dpMilestoneSprints } : {}), ...(toolValidations ? { toolValidations } : {}), ...(modelReleases ? { modelReleases } : {}), ...(dpBulkDatesByStream ? { dpBulkDatesByStream } : {}), ...(dpMilestoneSprintsByStream ? { dpMilestoneSprintsByStream } : {}), ...(ienPulse ? { ienPulse } : {}), ...(streamSources ? { streamSources } : {}) }
+  return { ...(approvalDateField ? { approvalDateField } : {}), ...(Number.isInteger(threshold) && threshold >= 1 && threshold <= 100 ? { matchThreshold: threshold } : {}), ...(namingPatterns ? { namingPatterns } : {}), ...(featureEpics ? { featureEpics } : {}), ...(bulkEpics ? { bulkEpics } : {}), ...(dpBulkDates ? { dpBulkDates } : {}), ...(dpMilestoneSprints ? { dpMilestoneSprints } : {}), ...(toolValidations ? { toolValidations } : {}), ...(modelReleases ? { modelReleases } : {}), ...(dpBulkDatesByStream ? { dpBulkDatesByStream } : {}), ...(dpMilestoneSprintsByStream ? { dpMilestoneSprintsByStream } : {}), ...(ienPulse ? { ienPulse } : {}), ...(streamSources ? { streamSources } : {}) }
 }
 // STR-28: a map of a stream's name (2 to 40 characters, never a prototype key) to its normalized setting.
 const notStreamKeys = new Set(['__proto__', 'constructor', 'prototype'])
@@ -189,26 +185,8 @@ export function withIenPulseSettings(state: AppState, next: { source: IenSource;
   state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'ReleaseSourceSettings', entityId: 'ien-pulse', detail })
   return state
 }
-// QV-58: the streams whose release counts can be entered, and the entered counts read from the shared settings:
-// those streams only, months YYYY-MM, whole numbers 0–10,000; a month with neither count is dropped.
+// QV-58: the streams whose Release pages show their Completed and Supported counts, and that name why they have no data.
 export const countStreams = ['CP', 'DP', 'IOCC'] as const
-export function normalizeCountOverrides(value: unknown): Record<string, Record<string, EnteredCounts>> | undefined {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
-  const count = (raw: unknown) => { const number = typeof raw === 'string' && raw.trim() === '' ? NaN : Number(raw); return Number.isInteger(number) && number >= 0 && number <= 10000 ? number : undefined }
-  const result: Record<string, Record<string, EnteredCounts>> = {}
-  for (const [stream, months] of Object.entries(value as Record<string, unknown>)) {
-    const name = countStreams.find((entry) => entry.toLowerCase() === stream.trim().toLowerCase())
-    if (!name || !months || typeof months !== 'object' || Array.isArray(months)) continue
-    const byMonth: Record<string, EnteredCounts> = {}
-    for (const [month, raw] of Object.entries(months as Record<string, unknown>).slice(0, 240)) {
-      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !raw || typeof raw !== 'object') continue
-      const entry = raw as Record<string, unknown>, completed = count(entry.completed), supported = count(entry.supported)
-      if (completed != null || supported != null) byMonth[month] = { ...(completed != null ? { completed } : {}), ...(supported != null ? { supported } : {}) }
-    }
-    if (Object.keys(byMonth).length) result[name] = byMonth
-  }
-  return Object.keys(result).length ? result : undefined
-}
 // QV-57: the streams whose releases are matched only in chosen Epics; others always search the whole board.
 export const epicMatchStreams = ['DP', 'CP', 'IOCC', 'Content'] as const
 // QV-57: read from the shared settings: those streams only, each up to 100 Epic IDs.

@@ -189,6 +189,8 @@ test('TC-NAV-53, TC-NAV-58: QMS-0025 right under Home in no group, My dashboard 
   const ownerWork = owner.page.locator('.sidebar nav .nav-section', { has: owner.page.locator('button.nav-group', { hasText: 'My work' }) })
   assert.ok(!(await ownerWork.locator('.nav-items button').allInnerTexts()).some((entry) => entry.includes('QMS-0025')))
   assert.equal(await owner.page.locator('.sidebar nav button', { hasText: 'Backlog Health' }).count(), 1)
+  // CON-264: with Team insights.
+  for (const name of ['Team Capacity', 'Pulse Check', 'PI Review']) assert.equal(await owner.page.locator('.sidebar nav button', { hasText: name }).count(), 1, name)
   await owner.context.close()
   assert.deepEqual(errors, [])
 })

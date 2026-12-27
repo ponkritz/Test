@@ -359,7 +359,7 @@ export function featuresPerGroupSlides(meeting: Meeting, sections: readonly { la
 // PIR-54, PIR-242…PIR-245, PIR-248: Releases in the PI — per ticked stream its Completed and Supported releases, a column
 // per month of the PI ("C / S") and its breakdown by its own category; a total row. Layout exception (PIR-109): the
 // table (up to 9 columns, a 3-line Breakdown) does not fit at half width, so the chart is full width above it.
-export const releasesNote = 'Completed and Supported as each stream’s Release page and Pulse Check count them, each release once over the PI, in the first month of the PI it is counted in; a release counts in a month of the PI — a month whose 15th day is inside the PI’s dates. Supported “—”: the stream has no Supported count; (entered): the counts an Admin entered for a month without data. Breakdown: the Completed releases by the stream’s own category — Release Classification, Type of Release (Interoperability) or Validation type (Tool Validations).'
+export const releasesNote = 'Completed and Supported as each stream’s Release page and Pulse Check count them, each release once over the PI, in the first month of the PI it is counted in; a release counts in a month of the PI — a month whose 15th day is inside the PI’s dates. Supported “—”: the stream has no Supported count. Breakdown: the Completed releases by the stream’s own category — Release Classification, Type of Release (Interoperability) or Validation type (Tool Validations).'
 export const unnumberedNote = 'A release without a number x.y.z.w cannot be classified and counts as not classified.'
 export const oldReleasesWhy = 'Built before 13 Dec 2026: rebuild the meeting for Supported and the months.'
 type StreamRow = MeetingExec['releases'][number]
@@ -397,6 +397,7 @@ export function releaseSlides(meeting: Meeting): Slide[] {
     const found = monthOf(entry, month)
     if (!isCount(entry.releases) || !found || !isCount(found.completed)) return cellOf('—', -1)
     const value = pair(found.completed, found.supported)
+    // A meeting saved while typed-in counts were used keeps its mark.
     return found.entered ? html(`${text(value)} <small class="muted">(entered)</small>`, `${value} (entered)`, found.completed) : cellOf(value, found.completed)
   }
   // A narrow column: the reason as plain text (cut with its tooltip); an old snapshot's reason is in the note.

@@ -104,8 +104,8 @@ export function useReleasePeriod(page: string, month: string, azure: PiAzure | u
   const notice: ReactNode = choice.kind === 'range' && range.why ? <div id={whyId}><Notice tone="error">{range.why} Still showing the last valid range.</Notice></div>
     : shown.problem ? <Notice tone="warning">{shown.problem} Showing {monthName(month)} (the selected month) instead; a Date range still counts by day.</Notice>
     : piState === 'loading' ? <p className="muted" role="status">Loading the PIs and their dates…</p> : null
-  const about: ReactNode = shown.kind === 'range' && shown.range ? <li><strong>Period</strong>: {shown.label} ({formatInteger(rangeDays(shown.range))} day{rangeDays(shown.range) === 1 ? '' : 's'}, both included), by the UTC day of each date, each release once. Below, “the month” means these days. Counts an Admin entered are not included.</li>
-    : shown.kind === 'pi' && piState && piState !== 'loading' && piState.span ? <li><strong>Period</strong>: {shown.label}, {formatShortDate(piState.span.start)} – {formatShortDate(piState.span.end)}. A PI counts each month whose 15th day is inside its dates: {piMonths(piState.span).map(monthName).join(', ')}, each release once. Use the PI’s dates counts its exact days. Below, “the month” means these months. Counts an Admin entered are not included.</li>
+  const about: ReactNode = shown.kind === 'range' && shown.range ? <li><strong>Period</strong>: {shown.label} ({formatInteger(rangeDays(shown.range))} day{rangeDays(shown.range) === 1 ? '' : 's'}, both included), by the UTC day of each date, each release once. Below, “the month” means these days.</li>
+    : shown.kind === 'pi' && piState && piState !== 'loading' && piState.span ? <li><strong>Period</strong>: {shown.label}, {formatShortDate(piState.span.start)} – {formatShortDate(piState.span.end)}. A PI counts each month whose 15th day is inside its dates: {piMonths(piState.span).map(monthName).join(', ')}, each release once. Use the PI’s dates counts its exact days. Below, “the month” means these months.</li>
     : undefined
   return { choice, setChoice, shown, bar, notice, about }
 }

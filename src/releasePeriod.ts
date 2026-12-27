@@ -56,7 +56,7 @@ export function releasePeriodOf(choice: ReleasePeriodChoice, month: string, pi?:
 // QV-84: a counting stream over the period's slices, as Pulse Check's period table counts it (periodEntries): each release
 // once however many months it shows in, the supported releases by their key; the "Counted as" list merged by key
 // (Completed when it is Completed in any slice). The release objects are the slices' own, so their details stay
-// (releaseDetailOf). Counts an Admin entered for a month are not used for a PI or a Date range (LIM-671).
+// (releaseDetailOf).
 export function periodStream(perSlice: ReleaseStream[][], name: string): ReleaseStream | undefined {
   const streams = perSlice.flatMap((slice) => slice.filter((stream) => stream.name === name))
   if (!streams.length) return undefined

@@ -1,8 +1,16 @@
 # Code Review Backlog
 
-> Imported from the `ponkritz/DemandPlanning` repository (`docs/CODE-REVIEW-BACKLOG.md`, commit d09cc9d) on request. The findings were written against that repository's v3.21.0 and were checked against this repository's code by reading it (12 and 25 Dec 2026); the outcome is at the end of each row.
+> Imported from the `ponkritz/DemandPlanning` repository (`docs/CODE-REVIEW-BACKLOG.md`, commit d09cc9d) on request. The findings were written against that repository's v3.21.0 and were checked against this repository's code by reading it (12, 25 and 27 Dec 2026); the outcome is at the end of each row.
 
 Source: code re-review of DemandPlanning v3.21.0 on 23 November 2026. P1 denotes delivery priority. **Potential Bug** flags a conflict between behavior and a requirement, permission, metric definition, or release rule. Findings carry evidence from code review unless a runtime observation is noted.
+
+## Status on 27 Dec 2026
+
+| Outcome | Findings | Which |
+|---|---|---|
+| Fixed or settled | 17 | All not named below |
+| No longer applies (SharePoint removed) | 3 | CR-P1-05, CR-P1-06, CR-PB-04 |
+| Open | 1 | CR-PB-09, tracked as KB-409 in [KNOWN-ISSUES.md](KNOWN-ISSUES.md) |
 
 ## P1 backlog
 
@@ -27,7 +35,7 @@ Source: code re-review of DemandPlanning v3.21.0 on 23 November 2026. P1 denotes
 | CR-PB-04 | P1 | Sample mode is intended for isolated test data, but the SharePoint autosave path can treat the sample as shared state. | Observe all shared save calls during a sample session, including when connecting or switching modes. Track the fix in CR-P1-05. *(No longer applies: the SharePoint central storage was removed and moved to the backlog — SharePoint is not functional.)* |
 | CR-PB-05 | P1 | Feature closure can complete even when open descendants would remain beneath it. | A closed intermediary and an unsupported transition both surface the unresolved descendant instead of silently omitting it. Track the fix in CR-P1-07. *(Outcome, 25 Dec 2026: Fixed, see CR-P1-07 (KB-407).)* |
 | CR-PB-06 | P1 | Failed end-to-end tests stop the tagged release, but rolling installers and Pages can still be promoted. | Demonstrate that the same release policy gates all public destinations. Track the fix in CR-P1-08. *(Outcome, 25 Dec 2026: Fixed, see CR-P1-08.)* |
-| CR-PB-07 | P2 | The plan sets the default Actual cutoff to the fifth of the following month. The active rule defaults to the fourth and uses client-local time. | Apply the approved day and business time zone. The same month has the same lock state for users in different time zones at the cutoff. *(Time-zone part fixed: the lock day ends at midnight UTC for everyone, NAV-51.)* |
+| CR-PB-07 | P2 | The plan sets the default Actual cutoff to the fifth of the following month. The active rule defaults to the fourth and uses client-local time. | Apply the approved day and business time zone. The same month has the same lock state for users in different time zones at the cutoff. *(Outcome, 27 Dec 2026: Settled: the lock day ends at midnight UTC for everyone (NAV-51). The approved requirement MON-07 sets the 4th of the next month as the default; an Admin can change the day (MON-21).)* |
 | CR-PB-08 | P2 | Pulse Check falls back to Changed Date when Closed Date is missing, while the dashboard requires Closed Date. Editing a closed item can shift the Pulse count into a later month. | Use one definition of closure and test the same item in both views after a later edit. *(Fixed: the close date now comes from the State Change Date or the item's history, FET-24.)* |
 | CR-PB-09 | P2 | Azure data is displayed for the selected connection, but editing the connection in place can reuse cached rows from its old scope. | Bind cached rows and imported snapshots to the source scope. Change project, team or server while a refresh is in flight and verify old rows never become the new result. *(Outcome, 25 Dec 2026: Open: KB-409.)* |
 | CR-PB-10 | P2 | Retrying Time Writing title sync can skip Tasks left behind by a partial failure because the parent Story title is already current. | After a Task rename fails, retry updates the remaining Task without repeating successful writes. *(Outcome, 25 Dec 2026: Fixed: a retry also renames month Tasks that carry an earlier title of the Feature (BKL-36).)* |

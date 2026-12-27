@@ -555,7 +555,7 @@ The fields apply to every new Feature under the Epic, also in bulk creation.
 
 **Admin → People & access → Role rights** decides what each person sees and may do. Choose members by name.
 
-Each role has default rights. The table of roles and their defaults is in TECHNICAL-DESIGN.md (Settings). IDs: CON-150, PUB-03.
+Each role has default rights. The table of roles and their defaults is in TECHNICAL-DESIGN.md (Settings). The Product Owner sees Team Capacity, Pulse Check and PI Review too. IDs: CON-150, CON-264, PUB-03.
 
 **Role rights is a permission matrix**: each menu area and each action is a row.
 

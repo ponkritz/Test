@@ -381,7 +381,7 @@ Your app roles are set in **Admin → People & access**. Someone with several ro
 |---|---|---|
 | Tool Owner | everything | everything, including the stream mapping, the menu groups (Pages & reports) and building On-Demand Dashboards |
 | Admin | everything | everything except the stream mapping, the menu groups and building dashboards |
-| Product Owner | My dashboard, the QMS-0025 backlog, Backlog Health, Release Details, Documentation, On-Demand | work items (also bulk create and for others), export, Monthly pack text, publish report pages as interactive HTML |
+| Product Owner | My dashboard, team insights, the QMS-0025 backlog, Backlog Health, Release Details, Documentation, On-Demand | work items (also bulk create and for others), export, Monthly pack text, publish report pages as interactive HTML |
 | People Manager | My dashboard, team insights, My Work, the QMS-0025 backlog, Release Details, Documentation, On-Demand | the same as Product Owner except publishing report pages, plus posting PI reviews, conducting the PI Review meeting and saving the monthly snapshot |
 | Scrum Master | My dashboard, team insights, My Work, the QMS-0025 backlog, Backlog Health, Release Details, Documentation, On-Demand | work items (also for others), export, the shared Feature setup, the PI Review setup, conducting the PI Review meeting, publish report pages as interactive HTML |
 | Team Member | My dashboard, My Work, the QMS-0025 backlog, Release Details, Documentation, On-Demand | their own work items, export |
@@ -704,7 +704,6 @@ Counted releases is the table on **Pulse Check** with every release behind the C
 - **Counted as:** says Completed or Supported for each row.
 - **Group by and Filter by column:** narrow the table to one stream or release to check a number.
 - **Streams not counted:** the streams you tick stay on the page, greyed, and are left out of the counts.
-- **Entered by an Admin:** a count typed earlier for a month without data; it has no release behind it.
 
 So a number nobody expects can be checked release by release.
 
@@ -1390,7 +1389,7 @@ Point at a month to read each period. **Data labels** writes the numbers on the 
 
 **Which releases were counted.** The panel **Counted releases · {month or period}** lists every release behind the **Completed** and **Supported** numbers, for all streams. **Counted as** says Completed or Supported. Use **Group by** Stream or **Filter by column** to check a number.
 
-- A number an Admin entered for a month without data shows as that many rows reading **(entered by an Admin)** — there are no releases behind it.
+- A stream without data has no rows here and shows **—** with the reason in the counts.
 - Streams you left out with **Streams not counted** stay in the table, greyed, with **Counted** = Not counted; the panel's count leaves them out.
 - **Export** saves the table (Excel or CSV) with the columns you show; **Column options** adds or removes columns.
 - In a period view the Windchill streams' releases are listed as Completed, as the period table counts them under Releases; on the Month tabs they are Supported, as the Supported summary counts them.
@@ -1412,7 +1411,7 @@ Numbers are numbers and dates are Excel dates; text is written as text cells, ne
 - **Date range** — type **From** and **To** (both days count, at most 3 years). Each stream counts by its own date. A release counts once over the range. The range is compared with the same number of days just before it.
 - **PI** — pick a PI; its dates are shown beside its name. A PI counts the releases of **its months** (each month whose 15th day is inside the PI), exactly as the PI Review Meeting's **Releases in the PI**, so both show the same numbers, and compares with the previous PI. To count the PI's exact days instead, press **Use the PI's dates**: it switches to Date range with the PI's start and finish.
 - The PI list needs the Time Writing iteration tree, read with your own PAT; with sample data or without a PAT the view says why, and Date range still works.
-- The **Counted releases** table and its **Export** follow the period you chose. Counts an Admin entered for a month are not part of a PI or a range (as for a quarter). Your choice is kept for you; Month stays the default.
+- The **Counted releases** table and its **Export** follow the period you chose. Your choice is kept for you; Month stays the default.
 
 To chart the same numbers on **My dashboard**, add a block over **Completed releases per stream per month** ([Edit My dashboard](#edit-my-dashboard)): a **line** chart by Month, split by Stream, with **Running total** on.
 
@@ -1767,7 +1766,7 @@ Every Release page looks the same, top to bottom:
 
 - **Date range** — it starts as the header month; change **From** and **To** (both days count, at most 3 years). Each stream counts by its own date, as a UTC day.
 - **PI** — pick a PI (its dates beside its name). It counts the PI's **months** (each month whose 15th day is inside the PI), as the PI deck and Pulse Check do; **Use the PI's dates** switches to a Date range over its exact days. The PIs come from the Time Writing iteration tree, read with your own PAT only while PI is chosen; without it the page says why and shows the selected month.
-- The tiles read **Releases in {PI}** or **Releases in {From – To}**, and they, the **Releases** table and its **Counted as** column follow the period — the same numbers as Pulse Check for the same period. **What was counted** names the period and its rule. Counts an Admin entered for a month are not part of a period; **All months** still shows the header month's tiles.
+- The tiles read **Releases in {PI}** or **Releases in {From – To}**, and they, the **Releases** table and its **Counted as** column follow the period — the same numbers as Pulse Check for the same period. **What was counted** names the period and its rule. **All months** still shows the header month's tiles.
 - Your choice is remembered for each page in this browser; **Month** is the default. The **Tool Validations** page has the month only (its Current Month Status).
 
 **Create Feature** on a release without a match opens the New Feature form, titled for that release. Load the QMS-0025 board first.

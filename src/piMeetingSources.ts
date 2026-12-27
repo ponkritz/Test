@@ -62,14 +62,11 @@ export function meetingReleaseInputs(streams: readonly string[], months: readonl
     if (stream === ienStreamDef() && ien.source !== 'windchill') return ienInput(name, months, ien, counting)
     if (stream.source !== 'azure') return windchillInput(name, stream, months, windchill && counting)
     const found = perMonth.map((entry) => ({ month: entry.month, stream: entry.streams.find((item) => sameStream(item.name, name)) }))
-    // PIR-244 (QV-58): a month of DP, CP or IOCC without data uses the counts an Admin entered for it.
-    const enteredOf = (entry: (typeof found)[number]) => entry.stream?.noData ? entry.stream.entered : undefined
-    const notSet = found.find((entry) => (!entry.stream || entry.stream.notSetUp || entry.stream.noData || !entry.stream.fetchedAt) && !enteredOf(entry))
+    const notSet = found.find((entry) => !entry.stream || entry.stream.notSetUp || entry.stream.noData || !entry.stream.fetchedAt)
     // PIR-209: Content / Model Releases without its Azure DevOps data still counts its model releases, as its page does (CMR-09).
     if (notSet && !(stream.models && !stream.custom && models?.result)) return { stream: name, why: `No Release Details data: ${notSet.stream?.noData || (notSet.stream && !notSet.stream.notSetUp ? 'not fetched yet' : 'no connection is set up for it')}.`, releases: [] }
-    const entered = Object.fromEntries(found.flatMap((entry) => { const counts = enteredOf(entry); return counts ? [[entry.month, { completed: counts.completed ?? 0, supported: counts.supported ?? 0 }]] : [] }))
     // PIR-244: a stream whose data has no Supported count (Content / Model Releases, a custom stream "Like DP").
-    const noSupported = found.some((entry) => entry.stream?.supported != null || enteredOf(entry)) ? '' : stream.models ? 'One count of releases, no Supported (CMR-07).' : 'Counts releases only, no Supported (STR-03).'
+    const noSupported = found.some((entry) => entry.stream?.supported != null) ? '' : stream.models ? 'One count of releases, no Supported (CMR-07).' : 'Counts releases only, no Supported (STR-03).'
     // PIR-248: IOCC and a custom stream "Like IOCC" by Type of Release; Tool Validations "—" with why (OI-27); the others
     // by the Release Classification of the Epic whose list classifies the stream's releases.
     const bulk = (bulkStreams as readonly string[]).includes(stream.name) ? bulkEpicFor(stream.name as BulkStream, settings.bulkEpics, loadMyBulkEpics()).epicId : undefined
@@ -88,7 +85,6 @@ export function meetingReleaseInputs(streams: readonly string[], months: readonl
       // PIR-161, PIR-244: the Supported releases by name, in their month (a month without its stream: none).
       supported: found.flatMap((entry) => entry.stream?.supportedReleases ? entry.stream.supportedReleases.map((release) => ({ key: release.key, name: release.name, release: release.release, month: entry.month }))
         : (entry.stream?.supportedEntries ?? []).map((release) => ({ key: release.key, name: release.name ?? release.label, release: release.release ?? '', month: entry.month }))),
-      ...(Object.keys(entered).length ? { entered } : {}),
       ...(noSupported ? { noSupported } : {}),
       ...breakdown,
     }

@@ -22,11 +22,7 @@ const ratio = (work: number, available: number) => available > 0 ? Math.round(wo
 export function packStreamsOf(state: Pick<AppState, 'azureSources' | 'releaseSource'> & Partial<Pick<AppState, 'releaseSourceSettings' | 'azureBacklogScope'>>, profiles: AzureConnectionProfileSummary[], windchill: WindchillData, at: string, items?: readonly AzureWorkItem[]): StreamMonth[] {
   const { ien, windchill: counting } = ienCounting(state, items, windchill)
   return [
-    // QV-58: a CP / DP / IOCC month without data takes the counts an Admin entered (marked as entered).
-    ...ienStreamsOf(state, profiles, ien)(at).map((stream) => {
-      const completed = completedCount(stream), entered = Boolean(stream.noData && stream.entered)
-      return { name: stream.name, releases: entered ? (completed ? [`${completed} completed release${completed === 1 ? '' : 's'} (entered)`] : []) : stream.releases.map(label), supported: supportedCount(stream) ?? completed }
-    }),
+    ...ienStreamsOf(state, profiles, ien)(at).map((stream) => ({ name: stream.name, releases: stream.releases.map(label), supported: supportedCount(stream) ?? completedCount(stream) })),
     // S&S IT, then each ECP export on its own (CON-87).
     // STR-43: the lines Pulse Check counts (windchillLinesOf), one function for both.
     ...windchillLinesOf(counting, at).map(({ name, releases }) => ({ name, releases, supported: releases.length })),

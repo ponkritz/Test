@@ -32,7 +32,7 @@ const state = {
     // Tool Validations from one query: its tools count as Completed and are listed as Supported (QV-34).
     source('tv', [tool(60, 'Minitab', 'Minitab Validation Report', '2026-10-05T10:00:00Z'), tool(61, 'Polarion', 'Polarion Validation Plan', '2026-10-06T10:00:00Z'), tool(62, 'Minitab', 'Minitab Validation Summary', '2026-11-06T10:00:00Z')]),
   ],
-  // QV-58: CP has no connection; an Admin entered its counts for October.
+  // QV-58: CP has no connection; the counts an Admin typed in before are not used.
   releaseSourceSettings: { countOverrides: { CP: { '2026-10': { completed: 3, supported: 2 } } } },
 }
 const connection = (id, reason) => ({ id, url: `https://tfs.example.invalid/tfs/DHP/Project/_queries/query/${id}`, reason, token: 'x'.repeat(52), role: 'reference', baseUrl: 'https://tfs.example.invalid/tfs/DHP' })

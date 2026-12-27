@@ -87,9 +87,9 @@ test('QV-84: the tiles of a counting stream over a period are Pulse Check’s pe
   assert.deepEqual(periodStream(range, 'DP').releases.map((entry) => entry.name).sort(), ['Cora', 'DoseNav'])
   // CP 26.7: a Test Plan in October (Supported) and its Release Notes in November (Completed) — one row, Completed.
   assert.deepEqual(periodStream(range, 'CP').counted.map((entry) => [entry.key, entry.completed]).sort(), [['200', true], ['400', true]])
-  // An Admin's entered counts are not used for a period: a stream without data has no counts.
-  const empty = periodStream([[{ id: 'x', name: 'CP', fetchedAt: '', releases: [], documents: 0, titles: [], noData: 'not fetched yet', entered: { completed: 3 } }]], 'CP')
-  assert.equal(empty.noData, 'not fetched yet'); assert.equal(empty.entered, undefined)
+  // A stream without data has no counts.
+  const empty = periodStream([[{ id: 'x', name: 'CP', fetchedAt: '', releases: [], documents: 0, titles: [], noData: 'not fetched yet' }]], 'CP')
+  assert.equal(empty.noData, 'not fetched yet')
 })
 
 test('QV-85: the Releases table of CP for a period lists the releases counted slice by slice, Completed alike — also at a month edge (TC-QV-88)', () => {

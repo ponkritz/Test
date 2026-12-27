@@ -36,11 +36,8 @@ test('NAV-58: white text on the record buttons reaches 4.5 : 1 (TC-UI-81)', () =
   for (const color of colors) assert.ok(contrast('#ffffff', color) >= 4.5, `${color}: ${contrast('#ffffff', color).toFixed(2)}`)
 })
 
-test('QV-133: a stream not set up or not fetched has no count; a real 0 and an entered count stay (TC-QV-119)', () => {
+test('QV-133: a stream not set up or not fetched has no count; a real 0 stays (TC-QV-119)', () => {
   assert.equal(uncounted({ notSetUp: true }), 'not set up')
   assert.equal(uncounted({ noData: 'not fetched yet' }), 'not fetched yet')
   assert.equal(uncounted({}), '', 'data without a release is a real 0')
-  const entered = { noData: 'not set up', notSetUp: true, entered: { completed: 0 }, releases: [] }
-  assert.equal(uncounted(entered), '')
-  assert.equal(completedCount(entered), 0)
 })

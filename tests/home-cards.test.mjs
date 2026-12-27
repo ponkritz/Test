@@ -34,7 +34,7 @@ test("NAV-106: with the starting role rights every role gets seven cards (TC-NAV
   const area = { teamcapacity: 'insights', pulse: 'insights', pireview: 'insights', activities: 'monthly', mypireview: 'mywork', mydash: 'overview' }
   const cards = (role) => cardPages({ roles: [role], can: (page) => page === 'admin' || (page === 'people' ? policy.roles[role].actions.includes('people.edit') : policy.roles[role].areas.includes(area[page] ?? page)) })
   for (const role of roles) assert.equal(cards(role).length, maxCards, role)
-  assert.deepEqual(cards('Product Owner'), ['board', 'health', 'risks', 'improvements', 'mydash', 'initiatives', 'docs'], 'without Team insights')
+  assert.deepEqual(cards('Product Owner'), ['board', 'health', 'pulse', 'teamcapacity', 'risks', 'improvements', 'mydash'], 'with Team insights (CON-264)')
   assert.ok(!cards('People Manager').includes('people'), 'without the right to edit people')
 })
 

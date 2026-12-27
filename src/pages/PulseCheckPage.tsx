@@ -242,7 +242,7 @@ export function PulseCheckPage({ month, setMonth, azure, store, my, navigate, wi
     const range = { from: period.from, to: period.to }, before = previousRange(range), days = rangeDays(range), elapsed = daysElapsed(range, utcToday())
     const label = `${formatShortDate(range.from)} – ${formatShortDate(range.to)}`
     return periodView({ label, previous: `${formatShortDate(before.from)} – ${formatShortDate(before.to)}`, slices: rangeSlices(range), before: rangeSlices(before), exportLabel: rangeFileLabel(range), target: { kind: 'range', range }, running: elapsed < days ? `${label} is still running: ${elapsed} of its ${formatInteger(days)} days so far.` : undefined,
-      about: <li>The releases dated from {formatShortDate(range.from)} to {formatShortDate(range.to)} ({formatInteger(days)} day{days === 1 ? '' : 's'}, both included, UTC), each release once; documents add up. The date is that of the milestone (Digital Platform), signature, approval or Windchill document. Counts an Admin entered for a month are not included.</li> })
+      about: <li>The releases dated from {formatShortDate(range.from)} to {formatShortDate(range.to)} ({formatInteger(days)} day{days === 1 ? '' : 's'}, both included, UTC), each release once; documents add up. The date is that of the milestone (Digital Platform), signature, approval or Windchill document.</li> })
   }
   if (kind === 'pi') {
     // QV-82: a PI counts its months (the month whose 15th day is inside the PI's dates), as the PI Review Meeting's

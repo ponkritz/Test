@@ -301,7 +301,7 @@ export function meetingTrends(features: readonly ExecFeature[], span: PiSpan | u
 
 // ---- PIR-54, PIR-242…PIR-245, PIR-248: releases of the ticked streams ----
 // releases — the Completed releases over the PI (null: "—" with why); supported — the Supported releases (null: "—" with
-// supportedWhy); months — per month of the PI its Completed / Supported (entered: the counts an Admin entered, QV-58);
+// supportedWhy); months — per month of the PI its Completed / Supported (entered: only in a meeting saved before QV-58 stopped using typed-in counts);
 // breakdown — the Completed releases by the stream's own category (label '' : "—", with why when there is one).
 // A meeting built before 13 Dec 2026 has no months (and classes / unclassified / classWhy instead of breakdown).
 export interface StreamMonth { month: string; completed: number; supported: number | null; entered?: boolean }
@@ -311,9 +311,9 @@ export interface StreamReleases { stream: string; releases: number | null; why: 
 // Releases per Epic (piMeetingEpicReleases.ts) and the Supported count (PIR-244).
 // classify: the Release Classification of a release number (classWhy: why there is none); byType (PIR-248 a): the
 // breakdown by the release's type (IOCC's Area Path group); noClasses (PIR-210): a Windchill export — "—" with no note.
-// entered (PIR-244): per month without data, the counts an Admin entered; noSupported: why the stream has no Supported;
+// noSupported: why the stream has no Supported;
 // sameSupported (a Windchill stream): Supported = its Completed releases.
-export interface ReleaseInput { stream: string; why?: string; releases: { key: string; release: string; name?: string; documents?: number; type?: string; month: string }[]; supported?: { key: string; name: string; release: string; month: string }[]; classify?: (release: string) => string; classWhy?: string; noClasses?: boolean; byType?: boolean; entered?: Record<string, { completed: number; supported: number }>; noSupported?: string; sameSupported?: boolean }
+export interface ReleaseInput { stream: string; why?: string; releases: { key: string; release: string; name?: string; documents?: number; type?: string; month: string }[]; supported?: { key: string; name: string; release: string; month: string }[]; classify?: (release: string) => string; classWhy?: string; noClasses?: boolean; byType?: boolean; noSupported?: string; sameSupported?: boolean }
 export const typeLabel = 'Type of Release', classLabel = 'Release Classification'
 // PIR-242, PIR-243: each release once, in the first month of the PI it is counted in (a month of the PI: its 15th day
 // inside the PI's dates, piMonths) — the keys by month.
@@ -327,13 +327,12 @@ export function piReleases(inputs: readonly ReleaseInput[], span: PiSpan | undef
     if (input.why || !span) return { stream: input.stream, releases: null, why: input.why || spanWhy, months: [] }
     const completed = [...firstMonths(input.releases, months).values()], supported = [...firstMonths(input.supported ?? [], months).values()]
     const perMonth: StreamMonth[] = months.map((month) => {
-      const entered = input.entered?.[month], done = completed.filter((entry) => entry.month === month).length + (entered?.completed ?? 0)
-      return { month, completed: done, supported: input.noSupported ? null : input.sameSupported ? done : supported.filter((entry) => entry.month === month).length + (entered?.supported ?? 0), ...(entered ? { entered: true } : {}) }
+      const done = completed.filter((entry) => entry.month === month).length
+      return { month, completed: done, supported: input.noSupported ? null : input.sameSupported ? done : supported.filter((entry) => entry.month === month).length }
     })
-    // PIR-248: the Completed releases by the stream's category; entered counts carry no number: not classified.
-    const enteredCount = perMonth.reduce((sum, entry) => sum + (input.entered?.[entry.month]?.completed ?? 0), 0)
+    // PIR-248: the Completed releases by the stream's category.
     const counts = new Map<string, number>()
-    let unclassified = enteredCount
+    let unclassified = 0
     const valueOf = input.byType ? (entry: typeof completed[number]) => entry.type?.trim() ?? '' : input.classify ? (entry: typeof completed[number]) => input.classify!(entry.release) : undefined
     if (valueOf) for (const entry of completed) { const value = valueOf(entry); if (value) counts.set(value, (counts.get(value) ?? 0) + 1); else unclassified += 1 }
     const breakdown: StreamBreakdown = valueOf ? { label: input.byType ? typeLabel : classLabel, counts: [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), unclassified, why: '' } : { label: '', counts: [], unclassified: 0, why: input.noClasses ? '' : input.classWhy || 'No Release Classification is set up for this stream’s Epic.' }
@@ -350,7 +349,7 @@ export interface PiRelease { key: string; stream: string; name: string; release:
 const sameRelease = (a: { name: string; release: string }, b: { name: string; release: string }) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase() && normalizeVersion(a.release) === normalizeVersion(b.release)
 // PIR-161: the releases of each ticked stream in the PI — the same rule as Releases in the PI (PIR-243: the month it is
 // counted in is a month of the PI), each once; then its Supported releases that are not also Completed. A stream that
-// cannot be read gives none (its reason is on Releases in the PI); entered counts have no names (LIM-567).
+// cannot be read gives none (its reason is on Releases in the PI).
 export function piReleaseList(inputs: readonly ReleaseInput[], span: Pick<PiSpan, 'start' | 'end'> | undefined, months: readonly string[]): PiRelease[] {
   if (!span) return []
   const inPi = (entry: { month: string }) => months.includes(entry.month)

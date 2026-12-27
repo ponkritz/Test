@@ -92,7 +92,7 @@ test('TC-PIR-340: the Releases in the PI slide of a 4-month PI with the Product 
   // The note on the last part; the total row with the last part that holds the table (STR-19: the longer name
   // "IEN (Capabilities)" can move the note onto a part of its own).
   await goTo(file, total - 1, total)
-  assert.match(await file.locator('.slide.current').innerText(), /a month whose 15th day is inside the PI’s dates[\s\S]*\(entered\): the counts an Admin entered/)
+  assert.match(await file.locator('.slide.current').innerText(), /a month whose 15th day is inside the PI’s dates/)
   let footAt = total - 1
   while (footAt > first && !(await file.locator('.slide.current tfoot').count())) { footAt -= 1; await goTo(file, footAt, total) }
   assert.match(await file.locator('.slide.current tfoot').innerText(), /^All streams/)

@@ -6,7 +6,7 @@ import { seedState } from '../src/seed.ts'
 // Pulse Check · Counted releases as a data source (QV-77; TC-QV-61 UAT): an Insight added on My dashboard over the new
 // source counts, for one month, the rows of Pulse Check's "Counted releases" table of that month without the Supported rows of
 // releases Completed in that month (QV-97). Synthetic data
-// only (DP and IOCC views as fetched, a CP count entered by an Admin), dated in January of the current year (the header month, so never in the
+// only (DP and IOCC views as fetched, a CP count typed in before, not used), dated in January of the current year (the header month, so never in the
 // future) so that My dashboard's default period (the current year) holds the month; nothing leaves the machine. Every step waits for what
 // it needs, never for a time.
 let app
