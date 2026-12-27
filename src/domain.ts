@@ -35,7 +35,7 @@ export interface AppState {
   baselineRules?: BaselineRule[]
   releaseScopes?: ReleaseScope[]
   resourceProfiles?: Record<string, { region?: string; role?: string; reportsTo?: string; peopleManager?: boolean }>
-  releaseSource?: { organization: string; project: string; query: string; fetchedAt: string; items: AzureWorkItem[]; columns?: { ref: string; name: string }[]; orderBy?: { ref: string; desc: boolean }[]; unresolved?: string[] }
+  releaseSource?: { organization: string; project: string; query: string; fetchedAt: string; items: AzureWorkItem[]; columns?: { ref: string; name: string; type?: 'number' | 'date' }[]; orderBy?: { ref: string; desc: boolean }[]; unresolved?: string[] }
   // The design default of every table (UI-12), normalized on read (tableDefaults.ts).
   tableDefaults?: unknown
   releaseSourceSettings?: { streamSegment?: number; releasePattern?: string; approvalDateField?: string; matchThreshold?: number; namingPatterns?: unknown; featureEpics?: Record<string, number[]>; bulkEpics?: unknown; dpBulkDates?: unknown; dpMilestoneSprints?: unknown; dpBulkDatesByStream?: unknown; dpMilestoneSprintsByStream?: unknown; toolValidations?: unknown; modelReleases?: unknown; ienPulse?: unknown; streamSources?: unknown }
@@ -44,7 +44,7 @@ export interface AppState {
   windchillSources?: { viewId: string; name: string; fetchedAt: string; query: string; columns: string[]; rows: Record<string, unknown>[]; next?: string; fromGit?: boolean }[]
   // TVL-31: parentTitles — on the Tool Validations Signed documents query, the titles of Parents that are no tool of
   // the Tools query (e.g. retired tools), read by ID at ↻ (or why not), kept with the fetched rows.
-  azureSources?: { connectionId: string; name: string; role: 'documents' | 'reference' | 'backlog-view' | 'release-source'; fromGit?: boolean; organization: string; project: string; query: string; fetchedAt: string; items: AzureWorkItem[]; columns?: { ref: string; name: string }[]; orderBy?: { ref: string; desc: boolean }[]; unresolved?: string[]; parentTitles?: Record<string, { title: string } | { error: string }> }[]
+  azureSources?: { connectionId: string; name: string; role: 'documents' | 'reference' | 'backlog-view' | 'release-source'; fromGit?: boolean; organization: string; project: string; query: string; fetchedAt: string; items: AzureWorkItem[]; columns?: { ref: string; name: string; type?: 'number' | 'date' }[]; orderBy?: { ref: string; desc: boolean }[]; unresolved?: string[]; parentTitles?: Record<string, { title: string } | { error: string }> }[]
 }
 
 export interface AzureWorkItem {

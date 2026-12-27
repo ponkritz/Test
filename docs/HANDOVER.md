@@ -76,7 +76,6 @@ The full text of each ID is in [KNOWN-ISSUES.md](KNOWN-ISSUES.md) §1. Remove an
 
 | ID | Question |
 |---|---|
-| OI-29 | Is it right to take a column's type from its values? |
 
 **Parked for later:** one box for Search and Ask the app (OI-57), matching DP releases to Features (OI-14), Undo in History (OI-15), a tile view without the side menu
 (OI-16), custom stream gaps (OI-17), a Release view as a page type (OI-18), PI Review Discussions in Git (OI-19), deleted

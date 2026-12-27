@@ -2,7 +2,7 @@ import { fetchProblemKind, type FetchProblem } from './setupGuide'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { initialWorkEmail, saveWorkEmail } from './workEmail'
 import { countedTransport, guardSampleWrites, isCloudBase, type AzureConfig, type AzureTransport } from './azureClient'
-import { dependencyFields, fetchAzureWorkItems, mapAzureWorkItem, mergeAzureWorkItems, parseAzureProjectUrl, readFieldNames, savedBoard, sameAzureScope, type AzureFetchResult } from './azureRead'
+import { dependencyFields, fetchAzureWorkItems, mapAzureWorkItem, mergeAzureWorkItems, parseAzureProjectUrl, readFields, savedBoard, sameAzureScope, type AzureFetchResult } from './azureRead'
 import type { PageProps } from './pages/types'
 import type { AppState, AzureWorkItem } from './domain'
 import { loadAzurePat, saveAzurePat, forgetAzurePat, listAzureConnectionProfiles, loadAzureConnectionProfile, saveAzureConnectionProfile, forgetAzureConnectionProfile, composeAzureUrl, collectionUrlFrom, type AzureConnectionProfile, type AzureConnectionProfileSummary, type AzureConnectionRole, loadServerPat, saveKnownServer, saveServerPat, serverKey, tokenOnServer } from './azureCredentials'
@@ -32,9 +32,9 @@ export function connectionConfig(profile: Pick<AzureConnectionProfile, 'url' | '
 // Columns of a query view: the query's SELECT list resolved against the project's field list (display names for
 // headings), its ORDER BY, and any SELECT entries that are not fields of this project.
 async function viewLayout(config: AzureConfig, pat: string, query: string, transport?: AzureTransport) {
-  const names = await readFieldNames(config, pat, transport)
+  const { names, types } = await readFields(config, pat, transport)
   const { columns, orderBy, unresolved } = queryLayout(query, names)
-  return { columns: columns.map((ref) => ({ ref, name: columnName(ref, names) })), orderBy, ...(unresolved.length ? { unresolved } : {}) }
+  return { columns: columns.map((ref) => ({ ref, name: columnName(ref, names), ...(types[ref] ? { type: types[ref] } : {}) })), orderBy, ...(unresolved.length ? { unresolved } : {}) }
 }
 const withQueryFields = (config: AzureConfig, refs: string[]) =>
   (item: { id: number; fields: Record<string, unknown>; relations?: { rel: string; url: string }[] }) => { const mapped = { ...mapAzureWorkItem(item, config), fields: { ...pickFields(item.fields, refs), ...dependencyFields(item) } }; const approvalDate = approvalDateFrom(item.fields); return approvalDate ? { ...mapped, approvalDate } : mapped }

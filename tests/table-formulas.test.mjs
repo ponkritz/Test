@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFields } from '../src/azureRead.ts'
 import { assertCanChangeTableFormulas, setTableFormulasGuard, tableFormulasBlockedText } from '../src/accessSave.ts'
 import { tableCsv, tableSheet } from '../src/tableDefaults.ts'
 import { readXlsx, unzip, writeXlsx } from '../src/xlsx.ts'
@@ -35,6 +36,27 @@ test('QFC-07 a column has one type from the values the table holds: Number, Date
   assert.equal(inferType(['2026-13-45T00:00:00Z']), 'text')
   const model = formulaTable(raw, rows, [], today)
   assert.deepEqual(model.base.map((column) => column.type), ['number', 'text', 'text', 'number', 'number', 'date', 'date'])
+})
+
+test('QFC-07 a column without values has the type Azure DevOps declares; its values decide once there are some', () => {
+  assert.equal(inferType([], 'date'), 'date')
+  assert.equal(inferType(['', null], 'number'), 'number')
+  assert.equal(inferType(['none'], 'number'), 'text')
+  assert.equal(inferType([3], 'date'), 'number')
+  const columns = [{ id: 'Custom.Cost', name: 'Cost', value: (row) => row.cost, declared: 'number' }, { id: 'Custom.Note', name: 'Note', value: (row) => row.note }]
+  const model = formulaTable(columns, [{ id: 1 }, { id: 2 }], [{ id: 'f1', name: 'Double', formula: '{Custom.Cost} * 2' }, { id: 'f2', name: 'Wrong', formula: '{Custom.Note} * 2' }], today)
+  assert.equal(model.problems.get('f1'), undefined)
+  assert.ok(model.problems.get('f2'))
+})
+
+test('QFC-07 the field list gives the names and which fields hold numbers or dates, in one request', async () => {
+  const calls = []
+  const list = [['Custom.Cost', 'Cost', 'double'], ['Custom.Count', 'Count', 'integer'], ['Custom.Level', 'Level', 'picklistInteger'], ['System.DueDate', 'Due Date', 'dateTime'], ['System.Title', 'Title', 'string'], ['Custom.Done', 'Done', 'boolean']]
+  const read = await readFields({ organization: 'example', project: 'Labels', team: '' }, 'pat', async (request) => { calls.push(request.operation); return { value: list.map(([referenceName, name, type]) => ({ referenceName, name, type })) } })
+  assert.deepEqual(calls, ['fields'])
+  assert.equal(read.names['System.Title'], 'Title')
+  assert.deepEqual(read.types, { 'Custom.Cost': 'number', 'Custom.Count': 'number', 'Custom.Level': 'number', 'System.DueDate': 'date' })
+  assert.deepEqual(await readFields({ organization: 'example', project: 'Labels', team: '' }, 'pat', async () => { throw new Error('refused') }), { names: {}, types: {} })
 })
 
 test('QFC-07 a date-time is the calendar date the viewer sees; a plain date stays as it is', () => {

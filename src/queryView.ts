@@ -6,7 +6,9 @@ import { releaseOf } from './releasePath.ts'
 // Read-only views of a connection's query results: the columns are the query's own SELECT list, in its order, named
 // as Azure DevOps names them; rows follow the query's ORDER BY. A query that selects only the ID (or a team backlog
 // without a query) shows the default columns.
-export interface QueryColumn { ref: string; name: string }
+// type: what Azure DevOps says the field holds, when it is a number or a date (QFC-07).
+export type DeclaredType = 'number' | 'date'
+export interface QueryColumn { ref: string; name: string; type?: DeclaredType }
 export interface QueryOrder { ref: string; desc: boolean }
 export const defaultViewColumns = ['System.Id', 'System.WorkItemType', 'System.Title', 'System.State', 'System.AssignedTo', 'System.IterationPath']
 

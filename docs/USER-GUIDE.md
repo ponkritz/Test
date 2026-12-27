@@ -1863,8 +1863,10 @@ What a formula can use:
 
 | Table | Numbers | Dates | Text |
 | --- | --- | --- | --- |
-| Source data | a column whose filled values are all numbers | a column whose filled values are all dates (the date as the table shows it) | everything else: State, Title, a person (by name), Tags, an empty column |
+| Source data | a column whose filled values are all numbers | a column whose filled values are all dates (the date as the table shows it) | everything else: State, Title, a person (by name), Tags |
 | Releases | Documents, Planned (h), Booked (h) | Approved | Release name, Release, Type of Release, Time Writing Feature, QMS-0025 match |
+
+**A column with no values yet** has the type that Azure DevOps gives the field, so you can write its formula before the first value is there (QFC-07). A view fetched before this version needs one new **↻** first.
 
 Examples: `=[Closed Date] - [Created Date]` (days from creation to closing), `=IF([State] = "Closed", "Done", "Open")`, `=[Booked (h)] - [Planned (h)]` on Releases, `=EDATE([Approved], 12)`.
 

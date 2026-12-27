@@ -1,4 +1,5 @@
 // Reading from Azure DevOps: iterations, the backlog fetch and its mapping to work items, field names and team members.
+import type { DeclaredType } from './queryView.ts'
 import { isFinishedState } from './workStates.ts'
 import { utcToday } from './businessTime.ts'
 import { fillClosedDates } from './closedHistory.ts'
@@ -304,13 +305,21 @@ function parentFromRelation(item: RawItem) {
 }
 
 
-// Display names of the project's work-item fields (reference name → name), for query-view column headings.
-// Read-only; when it fails the view falls back to readable reference names.
-export async function readFieldNames(config: AzureConfig, pat: string, transport: AzureTransport = requestAzure): Promise<Record<string, string>> {
+// The project's work-item fields: their display names (reference name → name) for query-view column headings, and which
+// hold numbers or dates (QFC-07). Read-only; when it fails the view falls back to readable reference names.
+const declaredTypes: Record<string, DeclaredType> = { integer: 'number', double: 'number', picklistinteger: 'number', picklistdouble: 'number', datetime: 'date' }
+export async function readFields(config: AzureConfig, pat: string, transport: AzureTransport = requestAzure): Promise<{ names: Record<string, string>; types: Record<string, DeclaredType> }> {
   try {
-    const response = await transport({ ...config, team: config.team || config.project, pat, operation: 'fields' }) as { value?: { referenceName?: unknown; name?: unknown }[] }
-    return Object.fromEntries((response.value ?? []).flatMap((field) => typeof field.referenceName === 'string' && typeof field.name === 'string' ? [[field.referenceName, field.name]] : []))
-  } catch { return {} }
+    const response = await transport({ ...config, team: config.team || config.project, pat, operation: 'fields' }) as { value?: { referenceName?: unknown; name?: unknown; type?: unknown }[] }
+    const names: Record<string, string> = {}, types: Record<string, DeclaredType> = {}
+    for (const { referenceName, name, type } of response.value ?? []) {
+      if (typeof referenceName !== 'string' || typeof name !== 'string') continue
+      names[referenceName] = name
+      const declared = typeof type === 'string' ? declaredTypes[type.toLowerCase()] : undefined
+      if (declared) types[referenceName] = declared
+    }
+    return { names, types }
+  } catch { return { names: {}, types: {} } }
 }
 
 // The members of the connection's team (CAP-30): read only, for Admin → People & access → People. Needs a PAT that may read the

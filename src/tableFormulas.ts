@@ -98,13 +98,14 @@ export const mergeTableFormulasText: Merge = (baseText, mineText, theirsText, mi
 
 // ---- the table's columns for the engine (QFC-07, QFC-08) ----
 // A column of a table as the engine sees it: the cell's raw value per row (the type is inferred from the values the table holds).
-// type: a fixed type (the Releases table, QFC-08) instead of the one inferred from the values.
-export interface RawColumn<T> { id: string; name: string; value: (row: T) => unknown; text?: (value: unknown) => string; type?: 'number' | 'date' | 'text' }
+// type: a fixed type (the Releases table, QFC-08) instead of the one inferred from the values. declared: what Azure DevOps
+// says the field holds, used while the column has no value (QFC-07).
+export interface RawColumn<T> { id: string; name: string; value: (row: T) => unknown; text?: (value: unknown) => string; type?: 'number' | 'date' | 'text'; declared?: 'number' | 'date' }
 const isoDate = /^\d{4}-\d{2}-\d{2}(?:T.*)?$/
 const filled = (value: unknown) => value != null && value !== ''
 // QFC-07: Number when every filled value is a number; Date when every filled value is an ISO date or date-time; Text
-// for everything else (and for a column that is empty in every row).
-export function inferType(values: Iterable<unknown>): 'number' | 'date' | 'text' {
+// for everything else. A column that is empty in every row has the type Azure DevOps declares, else Text.
+export function inferType(values: Iterable<unknown>, declared?: 'number' | 'date'): 'number' | 'date' | 'text' {
   let kind: 'number' | 'date' | 'text' | '' = ''
   for (const value of values) {
     if (!filled(value)) continue
@@ -112,7 +113,7 @@ export function inferType(values: Iterable<unknown>): 'number' | 'date' | 'text'
     if (now === 'text' || (kind && kind !== now)) return 'text'
     kind = now
   }
-  return kind || 'text'
+  return kind || declared || 'text'
 }
 // The calendar date as the table shows it: a plain date as it is, a date-time as the viewer's local date.
 export const calendarDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : Number.isFinite(Date.parse(value)) ? localToday(new Date(value)) : value.slice(0, 10)
@@ -131,7 +132,7 @@ export interface FormulaTableModel<T> {
 const noSetups: FormulaSetup[] = []
 // QFC-14: one FormulaRow per row (built once), the formulas compiled once, each cell evaluated once (memo of the context).
 export function formulaTable<T extends object>(raw: RawColumn<T>[], rows: T[], setups: FormulaSetup[] = noSetups, today = localToday(), lookups?: LookupPages): FormulaTableModel<T> {
-  const types = raw.map((column) => column.type ?? inferType((function* () { for (const row of rows) yield column.value(row) })()))
+  const types = raw.map((column) => column.type ?? inferType((function* () { for (const row of rows) yield column.value(row) })(), column.declared))
   const base: FormulaColumn[] = raw.map((column, index) => ({ id: column.id, name: column.name, type: types[index] }))
   const cache = new WeakMap<T, FormulaRow>()
   const rowOf = (row: T): FormulaRow => {

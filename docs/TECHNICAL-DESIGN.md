@@ -2104,6 +2104,8 @@ Detail for PAL-xx requirements goes here.
 
 Detail for QFC-xx requirements goes here.
 
+**Type of a column (QFC-07).** `readFields` (`src/azureRead.ts`) reads the project's field list once per fetch, as before for the names. It keeps `type` on a view's column when the field is a number (`integer`, `double`, `picklistInteger`, `picklistDouble`) or a date (`dateTime`). `inferType` (`src/tableFormulas.ts`) looks at the values first and uses the declared type only for a column that is empty in every row. A number field never returns text, so the values and the declared type agree. A text field that holds only dates stays a Date, so existing formulas keep working; it becomes Text when another text is added.
+
 #### Moved from the User guide
 
 *User guide: Release Details → Formula columns in a view's table and in the Releases table*
