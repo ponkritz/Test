@@ -1,19 +1,32 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync } from 'node:fs'
-import { branchesOf, chartFile, drawMap, mapFile, readText } from '../scripts/app-map.mjs'
+import { branchesOf, chartFile, columns, drawMap, flowsOf, mapFile, readText } from '../scripts/app-map.mjs'
 import { pages } from '../src/pages/registry.ts'
 import { settingsPages } from '../src/settingsTabs.ts'
 import { planningParts } from '../src/planningSplit.ts'
 
 // DOC-33 (TC-DOC-18): docs/APP-MAP.md and its chart, docs/diagrams/app-map.svg.
 const at = (path) => new URL(`../${path}`, import.meta.url)
-const doc = readText(mapFile), branches = branchesOf(doc), rows = branches.flatMap((branch) => branch.rows)
+const doc = readText(mapFile), branches = branchesOf(doc), rows = branches.flatMap((branch) => branch.rows), flows = flowsOf(doc)
 
-test('DOC-33: the mind map is drawn from the tables and loads nothing (TC-DOC-18)', () => {
+test('DOC-33: the chart shows every arrow of the table, from view to view, and loads nothing (TC-DOC-18)', () => {
   const chart = readText(chartFile)
   assert.equal(chart, drawMap(doc), 'run node scripts/app-map.mjs')
-  assert.equal([...chart.matchAll(/class="part"/g)].length, rows.length)
+  assert.equal([...chart.matchAll(/class="flow"/g)].length, flows.length)
+  assert.deepEqual(flows.map((flow) => flow.no), flows.map((_, index) => index + 1), 'numbered 1, 2, 3 …')
+  const views = columns.flatMap((column) => column.views), order = new Map(columns.flatMap((column, index) => column.views.map((view) => [view, index])))
+  assert.equal([...chart.matchAll(/class="view"/g)].length, views.length)
+  // Every arrow goes from left to right between two views of the map, and no view stands alone.
+  for (const flow of flows) assert.ok(order.get(flow.from) < order.get(flow.to), `${flow.from} → ${flow.to}`)
+  for (const view of views) assert.ok(flows.some((flow) => flow.from === view || flow.to === view), view)
+  assert.equal(new Set(flows.map((flow) => `${flow.from}>${flow.to}`)).size, flows.length)
+  const known = [...rows.map((row) => row.name), ...branches.map((branch) => branch.name)]
+  for (const view of views) for (const part of known.includes(view) ? [view] : view.split(', ')) assert.ok(known.includes(part), part)
+  for (const flow of flows) assert.ok(existsSync(at(`src/${flow.code}`)), flow.code)
+  // A page of the menu is in the chart or named as left out.
+  const text = doc.split(/^## /m).find((part) => part.startsWith('1.'))
+  for (const page of pages.filter((entry) => entry.id !== 'admin' && !entry.hidden)) assert.ok(text.includes(page.label) || text.includes('stream pages'), page.label)
   assert.doesNotMatch(chart, /<script|<image|<foreignObject|\bon\w+=|href=|@import|url\((?!#)/i)
 })
 

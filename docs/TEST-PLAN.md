@@ -2249,7 +2249,7 @@ Stored keys, {GroupName} / {GroupShort}, General / Misc and test names keep the 
 
 **TC-DOC-17 The handover is complete** — Req DOC-32 — L1 `handover.test.mjs` ("DOC-32: the handover names every major version and every open issue, and no closed one (TC-DOC-17)"). Expected: a new major version without a row, an open issue that is missing, or a closed issue still listed fails the test.
 
-**TC-DOC-18 The map of the app is complete** — Req DOC-33 — L1 `app-map.test.mjs` ("DOC-33: the mind map is drawn from the tables and loads nothing (TC-DOC-18)"; "DOC-33: every page, Admin page and requirement area is in the map, and every code file it names exists (TC-DOC-18)"; "DOC-33: every file and folder the app keeps in Git storage is in the map (TC-DOC-18)"); E2E `documents-and-data.e2e.mjs` ("TC-DOC-14, TC-DOC-18: the Data flow and the Mind map show their chart from the build"). Expected: Documentation → Mind map shows the chart inside the page; a new page, Admin page, area or stored file without a row fails the test.
+**TC-DOC-18 The map of the app is complete** — Req DOC-33 — L1 `app-map.test.mjs` ("DOC-33: the chart shows every arrow of the table, from view to view, and loads nothing (TC-DOC-18)"; "DOC-33: every page, Admin page and requirement area is in the map, and every code file it names exists (TC-DOC-18)"; "DOC-33: every file and folder the app keeps in Git storage is in the map (TC-DOC-18)"); E2E `documents-and-data.e2e.mjs` ("TC-DOC-14, TC-DOC-18: the Data flow and the Mind map show their chart from the build"). Expected: Documentation → Mind map shows the chart inside the page; a new page, Admin page, area or stored file without a row fails the test.
 
 ### 6.19 User interface
 

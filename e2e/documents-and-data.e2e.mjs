@@ -129,9 +129,9 @@ test('TC-DOC-02: a link to another document opens it at the linked section, and 
 test('TC-DOC-14, TC-DOC-18: the Data flow and the Mind map show their chart from the build', async () => {
   const { page, context, errors } = await openPage(app)
   await navigate(page, 'Documentation')
-  for (const [name, rows] of [['Data flow', 10], ['Mind map', 4]]) {
+  for (const [name, rows] of [['Data flow', 10], ['Mind map', 34]]) {
   await openIndexItem(page, 'Documents', name)
-  await page.locator('.docs-panel img.markdown-image[alt^="' + (rows === 10 ? 'Data flow' : 'Mind map:') + '"]').waitFor()
+  await page.locator('.docs-panel img.markdown-image[alt^="' + (rows === 10 ? 'Data flow' : 'Flow between the views:') + '"]').waitFor()
   const chart = page.locator('.docs-panel img.markdown-image')
   await chart.scrollIntoViewIfNeeded()
   await page.waitForFunction((element) => element.complete && element.naturalWidth > 0, await chart.elementHandle())

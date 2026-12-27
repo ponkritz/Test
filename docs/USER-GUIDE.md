@@ -2881,6 +2881,6 @@ The screenshots and clips are made by a script from the built app, with syntheti
 
 ### Mind map of the app
 
-To see what the app holds and what is connected to what, open **Data & governance → Documentation → Mind map**. It shows a mind map of every page, Admin page, data source and shared function. The tables below it name where each part is set up, its code and its requirements, and which file in Git storage holds what.
+To see what the app holds and what is connected to what, open **Data & governance → Documentation → Mind map**. It shows which page feeds which: follow the arrows to the left to find where a number comes from, and to the right to see what a change affects. Each arrow has a number, explained in the table below the chart. More tables name every page, Admin page, data source and shared function: where each part is set up, its code and its requirements, and which file in Git storage holds what.
 
 *DOC-33*

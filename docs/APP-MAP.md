@@ -3,14 +3,60 @@
 What is in the app, what each part is connected to, and where to find it in the code and the requirements. For how data
 moves, see [Data flow](DATA-FLOW.md).
 
-## 1. The mind map
+## 1. From view to view
 
-![Mind map: the app in the middle; its data sources, stored files, settings and shared functions on the left; its pages by menu group on the right](diagrams/app-map.svg)
+Read the chart from left to right. An arrow means: what you enter or see in the first view is used in the second. Each
+number is a row of the table below it.
+
+![Flow between the views: data sources and Admin on the left, then the pages where work and releases are entered, then the pages that check and sum them up, with Home on the right](diagrams/app-map.svg)
+
+| No. | From | To | What goes over | Code |
+|---|---|---|---|---|
+| 1 | Azure DevOps cloud | Time Writing | Monthly Tasks with planned and actual hours | `myWork.ts` |
+| 2 | Azure DevOps cloud | Backlogs | Epics, Features, User Stories and Tasks | `backlogView.ts` |
+| 3 | Azure DevOps cloud | My Tasks [Board] | Your open items | `myWork.ts` |
+| 4 | On-premises servers | Release details | Releases of each stream | `releaseOverview.ts` |
+| 5 | Windchill | Release details | Release documents | `windchillReleases.ts` |
+| 6 | Files you upload | Release details | A Windchill export (CSV) | `useWindchill.ts` |
+| 7 | Files you upload | On-Demand | Rows from Excel or CSV | `xlsx.ts` |
+| 8 | Streams | Release details | Which query and columns each stream uses | `viewDefinitions.ts` |
+| 9 | Feature setup | Backlogs | Template, DoD and stories of a new Feature | `featureSetup.ts` |
+| 10 | Capacity & time | Time Writing | Last day to change plan and actuals | `planningLock.ts` |
+| 11 | Capacity & time | Team Capacity | Hours per day, leave rules, thresholds | `capacity.ts` |
+| 12 | People & access | Team Capacity | Who is counted, from when | `people.ts` |
+| 13 | Time Writing | Team Capacity | Planned and actual hours per person | `teamCapacity.ts` |
+| 14 | Time Writing | My dashboard | Your own hours | `dashboardSources.ts` |
+| 15 | On-Demand | Release details | A value looked up by a formula column | `formulaLookups.ts` |
+| 16 | On-Demand | Dashboards | Rows of a table page | `dashboardPages.ts` |
+| 17 | On-Demand | My dashboard | Rows of a table page | `myDashboard.ts` |
+| 18 | Release details | Backlogs | New Features, with Create Features | `dpBulk.ts` |
+| 19 | Release details | Pulse Check | Completed and Supported releases per month | `pulseStreams.ts` |
+| 20 | Release details | Dashboards | Tool Validations lists | `toolValidations.ts` |
+| 21 | Backlogs | Risks, Improvements, AI Initiatives | The linked Features | `records.ts` |
+| 22 | Backlogs | Backlog Health | Open work and missing DoD | `backlogHealth.ts` |
+| 23 | Backlogs | My PI Review | Your Features of the PI | `piReview.ts` |
+| 24 | Backlogs | PI Review | All Features of the PI | `piReview.ts` |
+| 25 | Backlogs | Pulse Check | Features and User Stories in progress | `pulseCheck.ts` |
+| 26 | My Tasks [Board] | Sprint check | Your open stories in past Sprints | `myWork.ts` |
+| 27 | My Tasks [Board] | My dashboard | Your open work | `dashboardSources.ts` |
+| 28 | Team Capacity | Dashboards | Hours per person and month | `dashboardHours.ts` |
+| 29 | Team Capacity | Pulse Check | Capacity and hours of the month | `capacity.ts` |
+| 30 | Team Capacity | PI Review | Hours per Epic and utilization, for the meeting | `piMeetingData.ts` |
+| 31 | My PI Review | PI Review | The review of each Feature | `piReview.ts` |
+| 32 | Risks, Improvements, AI Initiatives | PI Review | Open records, for the meeting slides | `improvements.ts` |
+| 33 | Backlog Health | Home | Items to fix | `homeFigures.ts` |
+| 34 | Team Capacity | Home | Planned share and overloaded people | `homeFigures.ts` |
+
+- **To find where a number comes from:** start at the page that shows it and follow its arrows to the left.
+- **To see what a change affects:** start at the page you change and follow its arrows to the right.
+- **Risks, Improvements, AI Initiatives** are three pages that work the same way. **Release details** are all stream pages.
+- **Not in the chart:** BRITE (no data yet), Table (Query) pages (one Azure DevOps query each), People, Documentation and
+  My Playground.
 
 ## 2. Every part and its connections
 
 Read a row from left to right: the part, what it reads or writes, where it is set up, the file to open first in the
-code, and its requirement areas. The chart above is drawn from these tables.
+code, and its requirement areas.
 
 ### Data comes from
 
@@ -159,5 +205,5 @@ Shared data is in one private Git repository. This table says which part of the 
 
 ## 5. Keep it current
 
-After a change in section 2, run `node scripts/app-map.mjs` to draw the chart again. `pnpm test` fails when the chart is
+After a change in the table of section 1, run `node scripts/app-map.mjs` to draw the chart again. `pnpm test` fails when the chart is
 old, or when a page, an Admin page, a requirement area or a file in Git storage is missing here (DOC-33).

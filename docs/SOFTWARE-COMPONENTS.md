@@ -732,7 +732,7 @@ This document lists every software component of the system: the in-house source 
 | desktop-check | `scripts/desktop-check.mjs` | Starts the desktop app (this folder, or a packaged unpacked app) and fails when it does not open, render or keep the page away from Node.js; each step is printed and bounded, and the check always exits (CI-15). | CI, DSK |
 | desktop-manifest | `scripts/desktop-manifest.cjs` | Merges one platform's installer into latest.json on the desktop-latest release with per-platform build numbers. | CI, DSK |
 | traceability | `scripts/traceability.mjs` | Generates docs/TRACEABILITY-MATRIX.md from the documents and checks the trace (`--check`). | DOC, CI |
-| app-map | `scripts/app-map.mjs` | Draws the mind map docs/diagrams/app-map.svg from the tables of docs/APP-MAP.md. | DOC |
+| app-map | `scripts/app-map.mjs` | Draws docs/diagrams/app-map.svg, the flow from view to view, from the numbered table of docs/APP-MAP.md. | DOC |
 | e2e-select | `scripts/e2e-select.mjs` | CI-24: the browser scenarios a change needs, by requirement area; runs them, whole or in parts. | CI |
 | swbom | `scripts/swbom.mjs` | Generates the Software Bill of Materials (docs/SWBOM.md, docs/swbom.cdx.json) from pnpm-lock.yaml and checks it (`--check`). | CI |
 | release-changes | `scripts/release-changes.mjs` | Change notes in docs/changes/: checks them (`--check`, `--pr-check`) and, in the release commit after a merge, turns them into the new version, its RELEASE-NOTES.md entry with the PR numbers, and removes them (`--apply`); writes the row counts of DFMEA.md and KNOWN-ISSUES.md (`--counts`). | CI |
