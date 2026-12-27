@@ -106,10 +106,18 @@ export const resourceRoles = ['QE', 'QMS', 'CAPA', 'Lead', 'Manager'] as const
 export type ResourceRole = typeof resourceRoles[number]
 // removed (CAP-33): taken out of Admin → People & access → People and out of every capacity figure (their hours too); restorable.
 // CAP-49: email links the person (Azure DevOps display name) to their app access (access.json is keyed by email).
-export interface ResourceProfile { region?: Region; role?: ResourceRole; reportsTo?: string; peopleManager?: boolean; joinedOn?: string; leftOn?: string; listed?: 'team' | 'added'; removed?: boolean; email?: string }
+export interface ResourceProfile { region?: Region; role?: ResourceRole; reportsTo?: string; peopleManager?: boolean; joinedOn?: string; leftOn?: string; listed?: 'team' | 'added'; removed?: boolean; email?: string; sample?: boolean }
 // An impossible day (2026-13-01) is no day, never an error (KB-413).
 const isDay = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value)
 
+// SMP-10: a person of the synthetic sample is never part of the shared data; withoutSample takes the sample's people and
+// release documents out of the state when real data replaces the sample.
+export const realProfiles = <P extends { sample?: boolean }>(profiles: Record<string, P>): Record<string, P> => Object.fromEntries(Object.entries(profiles).filter(([, profile]) => !profile.sample))
+export function withoutSample<T extends { resourceProfiles?: Record<string, { sample?: boolean }>; releaseSource?: { sample?: boolean } }>(draft: T): T {
+  if (draft.resourceProfiles) draft.resourceProfiles = realProfiles(draft.resourceProfiles)
+  if (draft.releaseSource?.sample) delete draft.releaseSource
+  return draft
+}
 export function normalizeProfiles(value: unknown): Record<string, ResourceProfile> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
   const result: Record<string, ResourceProfile> = {}
@@ -125,6 +133,7 @@ export function normalizeProfiles(value: unknown): Record<string, ResourceProfil
     if (isDay(input.leftOn) && !(profile.joinedOn && input.leftOn < profile.joinedOn)) profile.leftOn = input.leftOn
     if (input.listed === 'team' || input.listed === 'added') profile.listed = input.listed
     if (input.removed === true) profile.removed = true
+    if (input.sample === true) profile.sample = true
     if (typeof input.email === 'string' && /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/.test(input.email.trim())) profile.email = input.email.trim().toLowerCase()
     if (Object.keys(profile).length) result[name] = profile
   }

@@ -154,6 +154,30 @@ test('TC-SMP-04: the sample’s Tool Owner adds and removes a stream; nothing is
   await context.close()
 })
 
+test('TC-SMP-05: another connection selected does not make the sample real — nothing is saved to Git', async () => {
+  const repo = peopleRepo()
+  const { page, context, errors } = await openPage(app, { allFilters: false, git: { repo } })
+  await context.route('https://dev.azure.com/**', (route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }))
+  await loadSample(page)
+  // The app keeps its data in the browser's database (browserState.ts).
+  const stored = () => page.evaluate(() => new Promise((resolve) => { const open = indexedDB.open('demand-planning-data-v1'); open.onsuccess = () => { const get = open.result.transaction('snapshots').objectStore('snapshots').get('current'); get.onsuccess = () => { open.result.close(); resolve(get.result?.state ?? get.result ?? {}) } } }))
+  for (let tries = 0; (await stored()).azureBacklogScope?.sample !== true; tries += 1) { assert.ok(tries < 200, 'the sample saved in the browser'); await new Promise((resolve) => setTimeout(resolve, 50)) }
+  await page.evaluate(() => localStorage.setItem('demand-planning-azure-connection-profiles-v1', JSON.stringify([{ id: 'other', url: 'https://dev.azure.com/other-org/Other%20Project/_backlogs/backlog/Other%20Team/Epics', token: 'e2e-token-0123456789', reason: 'QMS-0025', role: 'time-tracking', showInMenu: true }])))
+  await page.reload()
+  await page.locator('.sidebar nav').waitFor()
+  // A fetch of the other connection fails (its PAT is refused): the sample is still what the app holds.
+  const refused = page.waitForResponse((response) => response.url().includes('dev.azure.com/other-org') && response.status() === 401)
+  await page.getByRole('button', { name: 'Refresh from Azure' }).first().click()
+  await refused
+  assert.equal((await stored()).azureBacklogScope?.sample, true)
+  await page.locator('.notice', { hasText: 'Showing a synthetic sample dataset' }).first().waitFor()
+  await navigate(page, 'Pages & reports')
+  await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Broadcasts' }).click()
+  await page.getByText('Synthetic sample data is loaded: broadcasts are not saved to Git.').first().waitFor()
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
 test('TC-REC-31: without a known name the record buttons ask for it first and open My settings', async () => {
   const { page, context, errors } = await openPage(app, { git: { repo: peopleRepo() } })
   for (const name of ['Record Risk', 'Record Improvement', 'Record AI Initiative']) {

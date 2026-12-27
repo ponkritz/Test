@@ -49,8 +49,10 @@ test('OND-91, OND-93: a table page publishes only the rows that pass the publish
   assert.equal(file.charts, true)
   // A row as published: no update log (old values) and no hidden flag; the last change as who / when.
   const r2 = file.sources[0].rows[1]
-  assert.deepEqual(Object.keys(r2).sort(), ['addedAt', 'addedBy', 'cells', 'id', 'key', 'seq', 'updatedAt', 'updatedBy'])
-  assert.equal(r2.updatedBy, 'ben@example.com')
+  assert.deepEqual(Object.keys(r2).sort(), ['addedAt', 'cells', 'id', 'key', 'seq', 'updatedAt'])
+  // OND-213: no work email address of the people who added or changed a row; a name stays.
+  assert.doesNotMatch(JSON.stringify(file), /@example\.com/)
+  assert.deepEqual(publishedRow({ id: 'x', cells: {}, addedBy: 'Ana Costa', addedAt: '2026-01-02T10:00:00.000Z' }), { id: 'x', cells: {}, addedBy: 'Ana Costa', addedAt: '2026-01-02T10:00:00.000Z' })
   assert.doesNotMatch(JSON.stringify(file), /9999|hidden|"log"/)
   assert.deepEqual(publishedRow({ id: 'x', cells: {} }), { id: 'x', cells: {} })
   // Nothing chosen: the current year (as the publisher sees it); without a filter row or on a Table page: every row not hidden.

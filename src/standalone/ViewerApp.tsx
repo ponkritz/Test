@@ -157,9 +157,10 @@ function RowsTable({ source, rows, total }: { source: PublishedSource; rows: Pub
     { id: 'pv-id', label: 'ID', value: (row) => row.seq ?? Number.MAX_SAFE_INTEGER, exportValue: (row) => rowId(source, row), render: (row) => row.seq ? <code className="od-key">{rowId(source, row)}</code> : '—' },
     { id: 'pv-key', label: 'Key', value: (row) => row.key ?? '', render: (row) => row.key ? <code className="od-key">{row.key}</code> : '—' },
     ...columnsOf.map(cell),
-    { id: 'pv-added-by', label: 'Added by', value: (row) => row.addedBy ?? '' },
+    // OND-213: only names are published; without one there is no column.
+    ...(source.rows.some((row) => row.addedBy) ? [{ id: 'pv-added-by', label: 'Added by', value: (row: PublishedRow) => row.addedBy ?? '' }] : []),
     { id: 'pv-added-on', label: 'Added on', firstSortDesc: true, value: (row) => row.addedAt ?? '', render: (row) => row.addedAt ? formatDateTime(row.addedAt) : '—' },
-    { id: 'pv-updated-by', label: 'Last updated by', defaultHidden: true, export: 'always', value: (row) => row.updatedBy ?? row.addedBy ?? '' },
+    ...(source.rows.some((row) => row.addedBy || row.updatedBy) ? [{ id: 'pv-updated-by', label: 'Last updated by', defaultHidden: true, export: 'always' as const, value: (row: PublishedRow) => row.updatedAt ? row.updatedBy ?? '' : row.addedBy ?? '' }] : []),
     { id: 'pv-updated-on', label: 'Last updated on', defaultHidden: true, export: 'always', firstSortDesc: true, value: (row) => row.updatedAt ?? row.addedAt ?? '', render: (row) => { const at = row.updatedAt ?? row.addedAt; return at ? formatDateTime(at) : '—' } },
   ]
   return <Panel className="pv-rows" eyebrow={source.name.toUpperCase()} title="Rows">

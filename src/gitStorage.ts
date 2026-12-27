@@ -3,7 +3,7 @@ import { assertNotViewingAs } from './viewAs.ts'
 import { askConfirm } from './confirm.ts'
 import type { AppState } from './domain'
 import { normalizeRules, normalizeScopes, type BaselineRule, type ReleaseScope } from './baseline.ts'
-import { normalizeCapacitySettings, normalizeProfiles, replacedCapacityValues, type CapacitySettings, type ReplacedValue, type ResourceProfile } from './capacity.ts'
+import { normalizeCapacitySettings, normalizeProfiles, realProfiles, replacedCapacityValues, type CapacitySettings, type ReplacedValue, type ResourceProfile } from './capacity.ts'
 import { normalizeTableDefaults, type TableDefaults } from './tableDefaults.ts'
 import { normalizeReleaseSourceSettings, type ReleaseSourceSettings } from './releaseSettings.ts'
 
@@ -70,7 +70,7 @@ export function forgetGitStorage(storage: Pick<Storage, 'removeItem'> = localSto
 // GIT-14: Table defaults (UI-12) and the release-source settings (fuzzy match threshold, approval date field) are shared
 // in the same file, each written once set (an older file without them leaves this browser's alone).
 export function planningData(state: Pick<AppState, 'baselineRules' | 'releaseScopes' | 'resourceProfiles' | 'capacitySettings'> & { setupLinks?: unknown; tableDefaults?: unknown; releaseSourceSettings?: unknown }): PlanningData {
-  const profiles = normalizeProfiles(state.resourceProfiles)
+  const profiles = realProfiles(normalizeProfiles(state.resourceProfiles))
   const capacity = state.capacitySettings == null ? undefined : normalizeCapacitySettings(state.capacitySettings)
   if (capacity?.sharedTime) capacity.sharedTime = [...capacity.sharedTime].sort((a, b) => a.id - b.id)
   return { schema: 1, baselineRules: normalizeRules(state.baselineRules), releaseScopes: normalizeScopes(state.releaseScopes), resourceProfiles: Object.fromEntries(Object.keys(profiles).sort().map((key) => [key, profiles[key]])), ...(capacity ? { capacitySettings: capacity } : {}), ...(normalizeSetupLinks(state.setupLinks) ? { setupLinks: normalizeSetupLinks(state.setupLinks) } : {}), ...(state.tableDefaults != null ? { tableDefaults: normalizeTableDefaults(state.tableDefaults) } : {}), ...(releaseSettingsOf(state.releaseSourceSettings) ? { releaseSourceSettings: releaseSettingsOf(state.releaseSourceSettings) } : {}) }

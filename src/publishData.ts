@@ -16,7 +16,7 @@ import { readReport, type PublishedReport } from './publishReport.ts'
 export const publishedSchema = 1
 // The id of the file's JSON data block (src/standaloneHtml.ts writes it, the viewer reads it).
 export const dataElementId = 'dp-published'
-// A row as published: its id, key and number, who added it and when, who changed it last and when, and its cells — no
+// A row as published: its id, key and number, when it was added and last changed, by whom (a name, never an address), and its cells — no
 // update log (old values), no hidden flag.
 export interface PublishedRow { id: string; key?: string; seq?: number; addedBy?: string; addedAt?: string; updatedBy?: string; updatedAt?: string; cells: OnDemandRow['cells'] }
 // A table page as published: all — its rows that are not hidden; rows — those that pass the cut.
@@ -79,14 +79,18 @@ export function readCut(raw: unknown): PublishCut | undefined {
   return { kind: 'dashboard', period: periodOf(value.period, noPeriod()), choices, ...(value.hours !== undefined ? { hours: readHoursChoices(value.hours) } : {}) }
 }
 
+// OND-213: who added or changed a row is published only when it is a name: a work email address leaves the app's rights
+// with the file, so it is left out.
+const publishedAuthor = (by: string | undefined) => by && !by.includes('@') ? by : undefined
 export function publishedRow(row: OnDemandRow): PublishedRow {
   const last = lastUpdate(row)
   const out: PublishedRow = { id: row.id, cells: row.cells }
   if (row.key) out.key = row.key
   if (row.seq) out.seq = row.seq
-  if (row.addedBy) out.addedBy = row.addedBy
+  const added = publishedAuthor(row.addedBy)
+  if (added) out.addedBy = added
   if (row.addedAt) out.addedAt = row.addedAt
-  if (last && (last.at !== row.addedAt || last.by !== (row.addedBy ?? ''))) { out.updatedBy = last.by; out.updatedAt = last.at }
+  if (last && (last.at !== row.addedAt || last.by !== (row.addedBy ?? ''))) { const by = publishedAuthor(last.by); if (by) out.updatedBy = by; out.updatedAt = last.at }
   return out
 }
 function source(page: OnDemandPage, rows: OnDemandRow[], all: number, charts: boolean, today?: string): PublishedSource {

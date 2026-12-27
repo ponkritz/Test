@@ -197,7 +197,7 @@ test('TC-OND-144: a dashboard over the Time Writing hours is published as totals
   const rows = file.locator('.pv-rows')
   await rows.locator('tbody tr').first().waitFor()
   const columns = await rows.locator('thead th').evaluateAll((list) => list.map((entry) => entry.textContent.trim().toLowerCase()))
-  assert.deepEqual(columns, ['id', 'key', 'stream', 'month', 'planned hours', 'booked hours', 'added by', 'added on'], 'no Team member, Region or Role column')
+  assert.deepEqual(columns, ['id', 'key', 'stream', 'month', 'planned hours', 'booked hours', 'added on'], 'no Team member, Region or Role column')
   const cpRow = await rows.locator('tbody tr', { hasText: 'CP stream' }).evaluate((row) => [...row.cells].map((cell) => cell.textContent.trim()))
   assert.deepEqual([cpRow[columns.indexOf('planned hours')], cpRow[columns.indexOf('booked hours')]], [hidden, hidden])
   assert.deepEqual(requests, [])

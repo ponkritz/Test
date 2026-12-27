@@ -777,6 +777,8 @@ Detail for SMP-xx requirements goes here.
 - `useCustomStreams(git, sample)` keeps the sample's streams in React state. Its `save` writes neither to Git nor to the browser's copy of `custom-streams.json`.
 - Loading the sample hides the team's added streams; leaving it reads them from the browser's copy again.
 
+**Sample or real** (SMP-09, SMP-10). `isSample` in `src/useAzureWorkspace.ts` reads only `azureBacklogScope.sample` of the stored data. Loading the sample gives each sample person and the sample's release documents `sample: true`. `planningData` leaves marked people out of every file. `withoutSample` in `src/capacity.ts` removes both when a fetch is saved. A sample loaded with an earlier version has no marks: its people stay until someone removes them on Admin → People.
+
 ### Documentation (DOC)
 
 Detail for DOC-xx requirements goes here. The first entries:
@@ -1273,6 +1275,8 @@ Each viewer reads a saved query **with their own PAT** when the dashboard opens 
 - **The same offline file as the On-Demand pages**: one `.html` file that opens from a folder, a share or an e-mail attachment, makes no request of any kind and holds no token (OND-94); its header names the page, who published it and when, the month and the filters, and what is left out; then the tiles and the tables — sort, Column options, search and Export in each (PUB-11).
 
 **Upload: which row, which column, once** (OND-209…OND-212; `src/bulkUpload.ts`). `matchHeader` finds the ID column before the page's columns and gives `unclear` when the file cannot say which column it means; `planUpload` then refuses. `PlannedRow.changes` holds the column's ID; the name is for display. An added row gets the ID `r-<mark>-<n>` (`rowMarks`): the mark is a hash of the file's name and the row's cells; n counts equal rows in the file. `applyUpload` skips an ID that the page has, and checks `maxRows` on the page it saves. When someone removed such a row, the same file adds it again. To add an equal row on purpose, rename the file.
+
+**Authors in a published page** (OND-213; `publishedRow` in `src/publishData.ts`). A value with “@” is left out of `addedBy` and `updatedBy`; the dates stay. The viewer shows the two columns only when a row has a name. Values that people typed into the page's own columns are published as they are, also when one is an email address.
 
 ### Custom streams (STR)
 

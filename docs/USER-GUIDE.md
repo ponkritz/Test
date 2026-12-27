@@ -1091,7 +1091,7 @@ So the app can never do more than you may; which servers need a PAT is listed in
 
 The synthetic sample is a set of made-up data to look around with before anything is connected.
 
-- **Load synthetic sample:** on a page without data, or in Admin → Data & history → Demo data.
+- **Load synthetic sample:** on a page without data, or in Admin → Data & history → Demo data. The sample stays until **Refresh from Azure** saves real data; its people go with it. *SMP-09, SMP-10*
 - **Banner:** every page says that sample data is shown.
 - **Nothing is written:** saves to Azure DevOps and Git are refused.
 - **↻ Refresh:** fetches your real data and replaces the sample.

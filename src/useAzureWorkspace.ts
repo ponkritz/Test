@@ -2,6 +2,7 @@ import { fetchProblemKind, type FetchProblem } from './setupGuide'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { initialWorkEmail, saveWorkEmail } from './workEmail'
 import { countedTransport, guardSampleWrites, isCloudBase, type AzureConfig, type AzureTransport } from './azureClient'
+import { withoutSample } from './capacity'
 import { dependencyFields, fetchAzureWorkItems, mapAzureWorkItem, mergeAzureWorkItems, parseAzureProjectUrl, readFields, savedBoard, sameAzureScope, type AzureFetchResult } from './azureRead'
 import type { PageProps } from './pages/types'
 import type { AppState, AzureWorkItem } from './domain'
@@ -96,7 +97,9 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
   const saved = savedBoard(store.state.azureWorkItems, store.state.azureBacklogScope, config)
   const items = preview && sameAzureScope(preview.scope, config) ? preview.items : saved
   const needsScopedRefresh = Boolean((store.state.azureWorkItems?.length ?? 0) && !sameAzureScope(store.state.azureBacklogScope, config))
-  const isSample = Boolean(!preview && store.state.azureBacklogScope?.sample && sameAzureScope(store.state.azureBacklogScope, config))
+  // SMP-09: decided by the stored data alone — another connection selected, or a fetch waiting as a preview, does not
+  // make the sample real.
+  const isSample = store.state.azureBacklogScope?.sample === true
   // OI-10: every write to Azure DevOps is refused while the sample is loaded (checked in requestAzure).
   useEffect(() => { guardSampleWrites(() => isSample) })
 
@@ -111,9 +114,10 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
     const sample = sampleDataset(config, sampleMonth)
     setPreview(null); setLastRefreshed('')
     store.update((draft) => {
-      draft.azureWorkItems = sample.items; draft.azureBacklogScope = { ...sample.scope, sample: true }; draft.releaseSource = sample.releaseSource
+      draft.azureWorkItems = sample.items; draft.azureBacklogScope = { ...sample.scope, sample: true }; draft.releaseSource = { ...sample.releaseSource, sample: true }
       // Sample team structure fills only people who have no profile yet, so real mappings are never overwritten.
-      draft.resourceProfiles = { ...sampleProfiles, ...(draft.resourceProfiles ?? {}) }
+      // SMP-10: each is marked, so it is never written to Git (planningData) and goes with the sample (withoutSample).
+      draft.resourceProfiles = { ...Object.fromEntries(Object.entries(sampleProfiles).map(([name, profile]) => [name, { ...profile, sample: true }])), ...(draft.resourceProfiles ?? {}) }
       draft.audits.unshift({ id: crypto.randomUUID(), timestamp: sample.scope.fetchedAt, actor: 'u-owner', action: 'Load sample', entity: 'AzureDevOps', entityId: 'sample', detail: `${sample.items.length} synthetic work items and ${sample.releaseSource.items.length} sample release documents loaded. Nothing was read from or written to Azure DevOps.` })
       return draft
     }, true)
@@ -548,6 +552,7 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
   // Writes a fetched Time Writing result to the app cache, replacing the previous Azure cache for that scope.
   function storeFetched(result: AzureFetchResult, how: string) {
     store.update((draft) => {
+      withoutSample(draft)
       draft.azureWorkItems = mergeAzureWorkItems([], result.items)
       draft.azureBacklogScope = structuredClone(result.scope)
       draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Sync', entity: 'AzureDevOps', entityId: 'work-items', detail: `${how}: replaced Azure cache with ${result.items.length} records from ${result.scope.team || result.scope.project}. Other app data and Azure source records were not changed.` })

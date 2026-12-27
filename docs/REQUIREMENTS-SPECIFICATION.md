@@ -1069,6 +1069,8 @@ OVR-01 to OVR-08 ([retired](RETIRED-REQUIREMENTS.md)) describe the earlier Overv
 | SMP-06 | **Reset synthetic MVP data** (Admin → Data & history → Demo data; "Shared setup in Git", SET-27) shall confirm, naming what is replaced (periods, capacity, resources, baselines, History; fetched Azure data until next fetch; connections and PATs kept), and record the reset in History. | T | M | UC-18 |
 | SMP-07 | **The sample user is a Tool Owner** — With the synthetic sample loaded, **View as** off and **no roles file in force**, the viewer shall have **every menu area and action** of Tool Owner; with a roles file, people keep their own rights. All pages and **＋ Add page…** show. Added pages and menu changes stay **in this tab only** (no Git or caches; gone on reload or sample replacement; Background jobs says so). Azure DevOps (SMP-05) and **every Git write** are refused while the sample is loaded, even with Git connected. Real data and rights never change. | T | M | UC-18 |
 | SMP-08 | **Streams in the sample** — With the synthetic sample loaded, its Tool Owner (SMP-07) may add, change, duplicate and remove streams. They shall stay in the sample only: nothing is written to Git or kept in the browser, and the team's own streams are back when the sample is left. | T | S | UC-18 |
+| SMP-09 | **The sample stays the sample until real data replaces it**: the app shall treat the loaded data as the synthetic sample until a fetch of real data is saved. Another connection, a failed fetch or a preview shall not change this. Until then every write of SMP-05 and every save to Git stays refused. | T | M | UC-05 |
+| SMP-10 | **No sample person reaches Git**: the people of the synthetic sample shall be marked and never written to Git. When real data replaces the sample, its people and its release documents shall be removed. | T | M | UC-05 |
 
 ### 5.19 Documentation (DOC) — UC-20
 
@@ -1557,6 +1559,7 @@ OVR-01 to OVR-08 ([retired](RETIRED-REQUIREMENTS.md)) describe the earlier Overv
 | OND-210 | **Two columns of the same name**: Upload Excel… shall refuse a file with a header that names two columns of the page. Case and spaces do not count. A change shall be saved by the column's ID, never by its name. | T | M | UC-37 |
 | OND-211 | **The row limit at the save**: an upload shall be refused as a whole when the page in Git, with the new rows, has more than 5,000 rows. | T | M | UC-37 |
 | OND-212 | **The same file adds its rows once**: a new row with the same cells, from a file of the same name, shall be added once. This holds for a save whose answer was lost, for Retry, for the same file chosen again and for the file with its wrong rows corrected. Equal rows in one file stay separate rows. The preview names the rows added before. | T | M | UC-37 |
+| OND-213 | **No work email in a published page**: a published HTML file shall hold no work email address of the people who added or last changed a row. A name is kept. Without names, the columns Added by and Last updated by are not shown. | T | M | UC-37 |
 
 ### 5.37 Custom streams (STR) — UC-02, UC-08, UC-37
 

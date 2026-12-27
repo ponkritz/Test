@@ -2184,6 +2184,8 @@ Stored keys, {GroupName} / {GroupShort}, General / Misc and test names keep the 
 **TC-SMP-03 The sample user is a Tool Owner; ＋ Add page stays in this browser** — Req SMP-07, SMP-05 — L1 `small-fixes-batch.test.mjs` ("SMP-07: the sample user is a Tool Owner with every menu area and action; Azure DevOps and Git stay guarded (TC-SMP-03)"); E2E `sample-tool-owner.e2e.mjs` ("TC-SMP-03: the sample user is a Tool Owner — every page and ＋ Add page… work, the added page stays in this browser", "TC-SMP-03: with Git storage and a roles file, a Team Member who loads the sample keeps their own rights and nothing is written to Git"); L1 also "SMP-07: while the sample is loaded every Git write is refused before anything is sent (TC-SMP-03, SM-833)" ; browser check: with no roles file and no Git storage, Load synthetic sample shows Admin and every page; ＋ Add page… adds a page that opens and is in the menu, Background jobs says it is kept in this browser only; a reload without the sample no longer has it. A Team Member with a roles file gets ＋ Add page… offering only My Playground (the page stays in this tab) (PGB-90).
 
 **TC-SMP-04 Streams in the sample** — Req SMP-08, STR-07 — E2E `ui-gaps.e2e.mjs` ("TC-SMP-04: the sample’s Tool Owner adds and removes a stream; nothing is written to Git and it is gone after a reload").
+
+**TC-SMP-05 The sample stays the sample, and its people never reach Git** — Req SMP-09, SMP-10, SMP-05 — L1 `sample-guard.test.mjs` ("SMP-09, SMP-10: the sample stays the sample until real data replaces it, and its people never reach Git (TC-SMP-05)"); E2E `ui-gaps.e2e.mjs` ("TC-SMP-05: another connection selected does not make the sample real — nothing is saved to Git"). Steps: 1. Load the synthetic sample. 2. Fetch another connection whose PAT is refused. Expected: the notice “Showing a synthetic sample dataset” stays; saving to Git stays disabled.
 - Steps:
   1. From an empty state, press "Load synthetic sample".
   2. Repeat from Settings with real data saved, and cancel.
@@ -3527,6 +3529,8 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 **TC-OND-214 The row limit at the save** — Req OND-211 — L1 `bulk-upload.test.mjs` ("OND-211: the 5,000 rows are checked again on the page as it is in Git when the save runs (TC-OND-214)").
 
 **TC-OND-215 The same file adds its rows once** — Req OND-212 — L1 `bulk-upload.test.mjs` ("OND-212: a second save of the same file adds no row twice; another file still adds its rows (TC-OND-215)"); E2E `bulk-upload.e2e.mjs` ("TC-OND-215: …"). Steps: 1. Upload a file with 2 new rows; Git takes the save, its answer is lost. 2. Choose Save to Git again. 3. Choose the same file again. Expected: 2. the page has the 2 rows once. 3. 0 added, 2 unchanged, “Already added from a file of this name. To add it again, rename the file.”; Save to Git is disabled.
+
+**TC-OND-216 No work email in a published page** — Req OND-213 — L1 `standalone-html.test.mjs` (the published rows hold no work email of the people who added or changed them; a name stays); E2E `standalone-html.e2e.mjs`, `interactive-html.e2e.mjs` (the published file opens).
 
 **TC-OND-103 Grouped and filtered On-Demand rows: drawer, search and Export** — Req OND-132, UI-25, UI-26 — E2E `table-group-filter.e2e.mjs` ("TC-OND-103: on a grouped and filtered On-Demand table a row opens in the drawer with Previous / Next in the order shown, a text filter works with the search, and Export writes the filtered rows in the order of the groups"); browser check: group an On-Demand page by a Multi-select column and filter a text column:
 - A row opens in the drawer with "n of m" over the rows shown; Edit, Hide and a row locked by someone else (TC-OND-30) behave as without grouping.
@@ -7577,6 +7581,8 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | SMP-06 | TC-SMP-02 |
 | SMP-07 | TC-SMP-03 |
 | SMP-08 | TC-SMP-04 |
+| SMP-09 | TC-SMP-05 |
+| SMP-10 | TC-SMP-05 |
 | DOC-01…03, DOC-05 | TC-DOC-01 |
 | DOC-04, DOC-06…08 | TC-DOC-02 |
 | DOC-09…11 | TC-DOC-03 |
@@ -7979,6 +7985,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | OND-210 | TC-OND-213 |
 | OND-211 | TC-OND-214 |
 | OND-212 | TC-OND-215 |
+| OND-213 | TC-OND-216 |
 | CON-103 | TC-OND-06, TC-OND-07, TC-OND-13, TC-PUB-01 |
 | CON-104 | TC-CON-65 |
 | CON-105 | TC-CON-66, TC-CON-113 |
@@ -8976,7 +8983,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-02 | TC-STR-47, TC-CON-165, TC-STR-18, TC-STR-19, TC-STR-21, TC-STR-22, TC-STR-23, TC-STR-24, TC-STR-25, TC-STR-26, TC-STR-27, TC-STR-28, TC-STR-32, TC-STR-33, TC-STR-34, TC-STR-35, TC-STR-36, TC-STR-37, TC-STR-38, TC-STR-39, TC-CON-01…07, TC-CON-160, TC-CON-162, TC-CON-17…19, TC-CON-44, TC-CON-28, TC-NAV-02, TC-NAV-34, TC-QV-14, TC-QV-16, TC-QV-23, TC-CON-46, TC-QV-25, TC-CON-47, TC-QV-38, TC-QV-39, TC-QV-40, TC-FET-11, TC-FET-13, TC-FET-14, TC-STR-02, TC-STR-03, TC-CON-75, TC-CON-76, TC-CON-77, TC-CON-78, TC-CON-79, TC-CON-80, TC-CON-100, TC-CON-101, TC-CON-103, TC-STR-12…14, TC-STR-16, TC-CON-128, TC-CON-124…127, TC-STR-42…46 |
 | UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09, TC-FET-12, TC-FET-15, TC-FET-16 |
 | UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-MON-11, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-31, TC-BKL-33, TC-NAV-51, TC-SPD-07, TC-SPD-08, TC-MON-12, TC-MON-13, TC-BKL-55 |
-| UC-05 | TC-FET-11, TC-FET-13, TC-FET-14 |
+| UC-05 | TC-FET-11, TC-FET-13, TC-FET-14, TC-SMP-05 |
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-ATM-28, TC-ATM-29, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-BKL-31, TC-BKL-32, TC-SPD-07, TC-SPD-08, TC-NAV-59 |
 | UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-BKL-51, TC-UI-35, TC-SET-37, TC-MON-12, TC-BKL-52, TC-BKL-53, TC-BKL-54, TC-BKL-55, TC-BKL-56, TC-NAV-59 |
 | UC-08 | TC-QV-119, TC-CON-169, TC-QV-118, TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55, TC-QV-56, TC-STR-11…16, TC-QV-86…90, TC-QV-94, TC-CON-124, TC-CON-126, TC-TVL-64, TC-TVL-66, TC-NAV-64, TC-UI-56, TC-UI-58, TC-UI-67, TC-UI-61, TC-UI-60 |
@@ -9002,7 +9009,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-34 | TC-EPS-01, TC-EPS-02, TC-EPS-03, TC-EPS-04, TC-EPS-05, TC-EPS-08, TC-EPS-09, TC-EPS-10, TC-EPS-11, TC-EPS-13, TC-EPS-14 |
 | UC-35 | TC-ADM-01, TC-ADM-02, TC-ADM-03 |
 | UC-36 | TC-STT-01, TC-STT-02, TC-STT-03, TC-STT-04, TC-STT-05, TC-STT-06 |
-| UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…158, TC-OND-201…208, TC-CHT-01…42, TC-CHT-50…79, TC-UI-20, TC-UI-25, TC-GIT-66, TC-GIT-67, TC-OND-212…215 |
+| UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…158, TC-OND-201…208, TC-CHT-01…42, TC-CHT-50…79, TC-UI-20, TC-UI-25, TC-GIT-66, TC-GIT-67, TC-OND-212…215, TC-OND-216 |
 | UC-38 | TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-CHT-73…89, TC-DSH-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-PGB-01…31, TC-TVL-12, TC-TVL-23, TC-TVL-47, TC-PGB-34, TC-PGB-35, TC-PGB-36, TC-PGB-37, TC-PGB-38, TC-PGB-01…33, TC-PGB-39, TC-PGB-40, TC-PGB-41, TC-PGB-45…48 |
 | UC-39 | TC-TVL-01…51, TC-TVL-01…33, TC-TVL-01…40, TC-TVL-54, TC-TVL-68, TC-TVL-64…67, TC-CON-125, TC-TVL-69, TC-TVL-70, TC-TVL-71…74, TC-TVL-90, TC-TVL-91 |
 | UC-40 | TC-CON-110, TC-CON-111, TC-EPS-10, TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-PIR-260…315, TC-PIR-319…343, TC-PIR-319…346, TC-PIR-347, TC-PIR-348, TC-PIR-355…357, TC-PIR-359…369, TC-PIR-370…374, TC-PIR-375, TC-PIR-376…393, TC-PIR-395…404, TC-REC-16, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-SET-42, TC-UI-27, TC-UI-29, TC-PIR-376…382, TC-PIR-406, TC-PIR-407, TC-PIR-408…410, TC-PIR-412…414 |
