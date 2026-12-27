@@ -644,6 +644,12 @@ Shared data is kept in the private Git data repository (Git storage); every save
 
 **A file the merge cannot read** (GIT-70; `cannotMerge` in `src/gitSaveQueue.ts`). Each merge function reads the file in Git with the parser of its kind. When that fails, `cannotMerge` throws `UnreadableFileError`, a `GitQueueError`, so the queue keeps the save. `writeQueuedText` puts the path in the message. Files without a parser of their own (historical hours, default views, connection backups) are refused for another `kind`, a higher `schema` or a missing list. The records and the PI Review store had their own refusal already.
 
+**A page deleted meanwhile** (GIT-71; `writePageFile` in `src/pageFilesGit.ts`). A page counts as known in Git when its save has a base text, or when this browser listed or saved it (`useGitPageFiles`, per repository and branch). When a known page is not in the folder, `pageGoneText` is thrown before the write. A page converted to row files meanwhile gives `pageMovedText`. `requireRowPage` checks `page.json` before one row, the counter or the head is written. A deletion in the moment between this check and the write is not seen.
+
+**Limits without cutting** (GIT-72; `limitProblem` in `src/onDemand.ts`). `parseOnDemandPage` reads every row, column and option. `serializeOnDemandPage` and `mergeOnDemandText` refuse a page over a limit. Pages kept as row files have no limit of rows. `mergeDashboardText` and `mergeTableFormulasText` check the merged lists before the parser, which still shows only the first ones of a file over a limit.
+
+**IDs that never meet** (GIT-73; `shortId`, `cannotJoin` in `src/gitSaveQueue.ts`). Merges keep entries apart by ID. A list ID is its name and six random characters; a PI Review field is `f-` and eight. Lists and fields from before keep their IDs. When the merged file is not valid, `cannotJoin` refuses the save. Before, the later save was written alone and the other one was lost. This also holds for User Story hours, Formula columns and broadcasts.
+
 ### Settings (SET)
 
 Detail for SET-xx requirements goes here.
@@ -1129,6 +1135,8 @@ Detail for EPS-xx requirements goes here.
 **Sprint from** (EPS-10). Each User Story of an Epic's Feature setup can take its Sprint from a DP milestone date — **None** (default), RPE (DRPE Date), PRD (DRPC Date), SFV (DRfH Date), DT (DDT Date) or another DP date column. For a DP release (Create Features or Create Feature) the story goes in the current or future Sprint holding that date; with no date, a date in a past Sprint or in no Sprint it keeps the default Sprint, with a note ("PRD 12 Mar 2026 is in a past Sprint — default Sprint"). Bulk shows the story Sprints per row, New Feature next to each story; the Feature keeps its PI.
 
 **Sprint from: a date between two Sprints** (EPS-10, changed). When the date falls in a gap between two Sprints — for example the days in December without a Sprint — the story is created in the **last Sprint that finished before that date** (the team's first), with the note "SFV 24 Dec 2026: no Sprint holds it — the last Sprint before it (Sprint 24.6)". Only with no Sprint on or before the date does it keep the default Sprint. A date **inside** a finished Sprint still keeps the default Sprint (LIM-435), and the Feature's own PI / Sprint is not changed by this rule.
+
+**Checks before the save** (EPS-13, EPS-14). `labelProblems` in `src/epicSetup.ts` names the labels that `cleanFields` would drop; both editors of the Epic setup use it. `maxStories` in `src/featureSetup.ts` is 1,000 for an Epic, a Release Classification value and the default.
 
 ### Admin overview, search and history (ADM)
 

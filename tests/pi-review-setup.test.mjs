@@ -121,9 +121,9 @@ test('PIR-19: the strict reader refuses a file that is not a usable setup; the m
   const merged = parsePiFormSetup(mergePiFormText(base, serializePiFormSetup(mine), serializePiFormSetup(theirs), true))
   assert.deepEqual(merged.fields.map((field) => field.id), ['learnings', 'struggles', 'move', 'review', 'remarks', 'f-1', 'f-2'])
   assert.equal(merged.fields[0].label, 'What we learned')
-  // Both added the same heading: not a valid setup, so the later save is kept.
+  // Both added the same heading: not a valid setup, so the save is refused (GIT-73).
   const clash = builtInFormSetup(); clash.fields.push({ id: 'f-3', label: 'Owner too', heading: 'Owner', type: 'longtext', options: [], required: false, defaultValue: '', help: '' })
-  assert.equal(mergePiFormText(base, serializePiFormSetup(clash), serializePiFormSetup(theirs), true), serializePiFormSetup(clash))
+  assert.throws(() => mergePiFormText(base, serializePiFormSetup(clash), serializePiFormSetup(theirs), true), /do not fit together.*own heading/)
   assert.deepEqual(setupChanges(builtInFormSetup(), changed()), ['added Customer impact', 'added Confidence', 'removed Struggles', 'changed What we learned', 'changed Move to next PI', 'new order'])
 })
 

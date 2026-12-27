@@ -1,5 +1,5 @@
 import { csvCell } from './csv.ts'
-import { cannotMerge, merge3 } from './gitSaveQueue.ts'
+import { cannotJoin, cannotMerge, merge3 } from './gitSaveQueue.ts'
 import { blankNarrative, cleanOptions, hasOptions, hasSecond, hiddenFigure, isHiddenFigure, measureKeys, narrativeError, narrativeOut, parseColors, parseList, overTime, parseNarrative, pivotLevels, pivotLevelsOut, type ListSpec, type ChartOptions, type Narrative, type Insight, type InsightFilter, type InsightMeasure, type InsightType, type OnDemandColumn, type OnDemandPage, type OnDemandRow, type ColorPins } from './onDemand.ts'
 import { parseQueryRefs, queryOfSource, queryRefOut, type AzureQueryRef } from './azureQueryRef.ts'
 import { emptyList, listSubject } from './simpleTable.ts'
@@ -253,8 +253,10 @@ export function mergeDashboardText(baseText: string | null, mineText: string, th
   const tabs = mergeById(base?.tabs ?? null, mine.tabs, theirs.tabs, mineLater)
   const filters = mergeById(base?.filters ?? null, mine.filters, theirs.filters, mineLater)
   const blocks = mergeById(base?.blocks ?? null, mine.blocks, theirs.blocks, mineLater)
+  // GIT-72: over a limit together: refused, never a tab, block or filter dropped.
+  for (const [list, max, what] of [[tabs, maxTabs, 'tabs'], [blocks, maxBlocks, 'blocks'], [filters, maxViewerFilters, 'filters']] as const) if (list.length > max) cannotJoin(new Error(`A dashboard holds at most ${max} ${what}; together there are ${list.length}.`))
   // Read back through the parser: every rule of the file applies to the merged result (a tab removed by one save takes
-  // the other's blocks on it to the first tab; the caps apply).
+  // the other's blocks on it to the first tab; the caps apply when read).
   // CHT-09: the colour pins are one entry, the later save's where both changed them.
   const colors = later(base?.colors, mine.colors, theirs.colors, mineLater)
   // DSH-18: the Azure query references merged by id, as the blocks.

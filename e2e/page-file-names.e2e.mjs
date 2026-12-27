@@ -202,6 +202,28 @@ test('TC-OND-131: a second browser with a page of row files open — editing a r
   await owner.context.close()
 })
 
+test('TC-GIT-66: a page deleted by someone else while it is open here is not brought back by a save; the change is kept and the reason shown', async () => {
+  const gh = fakeGitHub({ files: { 'access.json': policy(), 'menu-layout.json': layout([['scrap', 'table']]), 'on-demand/Scrap--scrap.json': table('scrap', 'Scrap', 'SCR', [row('SCR-261120-K7Q2', 1, 'Scrap', 300)]) } })
+  const { page, context, errors } = await person(gh, ben)
+  await navigate(page, 'Scrap')
+  await page.locator('.od-panel table tbody tr', { hasText: 'SCR-0001' }).getByRole('button', { name: /^Edit row/ }).click()
+  const drawer = page.locator('aside.drawer[role="dialog"]')
+  await drawer.getByLabel('Cost', { exact: true }).fill('450')
+  gh.put('on-demand/Scrap--scrap.json', null, 'main', 'Pages & menu: delete Scrap')
+  await drawer.getByRole('button', { name: 'Save to Git' }).click()
+  const failed = drawer.locator('.drawer-error')
+  await failed.waitFor()
+  assert.match(await text(failed), /the page “Scrap” was deleted in Git by someone else\. Your change is kept here\./)
+  assert.deepEqual(pagePaths(gh), [], 'the page is not created again')
+  assert.equal(await drawer.getByLabel('Cost', { exact: true }).inputValue(), '450')
+  // The page restored in GitHub: Retry saves the change.
+  gh.put('on-demand/Scrap--scrap.json', table('scrap', 'Scrap', 'SCR', [row('SCR-261120-K7Q2', 1, 'Scrap', 300)]), 'main', 'restore Scrap')
+  await failed.getByRole('button', { name: 'Retry' }).click()
+  await until(() => JSON.parse(gh.read('on-demand/Scrap--scrap.json')).rows[0].cells.c2 === '450', 'the change saved after the restore')
+  assert.deepEqual(owned(errors), [])
+  await context.close()
+})
+
 test('TC-OND-136: a page with two copies in Git — the notice names them; Delete older copy… (Tool Owner only) lists what is deleted and what stays, deletes the older one in one commit, and the notice goes', async () => {
   const gh = fakeGitHub({ files: { 'access.json': policy(), 'menu-layout.json': layout([['conq', 'table']]), 'on-demand/CoNQ--conq.json': table('conq', 'CoNQ', 'CONQ', [row('CONQ-261120-K7Q2', 1, 'Scrap', 300)]) } })
   // An app of the version before wrote the page again under its id: that copy is the newer one now.

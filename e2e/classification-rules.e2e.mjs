@@ -66,6 +66,13 @@ test('TC-DPF-09: a Tool Owner sets the Release Classification rules per value in
   assert.equal(JSON.parse(gh.read('epic-setup.json')).epics[0].fields[1].classRules, undefined, 'nothing written')
   await box('Release', 'x.0 — first number only').uncheck()
   await rules.locator('.notice', { hasText: 'is given to' }).waitFor({ state: 'detached' })
+  // TC-EPS-13: a label used twice is refused and named — before, the save dropped the field and said "Saved to Git."
+  const program = page.getByLabel('Field 1 label', { exact: true })
+  await program.fill('version')
+  await saveBar.getByRole('button', { name: 'Save to Git' }).click()
+  await page.locator('.efe-main .notice', { hasText: 'Not saved: each field needs its own label (not Feature or Month). Epic #15000: Version.' }).waitFor()
+  assert.equal(JSON.parse(gh.read('epic-setup.json')).epics[0].fields[1].classRules, undefined, 'nothing written')
+  await program.fill('Program')
   await shot(page, 'setup-rules', page.locator('.efe-section', { has: rules }))
   await saveBar.getByRole('button', { name: 'Save to Git' }).click()
   await page.locator('.efe-main .notice', { hasText: 'Saved to Git.' }).waitFor()

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { AzureWorkItem } from '../domain'
-import { copyEpicFields, emptyEpicSetup, featureFromFields, fieldTypes, ifEmptyOptions, intoOptions, listUsedBy, maxEpicFields, newListId, parseEpicSetup, serializeEpicSetup, upsertEpicFields, upsertList, type EpicField, type EpicFields, type EpicSetupFile } from '../epicSetup'
+import { copyEpicFields, emptyEpicSetup, featureFromFields, fieldTypes, ifEmptyOptions, intoOptions, labelProblems, listUsedBy, maxEpicFields, newListId, parseEpicSetup, serializeEpicSetup, upsertEpicFields, upsertList, type EpicField, type EpicFields, type EpicSetupFile } from '../epicSetup'
 import { fieldKey } from '../featureSetup'
 import type { EpicSetupStore } from '../useEpicSetup'
 import type { GitStorage } from '../useGitStorage'
@@ -35,7 +35,7 @@ export function EpicSetupPanel({ setup, git, items, canEdit, canEditLists, secti
   const move = (index: number, by: number) => editEntry((next) => { const [field] = next.fields.splice(index, 1); next.fields.splice(index + by, 0, field) })
   const sample = entry.fields.map((field) => field.type === 'list' ? file.lists.find((list) => list.id === field.list)?.values[0] ?? field.label : field.type === 'date' ? '2026-12-01' : field.type === 'number' ? '1' : field.label)
   const preview = featureFromFields(entry, sample, 'Feature title')
-  const duplicateLabels = entry.fields.filter((field, index) => entry.fields.findIndex((other) => fieldKey(other.label) === fieldKey(field.label)) !== index || !fieldKey(field.label) || ['feature', 'month'].includes(fieldKey(field.label))).map((field) => field.label || '(no label)')
+  const duplicateLabels = labelProblems(entry.fields)
 
   async function save(event: React.FormEvent) {
     event.preventDefault()

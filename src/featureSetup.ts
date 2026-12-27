@@ -126,7 +126,9 @@ export function cleanTitleFields(input: unknown): TitleField[] {
 // EPS-10: a field name only (letters, digits, _ and ., up to 120), kept by its last part; anything else is left out (None).
 const sprintFromRef = (value: unknown) => { const name = typeof value === 'string' && /^[A-Za-z][\w.]{0,119}$/.test(value.trim()) ? value.trim().split('.').filter(Boolean).pop() ?? '' : ''; return name ? { sprintFrom: name } : {} }
 const templateRef = (value: unknown) => typeof value === 'string' && /^[a-z0-9-]{1,60}$/.test(value) ? { templateId: value } : {}
-const cleanStories = (input: unknown, max = 20) => Array.isArray(input) ? input.map((story: Partial<Record<keyof StoryTemplate, unknown>>) => ({ title: text(story?.title, 255), description: text(story?.description, 100000), ...templateRef(story?.templateId), ...sprintFromRef(story?.sprintFrom) })).filter((story) => story.title).slice(0, max) : []
+// EPS-14 (M06-013): the most User Stories of an Epic, of one of its Release Classification values and of the default.
+export const maxStories = 1000
+const cleanStories = (input: unknown, max = maxStories) => Array.isArray(input) ? input.map((story: Partial<Record<keyof StoryTemplate, unknown>>) => ({ title: text(story?.title, 255), description: text(story?.description, 100000), ...templateRef(story?.templateId), ...sprintFromRef(story?.sprintFrom) })).filter((story) => story.title).slice(0, max) : []
 function cleanClassSets(input: unknown): Record<string, ReleaseTypeSetup> | undefined {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return undefined
   const sets: Record<string, ReleaseTypeSetup> = {}
@@ -141,7 +143,7 @@ function cleanClassSets(input: unknown): Record<string, ReleaseTypeSetup> | unde
 export function cleanSetup(input: Partial<Record<keyof EpicSetup, unknown>>): EpicSetup | null {
   const epicId = Number(input.epicId)
   if (!Number.isSafeInteger(epicId) || epicId < 1) return null
-  const stories = cleanStories(input.stories, 1000)
+  const stories = cleanStories(input.stories)
   // EPS-07: the Feature fields are in the Epic setup; the old title fields are not read or saved.
   // DPF-09: the old Release / PU sets (releaseTypes) are not read; a save drops them.
   const classSets = cleanClassSets(input.classSets)
@@ -163,7 +165,7 @@ function cleanDefaults(input: unknown): SetupDefaults | undefined {
   if (!input || typeof input !== 'object') return undefined
   const value = input as Record<string, unknown>
   const featureDoD = text(value.featureDoD, 100000)
-  const stories = Array.isArray(value.stories) ? cleanStories(value.stories, 1000) : undefined
+  const stories = Array.isArray(value.stories) ? cleanStories(value.stories) : undefined
   const estimate = typeof value.originalEstimate === 'number' && Number.isFinite(value.originalEstimate) && value.originalEstimate >= 0 && value.originalEstimate <= 1000000 ? value.originalEstimate : undefined
   const out: SetupDefaults = { ...(featureDoD ? { featureDoD } : {}), ...(stories ? { stories } : {}), ...(estimate != null ? { originalEstimate: estimate } : {}) }
   return Object.keys(out).length ? out : undefined

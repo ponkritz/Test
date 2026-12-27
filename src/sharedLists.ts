@@ -5,7 +5,7 @@
 //    who is added, removed and renamed (the same identity id) before saving;
 //  - Value lists — the manual lists of the Epic setup (epic-setup.json, EPS-02), offered as they are.
 // The file is stored like the other shared setup: queued and merged (GIT-17), read strictly, newer data loaded quietly.
-import { cannotMerge, mergeKeyed, type Merge } from './gitSaveQueue.ts'
+import { cannotJoin, cannotMerge, mergeKeyed, shortId, type Merge } from './gitSaveQueue.ts'
 import { normalizeBaseUrl, isCloudBase, type AzureConfig } from './azureClient.ts'
 import { writeBlockedReason, type Action } from './access.ts'
 import { currentValue, hasOptions, listKeyPattern, listRefPattern, newId, valuesOf, type ListItem, type OnDemandPage } from './onDemand.ts'
@@ -103,14 +103,23 @@ export function serializeSharedLists(file: SharedListsFile): string {
 const safeParse = (text: string | null) => { if (!text) return null; try { return parseSharedLists(text) } catch { return null } }
 // GIT-17: two saves meanwhile — the lists by id (a list only one save changed takes that change; one both changed takes
 // the later save's; a list one removed and the other changed: the change wins), and each list's log the union of both
-// logs by entry id, so no refresh is lost from the log. A merge that is not a valid file keeps the later save.
+// logs by entry id, so no refresh is lost from the log.
+// GIT-73: two lists added with one name both stay; the one not in Git yet gets " (2)" behind its name.
 export const mergeSharedListsText: Merge = (baseText, mineText, theirsText, mineLater) => {
   const base = safeParse(baseText), mine = safeParse(mineText), theirs = safeParse(theirsText)
   if (!mine || !theirs) return cannotMerge(mineText, theirsText)
   const byId = (file: SharedListsFile | null) => file ? Object.fromEntries(file.lists.map((list) => [list.id, list])) : null
   const merged = mergeKeyed(byId(base), byId(mine)!, byId(theirs)!, mineLater)
+  const names = new Set(Object.keys(byId(theirs)!).flatMap((id) => merged[id] ? [merged[id].name.toLowerCase()] : []))
+  const nameFor = (list: SharedList) => {
+    if (byId(theirs)![list.id]) return list.name
+    let name = list.name
+    for (let n = 2; names.has(name.toLowerCase()); n++) name = `${list.name.slice(0, maxListName - 5)} (${n})`
+    names.add(name.toLowerCase())
+    return name
+  }
   const logOf = (id: string) => { const all = [...(byId(theirs)![id]?.log ?? []), ...(byId(mine)![id]?.log ?? [])]; return all.filter((entry, index) => all.findIndex((other) => other.id === entry.id) === index).sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)).slice(-maxLog) }
-  try { return serializeSharedLists({ schema: 1, kind: sharedListsKind, lists: Object.values(merged).map((list) => ({ ...list, log: logOf(list.id) })) }) } catch { return mineLater ? mineText : theirsText }
+  try { return serializeSharedLists({ schema: 1, kind: sharedListsKind, lists: Object.values(merged).map((list) => ({ ...list, name: nameFor(list), log: logOf(list.id) })) }) } catch (failure) { return cannotJoin(failure) }
 }
 
 // ---- refresh: what changes (LST-06) ----
@@ -142,12 +151,11 @@ export function refreshList(list: SharedList, members: ListItem[], edit: ListEdi
   const entry = logEntry('refreshed', diffItems(list.items, items), edit)
   return { ...list, items, refreshedAt: entry.at, refreshedBy: entry.by, log: [...list.log, entry].slice(-maxLog) }
 }
-// A list id from its name: lower case, letters, digits and hyphens; a taken one gets -2, -3 …
-export function newListId(name: string, taken: string[]) {
+// A list id from its name (lower case, letters, digits and hyphens) and six random characters: two people who add a list
+// of the same name at the same time get two lists, not one (GIT-73, M03-002).
+export function newListId(name: string, taken: string[], random: () => number = Math.random) {
   const base = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'list'
-  let id = base
-  for (let n = 2; taken.includes(id); n++) id = `${base}-${n}`
-  return id
+  for (;;) { const id = `${base}-${shortId(6, random)}`; if (!taken.includes(id)) return id }
 }
 // LST-03, LST-06: a new list from its name, source and the members read (its first log entry "created").
 export function createList(file: SharedListsFile, input: { name: string; source: TeamSource; members: ListItem[] }, edit: ListEdit): SharedList {

@@ -96,8 +96,7 @@ test('BRD-09, BRD-10: broadcasts.json — read strictly, texts cleaned and cut, 
   let full = emptyBroadcasts()
   for (let n = 0; n < 199; n += 1) full = addBroadcast(full, `b-${n}`, input(), 'Ada', at)
   const fromMine = serializeBroadcasts(addBroadcast(full, 'b-y', input(), 'Ada', at)), fromTheirs = serializeBroadcasts(addBroadcast(full, 'b-x', input(), 'Tina', at))
-  assert.equal(mergeBroadcastsText(serializeBroadcasts(full), fromMine, fromTheirs, true), fromMine, 'a merge over 200 broadcasts keeps the later save, never throws')
-  assert.equal(mergeBroadcastsText(serializeBroadcasts(full), fromMine, fromTheirs, false), fromTheirs)
+  assert.throws(() => mergeBroadcastsText(serializeBroadcasts(full), fromMine, fromTheirs, true), /do not fit together.*more than 200 broadcasts.*Your change is kept here/, 'GIT-73: a merge over 200 broadcasts is refused, neither side dropped')
 })
 
 test('BRD-02, BRD-11: “Broadcasts” is permissions 16 — Tool Owner and Admin by default and for an older access.json; the write guard; Admin → Pages & reports → Broadcasts (TC-BRD-05)', () => {

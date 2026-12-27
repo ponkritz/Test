@@ -4,7 +4,7 @@
 // changed by the roles with "PI Review: set up the review form" (Scrum Master and Tool Owner by default). Without the
 // file the built-in form applies (the form of PIR-13). The field "Move to next PI" keeps its special behaviour: Yes /
 // No, the PI it moves to ({PI} in its heading) and the reason; it can be relabelled but not removed.
-import { cannotMerge, mergeKeyed, merge3, type Merge } from './gitSaveQueue.ts'
+import { cannotJoin, cannotMerge, mergeKeyed, merge3, shortId, type Merge } from './gitSaveQueue.ts'
 import { builtInSectionOf, isReviewShow, modeShow, piPlaceholder, reviewedPiPlaceholder, reviewModes, showOfValue, type ReviewShow } from './piReview.ts'
 import { columnsError, typeLabel, type ColumnDraft, type OnDemandType } from './onDemand.ts'
 import { meetingSettingsProblems, mergeMeetingSettings, parseMeetingSettings, sameMeetingSettings, serializeMeetingSettings, type MeetingSettings } from './piMeetingSettings.ts'
@@ -106,9 +106,10 @@ export const builtInSetup: PiFormSetup = builtInFormSetup()
 export const setupOf = (store: { setup?: PiFormSetup }): PiFormSetup => store.setup ?? builtInSetup
 export const fieldOf = (setup: PiFormSetup, id: string) => setup.fields.find((field) => field.id === id)
 export const customFields = (setup: PiFormSetup) => setup.fields.filter((field) => !isBuiltInField(field.id))
-// A new field's id: "f-" and a short unique part.
+// A new field's id: "f-" and eight random characters, so two people who add a field at the same time never get the same
+// id (the merge is by id: GIT-73, M07-006).
 export const customIdPattern = /^f-[a-z0-9]{1,20}$/
-export function newFieldId(taken: readonly string[]) { for (let index = taken.length + 1; ; index += 1) { const id = `f-${index}`; if (!taken.includes(id)) return id } }
+export function newFieldId(taken: readonly string[], random: () => number = Math.random) { for (;;) { const id = `f-${shortId(8, random)}`; if (!taken.includes(id)) return id } }
 
 // PIR-21: a heading compared with another — letter case, spaces and a final "?" ignored; {PI} as one PI.
 const headingKey = (heading: string) => heading.trim().replace(/\s+/g, ' ').replace(/\s*\?$/, '').replace(piPlaceholder, 'PI 1').replace(reviewedPiPlaceholder, 'PI 1').toLowerCase()
@@ -235,7 +236,7 @@ export function serializePiFormSetup(setup: PiFormSetup): string {
 const safeParse = (source: string | null) => { if (!source) return null; try { return parsePiFormSetup(source) } catch { return null } }
 // GIT-17: two saves of the form setup meanwhile — the fields by id (both sides' changes kept; where both changed one
 // field, the later save wins), the order of the side that changed it (the later one when both did), fields only one side
-// has added kept at the end. A merge that is not a valid setup (e.g. both added the same heading) keeps the later save.
+// has added kept at the end. A merge that is not a valid setup (e.g. both added the same heading) is refused (GIT-73).
 export const mergePiFormText: Merge = (baseText, mineText, theirsText, mineLater) => {
   const base = safeParse(baseText), mine = safeParse(mineText), theirs = safeParse(theirsText)
   if (!mine || !theirs) return cannotMerge(mineText, theirsText)
@@ -254,7 +255,7 @@ export const mergePiFormText: Merge = (baseText, mineText, theirsText, mineLater
   // save's when both did), so Edit groups… and Edit meeting presentation… saved meanwhile both survive.
   const meeting = sameMeetingSettings(mine.meeting, theirs.meeting) ? mine.meeting : mergeMeetingSettings(base?.meeting, mine.meeting, theirs.meeting, mineLater)
   const merged: PiFormSetup = { schema: meeting ? 2 : 1, kind: piFormKind, fields: ordered.map((id) => fields[id]), ...(reviewStart ? { reviewStart } : {}), ...(reminderDays !== undefined ? { reminderDays } : {}), ...(meetingDates ? { meetingDates } : {}), ...(meeting ? { meeting } : {}), ...(later.changedAt ? { changedAt: later.changedAt } : {}), ...(later.changedBy ? { changedBy: later.changedBy } : {}) }
-  try { return serializePiFormSetup(parsePiFormSetup(serializePiFormSetup(merged))) } catch { return mineLater ? mineText : theirsText }
+  try { return serializePiFormSetup(parsePiFormSetup(serializePiFormSetup(merged))) } catch (failure) { return cannotJoin(failure) }
 }
 
 // ---- who may change it (CON-114) ----

@@ -2,6 +2,7 @@ import { GitConflictError, deleteFileAt, listEntries, readTextFile, siblingConfi
 import { stampMessage } from './gitSaveQueue.ts'
 import { commitFiles, readBlobs, readTree, type CommitFile } from './gitTrees.ts'
 import { stemFilePath } from './pageFiles.ts'
+import { pageGoneText } from './pageFilesGit.ts'
 import { newRowKey, parseOnDemandPage, rowKeyPattern, type OnDemandPage, type OnDemandRow } from './onDemand.ts'
 import { assembleRowPage, convertedFiles, counterPath, diffPages, isMovedMarker, keyOfRowFile, pageFolder, pageJsonPath, parseCounter, rowFilePath, serializeCounter, serializeHead, serializeRow } from './rowFiles.ts'
 import { lockDecision, lockFolderOf, lockPath, newLock, parseLock, renewLock, serializeLock, type RowLock } from './rowLocks.ts'
@@ -42,6 +43,12 @@ export async function loadRowPage(config: GitConfig, token: string, pageRef: Pag
   for (const entry of files) { const text = cache.get(entry.sha); if (text != null) rows[entry.name] = { sha: entry.sha, text } }
   const page = assembleRowPage(id, headRead.text, Object.entries(rows).map(([name, row]) => ({ name, text: row.text })))
   return { page, headSha: headRead.sha, headText: headRead.text, rowsSha: rowsDir?.sha ?? null, rows, calls }
+}
+
+// GIT-71 (M03-001): one row's file (and the counter) is written only in a folder that still has its page.json; without
+// it the page was deleted, and the row would list as a page nobody can open.
+export async function requireRowPage(config: GitConfig, token: string, name: string, stem: string, fetchImpl: Fetch = gitFetch) {
+  if ((await readTextFile(at(config, pageJsonPath(stem)), token, fetchImpl)).text == null) throw new Error(pageGoneText(name))
 }
 
 // ---- the readable ID of a new row (OND-33) ----

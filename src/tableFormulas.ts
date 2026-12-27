@@ -1,5 +1,5 @@
 import { compileFormula, formulaCell, formulaContext, formulaResultType, formulaToStored, localToday, maxFormulaLength, sameName, type Evaluated, type FormulaColumn, type FormulaContext, type FormulaRow, type LookupPages, type ResultType } from './onDemandFormula.ts'
-import { cannotMerge, mergeKeyed, type Merge } from './gitSaveQueue.ts'
+import { cannotJoin, cannotMerge, mergeKeyed, type Merge } from './gitSaveQueue.ts'
 import { textProblem } from './secretText.ts'
 
 // QFC-01…QFC-18 Formula columns in the tables of the Azure DevOps views (Source data) and of the Release pages
@@ -79,7 +79,7 @@ export const withTable = (file: TableFormulasFile, key: string, columns: Formula
 
 // GIT-17, QFC-05: two people's saves are merged by column id inside each table — both are kept; a column of the same id
 // changed by both: the later save wins; the order is the later save's, the other's new columns after it. A merge that is
-// not a valid file keeps the later save.
+// not a valid file is refused (GIT-73).
 const safeParse = (text: string | null): TableFormulasFile | null => { if (!text) return null; try { return parseTableFormulas(text) } catch { return null } }
 export const mergeTableFormulasText: Merge = (baseText, mineText, theirsText, mineLater) => {
   const base = safeParse(baseText), mine = safeParse(mineText), theirs = safeParse(theirsText)
@@ -91,9 +91,11 @@ export const mergeTableFormulasText: Merge = (baseText, mineText, theirsText, mi
   for (const key of new Set([...Object.keys(mine.tables), ...Object.keys(theirs.tables)])) {
     const ids = [...new Set(mineLater ? [...order(mine, key), ...order(theirs, key)] : [...order(theirs, key), ...order(mine, key)])]
     const columns = ids.flatMap((id) => merged[`${key}\u0000${id}`] ?? [])
-    if (columns.length) tables[key] = columns.slice(0, maxColumns)
+    // GIT-72: over the limit together: refused, never one of the columns dropped.
+    if (columns.length > maxColumns) cannotJoin(new Error(`A table has at most ${maxColumns} Formula columns; together there are ${columns.length}.`))
+    if (columns.length) tables[key] = columns
   }
-  try { return serializeTableFormulas({ schema: 1, kind: tableFormulasKind, tables }) } catch { return mineLater ? mineText : theirsText }
+  try { return serializeTableFormulas({ schema: 1, kind: tableFormulasKind, tables }) } catch (failure) { return cannotJoin(failure) }
 }
 
 // ---- the table's columns for the engine (QFC-07, QFC-08) ----

@@ -1,8 +1,8 @@
 import { Fragment, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { clampSplit, readSplit, splitByKey, splitDefault, splitMax, splitMin, writeSplit } from '../splitWidth'
 import type { AzureWorkItem } from '../domain'
-import { classificationOf, classRuleProblems, releaseParts, toggleClassRule, usualClassRules, type ClassRule, copyEpicFields, emptyEpicSetup, newStoryTemplateId, templatesFor, upsertStoryTemplate, type StoryTemplateItem, featureFromFields, fieldTypes, ifEmptyOptions, intoOptions, maxEpicFields, serializeEpicSetup, upsertEpicFields, type EpicField, type EpicFields, type EpicSetupFile, withoutEpicFields } from '../epicSetup'
-import { chooseSetup, classSetKey, emptySetup, fieldKey, inheritFields, serializeFeatureSetup, setForClass, setupFor, type EpicSetup, type FeatureSetupFile, type InheritField, type SetupDefaults, type StoryTemplate } from '../featureSetup'
+import { classificationOf, classRuleProblems, releaseParts, toggleClassRule, usualClassRules, type ClassRule, copyEpicFields, emptyEpicSetup, newStoryTemplateId, templatesFor, upsertStoryTemplate, type StoryTemplateItem, featureFromFields, fieldTypes, ifEmptyOptions, intoOptions, labelProblems, maxEpicFields, serializeEpicSetup, upsertEpicFields, type EpicField, type EpicFields, type EpicSetupFile, withoutEpicFields } from '../epicSetup'
+import { chooseSetup, classSetKey, emptySetup, fieldKey, inheritFields, maxStories, serializeFeatureSetup, setForClass, setupFor, type EpicSetup, type FeatureSetupFile, type InheritField, type SetupDefaults, type StoryTemplate } from '../featureSetup'
 import { useCan } from '../useCan'
 import type { EpicSetupStore } from '../useEpicSetup'
 import type { FeatureSetup } from '../useFeatureSetup'
@@ -155,6 +155,9 @@ export function EpicFeatureEditor({ setup, epicSetup, git, items, initialEpicId 
     // DPF-10: a part of the release number given to two values of a Release Classification is not saved.
     const ruleProblems = dirtyEpic ? (epicSetup.draft?.epics ?? []).flatMap((item) => item.fields.flatMap((field) => classRuleProblems(field.classRules).map((problem) => `Epic #${item.epicId} ${field.label}: ${problem}`))) : []
     if (ruleProblems.length) { setResult({ tone: 'error', text: `Not saved: ${ruleProblems.join(' ')}` }); return }
+    // EPS-13: a save would drop these fields with their type, list and rules.
+    const labels = dirtyEpic ? (epicSetup.draft?.epics ?? []).flatMap((item) => { const names = labelProblems(item.fields); return names.length ? [`Epic #${item.epicId}: ${names.join(', ')}`] : [] }) : []
+    if (labels.length) { setResult({ tone: 'error', text: `Not saved: each field needs its own label (not Feature or Month). ${labels.join('. ')}.` }); return }
     const missingDoD = [...(dirtyShared ? sharedFile.epics : []), ...(dirtyPersonal ? personalFile.epics : [])].filter((item) => !(item.inherits ?? []).includes('featureDoD') && !item.featureDoD.trim())
     if (missingDoD.length) { setResult({ tone: 'error', text: `Not saved: give Epic ${missingDoD.map((item) => `#${item.epicId}`).join(', ')} Acceptance Criteria (Feature DoD), or switch off “Customize for this Epic”.` }); return }
     setBusy(true)
@@ -296,7 +299,7 @@ function StoriesEditor({ stories, disabled, onChange, templates, offered, mine =
       </div>
     })}
     {!stories.length && <p className="muted">No User Stories: only the Time Writing story and Task are created.</p>}
-    {!disabled && <div className="button-row"><button type="button" className="ghost efe-add" onClick={() => onChange([...stories, { title: '', description: '' }])}>＋ Add User Story</button>
+    {!disabled && <div className="button-row"><button type="button" className="ghost efe-add" disabled={stories.length >= maxStories} onClick={() => onChange([...stories, { title: '', description: '' }])}>＋ Add User Story</button>
       {(offered.length > 0 || others.length > 0 || mine.length > 0) && <select aria-label="Add from templates" className="efe-add" value="" onChange={(event) => { if (event.target.value) add(event.target.value) }}><option value="">＋ Add from templates…</option>
         {offered.filter((item) => !used.has(item.id)).length > 0 && <optgroup label="For this Epic and value">{offered.filter((item) => !used.has(item.id)).map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</optgroup>}
         {others.length > 0 && <optgroup label="Other templates">{others.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</optgroup>}

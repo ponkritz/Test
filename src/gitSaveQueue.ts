@@ -31,6 +31,8 @@ export async function latestStamp(target: GitConfig, token: string, fetchImpl: F
 
 // A save that could not be written after the retries: the change is kept in the queue (Retry writes it again).
 export class GitQueueError extends Error {}
+// GIT-73: random characters for an id that a merge keeps entries apart by, so two people never give the same one.
+export const shortId = (length: number, random: () => number = Math.random) => Array.from({ length }, () => Math.floor(random() * 36).toString(36)).join('')
 // GIT-70 (M02-002): a file in Git that a merge cannot read (not JSON, another shape, a newer schema) is never written
 // over: the save is refused, naming the file, and stays in the queue with Retry. An empty file has nothing to lose.
 const unreadableText = (path: string) => `Not saved: ${path} in Git cannot be read by this version of the app, so it was not written over. Your change is kept here. Reload the app to get its newest version. If that does not help, restore an earlier version of the file in GitHub. Then choose Retry.`
@@ -38,6 +40,12 @@ export class UnreadableFileError extends GitQueueError {}
 export function cannotMerge(mineText: string, theirsText: string): string {
   if (!theirsText.trim()) return mineText
   throw new UnreadableFileError(unreadableText('the file'))
+}
+
+// GIT-73: two saves that are each valid but not together (a name used twice, over a limit): refused with the reason and
+// kept — never one of the two written alone, which would drop the other one without a word.
+export function cannotJoin(failure: unknown): never {
+  throw new GitQueueError(`Not saved: someone else changed the same file, and the two changes do not fit together. ${failure instanceof Error ? failure.message : String(failure)} Your change is kept here. Reload the app to see their change, then make yours again.`)
 }
 
 // ---- Merging ----------------------------------------------------------------------------------------------------

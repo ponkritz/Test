@@ -1780,6 +1780,12 @@ Every save of People and access is such a queued, merged save too: one commit of
 **TC-GIT-64 Only the parts you may change** — Req GIT-69 — **UAT** — L1 `planning-split.test.mjs` ("TC-GIT-64: a save writes only the parts the person may change, keeps the others as loaded and names them (GIT-69)"); E2E `planning-split.e2e.mjs` ("TC-GIT-64: …"). Pre: an Admin role without the capacity rights; a backup with other capacity settings and other Table defaults. Steps: 1. Restore the backup. 2. Open Admin → Overview. 3. Save to Git. Expected: the bar names Capacity settings as left out; only `setup/table-defaults.json` is written; the bar then offers Load latest from Git; Background jobs name the part left out.
 
 **TC-GIT-65 An unreadable file in Git is never written over** — Req GIT-70, GIT-17 — L1 `shared-write-guards.test.mjs` ("GIT-70: a file in Git that cannot be read, is of another kind or has a newer schema is never written over (TC-GIT-65)"), and the merge tests of the menu layout, page tabs, dashboards, On-Demand pages, records setup, Formula columns and Tool Validations. Browser check: with a broken menu file in a test repository, save a menu change: the queue shows the message with the file name and Retry; the file in GitHub is unchanged.
+
+**TC-GIT-66 A deleted page is not brought back by a save** — Req GIT-71 — L1 `shared-data-kept.test.mjs` ("GIT-71: a save of a page that someone deleted meanwhile is refused; a new page is still created (TC-GIT-66)"); E2E `page-file-names.e2e.mjs` ("TC-GIT-66: …"). Pre: an On-Demand page with one row; two people. Steps: 1. Ben opens the row and changes a value. 2. The Tool Owner deletes the page. 3. Ben chooses Save to Git. 4. The page is restored in GitHub; Ben chooses Retry. Expected: 3. the message says that the page was deleted; the value stays in the form; no file is created. 4. the change is saved.
+
+**TC-GIT-67 Nothing is cut to fit a limit** — Req GIT-72 — L1 `shared-data-kept.test.mjs` ("GIT-72: a page over a limit is read whole and never written shorter (TC-GIT-67)").
+
+**TC-GIT-68 What two people add at the same time stays for both** — Req GIT-73 — L1 `shared-data-kept.test.mjs` ("GIT-73: a list or a PI Review field added by two people at the same time stays for both (TC-GIT-68)"), `pi-review-setup.test.mjs`, `broadcasts.test.mjs`.
 - Pre: an export and a second export (Supplier Docs) in Git and in the menu.
 - Steps: ⋯ → Remove this export…; a newer version of both is saved to Git; the browser's clock moves on 61 seconds (the E2E uses `page.clock`; a stream page checks Git at most once a minute, GIT-62); open Admin → Streams; restart.
 - Expected: the removed export stays out of the menu and its file is not read again, also not at start. After Admin → Streams the background job "Windchill exports from Git" says "Loaded: wc-supplier-docs", without the removed export. After the restart the file of Supplier Docs is read and it is in the menu. (KB-372, KB-374)
@@ -3104,6 +3110,10 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 **TC-EPS-10 The Product Owner of an Epic: saved with the Epic setup, older files unchanged** — Req EPS-11 — L1 `epic-owners.test.mjs` ("EPS-11: the Product Owner is read strictly, saved with the Epic setup and an older file loads unchanged (TC-EPS-10)", "EPS-11: one Product Owner per Epic — set, changed, removed; Copy to Epics and removing the fields keep each Epic’s own (TC-EPS-10)"); E2E `epic-product-owner.e2e.mjs` (TC-PIR-68, SET-38: Save to Git writes `productOwner` with the work email and the name; the table shows the name); browser check: a Team Member sees the Product Owner read only with the reason.
 
 **TC-EPS-11 No QE of a release in the Feature setup** — Req EPS-12 — L1 `dp-bulk.test.mjs` ("DPF-09, EPS-12: no built-in Release / PU sets, and who the QE of a product was (qePage, qeColumns) is no longer read; the next save drops them (TC-DPF-08, TC-EPS-11)"); E2E `dp-lookup.e2e.mjs` ("TC-DPF-19: …": a setup saved by an older version opens without a QE page).
+
+**TC-EPS-13 Each field needs its own label** — Req EPS-13 — L1 `shared-data-kept.test.mjs` ("EPS-13: a field with a blank, repeated or reserved label is named before a save would drop it (TC-EPS-13)"); E2E `classification-rules.e2e.mjs` (in TC-DPF-09: a label used twice). Expected: Save to Git writes nothing and names the Epic and the label.
+
+**TC-EPS-14 User Stories per Release Classification** — Req EPS-14 — L1 `shared-data-kept.test.mjs` ("EPS-14: a Release Classification value keeps as many User Stories as the Epic (TC-EPS-14)").
 
 **TC-ADM-01 Overview checks and settings search** — Req ADM-01, ADM-03 — L1 `admin-overview.test.mjs` ("Admin overview: open Get started steps and shared-setup checks, required first, each with its fix (ADM-01, TC-ADM-01)"; "Search the app: by name or what it affects, every page reachable (ADM-03, TC-ADM-01)").
 
@@ -7809,6 +7819,8 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | EPS-10 | TC-EPS-08, TC-EPS-09, TC-DPF-18 |
 | EPS-11 | TC-EPS-10, TC-PIR-68, TC-SET-24 |
 | EPS-12 | TC-EPS-11, TC-DPF-19 |
+| EPS-13 | TC-EPS-13 |
+| EPS-14 | TC-EPS-14 |
 | ADM-01 | TC-ADM-01, TC-ADM-02 |
 | ADM-02 | TC-ADM-02 |
 | ADM-03 | TC-ADM-01, TC-ADM-02, TC-NAV-76 |
@@ -8558,6 +8570,9 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | GIT-68 | TC-GIT-63 |
 | GIT-69 | TC-GIT-64 |
 | GIT-70 | TC-GIT-65 |
+| GIT-71 | TC-GIT-66 |
+| GIT-72 | TC-GIT-67 |
+| GIT-73 | TC-GIT-68 |
 | SET-20 | TC-SET-10, TC-CON-79 |
 | SET-21 | TC-SET-11 |
 | SET-22 | TC-SET-11 |
@@ -8946,7 +8961,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-08 | TC-QV-119, TC-CON-169, TC-QV-118, TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55, TC-QV-56, TC-STR-11…16, TC-QV-86…90, TC-QV-94, TC-CON-124, TC-CON-126, TC-TVL-64, TC-TVL-66, TC-NAV-64, TC-UI-56, TC-UI-58, TC-UI-67, TC-UI-61, TC-UI-60 |
 | UC-09 | TC-OV-11…15, TC-CAP-82, TC-CAP-83, TC-CAP-84, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32, TC-UI-33, TC-CAP-54, TC-CAP-55, TC-UI-34, TC-CAP-56, TC-CAP-57, TC-UI-66 |
 | UC-10 | TC-OV-11 (Months, Streams) |
-| UC-12 | TC-GIT-62, TC-GIT-63, TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44, TC-GIT-45, TC-GIT-47, TC-PERF-04, TC-GIT-65, TC-CON-171 |
+| UC-12 | TC-GIT-62, TC-GIT-63, TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44, TC-GIT-45, TC-GIT-47, TC-PERF-04, TC-GIT-65, TC-CON-171, TC-GIT-66, TC-GIT-67, TC-GIT-68 |
 | UC-14 | TC-CAP-80, TC-SET-46, TC-SET-47, TC-SET-50, TC-SET-01, TC-SET-03…06, TC-SET-41, TC-CAP-02, TC-CAP-03, TC-NAV-34, TC-CAP-07, TC-CAP-09, TC-CAP-30, TC-CAP-31, TC-CAP-32, TC-CAP-33, TC-CAP-34, TC-UI-15…17, TC-UI-41, TC-UI-42, TC-UI-45, TC-UI-46, TC-UI-47…55, TC-UI-20, TC-SET-09, TC-SET-10, TC-SET-11, TC-SET-12, TC-SET-13, TC-SET-14, TC-SET-15, TC-SET-16, TC-SET-17…20 (retired), TC-SET-21…24, TC-SET-27, TC-SET-28, TC-SET-26, TC-SET-31…40, TC-SET-42, TC-SET-43, TC-SPD-04, TC-UI-64, TC-UI-65, TC-UI-60 |
 | UC-15 | TC-STO-01…05 |
 | UC-16 | TC-UPD-01, TC-UPD-02, TC-UPD-03 |
@@ -8963,14 +8978,14 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-28 | TC-ACT-01…12, TC-ACT-24, TC-ACT-25, TC-ACT-30, TC-ACT-31, TC-ACT-32…45, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-ATM-21, TC-BKL-49, TC-MON-13, TC-ACT-47, TC-NAV-59 |
 | UC-32 | TC-DPF-01, TC-DPF-04, TC-DPF-19, TC-EPS-11, TC-DPF-06, TC-DPF-07, TC-DPF-08, TC-DPF-09, TC-DPF-10, TC-DPF-11, TC-DPF-12…16, TC-DPF-17, TC-DPF-18, TC-DPF-20, TC-UI-26, TC-MON-12 |
 | UC-33 | TC-CNB-01, TC-CNB-02 |
-| UC-34 | TC-EPS-01, TC-EPS-02, TC-EPS-03, TC-EPS-04, TC-EPS-05, TC-EPS-08, TC-EPS-09, TC-EPS-10, TC-EPS-11 |
+| UC-34 | TC-EPS-01, TC-EPS-02, TC-EPS-03, TC-EPS-04, TC-EPS-05, TC-EPS-08, TC-EPS-09, TC-EPS-10, TC-EPS-11, TC-EPS-13, TC-EPS-14 |
 | UC-35 | TC-ADM-01, TC-ADM-02, TC-ADM-03 |
 | UC-36 | TC-STT-01, TC-STT-02, TC-STT-03, TC-STT-04, TC-STT-05, TC-STT-06 |
-| UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…158, TC-OND-201…208, TC-CHT-01…42, TC-CHT-50…79, TC-UI-20, TC-UI-25 |
+| UC-37 | TC-OND-01…34, TC-OND-40…65, TC-OND-90…103, TC-OND-120…126, TC-OND-128, TC-OND-129, TC-OND-131…158, TC-OND-201…208, TC-CHT-01…42, TC-CHT-50…79, TC-UI-20, TC-UI-25, TC-GIT-66, TC-GIT-67 |
 | UC-38 | TC-CHT-02, TC-CHT-11, TC-CHT-13…27, TC-CHT-29…37, TC-CHT-39, TC-CHT-40, TC-CHT-42, TC-CHT-50…57, TC-CHT-59, TC-CHT-60…69, TC-CHT-71, TC-CHT-72, TC-CHT-73…89, TC-DSH-01…23, TC-OND-129, TC-OND-131, TC-OND-133, TC-OND-135…137, TC-PGB-01…31, TC-TVL-12, TC-TVL-23, TC-TVL-47, TC-PGB-34, TC-PGB-35, TC-PGB-36, TC-PGB-37, TC-PGB-38, TC-PGB-01…33, TC-PGB-39, TC-PGB-40, TC-PGB-41, TC-PGB-45…48 |
 | UC-39 | TC-TVL-01…51, TC-TVL-01…33, TC-TVL-01…40, TC-TVL-54, TC-TVL-68, TC-TVL-64…67, TC-CON-125, TC-TVL-69, TC-TVL-70, TC-TVL-71…74, TC-TVL-90, TC-TVL-91 |
 | UC-40 | TC-CON-110, TC-CON-111, TC-EPS-10, TC-PIR-01…61, TC-PIR-64…68, TC-PIR-75…79, TC-PIR-81…119, TC-PIR-140…145, TC-PIR-150…175, TC-PIR-180…195, TC-PIR-210…214, TC-PIR-220…226, TC-PIR-230…238, TC-PIR-240…257, TC-PIR-260…315, TC-PIR-319…343, TC-PIR-319…346, TC-PIR-347, TC-PIR-348, TC-PIR-355…357, TC-PIR-359…369, TC-PIR-370…374, TC-PIR-375, TC-PIR-376…393, TC-PIR-395…404, TC-REC-16, TC-SET-21, TC-SET-24, TC-SET-25, TC-SET-27, TC-SET-42, TC-UI-27, TC-UI-29, TC-PIR-376…382, TC-PIR-406, TC-PIR-407, TC-PIR-408…410 |
-| UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99, TC-OND-160…163 |
+| UC-41 | TC-LST-01…11, TC-OND-98, TC-OND-99, TC-OND-160…163, TC-GIT-68 |
 | UC-42 | TC-PUB-01…13 |
 | UC-43 | TC-TOUR-01…06 |
 | UC-44 | TC-SPD-01…16 |

@@ -16,7 +16,7 @@ const cara = { name: 'Cara Lund', id: 'c3c3c3c3-0000-4000-8000-00000000000c' }, 
 const source = { kind: 'azure-team', server: 'https://dev.azure.com/example', project: 'Project', team: 'QE Team' }
 const fixed = { by: 'Tom Owner', random: () => 0.5, now: () => Date.UTC(2026, 10, 25, 9, 0, 0) }
 const later = { ...fixed, now: () => Date.UTC(2026, 10, 26, 9, 0, 0) }
-const qeList = () => createList(emptySharedLists(), { name: 'QE team', source, members: [ana, ben, cara] }, fixed)
+const qeList = () => ({ ...createList(emptySharedLists(), { name: 'QE team', source, members: [ana, ben, cara] }, fixed), id: 'qe-team' })
 const fileWith = (...lists) => ({ schema: 1, kind: 'shared-lists', lists })
 const catalogOf = (file, values = []) => new Map(listCatalog(file, values).map((entry) => [entry.ref, entry]))
 const page = (rows = []) => ({ schema: 1, kind: 'on-demand-page', id: 'audits', name: 'Audits', description: '', keyPrefix: 'AUD', columns: [{ id: 'c1', name: 'Auditor', type: 'dropdown', options: ['Ana Silva', 'Ben Okafor', 'Cara Lund'], required: false, list: 'team:qe-team' }, { id: 'c2', name: 'Reviewers', type: 'multi', options: [], required: false, list: 'team:qe-team' }, { id: 'c3', name: 'Note', type: 'text', options: [], required: false }], rows, insights: [] })
@@ -45,7 +45,7 @@ test('LST-02, LST-04: the shared lists file — round trip, items cleaned, broke
   assert.equal(sourceLabel(source), 'dev.azure.com/example · Project · QE Team')
   assert.doesNotMatch(text, /token|pat/i)
   assert.equal(listNameProblem(fileWith(list), 'qe TEAM'), 'A list named “qe TEAM” exists.')
-  assert.equal(newListId('QE team', ['qe-team']), 'qe-team-2')
+  assert.match(newListId('QE team', ['qe-team']), /^qe-team-[a-z0-9]{6}$/)
 })
 
 test('LST-06: Refresh — the difference by identity id (added, removed, renamed), one log entry, nothing else changed (TC-LST-02)', () => {
@@ -250,7 +250,7 @@ test('LST-04, LST-15: keys from Azure DevOps — identity ids, no email in Git; 
   assert.deepEqual(read, [{ name: 'Sam Lee', id: 'a1a1a1a1-0000-4000-8000-00000000000a', email: 'sam.lee@example.com' }, { name: 'Sam Lee', id: 'a1a1ffff-0000-4000-8000-000000000001', email: 'sam.lee2@example.com' }, { name: 'Guest' }])
   assert.deepEqual(await fetchTeamMembers(config, 'x', transport), [{ name: 'Guest' }, { name: 'Sam Lee', email: 'sam.lee2@example.com' }], 'People & access reads as before (by name)')
   // Saved: names and ids only — no email, and who refreshed it by name only.
-  const list = createList(emptySharedLists(), { name: 'QE team', source, members: read }, { ...fixed, by: 'tom.owner@example.com' })
+  const list = { ...createList(emptySharedLists(), { name: 'QE team', source, members: read }, { ...fixed, by: 'tom.owner@example.com' }), id: 'qe-team' }
   const text = serializeSharedLists(fileWith(list))
   assert.doesNotMatch(text, /@/)
   assert.equal(list.createdBy, 'someone')

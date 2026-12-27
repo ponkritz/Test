@@ -157,7 +157,7 @@ test('TC-PIR-23: the Scrum Master changes the PI Review form in the shared colum
   await review.getByRole('button', { name: 'Post to Azure DevOps' }).click()
   assert.match(await text(review.locator('.notice.error')), /Choose Customer impact: None or Some sites or Many sites/)
   await review.getByRole('radio', { name: 'Some sites' }).check()
-  const expected = buildReviewComment({ ...emptyReviewForm('PI 2026.5', saved), learnings: 'Book the rig early', struggles: 'Parts late', mode: 'Review Offline', extra: { 'f-6': 'Some sites' }, reviewedPi: 'PI 2026.4' }, saved)
+  const expected = buildReviewComment({ ...emptyReviewForm('PI 2026.5', saved), learnings: 'Book the rig early', struggles: 'Parts late', mode: 'Review Offline', extra: { [saved.fields[4].id]: 'Some sites' }, reviewedPi: 'PI 2026.4' }, saved)
   assert.deepEqual(await review.locator('.pir-review-comment > ul > li').evaluateAll((items) => items.map((item) => item.firstChild.textContent)), ['Learnings of PI 2026.4:', 'Struggles of PI 2026.4:', 'Whether the feature needs to be shifted to PI 2026.5 : Yes', 'Advise to discuss the Feature during the Review meeting : Review Offline', 'Customer impact : Some sites'])
   assert.match(expected, /<li>Customer impact : Some sites<\/li>/)
   await shot(page, 'review-form-after-change')

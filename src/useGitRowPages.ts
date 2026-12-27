@@ -71,8 +71,9 @@ export function useGitRowPages({ isSample, config, token, watch, forget, remembe
     const headBase = seenText.current[full(pageJsonPath(queuedStem))] ?? null
     return saving(full(pageJsonPath(queuedStem)), () => saving(full(rowsFolder(queuedStem)), () => queue.current.enqueue(key, at, async () => {
       const where = await retryTransient(async () => (await pageFilesGit()).locate(target, token, id), pageJsonPath(queuedStem))
-      if (!where?.rows) throw new Error(`The page ${base.name} is no longer in Git as row files.`)
+      if (!where?.rows) throw new Error((await pageFilesGit()).pageGoneText(base.name))
       let stem = where.stem
+      if (diff.head || rowsChanged) await retryTransient(async () => (await rowPageGit()).requireRowPage(target, token, base.name, stem), pageJsonPath(stem))
       if (stem !== queuedStem) placeRef.current(where)
       const rowTarget = (row: { key?: string }) => siblingConfig(target, rowFilePath(stem, row.key ?? ''))
       let outcome: QueuedOutcome = { sha: '', commitUrl: '', merged: false, unchanged: false, keptNewer: false }

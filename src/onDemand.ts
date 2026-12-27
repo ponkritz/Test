@@ -1,6 +1,6 @@
 import { kindOf, parseGridBox, type GridBox, type GridKind } from './chartSize.ts'
 import { csvCell } from './csv.ts'
-import { currencyDigits, formatCurrency, machineNumbers, type DisplayFormat } from './format.ts'
+import { currencyDigits, formatCurrency, formatInteger, machineNumbers, type DisplayFormat } from './format.ts'
 import { cannotMerge, type Merge } from './gitSaveQueue.ts'
 import { cleanElements, type ChartElements } from './chartElements.ts'
 import { pageSourceOut, parsePageSource, type PageSource } from './pageType.ts'
@@ -724,7 +724,8 @@ export function chartPage(page: OnDemandPage, today = localToday()): OnDemandPag
 const text = (value: unknown, max: number) => typeof value === 'string' ? value.slice(0, max) : typeof value === 'number' && Number.isFinite(value) || typeof value === 'boolean' ? String(value) : ''
 const types = onDemandTypes.map((entry) => entry.key)
 // Reads one page file: anything that is not a page is refused; unknown types become Text, bad ids, duplicates, values
-// of unknown columns and values that are not text are dropped; sizes are capped. expectedId: the file's name, which
+// of unknown columns and values that are not text are dropped. Rows, columns and options over the limits are all read:
+// a save over a limit is refused (limitProblem, GIT-72), nothing is cut. expectedId: the file's name, which
 // wins over the id inside (so a file cannot claim another page's place).
 export function parseOnDemandPage(raw: string, expectedId?: string): OnDemandPage {
   let data: unknown
@@ -739,7 +740,7 @@ export function parseOnDemandPage(raw: string, expectedId?: string): OnDemandPag
     if (!column || typeof column.id !== 'string' || !idPattern.test(column.id) || seen.has(column.id)) return []
     seen.add(column.id)
     const type = types.includes(column.type as OnDemandType) ? column.type as OnDemandType : 'text'
-    const options = hasOptions(type) && Array.isArray(column.options) ? [...new Set(column.options.map((option) => cleanName(text(option, 120))).filter(Boolean))].slice(0, maxOptions) : []
+    const options = hasOptions(type) && Array.isArray(column.options) ? [...new Set(column.options.map((option) => cleanName(text(option, 120))).filter(Boolean))] : []
     const description = cleanDescription(text(column.description, maxDescription))
     const code = typeof column.currency === 'string' ? column.currency.trim().toUpperCase() : ''
     // LST-08: a list reference only on a Dropdown or Multi-select, and only of the known form.
@@ -749,7 +750,7 @@ export function parseOnDemandPage(raw: string, expectedId?: string): OnDemandPag
     // required, never values of its own.
     const formula = type === 'formula' ? formulaOfFile(column.formula) : ''
     return [{ id: column.id, name: cleanName(text(column.name, 120)) || column.id, type, options, required: type !== 'formula' && column.required === true, ...(description ? { description } : {}), ...(type === 'currency' ? { currency: currencyPattern.test(code) ? code : defaultCurrency } : {}), ...(list ? { list } : {}), ...(type === 'formula' ? { formula } : {}) }]
-  }).slice(0, maxColumns)
+  })
   const rowIds = new Set<string>(), rowKeys = new Set<string>(), rowSeqs = new Set<number>()
   const rows = (file.rows as unknown[]).flatMap((entry): OnDemandRow[] => {
     const row = entry as Partial<Record<keyof OnDemandRow, unknown>> | null
@@ -771,14 +772,14 @@ export function parseOnDemandPage(raw: string, expectedId?: string): OnDemandPag
     const values: Record<string, OnDemandValue> = Object.fromEntries(columns.flatMap((column): [string, OnDemandValue][] => {
       const value = cells[column.id]
       if (column.type === 'formula') return []
-      if (column.type === 'multi') { const list = [...new Set((Array.isArray(value) ? value : [value]).map((item) => text(item, maxValue).trim()).filter(Boolean))].slice(0, maxOptions); return list.length ? [[column.id, list]] : [] }
+      if (column.type === 'multi') { const list = [...new Set((Array.isArray(value) ? value : [value]).map((item) => text(item, maxValue).trim()).filter(Boolean))]; return list.length ? [[column.id, list]] : [] }
       // Every single value is read up to the Long text size, so changing a column's type never cuts a value (OND-06).
       const single = (Array.isArray(value) ? value.map((item) => text(item, maxLongValue)).filter(Boolean).join(', ') : text(value, maxLongValue)).trim().slice(0, maxLongValue)
       return single ? [[column.id, single]] : []
     }))
     const refs = parseRefs(row.refs, columns, values)
     return [{ id: row.id, ...(key ? { key } : {}), ...(seq ? { seq } : {}), ...(addedBy ? { addedBy } : {}), ...(addedAt ? { addedAt } : {}), ...(log.length ? { log } : {}), ...(hidden ? { hidden } : {}), ...(refs ? { refs } : {}), cells: values }]
-  }).slice(0, maxRows)
+  })
   const name = cleanName(text(file.name, 80)) || id
   const keyPrefix = typeof file.keyPrefix === 'string' && keyPrefixPattern.test(file.keyPrefix) ? file.keyPrefix : prefixFor(name)
   const colors = parseColors(file.colors)
@@ -866,6 +867,8 @@ export const insightOut = ({ id, title, type, category, second, measure, value, 
 const logOut = ({ id, at, by, added, action, comment, changes }: LogEntry) => ({ id, at, by, ...(added ? { added } : {}), ...(action ? { action } : {}), ...(comment ? { comment } : {}), changes })
 // fill: false (the copy kept in this browser) writes the page as it is, without giving keys and numbers.
 export function serializeOnDemandPage(input: OnDemandPage, { fill = true }: { fill?: boolean } = {}) {
+  const over = limitProblem(input)
+  if (over) throw new Error(over)
   // OND-66: a page shown with sample rows is never written to Git (nor kept as the page last read).
   if (input.sample) throw new Error(`Sample data is shown for ${input.name}: nothing is saved to Git. Switch to Live to change it.`)
   // OND-18, OND-19: a saved file has a key and a sequential number on every row.
@@ -874,6 +877,17 @@ export function serializeOnDemandPage(input: OnDemandPage, { fill = true }: { fi
   const page = fill ? withRowNumbers(withRowKeys(input)) : input
   const out = `${JSON.stringify({ schema: 1, kind: 'on-demand-page', id: page.id, name: page.name, description: page.description, keyPrefix: page.keyPrefix, columns: page.columns.map(({ id, name, type, options, required, description, currency, list, formula }) => ({ id, name, type, ...(hasOptions(type) ? { options } : {}), ...(required && type !== 'formula' ? { required } : {}), ...(description ? { description } : {}), ...(type === 'currency' ? { currency: currency ?? defaultCurrency } : {}), ...(list && hasOptions(type) ? { list } : {}), ...(type === 'formula' ? { formula: formula ?? '' } : {}) })), rows: page.rows.map(({ id, key, seq, addedBy, addedAt, log, hidden, refs, cells }) => ({ id, ...(key ? { key } : {}), ...(seq ? { seq } : {}), ...(addedBy ? { addedBy } : {}), ...(addedAt ? { addedAt } : {}), ...(log?.length ? { log: log.map(logOut) } : {}), ...(hidden ? { hidden } : {}), ...(refs && Object.keys(refs).length ? { refs } : {}), cells })), ...(page.insights.length ? { insights: page.insights.map(insightOut) } : {}), ...(page.colors && Object.keys(page.colors).length ? { colors: page.colors } : {}), ...(page.storage === 'rows' ? { storage: 'rows' } : {}), ...(page.lastSeq ? { lastSeq: page.lastSeq } : {}), ...insightFiltersPart(page.insightFilters), ...pageTabsPart(page.tabs), ...tabOfPart(page.tabOf) }, null, 1)}\n`
   return sized(out)
+}
+// GIT-72 (M04-007): why a page is over a limit of its file, or '' — said before it is written, so no row, column or
+// option is ever cut from a file. Row files (OND-31) have no limit of rows: each row is its own file.
+export function limitProblem(page: Pick<OnDemandPage, 'name' | 'columns' | 'rows' | 'insights' | 'storage'>): string {
+  const n = (value: number) => formatInteger(value)
+  const over = page.storage !== 'rows' && page.rows.length > maxRows ? `${n(page.rows.length)} rows; one file holds at most ${n(maxRows)}`
+    : page.columns.length > maxColumns ? `${n(page.columns.length)} columns; a page holds at most ${n(maxColumns)}`
+    : page.insights.length > maxInsights ? `${n(page.insights.length)} charts and tables; a page holds at most ${n(maxInsights)}` : ''
+  if (over) return `Not saved: “${page.name}” would have ${over}. Nothing was cut and nothing was written. Remove some, or split the page, then save again.`
+  const full = page.columns.find((column) => !column.list && column.options.length > maxOptions)
+  return full ? `Not saved: “${full.name}” would have ${n(full.options.length)} options; a column holds at most ${n(maxOptions)}. Nothing was cut and nothing was written. Remove some options, then save again.` : ''
 }
 function sized(out: string) {
   if (new TextEncoder().encode(out).length > onDemandMaxBytes) throw new Error(`The page is too large to save to Git (over ${Math.round(onDemandMaxBytes / 1000)} KB). Remove rows, or split it into two pages.`)
@@ -964,6 +978,8 @@ export const mergeOnDemandText: Merge = (baseText, mineText, theirsText, mineLat
   const orderedTabs = mergePageTabs(base ? base.tabs ?? [] : null, mine.tabs ?? [], theirs.tabs ?? [], mineLater)
   const tabOf = later(base ? base.tabOf ?? '' : undefined, mine.tabOf ?? '', theirs.tabOf ?? '', mineLater) ?? ''
   // Read back through the parser: values of columns that are gone are dropped, every rule of the file applies.
+  const over = limitProblem({ name: head.name, columns: ordered, rows, insights: orderedInsights, storage: mine.storage ?? theirs.storage })
+  if (over) throw new Error(over)
   return serializeOnDemandPage(parseOnDemandPage(JSON.stringify({ schema: 1, kind: 'on-demand-page', id: mine.id, ...head, columns: ordered, rows, insights: orderedInsights.map(insightOut), ...(colors ? { colors } : {}), ...(mine.storage === 'rows' || theirs.storage === 'rows' ? { storage: 'rows' } : {}), ...(Math.max(mine.lastSeq ?? 0, theirs.lastSeq ?? 0) ? { lastSeq: Math.max(mine.lastSeq ?? 0, theirs.lastSeq ?? 0) } : {}), ...insightFiltersPart(insightFilters), ...source, ...pageTabsPart(orderedTabs), ...tabOfPart(tabOf) }), mine.id))
 }
 
