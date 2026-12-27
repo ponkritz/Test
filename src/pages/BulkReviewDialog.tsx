@@ -40,7 +40,7 @@ const kindLabel: Record<RowKind, string> = { post: 'Post', replace: 'Replace', u
 const kindTone: Record<RowKind, 'open' | 'warning' | 'neutral' | 'danger'> = { post: 'open', replace: 'warning', unchanged: 'neutral', blocked: 'danger' }
 function resultDetail(row: BulkRow, result: RowResult) {
   if (result.kind === 'blocked') return result.reason
-  if (result.kind === 'unchanged') return 'Same as your review: not written.'
+  if (result.kind === 'unchanged') return row.start.from === 'other' ? `Same as ${row.start.comment?.author ?? 'the other'}’s review: not written. Change a field to post your own.` : 'Same as your review: not written.'
   if (result.kind === 'replace') return `Replaces your review of ${formatDateTime(row.target.replace!.date)}.`
   if (row.start.from === 'old') return `${oldFormatStays}.`
   if (row.start.from === 'other' && row.start.comment) return `New comment (${row.start.comment.author}’s review stays).`
@@ -65,6 +65,7 @@ export function BulkReviewDialog({ writing, blocked, blockOf, onPost, onClose }:
   const results = rows.map((row) => rowResultOf(row, setup, blockOf(row.target.item), initial.reviewedPi))
   const pick = (kind: RowKind) => rows.filter((_, index) => results[index].kind === kind)
   const writes = rows.flatMap((row, index) => results[index].kind === 'post' || results[index].kind === 'replace' ? [{ row, result: results[index] }] : [])
+  const copied = pick('post').filter((row) => row.start.from === 'other')
   const problems = writes.flatMap(({ row, result }) => result.problems.map((text) => `#${row.target.item.id}: ${text}`))
   const stop = blocked || problem || (!writes.length ? 'Nothing to write: every review is unchanged or blocked.' : '')
   const why = stop || (tried && problems.length ? 'Fix the rows marked first.' : '')
@@ -180,6 +181,7 @@ export function BulkReviewDialog({ writing, blocked, blockOf, onPost, onClose }:
       <p>In Azure DevOps, as you (your PAT), each Feature with its own review:</p>
       <ul>
         {pick('post').length > 0 && <li>A new comment in the Discussion of {features(pick('post').length)}: {ids(pick('post'))}.</li>}
+        {copied.length > 0 && <li>Started from another person’s review, with your changes: {ids(copied)}.</li>}
         {pick('replace').length > 0 && <li>Your review comment replaced on {features(pick('replace').length)}: {ids(pick('replace'))}.</li>}
         {pick('unchanged').length > 0 && <li>Not written (unchanged): {ids(pick('unchanged'))}.</li>}
         {pick('blocked').length > 0 && <li>Not written (blocked): {ids(pick('blocked'))}.</li>}

@@ -276,7 +276,7 @@ export function PiReviewPage({ sees, azure, store, self, git, history, windchill
     {/* PIR-78 (temporary): Search Discussions… — the comments of the Discussions read. */}
     {searching && <DiscussionSearch items={rows.map((row) => row.item)} onClose={() => setSearching(false)} onOpen={(item) => { setSearching(false); setOpen({ key: item.key, order: shown.some((row) => row.item.key === item.key) ? shown.map((row) => row.item.key) : [item.key] }) }} />}
     {open && openRow && <FeatureDrawer key={openRow.item.key} row={openRow} setup={setup} pi={pi} position={{ at: open.order.indexOf(open.key), of: open.order.length }} onStep={step} onClose={() => setOpen(null)} config={config} pat={pat} blocked={readBlocked} postBlocked={reviewPostBlock(poster, openRow.item)} own={ownReview(openRow.item)} stored={stored(openRow.item)} onWrite={() => void writer.start(openRow.item)} onEdit={(comment) => writer.startEdit(openRow.item, comment)}
-      oldFormat={oldFormatSearch ? <OldFormatComments item={openRow.item} why={(comment) => convertBlock(poster, openRow.item, comment, convertMe)} onConvert={(comment) => writer.startConvert(openRow.item, comment, options)} /> : null} />}
+      oldFormat={oldFormatSearch ? <OldFormatComments item={openRow.item} why={(comment) => convertBlock(poster, openRow.item, comment, convertMe, setup)} onConvert={(comment) => writer.startConvert(openRow.item, comment, options)} /> : null} />}
     {writer.writing && byKey.get(writer.writing.item.key) && <ReviewDialog key={`review:${writer.writing.item.key}`} writing={writer.writing} blocked={reviewPostBlock(poster, writer.writing.item)} onPost={writer.post} onPostNew={writer.postNew} onClose={writer.cancel} />}
   </Page>
 }

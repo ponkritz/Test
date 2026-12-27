@@ -1099,9 +1099,10 @@ test('TC-PIR-84, TC-PIR-140: Update review for 5 — the per-Feature table prelo
   const advice = () => list.getByRole('combobox', { name: /^Review meeting of #/ }).evaluateAll((boxes) => boxes.map((box) => box.value))
   assert.deepEqual(await moves(), ['No', 'No', 'No', 'No', 'No'])
   assert.deepEqual(await advice(), ['Review Offline', 'Review Offline', '', 'Review Offline', ''], 'the advice of each review; none for the old format and the defaults')
-  assert.deepEqual(await resultsOf(list), ['Unchanged', 'Unchanged', 'Post', 'Post', 'Post'])
+  // PIR-377 (TC-PIR-413): #207 starts from Ben's review and is left as it is: not written until a field is changed.
+  assert.deepEqual(await resultsOf(list), ['Unchanged', 'Unchanged', 'Post', 'Unchanged', 'Post'])
   assert.match(await text(rowById(206).locator('td.pir-bulk-result')), /New \(old-format comment stays — use Convert… to replace it\)/)
-  assert.match(await text(rowById(207).locator('td.pir-bulk-result')), /New comment \(Ben Okafor’s review stays\)/)
+  assert.match(await text(rowById(207).locator('td.pir-bulk-result')), /Same as Ben Okafor’s review: not written\. Change a field to post your own\./)
   // #209 has no review: its own paragraphs typed in its row.
   await list.getByRole('textbox', { name: 'Learnings of #209' }).fill('Book the rig early')
   await list.getByRole('textbox', { name: 'Struggles of #209' }).fill('Parts late')
@@ -1134,7 +1135,7 @@ test('TC-PIR-84, TC-PIR-140: Update review for 5 — the per-Feature table prelo
   await bulkShot(page, 'bulk-grid-preview')
   await dialog.getByRole('button', { name: 'Post to 4 Features' }).click()
   const confirm = page.getByRole('dialog', { name: 'Post the review to 4 Features?' })
-  assert.match(await text(confirm), /A new comment in the Discussion of 3 Features: #206, #207, #209\.\s*Your review comment replaced on 1 Feature: #205\.\s*Not written \(unchanged\): #201\./)
+  assert.match(await text(confirm), /A new comment in the Discussion of 3 Features: #206, #207, #209\.\s*Started from another person’s review, with your changes: #207\.\s*Your review comment replaced on 1 Feature: #205\.\s*Not written \(unchanged\): #201\./)
   // The writes are held to count them: three wait at once, the fourth only after one is answered.
   state.most = 0
   let release

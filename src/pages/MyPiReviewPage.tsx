@@ -216,7 +216,7 @@ export function MyPiReviewPage({ azure, my, store, git, history }: { azure: Azur
       // PIR-34: one action per row — Edit review… in place of Write review… when my own review counts for the PI.
       // PIR-77: Convert… beside it when the Feature has an old-format comment (only its author can convert it).
       // PIR-134: none while 2 or more Features are ticked.
-      render: ({ item }: Row) => { if (!actions.rowActions) return null; const own = editTarget(item), old = convertOf(item); return <span className="button-row"><ReviewAction item={item} own={own} why={actionBlock(item)} onWrite={() => void writer.start(item)} onEdit={() => { if (own) writer.startEdit(item, own.comment) }} />{old && <ConvertButton itemId={item.id} why={convertBlock(poster, item, old, convertMe) || busyOf(item)} onConvert={() => writer.startConvert(item, old, options)} />}</span> } } })
+      render: ({ item }: Row) => { if (!actions.rowActions) return null; const own = editTarget(item), old = convertOf(item); return <span className="button-row"><ReviewAction item={item} own={own} why={actionBlock(item)} onWrite={() => void writer.start(item)} onEdit={() => { if (own) writer.startEdit(item, own.comment) }} />{old && <ConvertButton itemId={item.id} why={convertBlock(poster, item, old, convertMe, setup) || busyOf(item)} onConvert={() => writer.startConvert(item, old, options)} />}</span> } } })
   // PIR-408: a view saved in this browser before keeps the columns it shows (once, before the table first shows).
   migrateMyPiReviewView(columns.map((column) => column.id), asOwner)
   const tableRows = shownRows.map((item): Row => ({ item, epic: epicOf(items, item, byId) }))

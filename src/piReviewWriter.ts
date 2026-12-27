@@ -267,7 +267,8 @@ export function useBulkReview(pi: string, iterations: PiIterations & { problem?:
           busy: (item) => isRunning(`pireview:post:${item.key}`) || isRunning(`pireview:edit:${item.key}`) ? `A review of #${item.id} is being written already (see the top bar). Nothing was posted to it here.` : '',
           ownNow: async (item) => {
             await readDiscussionInto(config, env.pat, item, { fresh: true })
-            return ownReviewIn(discussionOf(item.key), reviewed, viewer, setup, others)?.comment
+            // PIR-376: also for a lead showing another person — my newest review there, so Retry never posts a second one.
+            return ownReviewIn(discussionOf(item.key), reviewed, viewer, setup)?.comment
           },
           post: async (item, form, text) => { const id = await postAndAudit(env, item, form, text, reviewed); written.push({ item, commentId: id, text }); return id },
           edit: async (item, commentId, form, text) => { const id = await editAndAudit(env, item, commentId, form, text, reviewed); written.push({ item, commentId: id, text }); return id },
