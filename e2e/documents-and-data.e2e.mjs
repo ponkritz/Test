@@ -190,7 +190,7 @@ test('TC-CON-39 / TC-CON-37 / TC-QV-27: a Windchill export lists its unique rele
   await page.locator('input[type=file]').first().setInputFiles(fixture('windchill-export.csv'))
   const releases = page.locator('.panel').filter({ has: page.locator('h2, h3', { hasText: /^Releases/ }) }).first()
   await releases.waitFor()
-  await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'All months' }).click()
+  await page.getByLabel('Period', { exact: true }).selectOption('all')
   const body = await text(releases)
   assert.match(body, /5 releases · 6 of 7 documents · 1 clubbed/)
   // QV-62: Release name ▸ (opens the documents), Release, the latest date, Documents (a count).
@@ -255,7 +255,7 @@ test('TC-CON-40: an export with a Location column reads its releases from Locati
   await page.locator('input[type=file]').first().setInputFiles(fixture('windchill-locations.csv'))
   const releases = page.locator('.panel').filter({ has: page.locator('h2, h3', { hasText: /^Releases/ }) }).first()
   await releases.waitFor()
-  await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'All months' }).click()
+  await page.getByLabel('Period', { exact: true }).selectOption('all')
   let body = await text(releases)
   assert.match(body, /5 releases · 6 of 7 documents · from Location/)
   for (const row of ['DemoLink R3.2', 'Remote Diagnostics 1.7', '▸ Remote Diagnostics 1.6 2026-10-01 2 1', 'Service1 1.0']) assert.ok(body.includes(row), row)
@@ -285,7 +285,7 @@ test('TC-CON-41: the export page follows the header month, sorts by any column a
   await page.locator('input[type=file]').first().setInputFiles(fixture('windchill-export.csv'))
   const releases = page.locator('.panel').filter({ has: page.locator('h2, h3', { hasText: /^Releases/ }) }).first()
   await releases.waitFor()
-  const month = page.locator('header.topbar input[type=month]')
+  const month = page.getByLabel('Month', { exact: true })
   assert.equal(await month.count(), 1, 'the export page shows the header month picker')
   await month.fill('2026-10')
   assert.match(await text(releases), /4 of 5 releases with a document Last Modified in October 2026 · 5 documents/)
@@ -293,7 +293,7 @@ test('TC-CON-41: the export page follows the header month, sorts by any column a
   let body = await text(releases)
   assert.match(body, /1 of 5 releases with a document Last Modified in August 2026 · 1 document/)
   assert.ok(body.includes('DemoLink 3.2'))
-  await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'All months' }).click()
+  await page.getByLabel('Period', { exact: true }).selectOption('all')
   assert.match(await text(releases), /5 releases · 6 of 7 documents/)
   const names = async () => (await releases.locator('tbody tr td:first-child button').allInnerTexts()).map((name) => name.replace(/^▸\s*/, ''))
   await releases.getByRole('button', { name: /^Release name/ }).click()
@@ -314,7 +314,7 @@ test('TC-QV-23: the export\'s releases have a QMS-0025 match column with Create 
   await page.locator('input[type=file]').first().setInputFiles(fixture('windchill-export.csv'))
   const releases = page.locator('.panel').filter({ has: page.locator('h2, h3', { hasText: /^Releases/ }) }).first()
   await releases.waitFor()
-  await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'All months' }).click()
+  await page.getByLabel('Period', { exact: true }).selectOption('all')
   assert.equal(await releases.getByRole('button', { name: /^QMS-0025 match/ }).count(), 1, 'the column heading sorts')
   const rows = releases.locator('table').first().locator('tbody > tr')
   assert.equal(await rows.count(), 5)
@@ -338,7 +338,7 @@ test('TC-CON-53 / TC-QV-43: "＋ ECP" imports the export as the ECP page whateve
   await page.locator('input[type=file]').first().setInputFiles(fixture('windchill-ecp.csv'))
   const releases = page.locator('.panel').filter({ has: page.locator('h2, h3', { hasText: /^Releases/ }) }).first()
   await releases.waitFor()
-  await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'All months' }).click()
+  await page.getByLabel('Period', { exact: true }).selectOption('all')
   const body = await text(releases)
   assert.match(body, /123456/)
   // QV-62 (CON-86 retired): an ECP release is a project, shown with the columns every Release page has.
@@ -362,7 +362,7 @@ test('TC-CON-55 / TC-QV-28: an ECP setup named "ECP - Type 2" reads projects fro
   await page.locator('input[type=file]').first().setInputFiles(fixture('windchill-ecp-type2.csv'))
   const releases = page.locator('.panel').filter({ has: page.locator('h2, h3', { hasText: /^Releases/ }) }).first()
   await releases.waitFor()
-  await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'All months' }).click()
+  await page.getByLabel('Period', { exact: true }).selectOption('all')
   let body = await text(releases)
   assert.match(body, /Patient Monitor/)
   assert.match(body, /Scanner/)
@@ -544,7 +544,7 @@ test('TC-QV-18: Pulse Check shows the Supported summary next to Releases, with t
   await page.locator('.panel').filter({ has: page.locator('h2, h3', { hasText: /^Releases/ }) }).first().waitFor()
   await navigate(page, 'Pulse Check')
   // The Releases tab shows the month before the header month ("Releases · last month").
-  await page.locator('header.topbar input[type=month]').fill('2026-11')
+  await page.getByLabel('Month', { exact: true }).fill('2026-11')
   await page.getByRole('tab', { name: /^Releases ·/ }).click()
   const supported = page.locator('.supported-summary')
   await supported.waitFor()
@@ -552,7 +552,7 @@ test('TC-QV-18: Pulse Check shows the Supported summary next to Releases, with t
   assert.match(body, /SUPPORTED/)
   assert.match(body, /October 2026 · 4 supported releases/)
   assert.match(body, /Service Platform \[4\] : Service1_rel1_Service2_rel2 1 \+ 2, Sample Portal 12\.1, Remote Diagnostics 1\.7, Remote Diagnostics 1\.6/)
-  await page.locator('header.topbar input[type=month]').fill('2026-09')
+  await page.getByLabel('Month', { exact: true }).fill('2026-09')
   assert.match(await text(supported), /Service Platform \[1\] : DemoLink 3\.2/)
   assert.deepEqual(errors, [])
   await context.close()
@@ -588,7 +588,7 @@ test('TC-CON-42: tables fit their columns — widening a column widens the table
   await page.locator('input[type=file]').first().setInputFiles(fixture('windchill-export.csv'))
   const releases = page.locator('.panel').filter({ has: page.locator('h2, h3', { hasText: /^Releases/ }) }).first()
   await releases.waitFor()
-  await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'All months' }).click()
+  await page.getByLabel('Period', { exact: true }).selectOption('all')
   const table = releases.locator('table.resizable')
   assert.match(await table.getAttribute('class'), /\bno-wrap\b/, 'one line per cell by default')
   const widths = () => table.locator('thead th').evaluateAll((cells) => cells.map((cell) => Math.round(cell.getBoundingClientRect().width)))
@@ -628,7 +628,7 @@ test('TC-QV-118: a stream’s Releases table has State, Type and People as filte
   for (const name of ['DP', 'CP', 'IOCC', 'Content']) {
     await page.locator('.sidebar nav button').filter({ hasText: new RegExp(`(^|[^A-Za-z])${shownName(name)}$`) }).first().click()
     await page.locator('.page-loading').waitFor({ state: 'detached' })
-    await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'All months' }).click()
+    await page.getByLabel('Period', { exact: true }).selectOption('all')
     if (name !== 'DP') await page.getByRole('tab', { name: /^Source data/ }).click()
     const filters = page.getByRole('group', { name: / filters$/ }).filter({ has: page.getByRole('button', { name: /^People/ }) }).first()
     await filters.waitFor()
@@ -664,7 +664,7 @@ test('TC-QV-43: every Release page has the source bar, counts, Releases | Source
   const open = async (name) => { await page.locator('.sidebar nav button').filter({ hasText: new RegExp(`(^|[^A-Za-z])${shownName(name)}$`) }).first().click(); await page.locator('.page-loading').waitFor({ state: 'detached' }); await page.locator('.release-source').getByRole('button', { name: `More actions: ${shownAs(name)}`, exact: true }).waitFor() }
   const releases = () => page.locator('.panel', { has: page.locator('h2', { hasText: /^Releases/ }) }).first()
   const headers = async () => (await releases().locator('thead').waitFor(), await releases().locator('thead th').allTextContents()).map((header) => header.replace(/[▴▾▲▼↑↓ⓘ]/g, '').trim().toLowerCase())
-  const show = page.getByRole('radiogroup', { name: 'Show' })
+  const show = page.getByLabel('Period', { exact: true })
   // counts: the tiles after Releases in {Month} (QV-58, QV-64; at most three, UI-STANDARDS §9).
   const parts = async (name, { counts }) => {
     const bar = page.locator('.release-source')
@@ -679,18 +679,15 @@ test('TC-QV-43: every Release page has the source bar, counts, Releases | Source
     await menu.waitFor({ state: 'detached' })
     // TVL-14 (a named exception to §10 (1) and (3)): Tool Validations has no Releases table, so no Show — its
     // master list's Current Month Status and counts are for the header month.
-    // QV-71: elsewhere a toggle Selected month | All months — the month is not repeated (top bar and tooltip).
+    // QV-134: elsewhere the drop-down Period, with the Month beside it; nothing of it in the top bar.
     const tool = name === 'Tool Validations'
-    let monthLabel
+    const monthLabel = await page.getByLabel('Month', { exact: true }).inputValue().then((value) => new Date(`${value}-01T00:00:00Z`).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }))
     if (tool) {
-      monthLabel = await page.locator('header.topbar input[type=month]').inputValue().then((value) => new Date(`${value}-01T00:00:00Z`).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }))
-      assert.equal(await show.count(), 0, `${name}: no Show`)
+      assert.equal(await show.count(), 0, `${name}: no Period`)
     } else {
-      // QV-84: Selected month | PI | Date range | All months.
-      assert.deepEqual(await show.getByRole('radio').allInnerTexts(), ['Selected month', 'PI', 'Date range', 'All months'], `${name}: Show: Selected month / PI / Date range / All months`)
-      assert.equal(await show.getByRole('radio', { name: 'Selected month' }).getAttribute('aria-checked'), 'true', `${name}: the selected month by default`)
-      monthLabel = (await show.getByRole('radio', { name: 'Selected month' }).getAttribute('title')).replace(/^Only (.+) \(the month in the top bar\)$/, '$1')
-      assert.match(monthLabel, /^\w+ \d{4}$/, `${name}: the tooltip names the header month`)
+      // QV-84: Month | PI | Date range | All months.
+      assert.deepEqual(await show.locator('option').allInnerTexts(), ['Month', 'PI', 'Date range', 'All months'], `${name}: Period: Month / PI / Date range / All months`)
+      assert.equal(await show.inputValue(), 'month', `${name}: the selected month by default`)
     }
     assert.equal(await bar.locator('.view-actions .primary', { hasText: '↻' }).count(), 1, `${name}: ↻`)
     assert.equal(await bar.getByRole('button', { name: `More actions: ${shownAs(name)}` }).count(), 1, `${name}: ⋯`)
@@ -706,7 +703,7 @@ test('TC-QV-43: every Release page has the source bar, counts, Releases | Source
     assert.equal(await page.locator('.release-counts').getByRole('button', { name: /What was counted/ }).count(), 1, `${name}: ⓘ What was counted`)
     for (const size of await page.locator('.release-counts .metric-grid article > strong').evaluateAll((numbers) => numbers.map((number) => getComputedStyle(number).fontSize))) assert.equal(size, '24px', `${name}: KPI numbers 24px`)
     // (3) Tabs: Releases | Source data (n), with every month shown.
-    if (!tool) await show.getByRole('radio', { name: 'All months' }).click()
+    if (!tool) await show.selectOption('all')
     const tabs = page.getByRole('tablist', { name: 'Result' })
     await tabs.waitFor()
     const labels = (await tabs.getByRole('tab').allInnerTexts()).map((label) => label.trim())
@@ -769,16 +766,16 @@ test('TC-QV-43: every Release page has the source bar, counts, Releases | Source
   assert.deepEqual(await headers(), ['release name', 'release', 'latest last modified', 'documents', ...commonEnd], 'S&S IT: Release name, Release, the latest date (Approved place), Documents, the matched Feature with its hours, the QMS-0025 match')
   for (const label of ['documents', 'planned (h)', 'booked (h)']) assert.equal(await rightAligned(label), 'right', `S&S IT: ${label} right-aligned`)
   // QV-64: the tiles count what the table lists for the month — the same number as the table's "n of N releases".
-  await show.getByRole('radio', { name: 'Selected month' }).click()
+  await show.selectOption('month')
   const [listed] = (await text(releases().locator('.record-count'))).match(/^\d+/) ?? ['']
   assert.equal(await text(page.locator('.release-counts .metric-grid article').first().locator('strong')), listed, 'S&S IT: Releases in the month = the releases the table lists')
   assert.deepEqual(errors, [])
   await context.close()
 })
 
-test('TC-QV-55: every Release page shows Show, Product Owner, ↻, ⋯ and ⚙ on one row, with no empty band above the tiles', async () => {
+test('TC-QV-55: every Release page shows Period, Month, ↻, ⋯ and ⚙ on one row, with no empty band above the tiles', async () => {
   // The DP, CP, IOCC, Content and Tool Validations pages read the synthetic sample (as TC-QV-43); an Epic with a Product
-  // Owner in the cached Epic setup brings the Product Owner filter into the bar (its label beside the field).
+  // Owner in the cached Epic setup brings no filter into the bar.
   const query = "SELECT [System.Id] FROM WorkItems WHERE [System.TeamProject] = @project AND [System.State] = 'Approved'"
   const view = (name) => ({ id: name.toLowerCase().replace(/\W+/g, '-'), url: `https://azure.example.com/tfs/Collection/${encodeURIComponent(name)}`, baseUrl: 'https://azure.example.com/tfs', token: 'e2e-token-0123456789', reason: name, viewName: name, role: 'release-source', query, showInMenu: true })
   const profiles = [{ id: 'tw', url: 'https://dev.azure.com/example-org/Example%20Project/_backlogs/backlog/Example%20Team/Epics', token: '', reason: 'QMS-0025', role: 'time-tracking', showInMenu: true }, ...['DP', 'CP', 'IOCC', 'Content', 'Tool Validations'].map(view)]
@@ -788,16 +785,18 @@ test('TC-QV-55: every Release page shows Show, Product Owner, ↻, ⋯ and ⚙ o
   const guide = page.getByRole('dialog').filter({ hasText: 'Get started' })
   if (await guide.waitFor({ timeout: 10000 }).then(() => true, () => false)) await guide.getByRole('button', { name: 'Close', exact: true }).last().click()
   await loadSample(page)
-  const check = async (name, { owner = true } = {}) => {
+  const check = async (name) => {
     const row = await actionRow(page, `Settings for ${shownAs(name)}`)
     assert.equal(row.toolbars, 1, `${name}: one row of page actions`)
-    assert.ok(row.sameRow, `${name}: ⚙ on the row of Show, ↻ and ⋯ (${JSON.stringify(row)})`)
+    assert.ok(row.sameRow, `${name}: ⚙ on the row of Period, ↻ and ⋯ (${JSON.stringify(row)})`)
     assert.ok(row.gearLast, `${name}: ⚙ last, at the right end`)
     assert.ok(row.height <= row.line + 4, `${name}: the row is one line of controls high (${row.height} px for a ${row.line} px line)`)
     assert.ok(row.gap >= 0 && row.gap <= 20, `${name}: no empty band under the row (${row.gap} px)`)
     const bar = page.locator('.page-toolbar .release-source')
     assert.equal(await bar.getByRole('button', { name: `More actions: ${shownAs(name)}`, exact: true }).count(), 1, `${name}: ⋯ in the row`)
-    if (owner) assert.equal(await bar.getByRole('button', { name: /^Product Owner: / }).count(), 1, `${name}: the Product Owner filter in the row`)
+    assert.equal(await bar.getByLabel('Month', { exact: true }).count(), 1, `${name}: the month in the row`)
+    assert.equal(await page.locator('header.topbar input[type=month]').count(), 0, `${name}: no second month in the top bar`)
+    assert.equal(await bar.getByRole('button', { name: /^Product Owner: / }).count(), 0, `${name}: no Product Owner filter (retired)`)
     // The first thing under the row (a warning about the data, else the tiles) follows at the page's gap.
     const top = await page.locator('.release-page > .release-counts, .release-page > .result-tabs').first().evaluate((element) => Math.round(element.getBoundingClientRect().top))
     const under = await page.locator('.content > .page-toolbar').evaluate((element) => Math.round(element.getBoundingClientRect().bottom))
@@ -808,7 +807,7 @@ test('TC-QV-55: every Release page shows Show, Product Owner, ↻, ⋯ and ⚙ o
     await page.locator('.sidebar nav button').filter({ hasText: new RegExp(`(^|[^A-Za-z])${shownName(name)}$`) }).first().click()
     await page.locator('.page-loading').waitFor({ state: 'detached' })
     await page.locator('.release-source').getByRole('button', { name: `More actions: ${shownAs(name)}`, exact: true }).waitFor()
-    await check(name, { owner: name !== 'Tool Validations' })
+    await check(name)
   }
   // A Windchill stream's page (S&S IT, imported from an export) has the same row.
   await navigate(page, 'Import Windchill export')
@@ -888,7 +887,7 @@ test('TC-QV-56 / UAT: the four columns from the QMS-0025 board share one soft ti
     await setTheme('light')
   }
   // The DP table, with a row ticked (Select): the tint stays; Total and group rows have none (no cell class on them).
-  const open = async (name) => { await page.locator('.sidebar nav button').filter({ hasText: new RegExp(`(^|[^A-Za-z])${shownName(name)}$`) }).first().click(); await page.locator('.page-loading').waitFor({ state: 'detached' }); await page.locator('.release-source').getByRole('button', { name: `More actions: ${shownAs(name)}`, exact: true }).waitFor(); await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'All months' }).click() }
+  const open = async (name) => { await page.locator('.sidebar nav button').filter({ hasText: new RegExp(`(^|[^A-Za-z])${shownName(name)}$`) }).first().click(); await page.locator('.page-loading').waitFor({ state: 'detached' }); await page.locator('.release-source').getByRole('button', { name: `More actions: ${shownAs(name)}`, exact: true }).waitFor(); await page.getByLabel('Period', { exact: true }).selectOption('all') }
   await open('DP')
   await releases().locator('tbody tr').first().waitFor()
   const dpRow = releases().locator('tbody tr').first()
@@ -920,7 +919,7 @@ test('TC-QV-56 / UAT: the four columns from the QMS-0025 board share one soft ti
   await page.getByLabel(/^Name/).first().fill('S&S IT')
   await page.locator('input[type=file]').first().setInputFiles(fixture('windchill-export.csv'))
   await page.getByRole('tab', { name: /^Source data/ }).waitFor()
-  await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'All months' }).click()
+  await page.getByLabel('Period', { exact: true }).selectOption('all')
   await check('S&S IT')
   // The Source data tab has no tint.
   await page.getByRole('tab', { name: /^Source data/ }).click()
@@ -941,7 +940,7 @@ test('TC-QV-40: no bulk creation Epic is built in — without one mapped, Create
     await page.addLocatorHandler(dialog, () => dialog.getByRole('button', { name: 'Close', exact: true }).last().click())
   }
   await loadSample(page)
-  const open = async (name) => { await page.locator('.sidebar nav button').filter({ hasText: new RegExp(`(^|[^A-Za-z])${shownName(name)}$`) }).first().click(); await page.locator('.page-loading').waitFor({ state: 'detached' }); await page.locator('.release-source').getByRole('button', { name: `More actions: ${shownAs(name)}`, exact: true }).waitFor(); await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'All months' }).click() }
+  const open = async (name) => { await page.locator('.sidebar nav button').filter({ hasText: new RegExp(`(^|[^A-Za-z])${shownName(name)}$`) }).first().click(); await page.locator('.page-loading').waitFor({ state: 'detached' }); await page.locator('.release-source').getByRole('button', { name: `More actions: ${shownAs(name)}`, exact: true }).waitFor(); await page.getByLabel('Period', { exact: true }).selectOption('all') }
   const releases = () => page.locator('.panel', { has: page.locator('h2', { hasText: /^Releases/ }) }).first()
   const note = (stream) => releases().getByRole('note').filter({ hasText: `No ${shownAs(stream)} bulk creation Epic is set` })
   const create = () => releases().getByRole('button', { name: /^Create Features \(\d+\)$/ })

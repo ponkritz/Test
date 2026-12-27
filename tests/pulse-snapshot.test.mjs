@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dueDay, dueMonth, monthEnd, parseSnapshot, parseSnapshotSetup, savesBy, serializeSnapshot, serializeSnapshotSetup, snapshotMonthOf, snapshotParts, snapshotPath, waitingFor } from '../src/pulseSnapshot.ts'
+import { dueDay, dueMonth, monthEnd, parseSnapshot, parseSnapshotSetup, savesBy, serializeSnapshot, serializeSnapshotSetup, snapshotMonthOf, snapshotName, snapshotParts, snapshotTabName, snapshotPath, waitingFor } from '../src/pulseSnapshot.ts'
 import { buildSnapshot, snapshotSheets, snapshotWaits } from '../src/pulseSnapshotTables.ts'
 import { assertCanSavePulseSnapshot, setPulseSnapshotsGuard } from '../src/accessSave.ts'
 import { defaultPolicy, parseAccess, serializeAccess } from '../src/access.ts'
@@ -43,7 +43,7 @@ test('PSN-03: it waits for hours read from the 15th and release data read after 
 
 test('PSN-02, PSN-04: a snapshot holds the releases, work, hours by name and by name and stream, members and gaps as finished tables, and reads back the same (TC-PSN-02)', () => {
   const snapshot = buildSnapshot(input(), '2026-11', by), table = (id) => snapshot.tables.find((entry) => entry.id === id)
-  assert.deepEqual([...new Set(snapshot.tables.map((entry) => entry.tab))], ['Releases', 'Work', 'Utilization', 'Team members', 'Gaps', 'Ongoing'])
+  assert.deepEqual([...new Set(snapshot.tables.map((entry) => entry.tab))], snapshotParts.map((part) => part.name), 'PSN-10: each table under the name of its page')
   assert.deepEqual(table('people-streams').columns.map((column) => column.label), ['Person', 'Stream (Epic)', 'Planned (h)', 'Actual (h)'])
   assert.ok(table('people').rows.length > 0 && table('people-streams').rows.length >= table('people').rows.length)
   assert.ok(table('members').rows.length > 0 && table('streams').rows.length > 0)
@@ -95,4 +95,19 @@ test('PSN-05: Tool Owner, Admin and People Manager may save a snapshot and choos
   assert.equal(can(parseAccess(JSON.stringify({ ...without, permissions: 17 })), 'People Manager', 'pulse.snapshot'), true)
   assert.throws(() => assertCanSavePulseSnapshot(), /Nothing was changed in Git/)
   setPulseSnapshotsGuard(true); assert.doesNotThrow(() => assertCanSavePulseSnapshot()); setPulseSnapshotsGuard(false)
+})
+
+test('PSN-10: a page is named group → page → tab, also in a month saved with the short names; a page not found keeps its saved name (TC-PSN-07)', () => {
+  const place = (page) => ({ pulse: { group: 'Data Insights', page: 'Pulse Check' }, teamcapacity: { group: 'Data Insights', page: 'Team Capacity' }, risks: { group: 'Data Insights', page: 'Risks' }, 'page:conq': { group: 'Quality', page: 'CoNQ' } })[page]
+  assert.equal(snapshotName('members', 'Team members', place), 'Data Insights → Team Capacity → Team members')
+  assert.equal(snapshotName('risks', 'Risks', place), 'Data Insights → Risks')
+  assert.equal(snapshotName('page:conq', 'Old name', place), 'Quality → CoNQ')
+  assert.equal(snapshotName('page:gone', 'Gone page', place), 'Gone page')
+  const names = snapshotParts.map((part) => snapshotName(part.key, part.name, place))
+  assert.equal(new Set(names).size, names.length, 'every part has a name of its own')
+  // The first files: the tab names of v23.12.0.
+  assert.equal(snapshotTabName({ id: 'gaps', tab: 'Gaps' }, place), 'Data Insights → Pulse Check → Last month (Time Writing gaps)')
+  assert.equal(snapshotTabName({ id: 'page-conq', tab: 'CoNQ' }, place), 'Quality → CoNQ')
+  assert.equal(snapshotTabName({ id: 'page-gone', tab: 'Gone page' }, place), 'Gone page')
+  assert.equal(snapshotTabName({ id: 'members', tab: 'A → B' }, place), 'A → B', 'a saved full name stays')
 })

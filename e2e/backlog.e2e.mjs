@@ -298,7 +298,7 @@ test('TC-BKL-23: ＋ Time Writing Task asks for the months — the header month 
   const dialog = page.getByRole('dialog')
   await dialog.waitFor()
   const utcMonth = new Date().toISOString().slice(0, 7)
-  const header = await page.locator('header.topbar input[type=month]').inputValue().catch(() => utcMonth)
+  const header = await page.getByLabel('Month', { exact: true }).inputValue().catch(() => utcMonth)
   assert.equal(await dialog.getByLabel('Month 1').inputValue(), header || utcMonth, 'the month in the header first')
   assert.match(await text(dialog), /Assigned to/, 'BKL-35: the pop-up asks who the Tasks are assigned to')
   assert.match(await text(dialog), /Assigned To of the Task and its Time Writing story in Azure DevOps: nobody@example\.com/, 'BKL-35: the person creating by default')

@@ -95,7 +95,7 @@ test('TC-DPF-09: a Tool Owner sets the Release Classification rules per value in
   await page.locator('.sidebar nav button').filter({ hasText: /(^|[^A-Za-z])Digital Platform$/ }).first().click()
   await page.locator('.page-loading').waitFor({ state: 'detached' })
   await page.locator('.release-source').getByRole('button', { name: 'More actions: Digital Platform', exact: true }).waitFor()
-  await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'All months' }).click()
+  await page.getByLabel('Period', { exact: true }).selectOption('all')
   const releases = page.locator('.panel', { has: page.locator('h2', { hasText: /^Releases/ }) }).first()
   await releases.locator('thead').waitFor()
   // (c) Select, then Release name, Version, Release Classification (detected) first (DPF-12).

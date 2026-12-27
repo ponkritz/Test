@@ -141,7 +141,7 @@ test('TC-TVL-18: the Tool Owner sets up the Tools and the Signed documents queri
 
   // TVL-21, TVL-22, TVL-35: October 2026 on the Tool Validations page — Completed by Changed Date: Minitab and JMP;
   // Supported: Minitab (a QA signature in October; JMP's October signature is its author's).
-  await page.locator('header.topbar input[type=month]').fill('2026-10')
+  await page.getByLabel('Month', { exact: true }).fill('2026-10')
   await releaseDetails(page).locator('button:not(.nav-missing)', { hasText: 'Tool Validations' }).click()
   await page.locator('.page-loading').waitFor({ state: 'detached' })
   const tabs = page.getByRole('tablist', { name: 'Result' })
@@ -201,7 +201,7 @@ test('TC-TVL-18: the Tool Owner sets up the Tools and the Signed documents queri
   await page.locator('.sidebar nav').waitFor()
   await releaseDetails(page).locator('button:not(.nav-missing)', { hasText: 'Tool Validations' }).click()
   await page.locator('.page-loading').waitFor({ state: 'detached' })
-  await page.locator('header.topbar input[type=month]').fill('2026-10')
+  await page.getByLabel('Month', { exact: true }).fill('2026-10')
   await tabs.getByRole('tab', { name: 'Validation Documents [TFS]' }).click()
   await docRow(603).getByText('Old Analyzer 1.0').waitFor()
   // Still named after the reload: kept with the saved fetch, or read again if the fetch at start replaced the

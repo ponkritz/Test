@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react'
 import { DataTable } from './DataTable'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import type { FeatureSetups } from '../featureSetup'
-import type { AzureWorkItem } from '../domain'
 import type { CpMonthReport, CpReleaseRow } from '../cpReporting'
 import { boardMatch, boardMatchText, dpBoardCandidates } from '../dpBoardMatch'
 import { releaseOnlyTitle, timeWritingHours } from '../releaseSource'
@@ -26,9 +25,8 @@ import { countedColumn, CountedFilterLine, countedKeeps, CountedMissing, type Co
 // Completed), the matched Feature's Time Writing Feature, Planned (h) and Booked (h) (QV-65) and the QMS-0025 match last.
 const statusText: Record<string, string> = { candidate_from_title: 'name from title, to review', name_unavailable: 'no name', conflicting_names: 'conflicting names', version_unavailable: 'no version', enrichment_not_supplied: 'no Clinical Platform release names' }
 
-// PIR-69: keep — the Product Owner filter of the page: whether a release row is kept, by its QMS-0025 Feature.
 // period (QV-84): the PI or Date range shown (the report is then All months narrowed to its days): its name and file label.
-export function CpReportView({ counting, report, period, azure, assign, featureSetup, threshold, enrichment, keep }: { counting?: CountingView; period?: { label: string; file: string }; report: CpMonthReport; azure: AzureWorkspace; assign?: { me: string; canChoose: boolean }; featureSetup?: FeatureSetups | null; threshold: number; enrichment?: string; keep?: (features: (AzureWorkItem | undefined)[]) => boolean }) {
+export function CpReportView({ counting, report, period, azure, assign, featureSetup, threshold, enrichment }: { counting?: CountingView; period?: { label: string; file: string }; report: CpMonthReport; azure: AzureWorkspace; assign?: { me: string; canChoose: boolean }; featureSetup?: FeatureSetups | null; threshold: number; enrichment?: string }) {
   const can = useCan()
   const [open, setOpen] = useState('')
   const epics = useStreamEpics('CP')
@@ -37,7 +35,7 @@ export function CpReportView({ counting, report, period, azure, assign, featureS
   const matches = useMemo(() => new Map(report.rows.map((row) => [row.container.id, boardMatch({ names: [row.name.name ?? '', row.container.title], versions: [row.name.rawVersion ?? ''], created: titleOf(row) }, candidates, threshold)])), [report.rows, candidates, threshold])
   const allMonths = !period && report.month === 'all', fileMonth = period?.file ?? report.month
   const joined = useMemo(() => counting ? countedRows(counting.counted, report.rows, (row) => String(row.container.id), (row) => [row.container.id]) : undefined, [counting, report.rows])
-  const rows = report.rows.filter((row) => (!keep || keep([matches.get(row.container.id)?.feature?.item])) && countedKeeps(counting?.only ?? '', joined?.byRow.get(String(row.container.id))))
+  const rows = report.rows.filter((row) => countedKeeps(counting?.only ?? '', joined?.byRow.get(String(row.container.id))))
   const month = period?.label ?? (allMonths ? 'all months' : monthName(report.month))
   const hoursOf = useMemo(() => timeWritingHours(azure.items), [azure.items])
   const [openShared, setOpenShared] = useState('')

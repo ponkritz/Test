@@ -69,7 +69,7 @@ test('TC-DPF-19: the Digital Platform table has no QE or Possible QE column and 
   // (2) Release Details → DP: no QE columns; Create Features asks for the person.
   await page.locator('.sidebar nav button').filter({ hasText: /(^|[^A-Za-z])Digital Platform$/ }).first().click()
   await page.locator('.page-loading').waitFor({ state: 'detached' })
-  await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'All months' }).click()
+  await page.getByLabel('Period', { exact: true }).selectOption('all')
   const releases = page.locator('.panel', { has: page.locator('h2', { hasText: /^Releases/ }) }).first()
   await releases.locator('tbody tr', { hasText: 'Dose Planning' }).first().waitFor()
   const headers = (await releases.locator('thead th').allTextContents()).map((header) => header.replace(/[▴▾▲▼↑↓]/g, '').trim())
@@ -113,7 +113,7 @@ test('TC-QFC-17: a Formula column with XLOOKUP and VLOOKUP on the Digital Platfo
 
   await page.locator('.sidebar nav button').filter({ hasText: /(^|[^A-Za-z])Digital Platform$/ }).first().click()
   await page.locator('.page-loading').waitFor({ state: 'detached' })
-  await page.getByRole('radiogroup', { name: 'Show' }).getByRole('radio', { name: 'All months' }).click()
+  await page.getByLabel('Period', { exact: true }).selectOption('all')
   const releases = page.locator('.panel', { has: page.locator('h2', { hasText: /^Releases/ }) }).first()
   await releases.locator('tbody tr', { hasText: 'Dose Planning' }).first().waitFor()
   const panel = await openColumnOptions(releases)

@@ -51,7 +51,7 @@ async function open() {
   await page.locator('input[type=file]').first().setInputFiles(fixture('windchill-export.csv'))
   await page.locator('.panel').filter({ has: page.locator('h2, h3', { hasText: /^Releases/ }) }).first().waitFor()
   await navigate(page, 'Pulse Check')
-  await page.locator('header.topbar input[type=month]').fill('2026-11')
+  await page.getByLabel('Month', { exact: true }).fill('2026-11')
   return opened
 }
 
@@ -88,7 +88,7 @@ async function linesMatchTable(page, table, label) {
 
 test('TC-QV-69: Pulse Check → Date range — starts as the month before the header month, counts by day, explains a wrong range and keeps the last valid one, exports the Counted releases named after the range, and is remembered', async () => {
   const { page, context, errors } = await open()
-  const period = page.locator('.pulse-period select').first()
+  const period = page.getByLabel('Period', { exact: true })
   assert.deepEqual(await period.locator('option').allInnerTexts(), ['Month', 'Quarter', 'Half-year', 'Year', 'PI', 'Date range'])
   await period.selectOption('range')
   const from = page.getByLabel('From', { exact: true }), to = page.getByLabel('To', { exact: true })
@@ -149,7 +149,7 @@ test('TC-QV-69: Pulse Check → Date range — starts as the month before the he
   await navigate(page, 'Pulse Check')
   await panelOf(page, /^Releases · 4 Oct 2026 – 31 Oct 2026/).waitFor()
   assert.deepEqual([await page.getByLabel('From', { exact: true }).inputValue(), await page.getByLabel('To', { exact: true }).inputValue()], ['2026-10-04', '2026-10-31'])
-  await page.locator('.pulse-period select').first().selectOption('month')
+  await page.getByLabel('Period', { exact: true }).selectOption('month')
   await page.getByRole('tab', { name: /^Releases ·/ }).waitFor()
   assert.deepEqual(errors, [])
   await context.close()
@@ -159,7 +159,7 @@ test('TC-QV-69: Pulse Check → PI — without the PI’s dates (no Time Writing
   const { page, context, errors } = await open()
   const iterationReads = []
   page.on('request', (request) => { if (/iterations/i.test(request.url())) iterationReads.push(request.url()) })
-  await page.locator('.pulse-period select').first().selectOption('pi')
+  await page.getByLabel('Period', { exact: true }).selectOption('pi')
   const empty = page.locator('.empty-state', { hasText: 'cannot be counted' })
   await empty.waitFor()
   assert.match(await text(empty), /dates are not known|No PI is known/)
@@ -167,7 +167,7 @@ test('TC-QV-69: Pulse Check → PI — without the PI’s dates (no Time Writing
   const use = page.getByRole('button', { name: 'Use the PI’s dates' })
   assert.equal(await use.isDisabled(), true)
   assert.equal(await page.locator('.panel h2', { hasText: /^Counted releases/ }).count(), 0, 'no counts without the PI’s dates')
-  await page.locator('.pulse-period select').first().selectOption('month')
+  await page.getByLabel('Period', { exact: true }).selectOption('month')
   await page.getByRole('tab', { name: /^Releases ·/ }).waitFor()
   assert.deepEqual(iterationReads, [])
   assert.deepEqual(errors, [])
@@ -210,8 +210,8 @@ test('TC-QV-69: Pulse Check → PI — the iterations are read only once Period 
   assert.equal(timeWriting.reads.length, 2, 'the read of Home')
   timeWriting.reads.length = 0
   await navigate(page, 'Pulse Check')
-  await page.locator('header.topbar input[type=month]').fill('2026-11')
-  const period = page.locator('.pulse-period select').first()
+  await page.getByLabel('Month', { exact: true }).fill('2026-11')
+  const period = page.getByLabel('Period', { exact: true })
   // Month and Date range read no iterations.
   await page.getByRole('tab', { name: /^Releases ·/ }).waitFor()
   await period.selectOption('range')
@@ -222,7 +222,7 @@ test('TC-QV-69: Pulse Check → PI — the iterations are read only once Period 
   const releases = panelOf(page, /^Releases · PI 2026\.4 vs PI 2026\.3/)
   await releases.waitFor()
   assert.ok(timeWriting.reads.length > 0, 'the iterations were read for PI')
-  const pis = await page.locator('.pulse-period select[aria-label="PI"] option').allInnerTexts()
+  const pis = await page.locator('.dash-filters select[aria-label="PI"] option').allInnerTexts()
   assert.equal(pis.length, 2)
   assert.match(pis[0], /^PI 2026\.4 · 10 Sept? 2026 – 11 Nov 2026$/)
   assert.match(pis[1], /^PI 2026\.3 · 11 Jun 2026 – 9 Sept? 2026$/)

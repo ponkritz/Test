@@ -289,7 +289,7 @@ On a phone the menu is behind **☰** at the top left; it closes when you choose
 - **Setup · n/3** while Get started has open steps.
 - **⟳ n running** while background jobs run (see below).
 - The **data status** chip with **↻ Refresh**, which fetches every connection again.
-- The **month** for pages that show one month.
+- The **month** for pages that show one month. Team Capacity, Pulse Check and the Release pages have it beside **Period** instead.
 - The **theme** button: **Auto → Light → Dark**.
 - **Ask the app**: ask how to do something, where to find it or what the app can do (below).
 - **Top bar on a phone**: the data status with ↻, the theme and your profile open from the **⋯** button beside the page name.
@@ -788,7 +788,7 @@ Each month has a last day for the plan and a last day for the actuals; after it,
 - **Actuals lock:** by default after the 4th of the next month; then the month is locked.
 - **Month locks:** the days, and locking a month early, are set in Admin → Capacity & time → Month locks.
 - **Everywhere:** the lock holds on every page that writes month hours.
-- **Selected month:** the month in the top bar, for the pages that show one month.
+- **Selected month:** the month you chose, the same on every page. Team Capacity, Pulse Check and the Release pages have it beside **Period**; other pages in the top bar.
 
 So a report made after the lock keeps its numbers, and everyone knows until when **Time Writing** is open.
 
@@ -1405,6 +1405,8 @@ Point at a month to read each period. **Data labels** writes the numbers on the 
 
 Numbers are numbers and dates are Excel dates; text is written as text cells, never as formulas, so values open in Excel exactly as shown. **Download (Excel)** needs the right to export tables and Excel among the team's export formats (as a table's **Export**); it is not offered in **Month** (use **Export** of a table there).
 
+**One row for the period.** **Period**, the month and **Streams not counted** stand in one row above the tabs. The month is not in the top bar here.
+
 **Counting by PI or by dates.** **Period** offers **PI** and **Date range** besides Month, Quarter, Half-year and Year:
 
 - **Date range** — type **From** and **To** (both days count, at most 3 years). Each stream counts by its own date. A release counts once over the range. The range is compared with the same number of days just before it.
@@ -1423,12 +1425,12 @@ The Tool Owner (and the Admin) can **Save view for everyone** beside the filter:
 **Pulse Check → Monthly snapshots** keeps each month as it was. Later fetches, corrections and settings change nothing in it.
 
 - **When:** from the 15th, the app saves the previous month once, when a Tool Owner, Admin or People Manager starts it. It waits until Time Writing was read on or after the 15th and the release data after the month ended. The tab names what it waits for.
-- **Read it:** choose the month in **Snapshot of** and the **Page**: releases, work, utilization by name and by stream, team members, gaps, ongoing activities. **Download (Excel)** gives one sheet per table.
+- **Read it:** choose the month in **Snapshot of** and the **Page**, named as in the menu: group → page → tab, for example *Data Insights → Team Capacity → Team members*. **Download (Excel)** gives one sheet per table.
 - **Save it yourself:** while the month is not saved, **Save snapshot…** saves it with the data loaded now. This cannot be undone in the app.
 
 #### Pages in the snapshot
 
-**Edit pages…** adds or removes pages for the next snapshots, for everyone: Risks, Improvements, AI Initiatives and shared On-Demand pages too. Months already saved keep their pages. Everyone who sees Pulse Check sees the pages you choose.
+Each page is listed as group → page → tab. **Edit pages…** adds or removes pages for the next snapshots, for everyone: Risks, Improvements, AI Initiatives and shared On-Demand pages too. Months already saved keep their pages. Everyone who sees Pulse Check sees the pages you choose.
 
 A role gets this with the right *Pulse Check: save the monthly snapshot and choose its pages* (Admin → People & access → Role rights).
 
@@ -1756,17 +1758,17 @@ Once a kind's fields are saved, its file has a newer format: everyone needs this
 
 Every Release page looks the same, top to bottom:
 
-1. The **source bar** — on the right, **Show: Selected month / PI / Date range / All months** (see *Release pages by PI or by dates* below), **↻** to refresh or import, and **⋯**. The first line of **⋯** says where the data comes from and when it was fetched or imported; then Load from Git, Connection settings, Remove, and **About this source…** for the details of the data (month filter, items fetched, Digital Platform's milestone names).
+1. The **source bar** — on the right, **Period: Month / PI / Date range / All months** with the month beside it (see *Release pages by PI or by dates* below), **↻** to refresh or import, and **⋯**. The first line of **⋯** says where the data comes from and when it was fetched or imported; then Load from Git, Connection settings, Remove, and **About this source…** for the details of the data (month filter, items fetched, Digital Platform's milestone names).
 2. The **counts** of the header month — **Releases in <month>**, **Completed**, **Supported** — with **What was counted** (with PI or Date range: of that period).
 3. Two tabs: **Releases** and **Source data** (the raw rows, with search and Export).
 4. The **Releases** table: Release name (▸ opens its documents), Release, the date, Documents, the stream's own columns, the Time Writing Feature with its planned and booked hours, and the **QMS-0025 match**. The columns from the **QMS-0025** board share one soft tint.
 
-**Release pages by PI or by dates.** **Show** offers **PI** and **Date range** besides Selected month and All months (QV-84…QV-86), the same controls as Pulse Check:
+**Release pages by PI or by dates.** **Period** offers **PI** and **Date range** besides Month and All months (QV-84…QV-86), the same controls as Pulse Check:
 
 - **Date range** — it starts as the header month; change **From** and **To** (both days count, at most 3 years). Each stream counts by its own date, as a UTC day.
 - **PI** — pick a PI (its dates beside its name). It counts the PI's **months** (each month whose 15th day is inside the PI), as the PI deck and Pulse Check do; **Use the PI's dates** switches to a Date range over its exact days. The PIs come from the Time Writing iteration tree, read with your own PAT only while PI is chosen; without it the page says why and shows the selected month.
 - The tiles read **Releases in {PI}** or **Releases in {From – To}**, and they, the **Releases** table and its **Counted as** column follow the period — the same numbers as Pulse Check for the same period. **What was counted** names the period and its rule. Counts an Admin entered for a month are not part of a period; **All months** still shows the header month's tiles.
-- Your choice is remembered for each page in this browser; **Selected month** is the default. The **Tool Validations** page keeps the header month (its Current Month Status).
+- Your choice is remembered for each page in this browser; **Month** is the default. The **Tool Validations** page has the month only (its Current Month Status).
 
 **Create Feature** on a release without a match opens the New Feature form, titled for that release. Load the QMS-0025 board first.
 
@@ -1872,7 +1874,7 @@ A Windchill search exported to CSV becomes a Release page.
 
 1. Choose **Import Windchill export** (or **＋ Service Platform** / **＋ IEN (Capabilities)** for a stream without its export yet; they name the export by its key, "S&S IT" or "ECP").
 2. Choose the CSV file. The page lists the unique releases read from the **Location** folders (or else the document names), each with its documents.
-3. Use **All months** (next to ↻) to see every release, not only those of the header month.
+3. Choose **Period: All months** (before ↻) to see every release, not only those of the header month.
 4. To update the page with a newer export, choose **⋯ → Upload latest export…** (or ↻) and pick the new CSV: the same page keeps its name and setup.
 
 ![An imported Windchill export (made-up file)](user-guide/images/windchill.png)

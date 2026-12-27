@@ -29,7 +29,8 @@ import { compareViewKey, daysElapsed, defaultCompare, defaultPeriodsCount, perio
 import { compareOptions, comparedPeriods, shownPeriod, type CompareTarget, type ComparedPeriod } from '../pulseCompare'
 import { piMonths, spanDays, type PiSpan } from '../piSpan'
 import { piLabel } from '../piReview'
-import { PiPicker, RangeFields, usePiSpans, useRangeDraft } from '../components/PeriodPickers'
+import { FilterBar } from '../components/FilterBar'
+import { MonthField, PiPicker, RangeFields, usePiSpans, useRangeDraft } from '../components/PeriodPickers'
 import { timeWritingGaps, timeWritingMonth } from '../azureInsights'
 import { capacityContext, capacityModel, inTeam, itemsForPerson, itemsForTeam, teamFiltered } from '../capacity'
 import { withViewedProfile } from '../calculationProfiles'
@@ -76,7 +77,7 @@ const change = (now: number, before: number) => now === before ? <span className
 // Pulse Check: the selected month's approved releases per stream, and Last month — the month
 // before the selected one: the Dashboard's "This month" picture for it, its releases next to the selected month's, the
 // Features and User Stories created and closed, and its Time Writing gaps.
-export function PulseCheckPage({ month, azure, store, my, navigate, windchill, openWindchill, git, pack, views, snapshotBase, canPickProfile = false }: { snapshotBase?: SnapshotBase; canPickProfile?: boolean; month: string; azure: AzureWorkspace; store: PageProps['store']; my: MyWork; navigate: (page: PageId) => void; windchill: WindchillWorkspace; openWindchill: (id: string) => void; git: GitStorage; pack: MonthlyPackStore; views?: PersonalViewsStore }) {
+export function PulseCheckPage({ month, setMonth, azure, store, my, navigate, windchill, openWindchill, git, pack, views, snapshotBase, canPickProfile = false }: { snapshotBase?: SnapshotBase; canPickProfile?: boolean; month: string; setMonth: (month: string) => void; azure: AzureWorkspace; store: PageProps['store']; my: MyWork; navigate: (page: PageId) => void; windchill: WindchillWorkspace; openWindchill: (id: string) => void; git: GitStorage; pack: MonthlyPackStore; views?: PersonalViewsStore }) {
   // SET-32: ⚙ Settings for this page (page actions, last), for the people who may change one of its settings.
   const settingsGear = usePageSettingsGear()
   // QV-105: Download (Excel) needs "Export tables" (CON-94) and Excel among the team's export formats (UI-10), as every
@@ -161,20 +162,25 @@ export function PulseCheckPage({ month, azure, store, my, navigate, windchill, o
   </>
   const tabLabels: [Tab, string][] = [['releases', `Releases · ${monthName(last)}`], ['last', `Last month · ${monthName(last)}`], ['ongoing', 'Ongoing activities'], ['current', `Current month releases · ${monthName(month)}`], ['pack', `Monthly pack · ${monthName(last)}`], ['snapshots', 'Monthly snapshots']]
   const calendar = kind === 'quarter' || kind === 'half' || kind === 'year' ? kind : undefined
-  const choices = calendar ? recentPeriods(calendar, last) : []
-  const chosen = choices.find((entry) => entry.key === period.key) ?? choices[0]
+  // QV-134: the Month field is not shown beside a quarter, half-year or year, so the list always starts at the newest one;
+  // the one of the selected month is listed too and is the one shown until another is chosen.
+  const own = calendar && periodContaining(calendar, last), newest = previousMonth(utcToday().slice(0, 7))
+  const recent = calendar ? recentPeriods(calendar, newest > last ? newest : last) : []
+  const choices = own && !recent.some((entry) => entry.key === own.key) ? [...recent, own] : recent
+  const chosen = choices.find((entry) => entry.key === period.key) ?? choices.find((entry) => entry.key === own?.key)
   const choose = (next: string) => {
     if (next === 'range') { const range = period.kind === 'range' && period.from && period.to ? { from: period.from, to: period.to } : monthRange(last); setDraft(range); setPeriod({ kind: 'range', key: '', ...range }) }
     else setPeriod({ kind: next as PulsePeriodChoice['kind'], key: '' })
   }
-  const periodBar = <div className="button-row pulse-period" role="group" aria-label="Pulse Check period and streams">
-    <label className="inline-select">Period<select value={kind} onChange={(event) => choose(event.target.value)}>{pulsePeriodKinds.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-    {chosen && <label className="inline-select">{pulsePeriodKinds.find(([value]) => value === kind)?.[1]}<select value={chosen.key} onChange={(event) => setPeriod({ kind: chosen.kind, key: event.target.value })}>{choices.map((entry) => <option key={entry.key} value={entry.key}>{entry.label}</option>)}</select></label>}
+  const periodBar = <FilterBar id="page:pulse" className="dash-filters" label="Pulse Check period and streams" active={excluded.length ? 1 : 0}>
+    <label className="dash-select">Period<select aria-label="Period" value={kind} onChange={(event) => choose(event.target.value)}>{pulsePeriodKinds.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+    {kind === 'month' && <MonthField month={month} setMonth={setMonth} />}
+    {chosen && <label className="dash-select">{pulsePeriodKinds.find(([value]) => value === kind)?.[1]}<select value={chosen.key} onChange={(event) => setPeriod({ kind: chosen.kind, key: event.target.value })}>{choices.map((entry) => <option key={entry.key} value={entry.key}>{entry.label}</option>)}</select></label>}
     {kind === 'pi' && <PiPicker pis={pis} chosen={piChosen} done={iterations.done} onChoose={(next) => setPeriod({ kind: 'pi', key: next })} onUseDates={setRange} />}
     {kind === 'range' && <RangeFields draft={draft} why={rangeWhy} whyId="pulse-range-why" onChange={setRange} />}
     <MultiSelect label="Streams not counted" options={known.map((name) => [name, streamLabel(name)])} value={chosenStreams} onChange={(value) => saveChoice(withChosen(excluded, known, value))} emptyLabel="None — every stream counts" selectAll={false} />
     <button type="button" className="ghost" disabled={!excluded.length} onClick={() => saveChoice({ excluded: [] })}>Reset filters</button>
-  </div>
+  </FilterBar>
   const viewLine = <PageViewForEveryone entryKey={pulseStreamsKey} what="Pulse Check streams not counted" value={{ excluded }} onUse={() => { /* the page reads the choice from the views */ }} />
   // QV-50, QV-81, QV-82: a period counted month by month — each slice a month, with the days of it in a Date range.
   const absenceEpicId = capacityContext(store.state).absenceEpicId
@@ -223,7 +229,7 @@ export function PulseCheckPage({ month, azure, store, my, navigate, windchill, o
     }
   }
   const periodView = (view: { label: string; previous: string; slices: RangeSlice[]; before: RangeSlice[]; exportLabel: string; about: ReactNode; running?: string; previousWhy?: string; target: CompareTarget }) => { const rows = periodComparison(of(view.slices), of(view.before)); const yoy = lineCharts(view.target, `Releases · ${view.label} vs ${view.previous}`); return (
-    <Page actions={excel ? <><button type="button" className="ghost" onClick={() => download(view)}>Download (Excel)</button>{settingsGear}</> : settingsGear ?? undefined} bar={periodBar}>{viewLine}{rangeWhy && <div id="pulse-range-why"><Notice tone="error">{rangeWhy} Still showing the last valid range.</Notice></div>}<PeriodPulse label={view.label} previous={view.previous} previousWhy={view.previousWhy} months={view.slices.map((slice) => slice.month)} days={view.slices.map((slice) => slice.days)} about={view.about} running={view.running} rows={rows} azure={azure} absenceEpicId={absenceEpicId} counted={counted} note={note} yoy={yoy} countedReleases={<PeriodCountedReleases key={kind} months={view.slices.map((slice) => slice.month)} days={view.slices.map((slice) => slice.days)} label={view.label} exportLabel={view.exportLabel} perMonth={streamsOf(view.slices)} windchill={counting} profiles={azure.connectionProfiles} counted={counted} note={note} ien={ienNote} />} ienNote={ienNote} /></Page>) }
+    <Page actions={<>{viewLine}{excel && <button type="button" className="ghost" onClick={() => download(view)}>Download (Excel)</button>}{settingsGear}</>}>{periodBar}{rangeWhy && <div id="pulse-range-why"><Notice tone="error">{rangeWhy} Still showing the last valid range.</Notice></div>}<PeriodPulse label={view.label} previous={view.previous} previousWhy={view.previousWhy} months={view.slices.map((slice) => slice.month)} days={view.slices.map((slice) => slice.days)} about={view.about} running={view.running} rows={rows} azure={azure} absenceEpicId={absenceEpicId} counted={counted} note={note} yoy={yoy} countedReleases={<PeriodCountedReleases key={kind} months={view.slices.map((slice) => slice.month)} days={view.slices.map((slice) => slice.days)} label={view.label} exportLabel={view.exportLabel} perMonth={streamsOf(view.slices)} windchill={counting} profiles={azure.connectionProfiles} counted={counted} note={note} ien={ienNote} />} ienNote={ienNote} /></Page>) }
   if (chosen) {
     const before = previousPeriod(chosen)
     const current = utcToday().slice(0, 7)
@@ -245,7 +251,7 @@ export function PulseCheckPage({ month, azure, store, my, navigate, windchill, o
     const countable = (span: PiSpan | undefined) => Boolean(span && spanDays(span) <= maxRangeDays)
     const tooLong = Boolean(piChosen?.span) && !countable(piChosen?.span)
     const reason = !iterations.done ? '' : !piChosen ? 'No PI is known: the PIs come from the Time Writing connection’s iterations and the fetched items.' : tooLong ? `Its dates span more than ${formatInteger(maxRangeDays)} days.` : piChosen.span ? '' : `${piChosen.why}${iterations.problem ? ` (${iterations.problem})` : ''}`
-    if (!piChosen?.span || tooLong) return <Page actions={settingsGear ?? undefined} bar={periodBar}>{viewLine}{iterations.done ? <EmptyState title={`${piChosen ? piLabel(piChosen.pi) : 'PI'} cannot be counted.`} detail={`${reason} Date range still counts by day.`} /> : <p className="muted" role="status">Loading the PIs and their dates…</p>}</Page>
+    if (!piChosen?.span || tooLong) return <Page actions={<>{viewLine}{settingsGear}</>}>{periodBar}{iterations.done ? <EmptyState title={`${piChosen ? piLabel(piChosen.pi) : 'PI'} cannot be counted.`} detail={`${reason} Date range still counts by day.`} /> : <p className="muted" role="status">Loading the PIs and their dates…</p>}</Page>
     const span = piChosen.span, months = piMonths(span)
     const earlier = pis.filter((entry) => entry.span && countable(entry.span) && entry.span.start < span.start).sort((a, b) => b.span!.start.localeCompare(a.span!.start))[0]
     const label = piLabel(piChosen.pi), monthsText = months.map(monthName).join(', ')
@@ -253,10 +259,10 @@ export function PulseCheckPage({ month, azure, store, my, navigate, windchill, o
     return periodView({ label, previous: earlier ? piLabel(earlier.pi) : 'the PI before', previousWhy: earlier ? undefined : 'No earlier PI with known dates.', slices: whole(months), before: earlier ? whole(piMonths(earlier.span!)) : [], exportLabel: label, target: { kind: 'pi', pi: { pi: piChosen.pi, label, span }, pis: pis.map((entry) => ({ pi: entry.pi, label: piLabel(entry.pi), span: entry.span })) }, running: elapsed < months.length ? `${label} is still running: ${elapsed} of its ${months.length} months so far.` : undefined,
       about: <li>{label} runs from {formatShortDate(span.start)} to {formatShortDate(span.end)}. It counts each month whose 15th day is inside those dates: {monthsText || 'none'}. Each release counts once; documents add up. Use the PI’s dates counts the exact days instead.</li> })
   }
-  // UI-33: the period bar shares the row of the page actions (⚙ last).
+  // UI-33, QV-134: the page actions on their row (⚙ last); under it one filter row, as on Team Capacity.
   // PSN-06: a saved month has no period or streams to choose.
-  return <Page actions={settingsGear ?? undefined} bar={tab === 'snapshots' ? undefined : periodBar}>
-    {tab !== 'snapshots' && viewLine}
+  return <Page actions={tab === 'snapshots' ? settingsGear ?? undefined : <>{viewLine}{settingsGear}</>}>
+    {tab !== 'snapshots' && periodBar}
     <div className="overview-tabs" role="tablist" aria-label="Pulse Check sections">{tabLabels.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} className={`backlog-tab ${tab === key ? 'backlog-tab-active' : ''}`} onClick={() => setTab(key)}>{label}</button>)}</div>
     {tab === 'releases' && releases(lastStreams, last)}
     {tab === 'releases' && compare({ kind: 'calendar', period: periodContaining('month', last) })}

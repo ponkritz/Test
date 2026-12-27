@@ -56,7 +56,7 @@ async function open() {
   await page.locator('input[type=file]').first().setInputFiles(fixture('windchill-export.csv'))
   await page.locator('.panel').filter({ has: page.locator('h2, h3', { hasText: /^Releases/ }) }).first().waitFor()
   await navigate(page, 'Pulse Check')
-  await page.locator('header.topbar input[type=month]').fill('2026-11')
+  await page.getByLabel('Month', { exact: true }).fill('2026-11')
   return opened
 }
 
@@ -160,7 +160,7 @@ test('TC-QV-57: Pulse Check — the Counted releases table’s rows per stream a
 
 test('TC-QV-57: Pulse Check — in the Quarter view the Counted releases table’s rows per stream and kind equal the period table’s Releases and supported numbers; each release once with its months; no entered rows; Export is offered', async () => {
   const { page, context, errors } = await open()
-  await page.locator('.pulse-period select').first().selectOption('quarter')
+  await page.getByLabel('Period', { exact: true }).selectOption('quarter')
   const releases = panelOf(page, /^Releases · Q4 2026 vs Q3 2026/)
   await releases.waitFor()
   const panel = countedPanel(page, 'Q4 2026')
@@ -187,9 +187,9 @@ test('TC-QV-57: Pulse Check — in the Quarter view the Counted releases table�
   await shot(panel, 'pulse-counted-releases-quarter')
   await panel.getByRole('button', { name: /^Export/ }).first().waitFor()
   // The Year view keeps the table before its cumulative chart.
-  await page.locator('.pulse-period select').first().selectOption('year')
+  await page.getByLabel('Period', { exact: true }).selectOption('year')
   await countedPanel(page, '2026').waitFor()
-  await page.locator('.pulse-period select').first().selectOption('month')
+  await page.getByLabel('Period', { exact: true }).selectOption('month')
   await page.getByRole('tab', { name: /^Releases ·/ }).waitFor()
   assert.deepEqual(errors, [])
   await context.close()

@@ -51,7 +51,7 @@ async function open() {
   await page.locator('input[type=file]').first().setInputFiles(fixture('windchill-export.csv'))
   await page.locator('.panel').filter({ has: page.locator('h2, h3', { hasText: /^Releases/ }) }).first().waitFor()
   await navigate(page, 'Pulse Check')
-  await page.locator('header.topbar input[type=month]').fill('2026-11')
+  await page.getByLabel('Month', { exact: true }).fill('2026-11')
   return opened
 }
 
@@ -59,7 +59,7 @@ const panelOf = (page, title) => page.locator('.panel').filter({ has: page.locat
 
 test('TC-QV-95: Pulse Check → Quarter → Download (Excel) saves Pulse-Check-Q4-2026.xlsx with the Summary as shown and the rows behind the counts', async () => {
   const { page, context, errors } = await open()
-  await page.locator('.pulse-period select').first().selectOption('quarter')
+  await page.getByLabel('Period', { exact: true }).selectOption('quarter')
   const releases = panelOf(page, /^Releases · Q4 2026 vs Q3 2026/)
   await releases.waitFor()
   // The page's figures: the Releases tile and the period table's rows.

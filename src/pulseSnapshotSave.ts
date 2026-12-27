@@ -4,7 +4,7 @@ import { monthName } from './format'
 import { GitConflictError } from './gitStorage'
 import type { OnDemandPage } from './onDemand'
 import { parseViews } from './personalViews'
-import { dueMonth, parseSnapshotSetup, savesBy, serializeSnapshot, snapshotParts } from './pulseSnapshot'
+import { dueMonth, parseSnapshotSetup, savesBy, serializeSnapshot, snapshotName, snapshotParts, type SnapshotPlace } from './pulseSnapshot'
 import { buildSnapshot, snapshotWaits, type SnapshotInput } from './pulseSnapshotTables'
 import { pulseStreamsKey, readPulseStreams } from './pulseStreams'
 import type { RecordsSetup } from './recordsSetup'
@@ -14,7 +14,7 @@ import type { GitStorage } from './useGitStorage'
 // with Save snapshot on the tab. The file is only ever created: when it exists, nothing is written.
 export type SnapshotGit = Pick<GitStorage, 'listPulseSnapshots' | 'createPulseSnapshot' | 'readSnapshotSetup' | 'readRecords' | 'readViewsDefaults'>
 // What the app has loaded; the pages chosen, their content and the team's Streams not counted are read from Git by prepare.
-export type SnapshotBase = Pick<SnapshotInput, 'state' | 'items' | 'profiles' | 'windchill' | 'people'> & { onDemand: OnDemandPage[]; records: RecordsSetup; by: string }
+export type SnapshotBase = Pick<SnapshotInput, 'state' | 'items' | 'profiles' | 'windchill' | 'people'> & { onDemand: OnDemandPage[]; records: RecordsSetup; by: string; place: SnapshotPlace }
 export type SnapshotEnv = SnapshotInput & { by: string }
 const recordKinds = {
   risks: async () => (await import('./risks')).riskRecords.any,
@@ -23,15 +23,15 @@ const recordKinds = {
 }
 export async function prepareSnapshot(git: SnapshotGit, base: SnapshotBase): Promise<SnapshotEnv> {
   const [setup, defaults] = await Promise.all([git.readSnapshotSetup(), git.readViewsDefaults()])
-  const pages = parseSnapshotSetup(setup.text)
+  const pages = parseSnapshotSetup(setup.text).map((page) => ({ key: page.key, name: snapshotName(page.key, page.name, base.place) }))
   const extras = await Promise.all(pages.filter((page) => !snapshotParts.some((part) => part.key === page.key)).map(async ({ key, name }) => {
-    if (key.startsWith('page:')) { const page = base.onDemand.find((entry) => entry.id === key.slice(5)) ?? null; return { key, name: page?.name ?? name, page } }
+    if (key.startsWith('page:')) { const page = base.onDemand.find((entry) => entry.id === key.slice(5)) ?? null; return { key, name, page } }
     const kindKey = key as keyof typeof recordKinds
     const [kind, file, { recordsInsightPage }] = await Promise.all([recordKinds[kindKey](), git.readRecords(kindKey), import('./recordsInsights')])
     const readPage = (stored: ReturnType<typeof kind.parse>) => recordsInsightPage(kind, stored, kind.setupOf(stored, base.records[kindKey].fields), null)
     return { key, name, page: file.text == null ? null : readPage(kind.parse(file.text)) }
   }))
-  const { onDemand: _pages, records: _records, ...input } = base
+  const { onDemand: _pages, records: _records, place: _place, ...input } = base
   return { ...input, pages, extras, excluded: readPulseStreams(parseViews(defaults.text).filters[pulseStreamsKey])?.excluded ?? [] }
 }
 

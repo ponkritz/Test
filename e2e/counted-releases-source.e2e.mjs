@@ -43,7 +43,7 @@ test('TC-QV-61: My dashboard — a KPI tile over Pulse Check · Counted releases
   } })
   // Pulse Check, header month January (never in the future), Current month releases: January's Counted releases table.
   await navigate(page, 'Pulse Check')
-  await page.locator('header.topbar input[type=month]').fill(january)
+  await page.getByLabel('Month', { exact: true }).fill(january)
   await page.getByRole('tab', { name: /^Current month releases ·/ }).click()
   const panel = page.locator('.panel').filter({ has: page.locator('h2', { hasText: /^Counted releases · January/ }) }).first()
   await panel.locator('tbody tr').first().waitFor()

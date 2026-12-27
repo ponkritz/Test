@@ -40,7 +40,7 @@ test('TC-STR-46: as Tool Owner add a manual upload to Content / Model Releases â
 
   // Pulse Check before: Content counts its Azure DevOps connection only (2 in October).
   await navigate(page, 'Pulse Check')
-  await page.locator('header.topbar input[type=month]').fill('2026-11')
+  await page.getByLabel('Month', { exact: true }).fill('2026-11')
   await panelOf(page, /^Counted releases Â· October 2026/).locator('.record-count').waitFor()
   const before = await completedIn(page)
 
@@ -69,7 +69,7 @@ test('TC-STR-46: as Tool Owner add a manual upload to Content / Model Releases â
   assert.equal(await completedIn(page), before + 3)
 
   // STR-43, STR-45: Download (Excel) of Q4 2026 â€” the Content rows add up to the sum, each naming its Source and Source type.
-  await page.locator('.pulse-period select').first().selectOption('quarter')
+  await page.getByLabel('Period', { exact: true }).selectOption('quarter')
   await panelOf(page, /^Releases Â· Q4 2026 vs Q3 2026/).waitFor()
   const download = page.waitForEvent('download')
   await page.locator('.page-actions').getByRole('button', { name: 'Download (Excel)', exact: true }).click()

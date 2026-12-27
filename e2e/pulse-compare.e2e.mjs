@@ -48,14 +48,14 @@ test('TC-QV-92: Pulse Check → Month keeps Completed and Supported; Quarter —
     sessionStorage.setItem('pulse-compare', 'seeded')
   } })
   await navigate(page, 'Pulse Check')
-  await page.locator('header.topbar input[type=month]').fill('2026-11')
+  await page.getByLabel('Month', { exact: true }).fill('2026-11')
   // The Month view (Releases tab) has the panel too: October against September.
   await page.getByRole('tab', { name: /^Releases ·/ }).click()
   const monthPanel = panelOf(page, /^Completed and Supported · Oct 2026 vs Sep 2026/)
   await monthPanel.waitFor()
   assert.match(await infoText(page, monthPanel), /The month can differ from this tab: Windchill releases are Completed here/)
 
-  await page.locator('.pulse-period select').first().selectOption('quarter')
+  await page.getByLabel('Period', { exact: true }).selectOption('quarter')
   // QV-129: the Quarter view compares in the two line charts — Completed releases per month and their running total.
   const panel = panelOf(page, /^Completed releases per month · Q4 2026 vs Q3 2026/)
   await panel.locator('svg.viz-fixed').waitFor()
@@ -105,8 +105,8 @@ test('TC-QV-92: Pulse Check → Month keeps Completed and Supported; Quarter —
   assert.equal(await again.getByRole('radiogroup', { name: 'Compare with' }).getByRole('radio', { name: 'Same period last year' }).getAttribute('aria-checked'), 'true')
   await again.getByRole('radiogroup', { name: 'Compare with' }).getByRole('radio', { name: 'Previous period' }).click()
   await panelOf(page, /^Completed releases per month · Q4 2026 vs Q3 2026/).waitFor()
-  assert.ok((await text(page.locator('.pulse-period'))).length > 0)
-  await page.locator('.pulse-period select').first().selectOption('month')
+  assert.ok((await text(page.getByRole('group', { name: 'Pulse Check period and streams' }))).length > 0)
+  await page.getByLabel('Period', { exact: true }).selectOption('month')
   assert.deepEqual(errors, [])
   await context.close()
 })

@@ -1,6 +1,6 @@
 import { pageMemory } from '../pageMemory'
 import { useMemo, useState, type ReactNode } from 'react'
-import { Notice, Segmented } from './ui'
+import { Notice } from './ui'
 import { usePiIterations } from '../pages/usePiChoice'
 import { useNow } from '../useNow'
 import { defaultPi, piLabel, piOptions, samePi } from '../piReview'
@@ -57,17 +57,21 @@ export function RangeFields({ draft, why, whyId, onChange }: { draft: DayRange; 
   </>
 }
 
-// QV-84: a Release page's period — Show: Selected month | PI | Date range | All months in its source bar, remembered per
-// person and page in this browser (default Selected month). A new Date range starts as the header month. Returns the
-// period shown, the controls for the source bar, the notice about the period (a wrong range, a PI that cannot be counted)
-// and the ⓘ line that names the period and its rule (QV-86). CAP-91: allMonths false leaves All months out (Team Capacity
-// adds hours up, so a period must have an end); a saved All months then opens Selected month.
+// CAP-131, QV-134: the selected month (the same on every page) as a field of the page's own filter row.
+export function MonthField({ month, setMonth }: { month: string; setMonth: (month: string) => void }) {
+  return <label className="dash-select">Month<input type="month" aria-label="Month" value={month} onChange={(event) => /^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value) && setMonth(event.target.value)} /></label>
+}
+
+// QV-84, QV-134: the period of a Release page and of Team Capacity — one drop-down, Period (Month | PI | Date range | All
+// months), in the page's filter row with only the fields of the choice beside it; remembered per person and page in this
+// browser (default Month). A new Date range starts as the selected month. Returns the period shown, the controls, the
+// notice about the period (a wrong range, a PI that cannot be counted) and the ⓘ line that names the period and its rule
+// (QV-86). monthField: the page's MonthField (CAP-131). CAP-91: allMonths false leaves All months out (Team Capacity adds
+// hours up, so a period must have an end); a saved All months then opens Month.
 // CAP-123: months — the page's own Year / Quarter / Month choice (its months, its name, its controls); initial — the choice
 // of the person's saved view, before the one this browser remembers; onChange — the choice kept elsewhere too.
-// monthField (CAP-131): the page's own field of the selected month — then the period is one drop-down, Period, that stands
-// in the page's filter row with only the fields of the choice beside it.
-interface ReleasePeriodOptions { monthField?: ReactNode; allMonths?: boolean; months?: { label: string; months: string[]; controls: ReactNode }; initial?: ReleasePeriodChoice; onChange?: (choice: ReleasePeriodChoice) => void }
-export function useReleasePeriod(page: string, month: string, azure?: PiAzure, { allMonths = true, months, initial, onChange, monthField }: ReleasePeriodOptions = {}) {
+interface ReleasePeriodOptions { monthField: ReactNode; allMonths?: boolean; months?: { label: string; months: string[]; controls: ReactNode }; initial?: ReleasePeriodChoice; onChange?: (choice: ReleasePeriodChoice) => void }
+export function useReleasePeriod(page: string, month: string, azure: PiAzure | undefined, { allMonths = true, months, initial, onChange, monthField }: ReleasePeriodOptions) {
   const key = releasePeriodKey(page)
   const [choice, setChoiceState] = useState<ReleasePeriodChoice>(() => { try { const saved = initial ?? readReleasePeriod(JSON.parse(pageMemory.getItem(key) ?? 'null')); return (saved.kind === 'all' && !allMonths) || (saved.kind === 'months' && !months) ? selectedMonth : saved } catch { return selectedMonth } })
   // quiet: the caller keeps the change itself.
@@ -83,7 +87,7 @@ export function useReleasePeriod(page: string, month: string, azure?: PiAzure, {
   }
   const whyId = `release-range-why-${page.replace(/[^\w-]+/g, '-')}`
   const allOptions: { key: ReleasePeriodKind; label: string; title: string }[] = [
-    { key: 'month', label: 'Selected month', title: `Only ${monthName(month)} (the month in the top bar)` },
+    { key: 'month', label: 'Month', title: `Only ${monthName(month)} (the month beside Period)` },
     { key: 'months', label: 'Year / Quarter / Month', title: 'The months of the years and quarters you choose' },
     { key: 'pi', label: 'PI', title: 'A PI’s months — each month whose 15th day is inside the PI’s dates, as the PI deck counts' },
     { key: 'range', label: 'Date range', title: 'From and To, by the UTC day of each date' },
@@ -91,8 +95,7 @@ export function useReleasePeriod(page: string, month: string, azure?: PiAzure, {
   ]
   const options = allOptions.filter((option) => (allMonths || option.key !== 'all') && (months || option.key !== 'months'))
   const bar = <>
-    {monthField ? <label className="dash-select">Period<select aria-label="Period" value={choice.kind} onChange={(event) => choose(event.target.value as ReleasePeriodKind)}>{options.map((option) => <option key={option.key} value={option.key}>{option.key === 'month' ? 'Month' : option.label}</option>)}</select></label>
-      : <Segmented label="Show" value={choice.kind} onChange={choose} options={options} />}
+    <label className="dash-select">Period<select aria-label="Period" value={choice.kind} onChange={(event) => choose(event.target.value as ReleasePeriodKind)}>{options.map((option) => <option key={option.key} value={option.key} title={option.title}>{option.label}</option>)}</select></label>
     {choice.kind === 'month' && monthField}
     {choice.kind === 'months' && months?.controls}
     {choice.kind === 'pi' && <PiPicker pis={pi.pis} chosen={pi.chosen} done={pi.iterations.done} onChoose={(next) => setChoice({ kind: 'pi', key: next })} onUseDates={(next) => range.setRange(next)} />}

@@ -3,7 +3,7 @@ import { recordJob } from '../backgroundJobs'
 import { utcToday } from '../businessTime'
 import { downloadXlsx } from '../download'
 import { formatDateTime, formatShortDate, monthName } from '../format'
-import { dueMonth, maxSnapshotPages, parseSnapshot, parseSnapshotSetup, serializeSnapshotSetup, snapshotDay, snapshotParts, snapshotRecords, type PulseSnapshot, type SnapshotCell, type SnapshotPage, type SnapshotTable, type SnapshotWait } from '../pulseSnapshot'
+import { dueMonth, maxSnapshotPages, parseSnapshot, parseSnapshotSetup, serializeSnapshotSetup, snapshotDay, snapshotParts, snapshotName, snapshotRecords, snapshotTabName, type PulseSnapshot, type SnapshotCell, type SnapshotPage, type SnapshotPlace, type SnapshotTable, type SnapshotWait } from '../pulseSnapshot'
 import { prepareSnapshot, saveSnapshot, snapshotsVersion, subscribeSnapshots, type SnapshotBase, type SnapshotEnv } from '../pulseSnapshotSave'
 import { snapshotWaits, snapshotWorkbook } from '../pulseSnapshotTables'
 import { useCan, useWriteBlock } from '../useCan'
@@ -25,9 +25,9 @@ function SnapshotTableView({ table, month }: { table: SnapshotTable; month: stri
   return <TablePanel title={table.title} detail={table.note}><DataTable id={`pulse-snapshot-${table.id}`} columns={columns} rows={rows} rowKey={(row) => String(row.key)} exportName={`pulse-snapshot-${month}-${table.id}`} empty="Nothing in this month." /></TablePanel>
 }
 
-function SnapshotView({ snapshot, monthField }: { snapshot: PulseSnapshot; monthField: ReactNode }) {
+function SnapshotView({ snapshot, monthField, place }: { snapshot: PulseSnapshot; monthField: ReactNode; place: SnapshotPlace }) {
   const tableDefaults = useTableDefaults(), can = useCan()
-  const tabs = [...new Set(snapshot.tables.map((table) => table.tab))]
+  const tabOf = (table: SnapshotTable) => snapshotTabName(table, place), tabs = [...new Set(snapshot.tables.map(tabOf))]
   const [picked, setPicked] = useState(''), tab = tabs.includes(picked) ? picked : tabs[0]
   const download = () => downloadXlsx(snapshotWorkbook(snapshot, tableDefaults.excelDateFormat), `pulse-check-snapshot-${snapshot.month}.xlsx`)
   return <>
@@ -35,7 +35,7 @@ function SnapshotView({ snapshot, monthField }: { snapshot: PulseSnapshot; month
     <div className="dash-filters">{monthField}<label className="dash-select">Page<select aria-label="Page" value={tab} onChange={(event) => setPicked(event.currentTarget.value)}>{tabs.map((entry) => <option key={entry} value={entry}>{entry}</option>)}</select></label>
       {can('data.export') && tableDefaults.exportFormats.includes('xlsx') && <button type="button" className="ghost" onClick={download}>Download (Excel)</button>}</div>
     <p className="dash-scope">Saved on {formatDateTime(snapshot.savedAt)} by {snapshot.savedBy}. Read only: a later fetch or setting changes nothing here.</p>
-    {snapshot.tables.filter((table) => table.tab === tab).map((table) => <SnapshotTableView key={table.id} table={table} month={snapshot.month} />)}
+    {snapshot.tables.filter((table) => tabOf(table) === tab).map((table) => <SnapshotTableView key={table.id} table={table} month={snapshot.month} />)}
   </>
 }
 
@@ -93,10 +93,11 @@ export function PulseSnapshots({ git, base, isSample }: { git: GitStorage; base:
   if (isSample) return <EmptyState title="No snapshots with the sample data." detail="Snapshots are kept in Git storage, which the synthetic sample does not use." />
   if (!connected) return <EmptyState title="Git storage is not connected." detail="Snapshots are kept in Git storage (My settings → Connections)." />
   const mayNot = why('pulse.snapshot') || (git.readOnly ? 'View only: your Git token can read but not save.' : '')
+  const named = (page: SnapshotPage): SnapshotPage => ({ key: page.key, name: snapshotName(page.key, page.name, base.place) })
   const choices = setup && [
-    { title: 'Pulse Check and Team Capacity', pages: snapshotParts },
-    { title: 'Risks, improvements and AI initiatives', pages: snapshotRecords.filter((page) => base.records[page.key as 'risks'].on || setup.pages.some((entry) => entry.key === page.key)) },
-    { title: 'On-Demand pages (shared pages only)', pages: [...base.onDemand.map((page) => ({ key: `page:${page.id}`, name: page.name })), ...setup.pages.filter((page) => page.key.startsWith('page:') && !base.onDemand.some((entry) => `page:${entry.id}` === page.key)).map((page) => ({ ...page, name: `${page.name} (not found)` }))] },
+    { title: 'Pulse Check and Team Capacity', pages: snapshotParts.map(named) },
+    { title: 'Risks, improvements and AI initiatives', pages: snapshotRecords.filter((page) => base.records[page.key as 'risks'].on || setup.pages.some((entry) => entry.key === page.key)).map(named) },
+    { title: 'On-Demand pages (shared pages only)', pages: [...base.onDemand.map((page) => named({ key: `page:${page.id}`, name: page.name })), ...setup.pages.filter((page) => page.key.startsWith('page:') && !base.onDemand.some((entry) => `page:${entry.id}` === page.key)).map((page) => ({ ...page, name: `${page.name} (not found)` }))] },
   ]
   const savePages = async (pages: SnapshotPage[]) => {
     const text = serializeSnapshotSetup(pages), saved = await git.writeSnapshotSetup(text, setup?.sha ?? null, 'Pages of the Pulse Check snapshot')
@@ -108,7 +109,7 @@ export function PulseSnapshots({ git, base, isSample }: { git: GitStorage; base:
   return <>
     <Panel title="Monthly snapshots" info={<p>From the {snapshotDay}th, the app saves the previous month once, at the first start by someone who may. The figures are stored as they were shown, so nothing changes them later. It waits for data read after the month ended.</p>}>
       {error && <Notice tone="error">{error}</Notice>}
-      {setup && <SettingsSummary rows={[['Pages in the snapshot', setup.pages.map((page) => page.name).join(', '), <button key="edit" type="button" className="ghost" disabled={Boolean(mayNot)} title={mayNot} onClick={() => setOpen('pages')}>Edit pages…</button>]]} />}
+      {setup && <SettingsSummary rows={[['Pages in the snapshot', <ul className="snapshot-pages">{setup.pages.map((page) => <li key={page.key}>{named(page).name}</li>)}</ul>, <button key="edit" type="button" className="ghost" disabled={Boolean(mayNot)} title={mayNot} onClick={() => setOpen('pages')}>Edit pages…</button>]]} />}
       {setup && mayNot && <p className="muted">{mayNot}</p>}
       {missing && <Notice tone="warning"><p><strong>{monthName(due)} is not saved yet.</strong> {!pending ? '' : pending.waits.length ? `It waits for newer data: ${pending.waits.map(waitText).join(', ')}.` : 'It is saved at the next start of the app by someone who may save it.'}</p>
         {can('pulse.snapshot') && !git.readOnly && <button type="button" className="ghost" disabled={!pending} onClick={() => setOpen('save')}>Save snapshot…</button>}</Notice>}
@@ -117,7 +118,7 @@ export function PulseSnapshots({ git, base, isSample }: { git: GitStorage; base:
     </Panel>
     {shown?.month === month && shown.error && <div className="dash-filters">{monthField}</div>}
     {shown?.month === month && shown.error && <Notice tone="error">{shown.error}</Notice>}
-    {shown?.month === month && shown.snapshot && <SnapshotView key={month} snapshot={shown.snapshot} monthField={monthField} />}
+    {shown?.month === month && shown.snapshot && <SnapshotView key={month} snapshot={shown.snapshot} monthField={monthField} place={base.place} />}
     {open === 'pages' && setup && choices && <PagesDialog choices={choices} chosen={setup.pages} onSave={savePages} onClose={() => setOpen('')} />}
     {open === 'save' && pending && <Modal eyebrow="MONTHLY SNAPSHOTS" title={`Save the snapshot of ${monthName(due)}`} form={false} onClose={() => setOpen('')}>
       <p>The snapshot is saved for everyone and cannot be changed, replaced or removed in the app.</p>

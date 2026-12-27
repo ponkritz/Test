@@ -1,9 +1,6 @@
 import { planText } from '../dpMilestoneSprints'
 import { useDpMilestoneView } from '../useDpMilestoneSprints'
 import { useCan, useWriteBlock } from '../useCan'
-import { ProductOwnerFilter } from '../components/ProductOwnerFilter'
-import { useOwnerFilter } from '../useOwnerFilter'
-import { featureOwner } from '../epicOwners'
 import { countStreams, monthReleaseCount, releaseFolderPosition, releaseRegister, timeWritingHours } from '../releaseSource'
 import { runInBackground } from '../backgroundJobs'
 import { DpStreamContext, useBulkEpic, useStreamEpics } from '../useStreamEpics'
@@ -31,7 +28,7 @@ import { monthToolKeys } from '../toolValidations'
 import { SupportedReleasesTable } from '../components/DpMonthCounts'
 import { matchedFeatureColumns } from '../components/matchedFeatureColumns'
 import { countedColumn, CountedFilterLine, countedKeeps, CountedMissing, ReleaseCounts, ReleaseSourceBar, type CountingView, type CountValue } from '../components/ReleasePage'
-import { useReleasePeriod } from '../components/PeriodPickers'
+import { MonthField, useReleasePeriod } from '../components/PeriodPickers'
 import { dpPeriodCounts, periodStream, releasesInRange } from '../releasePeriod'
 import { inDays } from '../businessTime'
 import { useDpBoardColumn } from '../useDpBoardColumn'
@@ -71,10 +68,10 @@ import { usePageSettingsGear } from '../usePageSettingsGear'
 
 // One page for all configured Azure DevOps views (each its own entry in the sidebar): the Time Writing backlog
 // (QMS-0025) as an editable tree, and every other shown connection as a read-only query view.
-export function BoardPage({ azure, store, current, month, git, onOpenConnection, onOpenSettings, onOpenImport, assign, featureSetup, views, canSetDefault = false, otherView }: { onOpenImport?: () => void; otherView?: OtherViewEnv; onOpenSettings?: (tab: SettingsTab, section?: string) => void; views?: PersonalViewsStore; canSetDefault?: boolean; azure: AzureWorkspace; store: PageProps['store']; current: BacklogView; month: string; git?: GitStorage; onOpenConnection: () => void; assign?: { me: string; canChoose: boolean }; featureSetup?: FeatureSetups | null }) {
+export function BoardPage({ azure, store, current, month, setMonth, git, onOpenConnection, onOpenSettings, onOpenImport, assign, featureSetup, views, canSetDefault = false, otherView }: { onOpenImport?: () => void; otherView?: OtherViewEnv; onOpenSettings?: (tab: SettingsTab, section?: string) => void; views?: PersonalViewsStore; canSetDefault?: boolean; azure: AzureWorkspace; store: PageProps['store']; current: BacklogView; month: string; setMonth: (month: string) => void; git?: GitStorage; onOpenConnection: () => void; assign?: { me: string; canChoose: boolean }; featureSetup?: FeatureSetups | null }) {
   const { items, config, preview, pat, featureCreated, rememberPat } = azure
   const [filter, setFilter] = useState('')
-  if (current.readOnly) return <ReadOnlyView key={current.id} id={current.id} name={current.name} role={current.role} azure={azure} store={store} month={month} gitNote={git?.snapshotNotes[current.id]} otherView={otherView} onOpenConnection={onOpenConnection} onOpenSettings={onOpenSettings} onOpenImport={onOpenImport} assign={assign} featureSetup={featureSetup} />
+  if (current.readOnly) return <ReadOnlyView key={current.id} id={current.id} name={current.name} role={current.role} azure={azure} store={store} month={month} setMonth={setMonth} gitNote={git?.snapshotNotes[current.id]} otherView={otherView} onOpenConnection={onOpenConnection} onOpenSettings={onOpenSettings} onOpenImport={onOpenImport} assign={assign} featureSetup={featureSetup} />
   const activeItems = items.filter((item) => item.state.trim().toLowerCase() !== 'removed')
   const shown = activeItems.filter((item) => `${item.id} ${item.title} ${item.workItemType} ${item.state}`.toLowerCase().includes(filter.toLowerCase()))
   const counts = new Map<string, number>()
@@ -149,12 +146,13 @@ function useMissingParentTitles(documentsId: string | undefined, fetchedAt: stri
     void readAndKeepParentTitles(documentsId, missing, update)
   }, [documentsId, fetchedAt, report, titles, update])
 }
-function ReadOnlyView({ id, name, role, azure, store, month, gitNote, otherView, onOpenConnection, onOpenSettings, onOpenImport, assign, featureSetup }: { onOpenImport?: () => void; otherView?: OtherViewEnv; onOpenSettings?: (tab: SettingsTab, section?: string) => void; featureSetup?: FeatureSetups | null; id: string; name: string; role: BacklogView['role']; azure: AzureWorkspace; store: PageProps['store']; month: string; gitNote?: { tone: string; text: string }; onOpenConnection: () => void; assign?: { me: string; canChoose: boolean } }) {
+function ReadOnlyView({ id, name, role, azure, store, month, setMonth, gitNote, otherView, onOpenConnection, onOpenSettings, onOpenImport, assign, featureSetup }: { onOpenImport?: () => void; otherView?: OtherViewEnv; onOpenSettings?: (tab: SettingsTab, section?: string) => void; featureSetup?: FeatureSetups | null; id: string; name: string; role: BacklogView['role']; azure: AzureWorkspace; store: PageProps['store']; month: string; setMonth: (month: string) => void; gitNote?: { tone: string; text: string }; onOpenConnection: () => void; assign?: { me: string; canChoose: boolean } }) {
   // SET-32: ⚙ Settings for this Release Details page (page actions, last), for the people who may change one of its settings.
   const settingsGear = usePageSettingsGear()
   // QV-16: the header month, or every month (Show: {month} / All months); QV-84: or a PI or a Date range — remembered
   // per person and page. span: the days of a PI or Date range (undefined for Selected month and All months).
-  const period = useReleasePeriod(`azure:${id}`, month, azure)
+  const monthField = <MonthField month={month} setMonth={setMonth} />
+  const period = useReleasePeriod(`azure:${id}`, month, azure, { monthField })
   const allMonths = period.shown.kind === 'all'
   const span = period.shown.range, periodName = period.shown.label
   // The period's name in the CP and IOCC tree tables and their file names (checked days, or the PI's name cleaned, SM-743).
@@ -237,12 +235,6 @@ function ReadOnlyView({ id, name, role, azure, store, month, gitNote, otherView,
   const modelZero = useMemo(() => modelPart?.result && modelPart.result.funnel.documents > 0 && !windchillMonth ? <ModelZeroBreakdown result={modelPart.result} filter={modelPart.filter} month={month} exportName={modelPart.source?.name ?? ''} /> : undefined, [modelPart, windchillMonth, month])
   const modelView = useMemo<ModelPartView | undefined>(() => !modelPart ? undefined : { releases: modelPart.result ? allMonths ? modelPart.result.releases : span ? releasesInRange(modelPart.result.releases, modelPart.result.dateColumn, span) : releasesInMonth(modelPart.result.releases, month) : [], documents: modelPart.result?.documents ?? [], columns: modelPart.columns ?? [], exportName: modelPart.source?.name ?? '', filter: modelPart.filter, dateColumn: modelPart.result?.dateColumn, undated: modelPart.result?.undated ?? 0, undatedExample: modelPart.result?.undatedExample ?? '', zero: modelZero }, [modelPart, allMonths, month, span, modelZero])
   const modelWhere = modelPart ? `${labelOf(sitStream())} export${modelPart.source ? ` “${labelForView(modelPart.source.name, 'windchill')}”` : ''}, group folders at level ${modelPart.filter.level}: ${modelPart.filter.folders.join(', ')}, releases at folder ${releaseFolderPosition(modelPart.filter.level, modelPart.filter.depth)}` : ''
-  // PIR-69: the Product Owner filter of this Release Details page (remembered per page): a release row is kept when the
-  // Epic of its QMS-0025 Feature has a chosen Product Owner. The counts stay the stream's.
-  const owners = useOwnerFilter(`release:${id}`)
-  const boardById = useMemo(() => new Map(azure.items.map((item) => [item.id, item])), [azure.items])
-  const ownerFile = owners.file, ownerActive = owners.active, ownerKeeps = owners.keeps
-  const keepRelease = useMemo(() => ownerActive ? (features: (AzureWorkItem | undefined)[]) => ownerKeeps(features.map((feature) => featureOwner(ownerFile, azure.items, feature && (boardById.get(feature.id) ?? feature), boardById))) : undefined, [ownerActive, ownerKeeps, ownerFile, azure.items, boardById])
   // DP rows matched to the QMS-0025 board (Feature / User Story by SourceProgram + Title), with Create Feature.
   const boardColumn = useDpBoardColumn(isDp ? items : noItems, azure, threshold, assign, featureSetup, dpName)
   // QV-53: DP's Month & Year (the DDT Date's month, which the list filters on) and every milestone's month and status.
@@ -258,7 +250,6 @@ function ReadOnlyView({ id, name, role, azure, store, month, gitNote, otherView,
   const dpCandidates = useMemo(() => isDp ? dpBoardCandidates(azure.items, dpEpics) : null, [isDp, azure.items, dpEpics])
   const dpMatches = useDpMatches(isDp ? source?.items : undefined, dpCandidates, threshold)
   const featureMatch = useMemo(() => (row: AzureWorkItem) => dpCandidates ? (dpMatches?.get(row.id) ?? dpBoardMatch(row, dpCandidates, threshold)).feature : undefined, [dpCandidates, dpMatches, threshold])
-  // PIR-69: the DP releases the Product Owner filter keeps, by the QMS-0025 Feature matched.
   // STR-27: a copy of Digital Platform (readsLikeDp) has DP's counts — Releases, Completed, Supported, What was counted.
   const countStream = stream && ((countStreams as readonly string[]).includes(stream.name) || readsLikeDp(stream) || (stream.custom && stream.rule === 'iocc')) ? stream.name : undefined
   // QV-84, QV-85: with a PI or Date range, the stream counted slice by slice as Pulse Check counts the period.
@@ -269,7 +260,7 @@ function ReadOnlyView({ id, name, role, azure, store, month, gitNote, otherView,
   const countedList = counted && !counted.noData ? counted.counted : undefined
   const counting = useMemo<CountingView | undefined>(() => countedList ? { month, label: periodName, counted: countedList, only: onlyCounted, onPick: setOnlyCounted } : undefined, [countedList, month, periodName, onlyCounted])
   const dpJoined = useMemo(() => isDp && counting ? countedRows(counting.counted, items, (item) => String(item.id), (item) => [item.id]) : undefined, [isDp, counting, items])
-  const dpShown = (isDp && keepRelease ? items.filter((item) => keepRelease([featureMatch(item)?.item])) : items).filter((item) => !dpJoined || countedKeeps(onlyCounted, dpJoined.byRow.get(String(item.id))))
+  const dpShown = items.filter((item) => !dpJoined || countedKeeps(onlyCounted, dpJoined.byRow.get(String(item.id))))
   // QV-65: the hours of the matched Feature's Time Writing Tasks (as IOCC, Content and Tool Validations show them).
   const hoursOf = useMemo(() => timeWritingHours(azure.items), [azure.items])
   // DPF-12: Release name, Version and the Release Classification detected from the version (DPF-11, by the rules of the
@@ -408,7 +399,7 @@ function ReadOnlyView({ id, name, role, azure, store, month, gitNote, otherView,
   const body = toolPage ? <ToolValidationsTabs id={`azure:${name}`} toolListInfo={source ? `${name} · ${source.items.length} row${source.items.length === 1 ? '' : 's'}, fetched ${formatDateTime(source.fetchedAt)}` : undefined} documentsInfo={toolTwo && toolDocumentsFound ? `${toolTwo.documents.viewName || toolTwo.documents.reason} · ${toolDocumentsFound.items.length} row${toolDocumentsFound.items.length === 1 ? '' : 's'}, fetched ${formatDateTime(toolDocumentsFound.fetchedAt)}` : toolTwo ? `${toolTwo.documents.viewName || toolTwo.documents.reason} — not fetched yet` : undefined} status={toolStatus ? { month, status: toolStatus } : undefined} documents={toolDocumentsNode}
       toolList={!source || !config ? notFetched : <ToolListTable tools={{ name, items: source.items, columns: toolListColumns, orderBy, unresolved }} single={!isToolTwo} />} />
     // CMR-09: Content / Model Releases without its Azure DevOps data still lists its Windchill releases.
-    : (!source || !config) && (modelView?.releases.length || modelView?.documents.length) ? <>{notFetched}<ReleaseView formulaView={id} empty={modelEmpty} keep={keepRelease} name={name} stream={stream?.name} items={noItems} backlog={azure.items} azure={azure} assign={assign} featureSetup={featureSetup} rule={stream?.rule} patterns={namingPatterns} area={area} fuzzy={stream?.fuzzy} onOpenBulkEpics={openBulkEpics} threshold={threshold} columns={viewColumns} models={modelView} /></>
+    : (!source || !config) && (modelView?.releases.length || modelView?.documents.length) ? <>{notFetched}<ReleaseView formulaView={id} empty={modelEmpty} name={name} stream={stream?.name} items={noItems} backlog={azure.items} azure={azure} assign={assign} featureSetup={featureSetup} rule={stream?.rule} patterns={namingPatterns} area={area} fuzzy={stream?.fuzzy} onOpenBulkEpics={openBulkEpics} threshold={threshold} columns={viewColumns} models={modelView} /></>
     : !source || !config ? notFetched
     : isToolDocuments ? <TablePanel title="Source data" count={`${source.items.length} row${source.items.length === 1 ? '' : 's'}`}><QueryView name={name} items={source.items} columns={viewColumns} orderBy={orderBy} unresolved={unresolved} summary={false} /></TablePanel>
     : !items.length && source.items.length && !modelView?.releases.length && !modelView?.documents.length ? (<TablePanel title={stream ? 'Releases' : undefined}>{isDp ? <EmptyState title={`No release has its DDT Date — or, without one, a planned milestone — in ${periodName}.`} detail="Pick another month in the header, or All months." /> : <EmptyState title={`No items in ${periodName}.`} detail={`${source.items.length} items are in other months. Pick another month in the header, or All months.`} />}</TablePanel>)
@@ -418,15 +409,15 @@ function ReadOnlyView({ id, name, role, azure, store, month, gitNote, otherView,
         <QueryView formulaView={id} name={name} items={dpShown} columns={columns} orderBy={orderBy} unresolved={unresolved} queryOnly choose lead={dpLead} more={dpColumns} extra={boardColumn} actions={dpBulk} />
         {dpJoined && <CountedMissing missing={dpJoined.missing} />}
       </TablePanel>} raw={raw(items)} />
-    : isCp && cp ? <ResultTabs id={`azure:${id}`} rawCount={source.items.length} main={<CpReportView counting={counting} period={periodFile} keep={keepRelease} report={(cpShown ?? cp).report} azure={azure} assign={assign} featureSetup={featureSetup} threshold={threshold} enrichment={cp.enrichmentName} />} raw={raw(source.items)} />
-    : role === 'release-source' || stream ? <ReleaseView counting={isIocc ? counting : undefined} countedReason={isIocc ? (release) => ioccListedReason(release.items, month, undefined, span) : undefined} formulaView={id} models={modelView} empty={modelView ? modelEmpty : undefined} keep={keepRelease} name={name} stream={stream?.name} items={items} backlog={azure.items} azure={azure} assign={assign} featureSetup={featureSetup} rule={stream?.rule} patterns={namingPatterns} area={area} fuzzy={stream?.fuzzy} onOpenBulkEpics={openBulkEpics} threshold={threshold} columns={viewColumns} orderBy={orderBy} unresolved={unresolved} />
+    : isCp && cp ? <ResultTabs id={`azure:${id}`} rawCount={source.items.length} main={<CpReportView counting={counting} period={periodFile} report={(cpShown ?? cp).report} azure={azure} assign={assign} featureSetup={featureSetup} threshold={threshold} enrichment={cp.enrichmentName} />} raw={raw(source.items)} />
+    : role === 'release-source' || stream ? <ReleaseView counting={isIocc ? counting : undefined} countedReason={isIocc ? (release) => ioccListedReason(release.items, month, undefined, span) : undefined} formulaView={id} models={modelView} empty={modelView ? modelEmpty : undefined} name={name} stream={stream?.name} items={items} backlog={azure.items} azure={azure} assign={assign} featureSetup={featureSetup} rule={stream?.rule} patterns={namingPatterns} area={area} fuzzy={stream?.fuzzy} onOpenBulkEpics={openBulkEpics} threshold={threshold} columns={viewColumns} orderBy={orderBy} unresolved={unresolved} />
     : <TablePanel><QueryView formulaView={id} name={name} items={items} columns={viewColumns} orderBy={orderBy} unresolved={unresolved} /></TablePanel>
-  // (1) QV-48, QV-70: the source bar; Show (on CP too since QV-72: All months lists every release container signed in any month; its counts stay the header month's), ↻ and ⋯.
+  // (1) QV-48, QV-70: the source bar; the period (on CP too since QV-72: All months lists every release container signed in any month; its counts stay the header month's), ↻ and ⋯.
   // QV-73: on the row of the page actions, ⚙ last; the warnings about the data shown under that row.
   return <DpStreamContext.Provider value={dpName}><Page className="release-page" actions={settingsGear ?? undefined} bar={<>{toolPage && counts}<ReleaseSourceBar name={labelForView(name)} source={`${config ? `${config.organization} / ${config.project}` : 'connection not found'}${profile?.query ? ' · query' : config?.team ? ` · team ${config.team}` : ''}`}
       fetched={source ? `fetched ${formatDateTime(source.fetchedAt)}${'fromGit' in source && source.fromGit ? ' (desktop app, via Git)' : ''}` : undefined}
       about={notes.length > 0 ? notes.map((note) => <p key={note}>{note}</p>) : undefined}
-      period={(source || modelPart?.result) && !toolPage && !isToolDocuments ? <>{period.bar}<ProductOwnerFilter filter={owners} /></> : undefined} primary={refresh} menu={menu} last={viewActions.items} /></>}>
+      period={(source || modelPart?.result) && !toolPage && !isToolDocuments ? period.bar : monthField} primary={refresh} menu={menu} last={viewActions.items} /></>}>
       {(source || modelPart?.result) && !toolPage && !isToolDocuments && period.notice}
       {source && status?.state === 'error' && <Notice tone="warning">Not refreshed: {status.message} The data shown is from {formatDateTime(source.fetchedAt)}.</Notice>}
       {!azure.isSample && gitNote?.tone === 'error' && <Notice tone="error">{gitNote.text}</Notice>}

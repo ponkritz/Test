@@ -19,17 +19,19 @@ const count = (repo) => repo.writes.filter((write) => write.paths.includes(file)
 const written = async (repo, path) => { for (const end = Date.now() + 30_000; ;) { if (repo.read(path) != null) return repo.read(path); assert.ok(Date.now() < end, `${path} is written`); await new Promise((next) => setTimeout(next, 50)) } }
 const teamPolicy = defaultPolicy(); teamPolicy.defaultRole = 'Scrum Master'
 
+const pageNames = ['Pulse Check → Releases', 'Pulse Check → Last month (work closed and opened)', 'Team Capacity → Utilization', 'Team Capacity → Team members', 'Pulse Check → Last month (Time Writing gaps)', 'Pulse Check → Ongoing activities'].map((name) => `Data Insights → ${name}`)
+
 test('TC-PSN-04: the app saves the month due once by itself; Pulse Check → Monthly snapshots shows it read-only by page, name and stream, and a later start writes nothing', async () => {
   const { page, context, errors, repo } = await openSampleOnGit(app, { monthlySnapshot: true, scale: shots ? 2 : undefined, width: 1440 })
   if (shots) mkdirSync(shots, { recursive: true })
   const saved = await written(repo, file), snapshot = parseSnapshot(saved, due)
-  assert.deepEqual([...new Set(snapshot.tables.map((table) => table.tab))], ['Releases', 'Work', 'Utilization', 'Team members', 'Gaps', 'Ongoing'])
+  assert.deepEqual([...new Set(snapshot.tables.map((table) => table.tab))], pageNames, 'PSN-10: Group → page → tab')
   await openTab(page)
   const content = page.locator('.content')
   assert.equal(await content.getByLabel('Snapshot of', { exact: true }).locator('option:checked').innerText(), monthName(due))
   await content.getByText(/^Saved on .* Read only/).waitFor()
   await content.getByRole('heading', { name: `Releases per stream · ${monthName(due)}` }).waitFor()
-  await content.getByLabel('Page', { exact: true }).selectOption('Utilization')
+  await content.getByLabel('Page', { exact: true }).selectOption('Data Insights → Team Capacity → Utilization')
   await content.getByRole('heading', { name: `Hours by name and stream · ${monthName(due)}` }).waitFor()
   if (shots) await page.screenshot({ path: `${shots}/pulse-snapshot.png` })
   assert.equal(await content.getByRole('button', { name: 'Save snapshot…' }).count(), 0, 'a saved month offers no save')
@@ -51,8 +53,8 @@ test('TC-PSN-05: who has the right adds and removes pages for the next snapshots
   await openTab(page)
   await page.getByRole('button', { name: 'Edit pages…' }).click()
   const dialog = page.getByRole('dialog', { name: 'Pages in the snapshot' })
-  await dialog.getByLabel('Risks', { exact: true }).check()
-  await dialog.getByLabel('Time Writing gaps', { exact: true }).uncheck()
+  await dialog.getByLabel('Data Insights → Risks', { exact: true }).check()
+  await dialog.getByLabel('Data Insights → Pulse Check → Last month (Time Writing gaps)', { exact: true }).uncheck()
   if (shots) await page.screenshot({ path: `${shots}/pulse-snapshot-pages.png` })
   await dialog.getByRole('button', { name: 'Save to Git' }).click()
   await dialog.waitFor({ state: 'detached' })
@@ -66,9 +68,14 @@ test('TC-PSN-05: who has the right adds and removes pages for the next snapshots
   assert.deepEqual(errors, [])
   await context.close()
 
-  const member = await openSampleOnGit(app, { monthlySnapshot: true, policy: teamPolicy, email: 'scrum@example.com', files: { [file]: saved } })
+  // PSN-10: a month saved with the first, short names ("Team members") is shown with the full ones.
+  const old = JSON.parse(saved)
+  const short = Object.fromEntries(pageNames.map((name, at) => [name, ['Releases', 'Work', 'Utilization', 'Team members', 'Gaps', 'Ongoing'][at]]))
+  for (const table of old.tables) table.tab = short[table.tab]
+  const member = await openSampleOnGit(app, { monthlySnapshot: true, policy: teamPolicy, email: 'scrum@example.com', files: { [file]: JSON.stringify(old) } })
   await openTab(member.page)
   await member.page.locator('.content').getByText(/^Saved on .* Read only/).waitFor()
+  assert.deepEqual(await member.page.locator('.content').getByLabel('Page', { exact: true }).locator('option').allInnerTexts(), pageNames)
   assert.equal(await member.page.getByRole('button', { name: 'Edit pages…' }).isDisabled(), true)
   assert.equal(count(member.repo), 0)
   assert.deepEqual(member.errors, [])

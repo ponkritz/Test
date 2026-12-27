@@ -365,10 +365,10 @@ both ⟳ and ↻, both ✕ and ×, both ＋ and +.
 - **Start of the filter rows** (2026-12-18, UI-56): **Admin → Design defaults → Tabs & filters** sets whether every
   filter row (`FilterBar`) starts folded (built in: open) and whether the Filter by column row starts shown (built in:
   hidden). A row the person folded or opened keeps their choice.
-- **Period**: the top-bar month is the default everywhere. A page that needs another period offers one control,
-  **Show: Selected month / All months**, or one period picker — the same on every page. A page never shows two fields for
-  its date: a page whose **filter row** holds the period (Team Capacity, CAP-131: **Period**, then only the fields of the
-  choice) has no month in the top bar.
+- **Period**: a page with one month only has it in the top bar. A page that offers another period has one drop-down,
+  **Period**, first in its **filter row**, then only the fields of the choice (`useReleasePeriod`, `MonthField`; Team
+  Capacity CAP-131, Pulse Check and the Release pages QV-134) and no month in the top bar. A page never shows two fields
+  for its date.
 
 **Today:** six tab implementations, and the chosen Settings tab is not highlighted; four chip styles; the Region filter
 in three forms; "Reset filters" and "Clear filters"; seven period controls.
@@ -450,7 +450,7 @@ palettes for planned / actual / capacity.
 Every stream's Release page (DP, CP, IOCC, Content, Tool Validations, S&S IT, ECP) has the same parts in the same
 order; a stream leaves out a part it cannot have, and adds its own columns only after the common ones.
 
-1. **Source bar** — only the controls, right-aligned: **Show: Selected month / All months**, ↻ and ⋯; no view name, source,
+1. **Source bar** — only the controls, right-aligned: **Period** and its fields (§7), ↻ and ⋯; no view name, source,
    when fetched or ⓘ (the page title names the view). The first line of ⋯ (not an action) is the source · when
    fetched or imported; **About this source…** at the end of ⋯ opens a pop-up with that line and the details of the
    data (month filter, items fetched, milestone names, Git copy). Warnings about the data shown stay below the bar.
@@ -590,6 +590,7 @@ wrong for a real case as an Improvement to the standard.
 
 | Date | Change | Approved by |
 |---|---|---|
+| 2026-12-27 | §7 Period, §10 (1): **Period** is one drop-down with its fields in the filter row of Pulse Check and every Release page, with no month in the top bar (QV-134; replaces the toggle Show of 24 Nov 2026); no Product Owner filter on the Release pages. | Product owner, 2026-12-27 |
 | 2026-12-26 | §1, §4, §6, §7, §11: a tab row scrolls by itself at every width (UI-91); page actions wrap (UI-92); a pop-up's buttons stay in view (UI-96); tap targets on a phone at least 24 px (UI-97); text contrast at least 4.5 : 1 (UI-98). |
 | 2026-12-24 | §7 and §9: nothing left to convert — the filters of **Version history** and **Git history** stand on their table's line, and **six tiles** stand in two rows of three (LIM-395). |
 | 2026-12-24 | §4d **Split screens** added, as built for Setup per Epic (CON-163); §3 the one **Epic picker** in use everywhere (UI-85); §5 one shared **Rows drawn at most** and row count (UI-86). | Product owner ("Finish all pending work"), 2026-12-24 |

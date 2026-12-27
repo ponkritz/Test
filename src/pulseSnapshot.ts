@@ -47,6 +47,25 @@ export const snapshotParts: SnapshotPage[] = [
   { key: 'members', name: 'Team members' }, { key: 'gaps', name: 'Time Writing gaps' }, { key: 'ongoing', name: 'Ongoing activities' },
 ]
 export const snapshotRecords: SnapshotPage[] = [{ key: 'risks', name: 'Risks' }, { key: 'improvements', name: 'Improvements' }, { key: 'initiatives', name: 'AI Initiatives' }]
+// PSN-09, PSN-10: a page of the snapshot is named as in the menu: group → page → tab, with the part of a tab that two of them
+// come from. `place` gives the group and the page of the menu (undefined: not found, then the name saved with it).
+const snapshotTabs: Record<string, { page: string; tab: string }> = {
+  releases: { page: 'pulse', tab: 'Releases' }, work: { page: 'pulse', tab: 'Last month (work closed and opened)' }, utilization: { page: 'teamcapacity', tab: 'Utilization' },
+  members: { page: 'teamcapacity', tab: 'Team members' }, gaps: { page: 'pulse', tab: 'Last month (Time Writing gaps)' }, ongoing: { page: 'pulse', tab: 'Ongoing activities' },
+}
+export type SnapshotPlace = (page: string) => { group: string; page: string } | undefined
+export function snapshotName(key: string, saved: string, place: SnapshotPlace) {
+  const part = snapshotTabs[key], at = place(part?.page ?? key)
+  return at ? [at.group, at.page, part?.tab].filter(Boolean).join(' → ') : saved
+}
+// The first snapshots named their pages by the part only ("Team members"): shown with the full name too.
+const firstTabs: Record<string, string> = { Releases: 'releases', Work: 'work', Utilization: 'utilization', 'Team members': 'members', Gaps: 'gaps', Ongoing: 'ongoing' }
+export function snapshotTabName(table: Pick<SnapshotTable, 'id' | 'tab'>, place: SnapshotPlace) {
+  if (table.tab.includes(' → ')) return table.tab
+  const added = snapshotRecords.some((page) => page.key === table.id) || table.id.startsWith('page-')
+  const key = added ? table.id.replace(/^page-/, 'page:') : firstTabs[table.tab]
+  return key ? snapshotName(key, table.tab, place) : table.tab
+}
 export const snapshotSetupPath = `${snapshotFolderName}/setup.json`, maxSnapshotPages = 40
 const isPageKey = (key: string) => [...snapshotParts, ...snapshotRecords].some((page) => page.key === key) || /^page:[a-z0-9][a-z0-9-]{0,79}$/.test(key)
 export const serializeSnapshotSetup = (pages: readonly SnapshotPage[]) => `${JSON.stringify({ schema: 1, kind: 'pulse-snapshot-setup', pages: pages.map(({ key, name }) => ({ key, name })) }, null, 2)}\n`

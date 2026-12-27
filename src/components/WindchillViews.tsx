@@ -7,7 +7,7 @@ import { ResultTabs } from './ResultTabs'
 import { DataTable, type DataColumn } from './DataTable'
 import { releasesInMonth, windchillDateValue } from '../windchillReleases'
 import { ReleaseCounts, ReleaseSourceBar } from './ReleasePage'
-import { useReleasePeriod } from './PeriodPickers'
+import { MonthField, useReleasePeriod } from './PeriodPickers'
 import { releasesInRange } from '../releasePeriod'
 import { formatDateTime, monthName } from '../format'
 import type { WindchillWorkspace } from '../useWindchill'
@@ -45,7 +45,7 @@ function WindchillImport({ view, windchill }: { view: WindchillView; windchill: 
 // type and when imported or fetched as the first line of ⋯), the counts (QV-64: Releases in the month and Supported, as Pulse Check counts the
 // Windchill streams; no Completed), the Releases | Source data tabs and the Releases table. QV-63: the results of ↻,
 // Import, Load from Git and Save to Git are Background jobs entries; the page keeps only warnings about its data.
-export function WindchillPage({ view, windchill, git, gitNote, month, board, otherView }: { otherView?: OtherViewEnv; view: WindchillView; windchill: WindchillWorkspace; git?: GitStorage; gitNote?: { tone: string; text: string }; month?: string; board?: ReleaseBoard }) {
+export function WindchillPage({ view, windchill, git, gitNote, month, setMonth, board, otherView }: { otherView?: OtherViewEnv; view: WindchillView; windchill: WindchillWorkspace; git?: GitStorage; gitNote?: { tone: string; text: string }; month?: string; setMonth: (month: string) => void; board?: ReleaseBoard }) {
   // SET-32: ⚙ Settings for this page (page actions, last), for the people who may change one of its settings.
   const settingsGear = usePageSettingsGear()
   // STR-15: the export's name as shown (S&S IT → Service Platform); view.name stays the stored name and file name.
@@ -53,7 +53,8 @@ export function WindchillPage({ view, windchill, git, gitNote, month, board, oth
   const [search, setSearch] = useState('')
   // QV-84: Show: Selected month | PI | Date range | All months, remembered per person and page (the PIs read with the
   // Time Writing connection of the QMS-0025 board, only while PI is chosen).
-  const period = useReleasePeriod(`wc:${view.id}`, month ?? '', board?.azure)
+  const monthField = <MonthField month={month ?? ''} setMonth={setMonth} />
+  const period = useReleasePeriod(`wc:${view.id}`, month ?? '', board?.azure, { monthField })
   const span = period.shown.range
   const gitKey = `windchill-git:${view.id}`
   const loading = useSyncExternalStore(subscribeJobs, () => isRunning(gitKey))
@@ -110,7 +111,7 @@ export function WindchillPage({ view, windchill, git, gitNote, month, board, oth
   // QV-73: the source bar on the row of the page actions (⚙ last); the import form and the warnings under that row.
   return <Page className="release-page" actions={settingsGear ?? undefined} bar={<ReleaseSourceBar name={shown} source={view.exportFile ? `Windchill export ${view.exportFile}` : view.entitySet}
       fetched={source ? `${source.rows.length} results · ${view.exportFile ? 'imported' : 'fetched'} ${formatDateTime(source.fetchedAt)}${source.fromGit ? ' (desktop app, via Git)' : ''}` : undefined}
-      about={about} period={source && month ? period.bar : undefined} primary={primary} menu={menu} last={exportActions.items} />}>
+      about={about} period={source && month ? period.bar : monthField} primary={primary} menu={menu} last={exportActions.items} />}>
       {upload}
       {source && month && period.notice}
       {!view.exportFile && <WindchillImport view={view} windchill={windchill} />}

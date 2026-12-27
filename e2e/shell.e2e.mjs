@@ -235,7 +235,7 @@ test('TC-NAV-03: the header shows the page title with its description, and the m
   const title = page.locator('header.topbar h1')
   assert.equal(await text(title), 'Pulse Check')
   assert.ok((await title.getAttribute('title'))?.length > 20, 'the title carries the page description (NAV-35)')
-  const month = page.locator('header.topbar input[type=month]')
+  const month = page.getByLabel('Month', { exact: true })
   assert.equal(await month.count(), 1, 'Pulse Check has the month picker')
   assert.match(await month.inputValue(), /^\d{4}-(0[1-9]|1[0-2])$/)
   await navigate(page, 'Documentation')
@@ -987,19 +987,27 @@ test('TC-CON-56: Storage → Shared setup in Git offers Back up and clean up; re
   await context.close()
 })
 
-test('TC-UI-29: Pulse Check and My Tasks [Board] show their period, filter or who bar and the page ⚙ on one row, with no near-empty row above', async () => {
+test('TC-UI-29: My Tasks [Board] shows its who bar and the page ⚙ on one row; Pulse Check has its one filter row above the tabs', async () => {
   const { page, context, errors } = await openPage(app, { width: 1536, roles: true })
   await loadSample(page)
-  for (const [name, bar] of [['Pulse Check', 'Pulse Check period and streams'], ['My Tasks [Board]', '']]) {
+  {
+    const name = 'My Tasks [Board]'
     await navigate(page, name)
     const row = await actionRow(page, `Settings for ${name}`)
     assert.equal(row.toolbars, 1, `${name}: one row of page actions`)
     assert.ok(row.sameRow, `${name}: ⚙ on the bar's line (${JSON.stringify(row)})`)
     assert.ok(row.gearLast, `${name}: ⚙ last, at the right end`)
     assert.ok(row.gap >= 0 && row.gap <= 20, `${name}: no empty band under the row (${row.gap} px)`)
-    if (bar) assert.equal(await page.locator('.content > .page-toolbar .page-bar').getByRole('group', { name: bar }).count(), 1, `${name}: the bar in the row of the page actions`)
-    else assert.equal(await page.locator('.content > .page-toolbar .page-bar .me-bar').count(), 1, `${name}: Work assigned to in the row of the page actions`)
+    assert.equal(await page.locator('.content > .page-toolbar .page-bar .me-bar').count(), 1, `${name}: Work assigned to in the row of the page actions`)
   }
+  // QV-134: Period, Month and Streams not counted on one line, above the tabs; no month in the top bar.
+  await navigate(page, 'Pulse Check')
+  const filters = page.getByRole('group', { name: 'Pulse Check period and streams' })
+  const boxes = await Promise.all([filters.getByLabel('Period', { exact: true }), filters.getByLabel('Month', { exact: true }), filters.getByRole('button', { name: 'Reset filters' }), page.getByRole('tablist', { name: 'Pulse Check sections' })].map((part) => part.boundingBox()))
+  const middle = (box) => box.y + box.height / 2
+  assert.ok(Math.abs(middle(boxes[0]) - middle(boxes[1])) <= 2 && Math.abs(middle(boxes[0]) - middle(boxes[2])) <= 2, 'one line')
+  assert.ok(boxes[0].y + boxes[0].height < boxes[3].y, 'above the tabs')
+  assert.equal(await page.locator('header.topbar input[type=month]').count(), 0, 'one month field')
   assert.deepEqual(errors, [])
   await context.close()
 })
@@ -1021,10 +1029,10 @@ test('TC-MYD-01: My dashboard — my hours, my open work and my streams, no Rele
   assert.equal(await text(page.locator('header.topbar h1')), 'My Tasks [Board]', 'a count leads to its detail')
   // Pulse Check: Quarter shows the quarter against the one before.
   await navigate(page, 'Pulse Check')
-  await page.locator('.pulse-period select').first().selectOption('quarter')
+  await page.getByLabel('Period', { exact: true }).selectOption('quarter')
   await page.locator('.content h2, .content h3', { hasText: /Releases · Q\d \d{4} vs Q\d \d{4}/ }).first().waitFor()
   assert.match(await text(page.locator('.content')), /Work closed and opened · Q\d \d{4}/)
-  await page.locator('.pulse-period select').first().selectOption('month')
+  await page.getByLabel('Period', { exact: true }).selectOption('month')
   await page.getByRole('tab', { name: /^Releases · / }).waitFor()
   assert.deepEqual(errors, [])
   await context.close()

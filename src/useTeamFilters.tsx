@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { FilterBar } from './components/FilterBar'
 import { MultiSelect } from './components/MultiSelect'
-import { useReleasePeriod, type PiAzure } from './components/PeriodPickers'
+import { MonthField, useReleasePeriod, type PiAzure } from './components/PeriodPickers'
 import { ProductOwnerFilter } from './components/ProductOwnerFilter'
 import { PageViewForEveryone } from './components/ViewForEveryone'
 import { timeWritingMonth } from './azureInsights'
@@ -68,7 +68,7 @@ export function useTeamFilters({ month, setMonth, azure, views }: { month: strin
   }
   const setPeriod = (next: Period) => update({ period: narrowPeriod(next, currentYear) })
   const show = useReleasePeriod(pageKey, month, azure, {
-    allMonths: false, monthField: <label className="dash-select">Month<input type="month" aria-label="Month" value={month} onChange={(event) => /^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value) && setMonth(event.target.value)} /></label>, initial: showOf(stored), onChange: (choice) => keep(saved, choice),
+    allMonths: false, monthField: <MonthField month={month} setMonth={setMonth} />, initial: showOf(stored), onChange: (choice) => keep(saved, choice),
     months: { label, months, controls: <span className="team-period-months" role="group" aria-label="Year, quarter and month">
       <MultiSelect label="Year" options={years.map((year) => [String(year), String(year)])} value={period.years.map(String)} onChange={(value) => setPeriod({ ...period, years: value.map(Number) })} />
       <MultiSelect label="Quarter" options={offeredQuarters(countingYears).map((quarter) => [quarter, several ? `Q${quarter.slice(6)} ${quarter.slice(0, 4)}` : `Q${quarter.slice(6)}`])} value={period.quarters} onChange={(value) => setPeriod({ ...period, quarters: value })} />

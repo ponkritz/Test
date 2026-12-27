@@ -59,7 +59,7 @@ Implemented in the MVP UI:
 - **Tool Validations**: each other source has its own tab. IDs: TVL-58.
 - **Tool Validations**: on a source's tab a switch **Table · Source** chooses the view (Table first); each tab keeps its own choice. IDs: TVL-76.
 - **Tool Validations**: each other Tool List source is one tab with the views **Preview before merge · Source Mapping** — the rows as mapped with **Merge into master list…**, and the mapping. A manual list has its table page there too, as the first view **Working Page**. IDs: TVL-87, TVL-88.
-- **Every Release page looks the same**: the source bar, up to three count tiles, then the tabs Releases and Source data. IDs: QV-70, QV-72, QV-73, QV-74, QV-84, TVL-23, UI-33.
+- **Every Release page looks the same**: the source bar, up to three count tiles, then the tabs Releases and Source data. IDs: QV-70, QV-72, QV-73, QV-74, QV-84, QV-134, TVL-23, UI-33.
 - **Interoperability** is counted by its document titles, whatever its query returns. IDs: LIM-711, QV-36, QV-90…QV-103, QV-104.
 - **Formula columns**: add a column that is worked out from other columns to the Source data and Releases tables, to Team workload on Team Capacity, to Risks, Improvements and AI Initiatives and to On-Demand pages, also with a value looked up in an On-Demand page (XLOOKUP, VLOOKUP) or totalled from it (COUNTIFS, SUMIFS). A list shows all 47 functions with an example. IDs: LIM-587, LIM-588, LIM-807, LIM-809, OND-145…OND-152, OND-201…OND-206, QFC-01…QFC-21.
 - **Tool Validations master list**: the tools, their validations and when each expires, with an Expiry list, the master list, sources and setup. IDs: GIT-17, LIM-583, LIM-660, TVL-01…TVL-18, TVL-24…TVL-30, TVL-32, TVL-34…TVL-54, TVL-57…TVL-64.
@@ -67,7 +67,7 @@ Implemented in the MVP UI:
 - **Stream mapping** shows every connection. A renamed connection can no longer empty the master list. IDs: CON-153…CON-155, KB-339, KB-340, LIM-659, TVL-55, TVL-56.
 - **In use and Clean up duplicates…**: Stream mapping shows which connections a stream reads, and removes duplicates. IDs: CON-156…CON-158.
 - **Counted releases as a data source**: My dashboard and PI Review Insights can read the rows of Pulse Check's Counted releases. IDs: QV-77, QV-97.
-- **Pulse Check → Monthly snapshots**: from the 15th the app saves the previous month once, read-only, by name and by stream; the roles with the right choose its pages. IDs: PSN-01…PSN-09.
+- **Pulse Check → Monthly snapshots**: from the 15th the app saves the previous month once, read-only, by name and by stream; the roles with the right choose its pages. IDs: PSN-01…PSN-10.
 - **Pulse Check → Streams not counted**: leave chosen streams out of Pulse Check's counts. IDs: QV-66, QV-67.
 - **Pulse Check → Counted releases**: one table of every release behind the Completed and Supported counts. IDs: LIM-617, LIM-618, OI-51, QV-58, QV-66, QV-75, QV-76.
 - **Pulse Check → PI and Date range**: count the releases of a PI or of any date range up to 3 years. IDs: LIM-670…LIM-674, QV-80…QV-83.
