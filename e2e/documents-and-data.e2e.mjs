@@ -203,9 +203,9 @@ test('TC-CON-39 / TC-CON-37 / TC-QV-27: a Windchill export lists its unique rele
   await page.locator('input[type=file]').first().setInputFiles(fixture('windchill-formula.csv'))
   await page.locator('.notice, .panel', { hasText: /windchill-formula/ }).first().waitFor().catch(() => {})
   // VIEW-01, QV-62: the imported rows are on the "Source data" tab, not below the releases.
-  assert.equal(await page.getByLabel(/^Search /).count(), 0, 'the raw rows are not shown on the Releases tab')
+  assert.equal(await page.getByLabel(/^Search (?!the app)/).count(), 0, 'the raw rows are not shown on the Releases tab')
   await page.getByRole('tab', { name: /^Source data/ }).click()
-  await page.getByLabel(/^Search /).waitFor()
+  await page.getByLabel(/^Search (?!the app)/).waitFor()
   const exported = await exportFrom(page, page.getByRole('tabpanel'))
   const content = readFileSync(await exported.path(), 'utf8')
   assert.ok(content.includes("'=HYPERLINK") || content.includes('"\'=HYPERLINK'), `formula cell is neutralised: ${content.split('\n')[1]}`)

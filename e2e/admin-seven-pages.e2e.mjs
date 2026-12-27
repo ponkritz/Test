@@ -122,12 +122,12 @@ test('TC-SET-13: Admin has nine pages in order, opening on the Overview; old key
   await opened.page.getByRole('tab', { name: 'Month locks', selected: true }).waitFor()
   await openAdmin(opened.page, 'Data & history')
   await opened.page.getByRole('tab', { name: 'Other views', selected: true }).waitFor()
-  // The old names still find the new place in Search pages and settings (Ctrl K), which opens it.
+  // The old names still find the new place in Search the app (Ctrl K), which opens it.
   for (const [words, header, section] of [['stream options', 'Streams', 'Stream mapping'], ['pi review setup', 'PI Review', 'Setup'], ['review start', 'PI Review', 'Setup'], ['monthly pack slides', 'Pulse Check', /^Monthly pack/], ['workload', 'Team Capacity', 'Workload'], ['history audit', 'Data & history', 'Git history'], ['synthetic sample', 'Data & history', 'Demo data'], ['period control', 'Capacity & time', 'Month locks']]) {
     await opened.page.keyboard.press('Control+k')
-    const search = opened.page.getByRole('dialog').filter({ hasText: 'Search pages and settings' })
-    await search.getByLabel('Search pages and settings').fill(words)
-    await search.getByLabel('Search pages and settings').press('Enter')
+    const search = opened.page.getByRole('dialog').filter({ hasText: 'Search the app' })
+    await search.getByLabel('Search the app').fill(words)
+    await search.getByLabel('Search the app').press('Enter')
     await search.waitFor({ state: 'detached' })
     await opened.page.locator('header.topbar h1', { hasText: header }).waitFor()
     await opened.page.getByRole('tab', { name: section, exact: typeof section === 'string', selected: true }).waitFor()
@@ -258,12 +258,12 @@ test('TC-SET-21: the Tool Owner finds PO & Team mapping after Feature setup — 
   await inView(page, 'groups')
   await openAdmin(page, 'People & access')
   assert.deepEqual(await tabs(page), ['People', 'Role rights', 'Change log'])
-  // Search pages and settings (Ctrl K) finds each by its former words.
+  // Search the app (Ctrl K) finds each by its former words.
   for (const [words, section, header] of [['team tree', 'Team members', 'PO & Team mapping'], ['product owner', 'Product Owners', 'PO & Team mapping'], ['presenting teams', 'Setup', 'PI Review']]) {
     await page.keyboard.press('Control+k')
-    const search = page.getByRole('dialog').filter({ hasText: 'Search pages and settings' })
-    await search.getByLabel('Search pages and settings').fill(words)
-    await search.getByLabel('Search pages and settings').press('Enter')
+    const search = page.getByRole('dialog').filter({ hasText: 'Search the app' })
+    await search.getByLabel('Search the app').fill(words)
+    await search.getByLabel('Search the app').press('Enter')
     await search.waitFor({ state: 'detached' })
     await page.locator('header.topbar h1', { hasText: header }).waitFor()
     await page.getByRole('tab', { name: section, exact: true, selected: true }).waitFor()

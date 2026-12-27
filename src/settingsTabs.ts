@@ -156,7 +156,7 @@ export const shownSettingsTab = (tab: SettingsTab, can: (action: Action) => bool
   return asked === 'my' || asked === 'look' || settingsPagesFor(can).some((page) => page.key === asked) ? asked : 'home'
 }
 
-// SET-15, SET-28: where an older page or section now lives (links, the Get started steps, Search pages and settings and remembered
+// SET-15, SET-28: where an older page or section now lives (links, the Get started steps, Search the app and remembered
 // choices keep working). A section key is looked up first ('page:section'), then the page.
 // follow (UI-52): a page remembered with this section opens the page it moved to (readSettingsTab).
 const moved: Record<string, { tab: SettingsTab; section?: string; follow?: true }> = {

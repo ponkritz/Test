@@ -37,7 +37,7 @@ export function adminHealth(steps: SetupStep[], facts: AdminFacts): HealthItem[]
   return [...fromSteps, ...checks].sort((a, b) => order[a.tone] - order[b.tone])
 }
 
-// ADM-03, SET-28 Search pages and settings (Ctrl K): every settings page and section by name and by what it affects, one entry per
+// ADM-03, SET-28 Search the app (Ctrl K): every settings page and section by name and by what it affects, one entry per
 // setting (AR-080: keyed by its name; the former Feature setup and Feature fields per Epic are words of Setup per Epic).
 // Old page names are among the words, so they still find the new place.
 export interface SettingsEntry { tab: SettingsTab; section?: string; label: string; page: string; words: string }

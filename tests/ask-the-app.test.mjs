@@ -136,7 +136,7 @@ test('HLP-09: in the browser only — the answer code makes no request and holds
   assert.doesNotMatch(shell, /from '\.\/components\/AskTheApp'/, 'never imported by the shell itself')
   assert.match(read('src/appModules.ts'), /export const AskTheApp = lazy\(\(\) => import\('\.\/components\/AskTheApp'\)/)
   // HLP-01: shown with the User guide's condition; the drawer never asks to discard.
-  assert.match(shell, /\{allowed\('docs'\) && <button type="button" className="ghost ask-button" onClick=\{\(\) => setAskOpen\(true\)\}>Ask the app<\/button>\}/)
+  assert.match(shell, /\{allowed\('docs'\) && <button type="button" className="ghost ask-button" onClick=\{\(\) => \{ setAskFirst\(''\); setAskOpen\(true\) \}\}>Ask the app<\/button>\}/)
   assert.match(read('src/components/AskTheApp.tsx'), /<Drawer eyebrow="HELP · DOCUMENTS OF THIS BUILD" title="Ask the app" onClose=\{onClose\} guard=\{false\}/)
   // HLP-05, HLP-06: only places the person may open; the Documentation link only with the Documentation page.
   assert.match(shell, /canOpen: \(target: AskTarget\) => target\.kind === 'page' \? allowed\(target\.page\) : settingsPageAllowed\(target\.tab\)/)

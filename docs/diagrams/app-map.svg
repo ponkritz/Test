@@ -72,7 +72,7 @@
 <path d="M685 655C640 655 660 1074 625 1074" fill="none" stroke="#526070" stroke-width="3"/>
 <path d="M435 1074C415 1074 415 974 395 974" fill="none" stroke="#526070" stroke-width="1.5"/>
 <text class="part" x="389" y="972" font-size="14" font-weight="700" fill="#1d2939" text-anchor="end">Ask the app and search</text>
-<text x="389" y="988" font-size="12" fill="#526070" text-anchor="end">Guide, pages, settings; offline · HLP, NAV, TOUR</text>
+<text x="389" y="988" font-size="12" fill="#526070" text-anchor="end">Guide, pages, settings, work items · HLP, NAV, TOUR</text>
 <path d="M435 1074C415 1074 415 1014 395 1014" fill="none" stroke="#526070" stroke-width="1.5"/>
 <text class="part" x="389" y="1012" font-size="14" font-weight="700" fill="#1d2939" text-anchor="end">Charts and formulas</text>
 <text x="389" y="1028" font-size="12" fill="#526070" text-anchor="end">Dashboards, Insights, release tables · CHT, QFC</text>

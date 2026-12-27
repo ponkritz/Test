@@ -207,7 +207,7 @@ test('PIR-29, SET-26, SET-27, SET-42: the PI Review form is the part Review form
   assert.equal(shownSettingsTab('my', can()), 'my')
   assert.deepEqual(resolveSettings('epics', 'pireview'), { tab: 'pireview', section: 'form' }, 'SET-42: the former section opens the tab Review form')
   assert.deepEqual(resolveSettings('epics', 'lists'), { tab: 'epics', section: 'lists' })
-  // Search pages and settings lists only the sections the viewer may open (App filters it by settingsPagesFor and sectionAllowed).
+  // Search the app lists only the sections the viewer may open (App filters it by settingsPagesFor and sectionAllowed).
   const found = searchSettings('pi review form')
   assert.equal(found[0]?.tab, 'pireview'); assert.equal(found[0]?.page, 'PI Review → Setup'); assert.equal(found[0]?.section, 'form')
   assert.equal(sectionAllowed('pireview', 'form', can()), false, 'nothing found without the permission')

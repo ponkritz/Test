@@ -141,6 +141,12 @@ td small{color:var(--text-3)}
 .topbar h1{white-space:nowrap}
 .topbar-slot{flex:1;display:flex;align-items:center;min-width:0}
 .topbar-slot:empty{display:none}
+/* NAV-113: the search bar of the top bar */
+.topbar-search{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:1 1 96px;min-width:0;max-width:240px;min-height:34px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text-2);font-size:13px;cursor:pointer}
+.topbar-search span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar-search:hover{border-color:var(--accent)}
+/* Next to the Person field (Time Writing) the bar and the field give way, so that the top bar stays one row on a laptop. */
+@media(min-width:769px) and (max-width:1600px){.topbar:has(.topbar-person) .topbar-search kbd{display:none}.topbar .topbar-person input{width:130px}}
 .topbar .view-switch{margin:0;gap:8px;flex-wrap:nowrap}
 .topbar .view-switch>span{font-size:12px;color:var(--text-3)}
 .topbar .view-switch select{min-width:170px;padding:6px 10px;font-size:12.5px}
@@ -193,6 +199,8 @@ td small{color:var(--text-3)}
   main{min-width:0}
   .topbar{position:sticky;top:0;z-index:40;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;min-height:56px;padding:8px 12px}
   .topbar h1{font-size:18px;margin:0;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar-search{order:3;flex:1 1 100%;max-width:none}.topbar-search kbd{display:none}
+  .app-search .settings-search-results button,.app-search .settings-search-results a{flex-direction:column;gap:2px}
   .topbar-slot{order:3;flex-basis:100%}
   .topbar-actions{order:4;flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;margin-top:0}
   .topbar-actions>*{flex-shrink:0}
@@ -748,9 +756,11 @@ label:has(> :is(input:not([type="radio"],[type="checkbox"]),select,textarea)[req
 .nav-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;border-radius:9px;background:var(--warning-soft);color:var(--warning-text);font-size:11px;font-weight:700;padding:0 5px}
 .settings-search-input{width:100%;margin-bottom:8px}
 .settings-search-results{list-style:none;padding:0;margin:0;max-height:50vh;overflow:auto}
-.settings-search-results button{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--accent-line);padding:8px 6px;cursor:pointer;color:inherit}
-.settings-search-results button:hover,.settings-search-results button:focus{background:var(--accent-soft)}
-.settings-search-results small{color:var(--text-2)}
+.settings-search-results a{text-decoration:none}.app-search-answer{margin:0;padding:8px 6px 12px;font-size:13px}.app-search h3{margin:12px 0 4px;font-size:13px;color:var(--text-2)}
+.settings-search-results button,.settings-search-results a{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--accent-line);padding:8px 6px;cursor:pointer;color:inherit}
+.settings-search-results button:hover,.settings-search-results button:focus,.settings-search-results a:hover,.settings-search-results a:focus{background:var(--accent-soft)}
+.settings-search-results small{color:var(--text-2);white-space:nowrap;flex:none}
+.app-search .button-row{margin-top:12px}
 kbd{font-size:11px;border:1px solid var(--accent-line);border-radius:4px;padding:0 4px}
 /* BKL-30: Continue at the end of a New Feature section */
 /* CON-97: Setup per Epic — one screen per Epic */

@@ -55,7 +55,7 @@ test('SET-37, SET-42: PO & Team mapping right after Feature setup — Product Ow
   assert.deepEqual(pagesOfFile('data/pi-review-form.json', 'data/planning-data.json').pages, ['pireview'])
 })
 
-test('SET-41: the Team tree opens Team members; Search pages and settings finds the sections by their former places (TC-SET-23)', () => {
+test('SET-41: the Team tree opens Team members; Search the app finds the sections by their former places (TC-SET-23)', () => {
   assert.deepEqual(resolveSettings('resources', 'tree'), { tab: 'mappings', section: 'members' })
   assert.deepEqual(resolveSettings('resources', 'people'), { tab: 'resources', section: 'people' }, 'People stays')
   const saved = globalThis.localStorage
@@ -119,7 +119,7 @@ test('SET-28: every former page and section opens where it lives now (TC-SET-15)
   // Every redirect lands on a section that exists.
   for (const [, { tab, section }] of cases) assert.ok(adminSections[tab].some((entry) => entry.key === section), `${tab}:${section} exists`)
   assert.equal(settingsLabel('audit'), 'Data & history'); assert.equal(settingsLabel('options'), 'Streams'); assert.equal(settingsLabel('pack'), 'Pages & reports')
-  // Every Search pages and settings entry opens a page and section that exist (or My settings / Look & feel).
+  // Every Search the app entry opens a page and section that exist (or My settings / Look & feel).
   for (const entry of settingsIndex) if (adminSections[entry.tab] && entry.section) assert.ok(adminSections[entry.tab].some((section) => section.key === entry.section), `${entry.label} → ${entry.tab}:${entry.section}`)
 })
 
@@ -170,7 +170,7 @@ test('SET-42, SET-80: PI Review setup — the last tab of PI Review with its par
   assert.ok(!readFileSync(new URL('../src/pages/AdminPage.tsx', import.meta.url), 'utf8').includes('piReview'), 'gone from Admin')
 })
 
-test('TC-SET-42: the tab Review start is named Dates and reminders — its key stays start, Search pages and settings finds it by the new and the old words; its four panels in order', () => {
+test('TC-SET-42: the tab Review start is named Dates and reminders — its key stays start, Search the app finds it by the new and the old words; its four panels in order', () => {
   assert.deepEqual(adminSections.pireview[0], { key: 'start', label: 'Dates and reminders', scope: 'everyone', actions: [{ label: 'Edit dates and reminders', needs: ['pireview.setup'] }], needs: ['pireview.setup'] })
   assert.deepEqual(resolveSettings('pireview', 'start'), { tab: 'pireview', section: 'start' }, 'the key of before opens it')
   const first = (words) => { const entry = searchSettings(words)[0]; return entry && `${entry.tab}:${entry.section}:${entry.label}` }
@@ -214,13 +214,13 @@ test('SET-43: three levels of Admin navigation — a section can have sub-sectio
   assert.match(readFileSync(new URL('../src/components/SectionTabs.tsx', import.meta.url), 'utf8'), /page: SettingsTab \| SubSectionsKey/)
 })
 
-test('SET-55: Git storage is in My settings → Connections — every old place, the Get started step and Search pages and settings open it there (TC-SET-41)', () => {
+test('SET-55: Git storage is in My settings → Connections — every old place, the Get started step and Search the app open it there (TC-SET-41)', () => {
   for (const [tab, section] of [['storage', 'git'], ['storage', 'load']]) assert.deepEqual(resolveSettings(tab, section), { tab: 'my', section: 'servers' }, `${tab}:${section}`)
   assert.equal(adminSections.storage.some((section) => section.key === 'git'), false, 'not a section of Data & history')
   const step = setupSteps({ gitConnected: false, gitReadOnly: false, connections: [{ type: 'git', key: 'git', name: 'Git storage', where: '', uses: [], timeWriting: false }], tokens: [], email: '', fetched: false, sample: false, canManage: false }).find((entry) => entry.id === 'git')
   assert.deepEqual([step.tab, step.section], ['my', 'servers'])
   assert.match(step.how[0], /^My settings → Connections/)
   const found = searchSettings('git storage token repository')
-  assert.ok(found.length && found.every((entry) => !(entry.tab === 'storage' && entry.section === 'git')), 'no Search pages and settings entry for the old place')
-  assert.ok(found.some((entry) => entry.tab === 'my' && entry.section === 'servers'), 'Search pages and settings finds Connections')
+  assert.ok(found.length && found.every((entry) => !(entry.tab === 'storage' && entry.section === 'git')), 'no Search the app entry for the old place')
+  assert.ok(found.some((entry) => entry.tab === 'my' && entry.section === 'servers'), 'Search the app finds Connections')
 })

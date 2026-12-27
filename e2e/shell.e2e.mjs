@@ -37,7 +37,7 @@ test('TC-NAV-48: the profile at the top right holds My settings, the view switch
   // NAV-48: the profile menu.
   await page.locator('header.topbar').getByRole('button', { name: /^Profile/ }).click()
   const menu = page.getByRole('menu', { name: 'Profile' })
-  assert.deepEqual((await menu.getByRole('menuitem').allInnerTexts()).map((entry) => entry.replace(/^\S+\s*/, '').trim()), ['My settings', 'Look & feel', 'Classic view', 'Search pages and settings', 'Customize menu', 'Take the tour', 'User guide'])
+  assert.deepEqual((await menu.getByRole('menuitem').allInnerTexts()).map((entry) => entry.replace(/^\S+\s*/, '').trim()), ['My settings', 'Look & feel', 'Classic view', 'Search the app', 'Customize menu', 'Take the tour', 'User guide', 'Troubleshooting'])
   await page.keyboard.press('Escape')
   assert.equal(await menu.count(), 0, 'Escape closes it')
   // NAV-49: the footer — version and build — at the end of the page; the page content ends where the footer starts.
@@ -2076,10 +2076,10 @@ test('TC-ADM-02: Admin → Overview lists what to set up with links (and the bul
   assert.equal(await text(page.locator('header.topbar h1')), 'Streams')
   assert.equal(await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Bulk creation' }).getAttribute('aria-selected'), 'true', 'the fix opens the section')
   await page.keyboard.press('Control+k')
-  const search = page.getByRole('dialog').filter({ hasText: 'Search pages and settings' })
-  await search.getByLabel('Search pages and settings').fill('pat')
+  const search = page.getByRole('dialog').filter({ hasText: 'Search the app' })
+  await search.getByLabel('Search the app').fill('pat')
   assert.match(await text(search.getByRole('listbox')), /^Connections/)
-  await search.getByLabel('Search pages and settings').press('Enter')
+  await search.getByLabel('Search the app').press('Enter')
   assert.equal(await text(page.locator('header.topbar h1')), 'My settings')
   assert.equal(await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Connections' }).getAttribute('aria-selected'), 'true')
   // History needs its permission (CON-101): the roles file read earlier, kept in this browser.
@@ -2098,9 +2098,9 @@ test('TC-NAV-45: My page usage is off by default; turned on, it counts the pages
   const { page, context, errors } = await openPage(app)
   const openUsage = async () => {
     await page.keyboard.press('Control+k')
-    const search = page.getByRole('dialog').filter({ hasText: 'Search pages and settings' })
-    await search.getByLabel('Search pages and settings').fill('page usage')
-    await search.getByLabel('Search pages and settings').press('Enter')
+    const search = page.getByRole('dialog').filter({ hasText: 'Search the app' })
+    await search.getByLabel('Search the app').fill('page usage')
+    await search.getByLabel('Search the app').press('Enter')
     return page.locator('.usage-panel')
   }
   let panel = await openUsage()

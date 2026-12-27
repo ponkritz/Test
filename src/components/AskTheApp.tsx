@@ -1,5 +1,5 @@
 import { actionGroups, matchActions, type ActionGroup, type AskSources } from '../askActions'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { adminActions, type Guidance, type HelpContext } from '../askHelp'
 import { pageMeta } from '../pages/registry'
 import { Drawer, EmptyState } from './ui'
@@ -36,7 +36,7 @@ const askSources = (): AskSource[] => {
 const pending = import.meta.glob(['../../docs/changes/*.md', '!../../docs/changes/README.md'], { eager: true, query: '?raw', import: 'default' }) as Record<string, string>
 const changes = [...Object.values(pending), projectDocs.find(doc => doc.file === 'RELEASE-NOTES.md')?.source ?? '']
 let cachedIndex: ReturnType<typeof buildIndex> | undefined
-export function AskTheApp({ nav, onClose, sources, currentKey }: { nav: AskNav; onClose: () => void; sources: () => AskSources; currentKey: string }) {
+export function AskTheApp({ nav, onClose, sources, currentKey, first = '' }: { first?: string; nav: AskNav; onClose: () => void; sources: () => AskSources; currentKey: string }) {
   const groups = actionGroups(sources())
   const [question, setQuestion] = useState('')
   const [turns, setTurns] = useState<Turn[]>([])
@@ -51,6 +51,9 @@ export function AskTheApp({ nav, onClose, sources, currentKey }: { nav: AskNav; 
     setQuestion('')
     input.current?.focus()
   }
+  // NAV-115: the question typed in Search the app is asked at once.
+  const started = useRef(false)
+  useEffect(() => { if (first && !started.current) { started.current = true; ask(first) } })
   const go = (target: AskTarget) => { if (nav.canOpen(target)) { onClose(); nav.open(target) } }
   const openDoc = nav.openDoc
   const hit = (entry: AskHit, key: string) => entry.concept ? <ConceptCard key={key} entry={entry} concept={entry.concept} nav={nav} go={go} onClose={onClose} /> : <PassageCard key={key} entry={entry} nav={nav} go={go} onClose={onClose} />

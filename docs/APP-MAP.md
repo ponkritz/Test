@@ -50,7 +50,7 @@ code, and its requirement areas. The chart above is drawn from these tables.
 
 | Part | Connected to | Set up in | Code | Requirements |
 |---|---|---|---|---|
-| Ask the app and search | Guide, pages, settings; offline | — | `askTheApp.ts`, `AskTheApp.tsx` | HLP, NAV, TOUR |
+| Ask the app and search | Guide, pages, settings, work items | — | `askTheApp.ts`, `appSearch.ts` | HLP, NAV, TOUR |
 | Charts and formulas | Dashboards, Insights, release tables | On the page | `InsightCharts.tsx`, `onDemandFormula.ts` | CHT, QFC |
 | Publishing | A page as one HTML file | On the page | `publishReport.ts` | PUB |
 | Speed of connections | Fetches from every server | Admin → Capacity & time | `connectionSpeed.ts` | SPD |

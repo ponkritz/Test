@@ -17,12 +17,13 @@ With the synthetic sample loaded and no roles file in force (the demo without Gi
 Implemented in the MVP UI:
 
 - **Menu**: Home, QMS-0025, Data insights, My work, Release Details, Insights, Data & governance and Admin. Each heading can be collapsed; the app remembers it in this browser. IDs: NAV-58.
-- **Search pages and settings** (Ctrl K), Ask the app and the search on Home find every page, tab, document and setting. IDs: NAV-105, ADM-03.
+- **Search the app** (Ctrl K), Ask the app and the search on Home find every page, tab, document and setting. IDs: NAV-105, ADM-03.
 - **Epics** are chosen everywhere with one searchable list, "#id title". IDs: UI-85.
 - **Section index**: Documentation and Design defaults list their sections on the left, in groups with a filter. IDs: UI-63.
 - **Team Capacity** (formerly the Dashboard): pick the period, then see the team's planned and actual hours, utilization and releases for that period. IDs: CAP-35, CAP-36, CAP-37, CAP-40, CAP-41, CAP-42, CAP-43, CAP-44, CAP-45, CAP-46, CAP-47, OV-15, OV-16.
 - **Backlog Health** (what the Scrum Master needs from the backlog): open work in Sprints that have ended, Features without DoD, unassigned work — for everyone, with CSV export
 - **People & access** (Admin): each person's Azure DevOps name, work email, roles and rights in one place. IDs: CAP-49, CAP-57, CAP-59, CON-104, CON-130, CON-131, CON-132, CON-133, CON-134.
+- **Search the app**: a search bar on every page finds pages, settings, work items and answers to common problems (NAV-113…NAV-115).
 - **Roles and access**: the roles Admin, Product Owner, People Manager, Scrum Master and Team Member decide which menu areas a person sees and what they may do.
 - **People**: the people read from Azure DevOps, with their region, capacity and role. Admins can add details that Azure DevOps does not hold. IDs: CAP-58, CAP-59, CAP-60, CAP-61, CAP-62, CON-135.
 - **View as** (Admins only): see the app as one person or one role sees it. Nothing is saved while you view as someone else.

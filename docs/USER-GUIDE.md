@@ -293,7 +293,18 @@ On a phone the menu is behind **☰** at the top left; it closes when you choose
 - The **theme** button: **Auto → Light → Dark**.
 - **Ask the app**: ask how to do something, where to find it or what the app can do (below).
 - **Top bar on a phone**: the data status with ↻, the theme and your profile open from the **⋯** button beside the page name.
-- Your **profile** (your initial): My settings, Look & feel, Classic / Tile view, View as… (Admins), Search pages and settings (**Ctrl K**, **⌘ K** on a Mac), Customize menu, **Take the tour** and **User guide**.
+- Your **profile** (your initial): My settings, Look & feel, Classic / Tile view, View as… (Admins), Search the app (**Ctrl K**, **⌘ K** on a Mac), Customize menu, **Take the tour**, **User guide** and **Troubleshooting**.
+- **The search bar** (next to the page name) finds pages, settings, work items and answers (see [Search the app](#search-the-app)).
+
+### Search the app
+
+Click **Search the app…** at the top of any page, or press **Ctrl K** (**⌘ K** on a Mac). Type what you look for:
+
+- **A page, a tab or a setting:** by its name or by what it is about. Added pages, streams and Windchill exports are found too.
+- **A work item:** its number (**#1234**) or words of its title. It opens in Azure DevOps. The search looks in the data fetched last. With *My Tasks* but not the backlogs, you find your own items.
+- **A problem:** the matching questions of the Troubleshooting chapter. Click one to read its answer.
+
+**Enter** opens the first result; **↓** and **↑** move over the results. **Ask the app: “…”** asks the documents your words. You see only what you may open, and nothing you type leaves your computer. *NAV-113…NAV-115*
 
 ### Ask the app
 
@@ -1127,7 +1138,7 @@ Admin holds the setup the team shares; My settings holds your own.
 
 - **Overview:** what is left to set up and which shared changes are not in Git yet.
 - **Settings on a page:** the ⚙ of a page lists the settings it uses.
-- **Search pages and settings:** finds any page, tab, document or setting by name (Ctrl K).
+- **Search the app:** finds any page, tab, document or setting by name (Ctrl K).
 - **Whom it affects:** a chip on each section says so: you, this computer or everyone.
 - **My settings:** your work email, servers and PATs, Git storage and your own views, from your profile menu.
 
@@ -2484,7 +2495,7 @@ A report page is published now only: it has no schedule. The pop-up shows the es
 
 The **Admin** group holds the shared setup in nine pages, in this order: **Overview**, **Streams**, **Feature setup**, **PO & Team mapping**, **People & access**, **Capacity & time**, **Pages & reports**, **Design defaults** and **Data & history**. You see a page when your roles hold a right for one of its sections. Each section has a chip that says whom a change affects. Admin opens on the Overview.
 
-**Where the former pages went.** Search pages and settings finds a setting by its former name too, and a page you had open before opens in its new place. The list of old and new places is in the Technical design. *SET-26…SET-29*
+**Where the former pages went.** Search the app finds a setting by its former name too, and a page you had open before opens in its new place. The list of old and new places is in the Technical design. *SET-26…SET-29*
 
 **Confirmations.** Before the app removes, resets, discards or writes something on one click, it asks in its own pop-up, never in a browser box: the question, what will happen, then **Cancel** and the action named after what it does (for example **Remove server**, **Discard changes**). Cancel, × and Escape leave everything as it was; a click beside the pop-up does not close it; Enter takes the action. *UI-84*
 
@@ -2510,9 +2521,9 @@ The pages with settings also have a **⚙** at the top right, named *Settings fo
 
 You see only the settings you may change; a Team Member sees no ⚙. In View as, the pop-up is read only. The ⚙ is not printed or exported. *SET-46…SET-54*
 
-### Overview and Search pages and settings
+### Overview and Search the app
 
-**Admin → Overview** lists what is left to set up (with a link to each setting), the shared changes not yet saved to Git (with **Save to Git**) and, for those allowed *Shared setup in Git*, the latest changes. **Search pages and settings** (**Ctrl K**) finds any setting by name.
+**Admin → Overview** lists what is left to set up (with a link to each setting), the shared changes not yet saved to Git (with **Save to Git**) and, for those allowed *Shared setup in Git*, the latest changes. **Search the app** (**Ctrl K**) finds any setting by name.
 
 ![Admin → Overview](user-guide/images/admin-overview.png)
 
@@ -2784,7 +2795,19 @@ Tool Owners and Admins set how tables and page filters look the first time for e
 
 ## Troubleshooting and FAQ
 
+Find the group, then your problem. To get here fast, open your profile (your initial) and choose **Troubleshooting**, or press **Ctrl K** and type the problem. *NAV-115*
+
+### Connect and fetch data
+
 **"Could not fetch from Azure DevOps" or a 401 / 403 error.** Your PAT is missing, wrong, expired or lacks a scope. Get started opens by itself with the reason: paste a new PAT for that server in **My settings → Connections** and press **Fetch now**. The Time Writing PAT needs Work Items (Read & Write) and Project and Team (Read).
+
+**New or changed items from Azure DevOps are not shown.** Press **↻ Refresh** in the top bar. It fetches every connection again; the chip next to it says how old the data is.
+
+**A stream shows — instead of a number.** The stream is not set up, not fetched or not imported yet; the reason is written next to it. Refresh or import it. A 0 always means: no release in that month.
+
+**A Windchill export page shows old releases.** Its data comes from the file last imported. Choose **⋯ → Upload latest export…** on the page and pick the new CSV.
+
+### Rights and saving
 
 **Every button is greyed out and a notice says the app is read only.** The roles have not been loaded. Connect Git storage (**My settings → Connections**) with your GitHub token. If the repository has no roles yet, **Set up roles**.
 
@@ -2794,27 +2817,51 @@ Tool Owners and Admins set how tables and page filters look the first time for e
 
 **My changes are not written to Azure DevOps.** The synthetic sample is loaded (the banner says so): refresh from Azure first. On-premises servers are always read only.
 
+**"Newer data in Git".** A colleague saved data this page uses. Press **Load the newer data**.
+
+**I am not sure my hours were saved.** Open **Background jobs** in the top bar. It lists every save with its result; a failed one says why.
+
+### Time Writing
+
+**I cannot change Planned or Actual hours.** The month is past its last day. By default the plan closes after the 5th of the month and the actuals after the 4th of the next month. Ask an Admin to open the month (Admin → Capacity & time → Month locks).
+
+**My Capacity is lower than expected.** Your leave and the public holidays of your region are taken off. When you are not counted for capacity, the Capacity card says why.
+
+### Numbers and reports
+
+**Two people see different numbers on Team Capacity.** Compare the tab, the period and the filters first: each person's own are kept. Then press **↻ Refresh** on both computers: the figures come from the Azure DevOps data each one fetched last.
+
+**Pulse Check and a Release page show different numbers.** Compare the period first: each page keeps its own **Period**. With the same period the numbers are the same.
+
+**A release is missing from the count, or I do not expect it.** Open **Counted releases** on Pulse Check: it lists every release behind the numbers with its date and source. Use **Filter by column** to find it. No row means that its data has no date in that month.
+
+**A published HTML file shows a blank page.** The file needs JavaScript: open it in a current browser with JavaScript turned on (some email previews and locked-down viewers block it). Save it to a folder and open it from there.
+
+**The PDF has no page numbers.** Firefox and Safari cannot number pages when printing; use Chrome, Edge or the desktop app.
+
+### Pages and tables
+
+**A page is missing from my menu.** Your role may not include it, or it is hidden. Look in **Customize menu** (profile menu) first. If it is not listed there, ask an Admin for the right.
+
+**PI Review is not on Home.** Its card shows only when the PI review is near. Open the page from the menu, or pin it with **Customize menu** to keep its card.
+
 **A row says "Being edited by …".** Someone else has its lock. Wait until they save or cancel, or until the lock times out (15 minutes without activity by default). A Tool Owner or page co-owner can **Release lock**.
 
 **My edit closed and my changes seem gone.** After a lock timeout your text is kept as a draft in this browser for one day: press **Edit** on the same row and **Restore your draft**.
 
-**"Newer data in Git".** A colleague saved data this page uses. Press **Load the newer data**.
+**A row has gone from an On-Demand table.** Clear the filters first (**Clear column filters**). Then tick **Show hidden rows**: a hidden row can be shown again.
 
-**A published HTML file shows a blank page.** The file needs JavaScript: open it in a current browser with JavaScript turned on (some email previews and locked-down viewers block it). Save it to a folder and open it from there.
-
-**Two people see different numbers on Team Capacity.** Compare the tab, the period and the filters first: each person's own are kept. Then press **↻ Refresh** on both computers: the figures come from the Azure DevOps data each one fetched last.
-
-**The PDF has no page numbers.** Firefox and Safari cannot number pages when printing; use Chrome, Edge or the desktop app.
+### Desktop app and your data
 
 **Windows warns about the installer.** The installer is not code-signed: choose **More info → Run anyway**. On macOS, right-click the app and choose **Open** the first time.
+
+**Where is my data kept?** In this browser or desktop app (the footer's **Force Update** window says where), plus what the team shares in the Git repository. Your tokens and work email are never shared.
 
 #### Updates of the desktop app
 
 The desktop app checks for a newer build at start and every four hours. **Update available** then appears at the bottom right: **Update now** opens the update dialog, **Later** hides it. **Download and install** checks the installer's SHA-256 before it installs. Your data and PATs are kept.
 
 **Force Update** (footer) reloads the newest version of the app's page. It never clears your data, tokens or settings; unfinished work is checked first.
-
-**Where is my data kept?** In this browser or desktop app (the footer's **Force Update** window says where), plus what the team shares in the Git repository. Your tokens and work email are never shared.
 
 ## About this guide
 
