@@ -76,16 +76,9 @@ The full text of each ID is in [KNOWN-ISSUES.md](KNOWN-ISSUES.md) §1. Remove an
 
 | ID | Question |
 |---|---|
-| OI-02, OI-03 | Which month do the actuals deadline and the lock cover, and does an extension open a locked month? |
-| OI-01 | Should "Extend until" write an audit entry? |
-| OI-05 | Should the app warn about invalid capacity values in stored data? |
-| OI-08 | Should stories without a dated iteration move to the current Sprint? |
-| OI-12 | Which Vault field gives the document counts? |
-| OI-27 | Where is Periodic Review / New Validation kept for Tool Validations? |
 | OI-29 | Is it right to take a column's type from its values? |
-| OI-53 | Which right covers each part of the shared planning data? |
 
-**Parked for later:** matching DP releases to Features (OI-14), Undo in History (OI-15), a tile view without the side menu
+**Parked for later:** one box for Search and Ask the app (OI-57), matching DP releases to Features (OI-14), Undo in History (OI-15), a tile view without the side menu
 (OI-16), custom stream gaps (OI-17), a Release view as a page type (OI-18), PI Review Discussions in Git (OI-19), deleted
 Windchill exports (OI-20, OI-21), the old planning file in Git (OI-23), old PowerPoint reviews (OI-24, needs a sample file).
 

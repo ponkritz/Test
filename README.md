@@ -277,7 +277,7 @@ The capacity view on **Pulse Check → Last month** and Team Capacity use the sa
 
 **The PI Review Meeting on screen.** **Open PI Meeting** shows the meeting in the app, one slide at a time. IDs: CON-150, CON-151, KB-294, PIR-106, PIR-168, PIR-180…PIR-189.
 
-**The executive slides.** After the Summary the meeting shows an executive summary per Epic, with the closed, moved and open Features. IDs: LIM-340, OI-27, PIR-51…PIR-62, PIR-85, PIR-208…PIR-210, PIR-239…PIR-241, PIR-242…PIR-245, PIR-246, PIR-247, PIR-248.
+**The executive slides.** After the Summary the meeting shows an executive summary per Epic, with the closed, moved and open Features. IDs: LIM-340, PIR-51…PIR-62, PIR-85, PIR-208…PIR-210, PIR-239…PIR-241, PIR-242…PIR-245, PIR-246, PIR-247, PIR-248.
 
 **Saved Meeting presentation settings are stored in full.** IDs: PIR-200.
 
@@ -361,7 +361,7 @@ The capacity view on **Pulse Check → Last month** and Team Capacity use the sa
 
 **Azure DevOps views.** Each connection can have a view name and a menu entry.
 
-**Git storage for planning data.** Mappings and capacity settings are kept in the Git data repository. IDs: GIT-41, GIT-42…GIT-44, LIM-380.
+**Git storage for planning data.** Mappings and capacity settings are kept in the Git data repository. Save to Git writes only the parts you may change, and names stored values that are not valid. IDs: GIT-41, GIT-42…GIT-44, GIT-69, SET-81, LIM-380.
 
 **Everyone sees what is saved to Git.** The app checks Git every 5 minutes and when you come back to its window.
 

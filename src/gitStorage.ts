@@ -3,7 +3,7 @@ import { assertNotViewingAs } from './viewAs.ts'
 import { askConfirm } from './confirm.ts'
 import type { AppState } from './domain'
 import { normalizeRules, normalizeScopes, type BaselineRule, type ReleaseScope } from './baseline.ts'
-import { normalizeCapacitySettings, normalizeProfiles, type CapacitySettings, type ResourceProfile } from './capacity.ts'
+import { normalizeCapacitySettings, normalizeProfiles, replacedCapacityValues, type CapacitySettings, type ReplacedValue, type ResourceProfile } from './capacity.ts'
 import { normalizeTableDefaults, type TableDefaults } from './tableDefaults.ts'
 import { normalizeReleaseSourceSettings, type ReleaseSourceSettings } from './releaseSettings.ts'
 
@@ -207,7 +207,7 @@ async function contentText(body: ContentsBody, config: GitConfig, token: string,
 }
 
 // Reads the data file. A missing file (with an accessible repository) returns data null so it can be created.
-export async function readPlanningFile(config: GitConfig, token: string, fetchImpl: Fetch = gitFetch): Promise<{ data: PlanningData | null; sha: string | null }> {
+export async function readPlanningFile(config: GitConfig, token: string, fetchImpl: Fetch = gitFetch): Promise<{ data: PlanningData | null; sha: string | null; replaced?: ReplacedValue[] }> {
   const response = await fetchImpl(`${fileUrl(config)}?ref=${encodeURIComponent(config.branch)}`, { headers: headers(token), cache: 'no-store' })
   if (response.status === 404) { await assertReadable(config, token, fetchImpl); return { data: null, sha: null } }
   if (!response.ok) throw await failure(response, config, 'read the data file')
@@ -215,7 +215,7 @@ export async function readPlanningFile(config: GitConfig, token: string, fetchIm
   const body = (await response.json()) as ContentsBody
   const text = typeof body.sha === 'string' ? await contentText(body, config, token, fetchImpl) : null
   if (text == null || typeof body.sha !== 'string') throw new Error(`${config.path} is not a readable file in ${config.owner}/${config.repo}.`)
-  return { data: parsePlanning(text), sha: body.sha }
+  return { data: parsePlanning(text), sha: body.sha, replaced: replacedCapacityValues((JSON.parse(text) as { capacitySettings?: unknown }).capacitySettings) }
 }
 
 // Another JSON file in the same repository and folder as the planning data (e.g. the Azure DevOps views).

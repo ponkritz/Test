@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { canManagePages, canManageStreams, parseAccess, rightsFor, sampleOwnerRights, serializeAccess, type AccessPolicy, type Action, type Area } from './access'
-import { setAppLocationGuard, setBroadcastDoneGuard, setBroadcastsGuard, setPulseSnapshotsGuard, setStreamsGuard, setTableFormulasGuard, type AccessBase } from './accessSave'
+import { setAppLocationGuard, setBroadcastDoneGuard, setBroadcastsGuard, setPlanningRights, setPulseSnapshotsGuard, setStreamsGuard, setTableFormulasGuard, type AccessBase } from './accessSave'
 import { blobSha } from './planningSplit'
 import type { PeopleSave } from './useGitPeople'
 import { guardAzureWrites } from './azureClient'
@@ -65,6 +65,8 @@ export function useAccess(git: GitStorage, azure: AzureWorkspace, viewAs: ViewAs
   // CON-133: Git storage writes the shared stream mapping only for those who may change it (CON-93).
   const streamsAllowed = canManageStreams(current.policy, rights)
   useEffect(() => { setStreamsGuard(streamsAllowed) }, [streamsAllowed])
+  // GIT-69: each part of the shared planning data is saved only with the right of its Admin page.
+  useEffect(() => { setPlanningRights(!current.policy || active ? null : (action) => action === 'streams.manage' ? streamsAllowed : rights.actions.has(action)) })
   // QFC-04: the Formula columns of the tables are written only with the right of Save view for everyone, never in View as.
   const formulasAllowed = Boolean(current.policy) && !active && rights.actions.has('layout.defaults')
   useEffect(() => { setTableFormulasGuard(formulasAllowed) }, [formulasAllowed])

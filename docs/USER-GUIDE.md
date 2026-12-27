@@ -186,6 +186,7 @@ What the team shares lives in a private GitHub repository: the planning data, th
 - Use a **fine-grained GitHub token** for that one repository: **Contents: Read-only** if you only read, **Read and write** if you save (for example rows, charts or people).
 - With a read-only token the app shows the shared data, but saving buttons are greyed out with the reason.
 - **The planning data is one file per part.** Each part has its own file in the folder `setup/`. The first **Save to Git** after the update moves the data there in one commit. Update every computer, because an older app shows the data as it was at the move. After that, a save writes only the files you changed.
+- **Only the parts you may change are saved.** Save to Git leaves out a part when you do not have the right to change it, for example after you restore a backup. The bar names the part. **Load latest from Git** brings back the shared version.
 - The token stays in your browser, like the PAT.
 - **"… was not found, or the token cannot access it."** means your token cannot read the repository, or the branch is wrong. The app keeps everything you had and changes nothing until the token works. Ask for access to the repository.
 
@@ -641,7 +642,7 @@ So you see where a piece of work belongs, while **My Tasks [Board]** shows only 
 **Sprint check** tidies up your work between Sprints.
 
 - **Find current Sprint:** works out today's PI and Sprint from the team's iteration dates.
-- **Move to current PI + Sprint:** lists your User Stories still in a past Sprint and moves them after you confirm.
+- **Move to current PI + Sprint:** lists your User Stories still in a past Sprint and moves them after you confirm. **Stories without a Sprint** (only a PI) are listed too; tick the ones to move.
 - **State checks:** Features and User Stories whose state does not match their children.
 - **Time Writing items:** never counted as work here; open ones without a Sprint can be moved to the current one.
 
@@ -1284,7 +1285,7 @@ A Feature switched off on its own stays off when its Epic is switched on. Closed
 ![Sprint check](user-guide/images/sprint-check.png)
 
 1. **Find current Sprint** works out today's PI and Sprint from the team's iteration dates. When today is between Sprints, it offers the last Sprint that ended (at most 30 days ago), marked "(today is between Sprints)". Before a move writes, the Sprint is checked again: if a new Sprint has started meanwhile, nothing is moved and the result names the Sprint now in use.
-2. **Move to current PI + Sprint** lists your User Stories still in a past Sprint, in the states you choose (**New**, **Active** or **Both**). Confirm to move them.
+2. **Move to current PI + Sprint** lists your User Stories still in a past Sprint, in the states you choose (**New**, **Active** or **Both**). Below them, **Without a Sprint** lists your stories that have only a PI; tick the ones to move. Confirm to move them.
 3. **Time Writing items at the project root** counts your open Time Writing stories and month Tasks of this month and later that are still at the project root, without a Sprint. Choose **Move Time Writing items to the current Sprint…**: a pop-up names the items and the Sprint, and the move runs in Background jobs (only the Iteration Path changes; you need the right to move items to another Sprint).
 4. **State checks** list your Features and User Stories whose state does not match their children. Open a row (**›**) to set a New User Story **Active** right there; an Active Feature in an older PI than its stories offers **Move Feature to <PI>**.
 
@@ -2710,6 +2711,8 @@ To stop it, set **Automatic updates** to **Off** and choose **Save to Git**: not
 2. Change the values and save. A value that cannot be saved, such as an empty field, is refused with the reason.
 3. Save to Git. The save writes only that setting, with one entry in Changes.
 
+A stored value that is not valid, for example after a file was edited by hand, is named at the top of **Capacity** with the value used instead.
+
 The same editor opens from the ⚙ next to a tile on the pages. **Utilization bands** holds **Overloaded above (%)**, **Has capacity below (%)**, **Planning not completed below (% of available)** and **Actuals not completed below (% of plan)**; the last two (50 by default) drive Team Capacity's Plan status and Actual status.
 
 **Calculation profiles.** The built-in profiles are **v1 — Old Calculation**, **v2 — Current** and **v3 — Current with standard deductions**. v3 is the default: it takes the standard deductions off every capacity figure. For example, 184 h − 40 h holidays − 10 h deductions = 134 h. An Admin changes the default with **Make default**.
@@ -2787,7 +2790,7 @@ The team's shared design is the Admin page **Design defaults** (after Pages & re
 
 1. Open **Admin → Data & history → Backup and restore**.
 2. Choose **Export current JSON backup** and keep the file.
-3. To restore, choose the file, tick the box and choose **Restore this backup**.
+3. To restore, choose the file, tick the box and choose **Restore this backup**. Capacity values in the file that are not valid are named first, with the value used instead.
 
 ### Save view for everyone (tables)
 

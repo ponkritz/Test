@@ -359,7 +359,7 @@ export function featuresPerGroupSlides(meeting: Meeting, sections: readonly { la
 // PIR-54, PIR-242…PIR-245, PIR-248: Releases in the PI — per ticked stream its Completed and Supported releases, a column
 // per month of the PI ("C / S") and its breakdown by its own category; a total row. Layout exception (PIR-109): the
 // table (up to 9 columns, a 3-line Breakdown) does not fit at half width, so the chart is full width above it.
-export const releasesNote = 'Completed and Supported as each stream’s Release page and Pulse Check count them, each release once over the PI, in the first month of the PI it is counted in; a release counts in a month of the PI — a month whose 15th day is inside the PI’s dates. Supported “—”: the stream has no Supported count. Breakdown: the Completed releases by the stream’s own category — Release Classification, Type of Release (Interoperability) or Validation type (Tool Validations).'
+export const releasesNote = 'Completed and Supported as each stream’s Release page and Pulse Check count them, each release once over the PI, in the first month of the PI it is counted in; a release counts in a month of the PI — a month whose 15th day is inside the PI’s dates. Supported “—”: the stream has no Supported count. Breakdown: the Completed releases by the stream’s own category — Release Classification or Type of Release (Interoperability); a stream without one, such as Tool Validations, shows “—”.'
 export const unnumberedNote = 'A release without a number x.y.z.w cannot be classified and counts as not classified.'
 export const oldReleasesWhy = 'Built before 13 Dec 2026: rebuild the meeting for Supported and the months.'
 type StreamRow = MeetingExec['releases'][number]
@@ -369,8 +369,9 @@ const isCount = (value: unknown): value is number => typeof value === 'number' &
 function breakdownText(entry: StreamRow): string {
   if (entry.releases == null) return entry.why ? `— (${entry.why})` : '—'
   const found = entry.breakdown && typeof entry.breakdown === 'object' ? entry.breakdown : undefined
-  if (!found) return entry.classWhy ? `— (${entry.classWhy})` : [...(Array.isArray(entry.classes) ? entry.classes : []).map(([name, count]) => `${name} ${count}`), ...(entry.unclassified ? [`not classified ${entry.unclassified}`] : [])].join(' · ') || '—'
-  if (!found.label) return found.why ? `— (${found.why})` : '—'
+  if (!found) return entry.classWhy && !entry.classWhy.startsWith('Periodic Review / New Validation') ? `— (${entry.classWhy})` : [...(Array.isArray(entry.classes) ? entry.classes : []).map(([name, count]) => `${name} ${count}`), ...(entry.unclassified ? [`not classified ${entry.unclassified}`] : [])].join(' · ') || '—'
+  // A meeting built before Tool Validations had only its count says that the kind was not known: "—" now.
+  if (!found.label) return found.why && !found.why.startsWith('Periodic Review / New Validation') ? `— (${found.why})` : '—'
   const values = [...found.counts.map(([name, count]) => `${name} ${count}`), ...(found.unclassified ? [`${found.label === typeLabel ? 'no type' : 'not classified'} ${found.unclassified}`] : [])]
   return values.length ? `${found.label}: ${values.join(' · ')}` : '—'
 }

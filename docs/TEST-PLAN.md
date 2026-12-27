@@ -770,9 +770,9 @@ Cases marked **UAT** are also run in acceptance testing.
 |---|---|---|
 | Before M-05 23:59:59, no record | open | open |
 | At M-05 23:59:59 exactly | locked | open |
-| After M-05, extension M-10, now M-07 | open | open |
+| After M-05, M's own last day M-10, now M-07 | open | open |
 | Explicit planning lock, before M-05 | locked | open |
-| Explicit lock + active extension | locked (see OI-03) | — |
+| Locked early, own last day still to come | locked | — |
 | At (M+1)-05 23:59:59, no record for M+1 | locked | locked |
 | Task tagged ad-hoc, planning open | disabled | open |
 
@@ -869,6 +869,8 @@ Cases marked **UAT** are also run in acceptance testing.
 **TC-ATM-26 Sprint check lists Time Writing items, not counted** — Req ATM-33, ATM-07, ATM-29, ATM-30 — L1 `time-writing-sprint.test.mjs` ("ATM-33, CON-152: a Time Writing item is a Time Writing story or a month Task — the one predicate (TC-ATM-26, TC-CON-112)", "ATM-33: Sprint check counts no Time Writing item — not moved, no state rule triggered or satisfied — but lists them in the State checks tree (TC-ATM-26)", "ATM-33: an Active Feature whose only Active User Story is its Time Writing story is flagged; the tree lists that story (TC-ATM-26)"); E2E `time-writing-sprint.e2e.mjs` ("TC-BKL-50: …"): a Time Writing story in a past Sprint is not in the Move list. An Active Time Writing story under a New Feature gives no "should be Active too" check. The Active Feature #500 whose only Active story is its Time Writing story #501 is the one check; Choose a User Story lists #501 with the pill "Time Writing · not counted" and no button, and the work story #502 with Set User Story to Active. State checks count neither a Time Writing story nor a month Task as a child. A Time Writing story in a later PI causes no PI mismatch. A work User Story holding a month Task counts as work.
 
 **TC-ATM-27 Training on My Tasks [Board]** — Req ATM-34, ATM-04 — L1 `my-work.test.mjs` ("TC-ATM-27: training under the absence Epic is pending work on the board — stories, their Tasks and the Feature holding them; leave stays out (ATM-34)", "TC-ATM-27: without the training option nothing under the absence Epic is pending; move candidates, tasks missing and state checks are unchanged (ATM-34)", "TC-ATM-27: a Feature under the absence Epic opens to its training stories only (ATM-34)") ; E2E `board-training.e2e.mjs` ("TC-ATM-27: My Tasks [Board] lists my training story, its Task and my Feature under the Team Holidays and Training Epic; PTO and Sick Leave stay off")
+
+**TC-ATM-28 Stories without a Sprint** — Req ATM-35 — **UAT** — L1 `my-work.test.mjs` ("move candidates: only my pending User Stories in a past Sprint; current, future and undated left alone"); E2E `sprint-gap-last-ended.e2e.mjs` ("TC-NAV-59: …", step 3). Pre: my New story has only the PI as iteration. Steps: 1. Press Find current Sprint. 2. Tick the story. Expected: it is listed under **Without a Sprint**, not ticked; Move is greyed out until it is ticked, then says "Move 1 item".
 - Pre: under the Team Holidays and Training Epic, a pending Feature assigned to me that holds, all assigned to me and pending: a training User Story ("training" in its title, or a Training / NPRA tag) with a Task; the standard story "<Name> | Training | Time Writing"; a PTO, a Sick Leave and an Unplanned Leave User Story, each with a Task; plus a leave User Story of another person. A second person has a Feature under the Epic that holds only leave. Note the board's Pending work and the My dashboard figures without the training items.
 - Steps:
   1. Open My Tasks [Board] as me; read Pending work and the chip counts; go through the chips All, Feature, User Story, Auto Time Writing US and Task.
@@ -899,14 +901,14 @@ Cases marked **UAT** are also run in acceptance testing.
   - The full refresh follows when the pop-up of BKL-39 closed several items, a Feature was set to Active with it, related items were closed with it or a write failed (SPD-10, TC-SPD-08).
   - A state the process rejects shows Azure's error.
 
-**TC-ATM-04 Current Sprint and move** — Req ATM-07…09, OI-08 — **UAT**
+**TC-ATM-04 Current Sprint and move** — Req ATM-07…09 — **UAT**
 - Pre: TD-02a with S3 (past), S4 (future) and S5 (PI only).
 - Steps:
   1. Press "Find current Sprint".
   2. Choose the target.
   3. Untick nothing and press Move.
 - Expected:
-  - Only S3 is offered. S4, S5, Features and Tasks are not.
+  - Only S3 is offered, ticked. S5 is listed apart, not ticked (TC-ATM-28). S4, Features and Tasks are not listed.
   - After confirmation only S3's Iteration Path changes, and the result shows "1 moved"; S3 leaves the list at once without "Refreshing data…" and without a new fetch of the Time Writing connection (SPD-09, TC-SPD-07). When a move failed, the failed count is shown and the connection is fetched again (SPD-10, TC-SPD-08).
   - With no dated current Sprint, the ATM-07 message shows.
 
@@ -1764,6 +1766,8 @@ Every save of People and access is such a queued, merged save too: one commit of
 **TC-GIT-62 Git history** — Req GIT-67 — L1 `servers-and-git-history.test.mjs` ("GIT-67: a change shows its app user and email, else the commit’s own author; the app’s stamps are left out of the text (TC-GIT-62)", "GIT-67: read only, 100 at a time, everything or one file beside the planning data (TC-GIT-62)"); E2E `servers-and-git-history.e2e.mjs` ("TC-GIT-62: Git history lists every save with its owner and email; the file filter and the search narrow it"). Opened in Admin → Data & history → Git history.
 
 **TC-GIT-63 Details of a save, own changes first** — Req GIT-68 — L1 `servers-and-git-history.test.mjs` ("GIT-68: a save lists its changes in the commit message; no line can name another saver (TC-GIT-63)", "GIT-68: only the changes since the last save, of the parts written (TC-GIT-63)", "GIT-68: my changes by email, else by name (TC-GIT-63)"); E2E `servers-and-git-history.e2e.mjs` ("TC-GIT-63: Git history opens on my changes with the unsaved ones on top; the save writes its details; Everyone shows all"). A former link to Changes opens Git history (TC-SET-15).
+
+**TC-GIT-64 Only the parts you may change** — Req GIT-69 — **UAT** — L1 `planning-split.test.mjs` ("TC-GIT-64: a save writes only the parts the person may change, keeps the others as loaded and names them (GIT-69)"); E2E `planning-split.e2e.mjs` ("TC-GIT-64: …"). Pre: an Admin role without the capacity rights; a backup with other capacity settings and other Table defaults. Steps: 1. Restore the backup. 2. Open Admin → Overview. 3. Save to Git. Expected: the bar names Capacity settings as left out; only `setup/table-defaults.json` is written; the bar then offers Load latest from Git; Background jobs name the part left out.
 - Pre: an export and a second export (Supplier Docs) in Git and in the menu.
 - Steps: ⋯ → Remove this export…; a newer version of both is saved to Git; the browser's clock moves on 61 seconds (the E2E uses `page.clock`; a stream page checks Git at most once a minute, GIT-62); open Admin → Streams; restart.
 - Expected: the removed export stays out of the menu and its file is not read again, also not at start. After Admin → Streams the background job "Windchill exports from Git" says "Loaded: wc-supplier-docs", without the removed export. After the restart the file of Supplier Docs is read and it is in the menu. (KB-372, KB-374)
@@ -1862,17 +1866,8 @@ Browser check: in View as, with the synthetic sample, with a read-only token and
   3. Set valid values and Save Utilization bands.
 - Expected:
   - Each link scrolls to its section.
-  - Step 2 is refused with "Has capacity below must be lower than Overloaded above." and nothing is stored (TC-SET-32). Values read from the saved planning data or a backup are still replaced by 80 and 100 (SET-03, OI-05).
+  - Step 2 is refused with "Has capacity below must be lower than Overloaded above." and nothing is stored (TC-SET-32). Values read from the saved planning data or a backup are still replaced by 80 and 100 (SET-03) and named (SET-81, TC-SET-50).
   - Step 3 writes the audit "Update"/"CapacitySettings" with the detail "Utilization bands: overloaded above …%, has capacity below …%".
-
-**TC-SET-02 Period control** — Req SET-05, SET-06, OI-01, OI-02
-- Steps:
-  1. Lock and unlock planning with a reason.
-  2. Set Extend until.
-- Expected:
-  - Each toggle is audited, with the reason as the detail.
-  - The extension is stored as the chosen date at 23:59:59.
-  - The Monthly page reflects it per TC-MON-03.
 
 **TC-SET-03 Resources** — Req SET-07…09, CAP-09
 - Steps:
@@ -1963,6 +1958,8 @@ Stored keys, {GroupName} / {GroupShort}, General / Misc and test names keep the 
 **TC-SET-46 No Release counts page** — Req SET-70 — L1 `admin-pages.test.mjs` ("SET-28: every former page and section opens where it lives now (TC-SET-15)"), `page-settings.test.mjs` ("SET-52: the settings each page lists, in order — individual settings, not Admin sections"); E2E `admin-seven-pages.e2e.mjs` ("TC-SET-13: …": Streams has Stream mapping and Bulk creation), `targeted-settings.e2e.mjs` ("TC-SET-37: …": no ⚙ on the stream panels); browser check: Role rights has no "Enter release counts"; an old link to Release counts opens Stream mapping.
 
 **TC-SET-47 Bulk creation in one place** — Req SET-71, QV-59 — **UAT** — L1 `admin-pages.test.mjs` ("SET-28: every former page and section opens where it lives now (TC-SET-15)"), `admin-overview.test.mjs` ("Search the app: by name or what it affects, every page reachable (ADM-03, TC-ADM-01)"); E2E `shell.e2e.mjs` ("TC-QV-40: Streams → Bulk creation — shared and my own Epic per stream in one table, mine used").
+
+**TC-SET-50 Stored values that are not valid** — Req SET-81, SET-03 — L1 `planning-split.test.mjs` ("TC-SET-50: capacity values read from Git that are not valid are named with the value used (SET-81)"); E2E `planning-split.e2e.mjs` ("TC-GIT-64: …", the restore names "Last day to update the plan: 40 is not valid, 5 is used"). Browser check: with such a value in Git, Background jobs and Admin → Capacity & time → Capacity name it.
 - Steps: as a Team Member open Admin → Streams → Bulk creation; enter your own Epic for Interoperability and Save; then as a Tool Owner look at the same table.
 - Expected: one table with Stream, Shared, Mine and Used; Shared is read only for the Team Member; Used shows your Epic with "mine"; My settings has no bulk creation section; the bulk creation dates show only for the Tool Owner.
 
@@ -5255,7 +5252,7 @@ UAT: on the released build the Scrum Master ticks the team's applicable Epics, t
 - No request leaves the file; no page error.
 UAT: on the released build the Scrum Master conducts the meeting of the current PI and checks each stream's Completed, Supported and month figures against its Release page and Pulse Check, and the .pptx table against the HTML slide.
 
-**TC-PIR-341 Each stream's breakdown by its own category** — Req PIR-248, PIR-210, PIR-43 — L1 `pi-meeting-repeat-releases.test.mjs` ("TC-PIR-341: each stream’s breakdown by its own category — Release Classification, Type of Release (IOCC, "Like IOCC"), Tool Validations "—" with the OI-27 reason, the unnumbered "not classified", Windchill "—", no list"). Pre: custom streams Ops ("Like IOCC") and Rigs (like Tool Validations); IOCC releases of types `<b>Software</b>` (2), Service (1) and none (1); DP releases 2.0, 2.0, 2.1 and "none"; S&S IT (Windchill); Platform without a Release Classification list. Expected cells: "Type of Release: &lt;b&gt;Software&lt;/b&gt; 2 · Service 1 · no type 1" (by count then name, escaped); "Release Classification: Major 2 · Minor 1 · not classified 1"; Rigs "— (Periodic Review / New Validation: where these values are kept is not known yet.)" (OI-27); S&S IT "—" with no note; Platform "— (No Epic of Platform has a Release Classification list (Admin → Feature setup).)". Ops is counted by Type of Release. Browser check: TC-PIR-340 (the Breakdown column).
+**TC-PIR-341 Each stream's breakdown by its own category** — Req PIR-248, PIR-210, PIR-43 — L1 `pi-meeting-repeat-releases.test.mjs` ("TC-PIR-341: each stream’s breakdown by its own category — Release Classification, Type of Release (IOCC, "Like IOCC"), Tool Validations by count only ("—"), the unnumbered "not classified", Windchill "—", no list"). Pre: custom streams Ops ("Like IOCC") and Rigs (like Tool Validations); IOCC releases of types `<b>Software</b>` (2), Service (1) and none (1); DP releases 2.0, 2.0, 2.1 and "none"; S&S IT (Windchill); Platform without a Release Classification list. Expected cells: "Type of Release: &lt;b&gt;Software&lt;/b&gt; 2 · Service 1 · no type 1" (by count then name, escaped); "Release Classification: Major 2 · Minor 1 · not classified 1"; Rigs "—" with no note; S&S IT "—" with no note; Platform "— (No Epic of Platform has a Release Classification list (Admin → Feature setup).)". Ops is counted by Type of Release. Browser check: TC-PIR-340 (the Breakdown column).
 
 **TC-PIR-342 Topics for discussion takes the reviewed Features whose advice shows Learnings or Struggles** — Req PIR-246, PIR-194, PIR-60, PIR-195 — L1 `pi-meeting-repeat-releases.test.mjs` ("TC-PIR-342: Topics takes only the advice meaning Discuss during Meeting — a renamed built-in value counts; Learnings-only, Struggles-only, offline, none and not reviewed do not", the earlier name); `pi-review-advice.test.mjs` (TC-PIR-263). Pre: Ana Silva's Features 501 (show both), 502 (renamed value "Talk it through", show both), 503 (Learnings only), 504 (Struggles only), 505 (Review Offline), 506 (no advice), 507 (show both, not reviewed), 508 (the built-in "Discuss during Meeting" without a stored meaning). Expected: Topics takes the reviewed Features whose advice shows the Learnings, the Struggles or both, and only the parts the advice shows (PIR-281). On the Learnings colour: "both point" 501, "renamed point" 502, "learnings only" 503, "words" 508; on the Struggles colour: "struggles only" 504. Each Features cell starts with the Feature ID, "#501 Feature 501" (PIR-296). 505, 506 and 507 stay out; with only those the slide says "No point was raised in a review whose advice shows Learnings or Struggles." The Summary's "Discuss" counts are unchanged (LIM-568).
 
@@ -7280,6 +7277,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | ATM-32 | TC-ATM-25 |
 | ATM-33 | TC-ATM-26, TC-BKL-50 |
 | ATM-34 | TC-ATM-27 |
+| ATM-35 | TC-ATM-28 |
 | BKL-01…03, BKL-12 | TC-BKL-01, TC-BKL-34 |
 | BKL-04…09, BKL-11 | TC-BKL-02, TC-NAV-59 (BKL-08) |
 | BKL-10 | TC-BKL-03, TC-ATM-11 |
@@ -7513,7 +7511,6 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | GIT-05, GIT-07, GIT-11 | TC-GIT-03 |
 | GIT-09, GIT-10 | TC-GIT-04 |
 | SET-01…04 | TC-SET-01 |
-| SET-05, SET-06 | TC-SET-02 |
 | SET-07…09 | TC-SET-03 |
 | SET-13 | TC-SET-05 |
 | SET-16 | TC-SET-06 |
@@ -8538,6 +8535,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | GIT-63 | TC-GIT-61 |
 | GIT-67 | TC-GIT-62 |
 | GIT-68 | TC-GIT-63 |
+| GIT-69 | TC-GIT-64 |
 | SET-20 | TC-SET-10, TC-CON-79 |
 | SET-21 | TC-SET-11 |
 | SET-22 | TC-SET-11 |
@@ -8572,6 +8570,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | SET-70 | TC-SET-46 |
 | SET-71 | TC-SET-47, TC-QV-40 |
 | SET-80 | TC-SET-27, TC-SET-42 |
+| SET-81 | TC-SET-50 |
 | LST-01 | TC-LST-01, TC-LST-03 |
 | LST-02 | TC-LST-01, TC-LST-08 |
 | LST-03 | TC-LST-01, TC-LST-09 |
@@ -8920,13 +8919,13 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09, TC-FET-12, TC-FET-15, TC-FET-16 |
 | UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-MON-11, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-31, TC-BKL-33, TC-NAV-51, TC-SPD-07, TC-SPD-08, TC-MON-12, TC-MON-13, TC-BKL-55 |
 | UC-05 | TC-FET-11, TC-FET-13, TC-FET-14 |
-| UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-BKL-31, TC-BKL-32, TC-SPD-07, TC-SPD-08, TC-NAV-59 |
+| UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-ATM-28, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-BKL-31, TC-BKL-32, TC-SPD-07, TC-SPD-08, TC-NAV-59 |
 | UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-BKL-51, TC-UI-35, TC-SET-37, TC-MON-12, TC-BKL-52, TC-BKL-53, TC-BKL-54, TC-BKL-55, TC-BKL-56, TC-NAV-59 |
 | UC-08 | TC-QV-119, TC-CON-169, TC-QV-118, TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55, TC-QV-56, TC-STR-11…16, TC-QV-86…90, TC-QV-94, TC-CON-124, TC-CON-126, TC-TVL-64, TC-TVL-66, TC-NAV-64, TC-UI-56, TC-UI-58, TC-UI-67, TC-UI-61, TC-UI-60 |
 | UC-09 | TC-OV-11…15, TC-CAP-82, TC-CAP-83, TC-CAP-84, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32, TC-UI-33, TC-CAP-54, TC-CAP-55, TC-UI-34, TC-CAP-56, TC-CAP-57, TC-UI-66 |
 | UC-10 | TC-OV-11 (Months, Streams) |
 | UC-12 | TC-GIT-62, TC-GIT-63, TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44, TC-GIT-45, TC-GIT-47, TC-PERF-04 |
-| UC-14 | TC-CAP-80, TC-SET-46, TC-SET-47, TC-SET-01…06, TC-SET-41, TC-CAP-02, TC-CAP-03, TC-NAV-34, TC-CAP-07, TC-CAP-09, TC-CAP-30, TC-CAP-31, TC-CAP-32, TC-CAP-33, TC-CAP-34, TC-UI-15…17, TC-UI-41, TC-UI-42, TC-UI-45, TC-UI-46, TC-UI-47…55, TC-UI-20, TC-SET-09, TC-SET-10, TC-SET-11, TC-SET-12, TC-SET-13, TC-SET-14, TC-SET-15, TC-SET-16, TC-SET-17…20 (retired), TC-SET-21…24, TC-SET-27, TC-SET-28, TC-SET-26, TC-SET-31…40, TC-SET-42, TC-SET-43, TC-SPD-04, TC-UI-64, TC-UI-65, TC-UI-60 |
+| UC-14 | TC-CAP-80, TC-SET-46, TC-SET-47, TC-SET-50, TC-SET-01, TC-SET-03…06, TC-SET-41, TC-CAP-02, TC-CAP-03, TC-NAV-34, TC-CAP-07, TC-CAP-09, TC-CAP-30, TC-CAP-31, TC-CAP-32, TC-CAP-33, TC-CAP-34, TC-UI-15…17, TC-UI-41, TC-UI-42, TC-UI-45, TC-UI-46, TC-UI-47…55, TC-UI-20, TC-SET-09, TC-SET-10, TC-SET-11, TC-SET-12, TC-SET-13, TC-SET-14, TC-SET-15, TC-SET-16, TC-SET-17…20 (retired), TC-SET-21…24, TC-SET-27, TC-SET-28, TC-SET-26, TC-SET-31…40, TC-SET-42, TC-SET-43, TC-SPD-04, TC-UI-64, TC-UI-65, TC-UI-60 |
 | UC-15 | TC-STO-01…05 |
 | UC-16 | TC-UPD-01, TC-UPD-02, TC-UPD-03 |
 | UC-17 | TC-DSK-01…06, TC-INS-02 |

@@ -31,9 +31,9 @@ import type { HistoryStore } from '../useHistory'
 import { PageLayoutPanel, RememberPanel, StartViewPanel, ThemePanel } from '../components/LookAndFeel'
 import type { StartView } from '../homeTiles'
 import { EmptyState, Info, Modal, Notice, Page, Panel, Pill, SettingsSummary } from '../components/ui'
-import { formatDate, formatHours, monthName } from '../format'
+import { formatDate, formatDateTime, formatHours, monthName } from '../format'
 import { utcToday } from '../businessTime'
-import { azureResources, capacityContext, capacityModel, profileKeyOf, profileOf, type CapacityRoles, normalizeCapacitySettings, normalizeProfiles, resourceRows, standardHoursTotal, type StandardHourLine, type CapacitySettings, type MonthLock, type ResourceProfile, type SharedTimeRule } from '../capacity'
+import { azureResources, capacityContext, capacityModel, profileKeyOf, profileOf, type CapacityRoles, normalizeCapacitySettings, normalizeProfiles, replacedCapacityValues, replacedText, resourceRows, standardHoursTotal, type StandardHourLine, type CapacitySettings, type MonthLock, type ResourceProfile, type SharedTimeRule } from '../capacity'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import type { GitStorage } from '../useGitStorage'
 import { GitSyncBar } from '../components/GitStorage'
@@ -109,6 +109,8 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
   const [capacityMessage, setCapacityMessage] = useState('')
   const [capacityEdit, setCapacityEdit] = useState<CapacityPart | null>(null)
   const capacity = capacityContext(store.state)
+  // SET-81: what this browser or a backup holds; with Git, what was last loaded from it.
+  const replaced = git.connected && git.replacedValues.length && !git.dirty ? git.replacedValues : replacedCapacityValues(store.state.capacitySettings)
   const lockNow = useNow(60000)
   const profiles = capacity.profiles ?? {}
   // Resources (CAP-29…CAP-31): Time Writing people with their figures, plus everyone else who can be given a region and role.
@@ -430,6 +432,8 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
     } as Record<string, ReactNode>,
     capacity: {
       capacity: <>{can('capacity.settings') && <Panel eyebrow="CAPACITY" title="Capacity and absence" info="Used for available hours and utilization. Saved in Git for everyone.">
+        {/* SET-81: stored values that were not valid, with the value used instead. */}
+        {replaced.length > 0 && <Notice tone="warning">{replacedText(replaced)}. {git.connected && !git.dirty ? 'The values come from Git: save a correct value there with Edit… below.' : 'Set a correct value with Edit… below.'}</Notice>}
         {/* CAP-34 (moved here from People, CAP-61): who counts in the month's capacity, and the regional holidays. */}
         {resources.length > 0 && <Notice tone="info"><strong>Capacity in {monthName(month)}: {counted.length} {counted.length === 1 ? 'person' : 'people'}, {formatHours(sumOf((person) => person.available))}h available</strong> = {formatHours(sumOf((person) => person.funded))}h Funded Hours − {formatHours(sumOf((person) => person.absence))}h absence (PTO, sick, unplanned leave, public holidays, other absence){sumOf((person) => person.standardDeductions ?? 0) > 0 ? ` − ${formatHours(sumOf((person) => person.standardDeductions ?? 0))}h standard deductions` : ''}. Actual utilization = Total actual (project work, training, other NPRA, common activities) ÷ Available hours. <Info label="Who counts">Counted: everyone with a {monthName(month)} Time Writing Task (absence included), employed that month (Time tracking started / Left on), not removed. Per person: working days employed × {capacity.hoursPerDay}h (Funded Hours), less absence, the public holidays of their region and the standard deductions when set; never below 0. The team total is the sum.<br />{counted.map((person) => `${person.name} ${formatHours(person.available)}h`).join(' · ') || 'Nobody yet.'}{monthModel.people.some((person) => person.name === 'Unassigned') ? ' · Tasks without an assignee (Unassigned) are not in this total.' : ''}</Info></Notice>}
         {resources.length > 0 && <Notice tone={unmapped.length ? 'warning' : 'info'}>
@@ -462,7 +466,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
         <label>Reason for change<textarea value={reason} onChange={(event) => setReason(event.target.value)} /></label>
         {([['planning', 'Planning', planLockDate(capacity, month), planningLocked(capacity, month, lockNow), 'planOn', 'planLocked'], ['actuals', 'Actuals', actualsLockDate(capacity, month), actualsLocked(capacity, month, lockNow), 'actualsOn', 'actualsLocked']] as const).map(([kind, label, date, locked, dateKey, flagKey]) => {
           const own = capacity.monthLocks?.[month]
-          return <div className="control-card" key={kind}><div><strong>{label} of {monthName(month)}</strong><p>Last day to update: {formatDate(date)}{own?.[dateKey] ? ' (date of this month)' : ' (default)'}{own?.[flagKey] ? ' · locked early' : ''}</p></div>
+          return <div className="control-card" key={kind}><div><strong>{label} of {monthName(month)}</strong><p>Last day to update: {formatDate(date)}{own?.[dateKey] ? ' (date of this month)' : ' (default)'}{own?.[flagKey] ? ' · locked early' : ''}</p>{own?.updatedAt && <p className="muted">Last change of this month: {own.updatedBy || 'unknown'}, {formatDateTime(own.updatedAt)}{own.reason ? ` — ${own.reason}` : ''}</p>}</div>
             <Pill tone={locked ? 'locked' : 'open'}>{locked ? 'Locked' : 'Open'}</Pill>
             <label>Last day to update<input type="date" aria-label={`${label} last day to update of ${monthName(month)}`} value={date} onChange={(event) => event.target.value && setMonthLock({ [dateKey]: event.target.value }, `${label} of ${month} locks after ${event.target.value}`)} /></label>
             {own?.[dateKey] && <button type="button" className="ghost" onClick={() => setMonthLock({ [dateKey]: undefined }, `${label} of ${month}: default lock date`)}>Use default</button>}

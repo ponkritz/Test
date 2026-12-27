@@ -6,6 +6,7 @@ import { absenceKindBy, defaultBucketRules, isNpraTaskBy, isTrainingTaggedBy, is
 import { normalizeInsightThresholds, type InsightThresholds } from './insightThresholds.ts'
 import { storedSpeedThresholds, type SpeedThresholds } from './connectionSpeed.ts'
 // CAP-75: a saved default may be any built-in (v1, v2, v3) or a profile of one's own.
+import { defaultActualsLockDay, defaultPlanLockDay } from './planningLock.ts'
 import { currentProfileId, deductionsProfileId, oldProfileId } from './calculationProfiles.ts'
 import { activeFigureLock, addHours, applyProfile, groupUtilization, type FormulaFigureSet, defaultProfile, emptyCalcInputs, normalizeCalculationProfiles, normalizeFigureLocks, normalizeProfileTerms, profileFormula, type ProfileTerms, type BucketHours, type BucketKey, type CalcInputs, type CalculationProfile, type FigureLock } from './calculationProfiles.ts'
 
@@ -106,6 +107,7 @@ export type ResourceRole = typeof resourceRoles[number]
 // removed (CAP-33): taken out of Admin → People & access → People and out of every capacity figure (their hours too); restorable.
 // CAP-49: email links the person (Azure DevOps display name) to their app access (access.json is keyed by email).
 export interface ResourceProfile { region?: Region; role?: ResourceRole; reportsTo?: string; peopleManager?: boolean; joinedOn?: string; leftOn?: string; listed?: 'team' | 'added'; removed?: boolean; email?: string }
+// An impossible day (2026-13-01) is no day, never an error (KB-413).
 const isDay = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value)
 
 export function normalizeProfiles(value: unknown): Record<string, ResourceProfile> {
@@ -181,7 +183,7 @@ export interface StreamSummary extends StreamLoad { people: number; features: nu
 
 type ThresholdKey = 'absenceEpicId' | 'hoursPerDay' | 'overloadedAt' | 'availableBelow' | 'npraHoursPerMonth'
 // The default Time tracking started: a valid day, '' when cleared, else the built-in default (1 May 2026).
-const defaultJoinedOf = (value: unknown) => value === '' ? '' : typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value) ? value : defaultCapacitySettings.defaultJoinedOn!
+const defaultJoinedOf = (value: unknown) => value === '' ? '' : isDay(value) ? value : defaultCapacitySettings.defaultJoinedOn!
 export function normalizeCapacitySettings(value: unknown): CapacitySettings {
   const input = (value && typeof value === 'object' ? value : {}) as Partial<Record<ThresholdKey, unknown>>
   const number = (key: ThresholdKey, min: number) => { const candidate = Number(input[key]); return Number.isFinite(candidate) && candidate >= min ? candidate : defaultCapacitySettings[key] }
@@ -211,16 +213,35 @@ export function normalizeCapacitySettings(value: unknown): CapacitySettings {
   const withLocks = { ...settings, ...locks, ...(deductions ? { teamCapacityDeductions: deductions } : {}), ...(Array.isArray(standard) ? { standardHours: normalizeStandardHours(standard) } : {}), ...(oldCalcExcludedScopes.length ? { oldCalcExcludedScopes } : {}), ...(calculationProfiles.length ? { calculationProfiles } : {}), ...(defaultProfileId ? { defaultProfileId, ...(raw.defaultChosenWithV3 === true ? { defaultChosenWithV3: true } : {}) } : {}), ...(Object.keys(figureLocks).length ? { figureLocks } : {}), ...(bucketRules ? { bucketRules } : {}), ...(insightThresholds ? { insightThresholds } : {}), ...(connectionSpeed ? { connectionSpeed } : {}), ...(capacityRoles ? { capacityRoles } : {}), ...(profileTerms ? { profileTerms } : {}), ...(actualsNotUpdatedBelow != null ? { actualsNotUpdatedBelow } : {}), ...(planningNotCompletedBelow != null ? { planningNotCompletedBelow } : {}) }
   return withLocks.availableBelow < withLocks.overloadedAt ? withLocks : { ...withLocks, availableBelow: defaultCapacitySettings.availableBelow, overloadedAt: defaultCapacitySettings.overloadedAt }
 }
+// SET-81: the stored capacity values that were not usable, so another value is used instead (normalizeCapacitySettings):
+// each with its name as Admin shows it, the stored value and the value used. A missing value (an older file) is none.
+export interface ReplacedValue { label: string; stored: string; used: string }
+const plain = (value: unknown) => { const text = typeof value === 'string' ? value : JSON.stringify(value) ?? String(value); return text.length > 40 ? `${text.slice(0, 40)}…` : text || 'empty' }
+export function replacedCapacityValues(value: unknown): ReplacedValue[] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return []
+  const raw = value as Record<string, unknown>, used = normalizeCapacitySettings(value)
+  const number = (key: keyof CapacitySettings, label: string, fallback?: number): ReplacedValue[] => {
+    const now = (used[key] as number | undefined) ?? fallback
+    return raw[key] === undefined || (raw[key] !== null && raw[key] !== '' && Number(raw[key]) === now) ? [] : [{ label, stored: plain(raw[key]), used: String(now) }]
+  }
+  return [
+    ...number('hoursPerDay', 'Funded hours per day'), ...number('absenceEpicId', 'Team Holidays and Training Epic'),
+    ...number('overloadedAt', 'Overloaded above (%)'), ...number('availableBelow', 'Has capacity below (%)'), ...number('npraHoursPerMonth', 'NPRA maximum (h)'),
+    ...number('planningNotCompletedBelow', 'Planning not completed below (%)', defaultPlanningNotCompletedBelow), ...number('actualsNotUpdatedBelow', 'Actuals not completed below (%)', defaultActualsNotUpdatedBelow),
+    ...number('planLockDay', 'Last day to update the plan', defaultPlanLockDay), ...number('actualsLockDay', 'Last day to update actuals', defaultActualsLockDay),
+    ...(raw.defaultJoinedOn !== undefined && raw.defaultJoinedOn !== used.defaultJoinedOn ? [{ label: 'Time tracking started', stored: plain(raw.defaultJoinedOn), used: plain(used.defaultJoinedOn) }] : []),
+  ]
+}
+export const replacedText = (list: ReplacedValue[]) => list.map((entry) => `${entry.label}: ${entry.stored} is not valid, ${entry.used} is used`).join('; ')
 const lockDay = (value: unknown) => { const day = Number(value); return Number.isInteger(day) && day >= 1 && day <= 28 ? day : undefined }
-const isLockDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value)
 function normalizeLocks(value: unknown) {
   const input = (value && typeof value === 'object' ? value : {}) as { planLockDay?: unknown; actualsLockDay?: unknown; monthLocks?: unknown }
   const monthLocks: Record<string, MonthLock> = {}
   if (input.monthLocks && typeof input.monthLocks === 'object' && !Array.isArray(input.monthLocks)) for (const [month, raw] of Object.entries(input.monthLocks as Record<string, unknown>)) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || !raw || typeof raw !== 'object') continue
     const entry = raw as Record<string, unknown>, lock: MonthLock = {}
-    if (isLockDate(entry.planOn)) lock.planOn = entry.planOn
-    if (isLockDate(entry.actualsOn)) lock.actualsOn = entry.actualsOn
+    if (isDay(entry.planOn)) lock.planOn = entry.planOn
+    if (isDay(entry.actualsOn)) lock.actualsOn = entry.actualsOn
     if (entry.planLocked === true) lock.planLocked = true
     if (entry.actualsLocked === true) lock.actualsLocked = true
     if (typeof entry.reason === 'string' && entry.reason.trim()) lock.reason = entry.reason.trim().slice(0, 500)

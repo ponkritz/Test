@@ -4,7 +4,7 @@ import { EmptyState, Notice, Page, Panel, Pill, WriteBlocked } from '../componen
 import { useWriteBlock } from '../useCan'
 import { betweenSuffix, sprintRecheck, todaysIterationPairs, readAzureIterations, updateAzureWorkItem, type AzureIteration, type IterationPair } from '../azureDevOps'
 import { capacityContext } from '../capacity'
-import { canActivateHere, isMine, moveCandidates, stateCheckChildren, nextStateFor, stateChecks, type MoveStates, type StateCheck } from '../myWork'
+import { canActivateHere, isMine, moveCandidates, undatedCandidates, stateCheckChildren, nextStateFor, stateChecks, type MoveStates, type StateCheck } from '../myWork'
 import { activateFeatureOf, closeRelated } from '../closeChain'
 import { closeChosen, closeTree, storyCloseRows, type CloseRow, type closeSelection } from '../closeList'
 import { CloseItemsDialog } from '../components/CloseItemsDialog'
@@ -52,6 +52,8 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
   const [pairs, setPairs] = useState<Pair[] | null>(null)
   const [target, setTarget] = useState('')
   const [skipMove, setSkipMove] = useState<Set<number>>(new Set())
+  // ATM-35: the stories without a Sprint chosen to move; none is chosen at first.
+  const [pickMove, setPickMove] = useState<Set<number>>(new Set())
   const [iterations, setIterations] = useState<AzureIteration[]>([])
   const [moveStates, setMoveStates] = useState<MoveStates>('both')
   // ATM-29: State checks as a backlog tree — each row expands to the items below it.
@@ -64,6 +66,9 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
   const blocked = azure.isSample ? 'Synthetic sample data is loaded: changes to Azure DevOps are disabled.' : !config || !pat.trim() ? 'Connect the Time Writing connection (with its PAT) to change items in Azure DevOps.' : ''
   // Both lists in ascending ID order.
   const toMove = (target ? moveCandidates(azure.items, my.me, target, iterations, absenceEpicId, undefined, moveStates) : []).toSorted((a, b) => a.item.id - b.item.id)
+  const clearPicks = () => { setSkipMove(new Set()); setPickMove(new Set()) }
+  const undated = (target ? undatedCandidates(azure.items, my.me, iterations, absenceEpicId, moveStates) : []).toSorted((a, b) => a.item.id - b.item.id)
+  const chosen = [...toMove.filter(({ item }) => !skipMove.has(item.id)), ...undated.filter(({ item }) => pickMove.has(item.id))]
   // State checks over the shown person's Features and User Stories (see stateChecks).
   const checks = my.known ? stateChecks(azure.items, my.me, absenceEpicId) : []
   const checkText: Record<StateCheck['kind'], (check: StateCheck) => string> = {
@@ -130,7 +135,7 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
       const all = await readAzureIterations(config, pat)
       setIterations(all)
       const found = todaysIterationPairs(all) // NAV-59: between Sprints, the last ended Sprint
-      setPairs(found); setTarget(found[0]?.sprint.path ?? ''); setSkipMove(new Set())
+      setPairs(found); setTarget(found[0]?.sprint.path ?? ''); clearPicks()
       if (!found.length) note({ tone: 'error', text: 'No current Sprint found: no team iteration with start and finish dates covering today under a PI.' })
     } catch (failure) { note({ tone: 'error', text: failure instanceof Error ? failure.message : 'Could not read iterations.' }) }
     finally { setBusy('') }
@@ -138,7 +143,7 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
 
   async function moveAll() {
     if (blocked || !config || !target) return
-    const rows = toMove.filter(({ item }) => !skipMove.has(item.id))
+    const rows = chosen
     if (!rows.length || !(await askConfirm({ eyebrow: 'AZURE DEVOPS WRITE', title: `Move ${rows.length} item${rows.length === 1 ? '' : 's'}?`, body: `${rows.length === 1 ? '1 item moves' : `${rows.length} items move`} to ${shortPath(target)} in Azure DevOps.`, action: `Move ${rows.length} item${rows.length === 1 ? '' : 's'}` }))) return
     // A background job: the page stays usable; the top bar shows progress and the result.
     const started = runInBackground('bulk:move', `Move ${rows.length} item${rows.length === 1 ? '' : 's'} to ${shortPath(target)}`, async (progress) => {
@@ -170,14 +175,15 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
         {blocked && <Notice tone="warning">{blocked}</Notice>}
         {log.map((entry, index) => <Notice key={index} tone={entry.tone}>{entry.text}</Notice>)}
         <div className="sprint-full">
-          <Panel className="action-card" eyebrow="SPRINT" title="Move to current PI + Sprint" info="Moves your User Stories in the chosen states from past Sprints to today’s Sprint and its PI. Features, Tasks and Time Writing stories stay.">
+          <Panel className="action-card" eyebrow="SPRINT" title="Move to current PI + Sprint" info="Moves your User Stories in the chosen states from past Sprints to today’s Sprint and its PI. Stories with only a PI are listed too, not ticked. Features, Tasks and Time Writing stories stay.">
             {!pairs ? <button type="button" className="primary" disabled={Boolean(blocked) || busy === 'sprint'} onClick={() => void findSprint()}>{busy === 'sprint' ? 'Reading iterations…' : 'Find current Sprint'}</button>
               : !pairs.length ? <EmptyState title="No current Sprint found." detail="Check the team’s iteration dates in Azure DevOps." />
                 : <>
-                  <div className="view-switch" role="group" aria-label="States to move"><span>States</span><div className="segmented">{([['new', 'New'], ['active', 'Active'], ['both', 'Both']] as const).map(([value, text]) => <button key={value} type="button" aria-pressed={moveStates === value} onClick={() => { setMoveStates(value); setSkipMove(new Set()) }}>{text}</button>)}</div></div>
-                  <label>Target<select value={target} onChange={(event) => { setTarget(event.target.value); setSkipMove(new Set()) }}>{pairs.map((pair) => <option key={pair.sprint.path} value={pair.sprint.path}>{pair.pi.name} › {pair.sprint.name} ({pair.sprint.attributes?.startDate?.slice(0, 10)} – {pair.sprint.attributes?.finishDate?.slice(0, 10)}){betweenSuffix(pair)}</option>)}</select></label>
-                  {toMove.length ? <ul className="pick-list">{toMove.map(({ item }) => <li key={item.id}><label className="check"><input type="checkbox" checked={!skipMove.has(item.id)} onChange={(event) => setSkipMove((current) => { const next = new Set(current); if (event.target.checked) next.delete(item.id); else next.add(item.id); return next })} /><Pill>{item.workItemType}</Pill><ItemLink item={item} /> {item.title}<small>{shortPath(item.iterationPath)}</small></label></li>)}</ul> : <p className="muted">All your pending items are already in this Sprint.</p>}
-                  <div className="button-row"><WriteBlocked reason={moveWhy} /><button type="button" className="primary" title={moveWhy || undefined} disabled={Boolean(blocked) || Boolean(moveWhy) || moving || !toMove.some(({ item }) => !skipMove.has(item.id))} onClick={() => void moveAll()}>{moving ? 'Moving…' : ((count) => `Move ${count} item${count === 1 ? '' : 's'}`)(toMove.filter(({ item }) => !skipMove.has(item.id)).length)}</button></div>
+                  <div className="view-switch" role="group" aria-label="States to move"><span>States</span><div className="segmented">{([['new', 'New'], ['active', 'Active'], ['both', 'Both']] as const).map(([value, text]) => <button key={value} type="button" aria-pressed={moveStates === value} onClick={() => { setMoveStates(value); clearPicks() }}>{text}</button>)}</div></div>
+                  <label>Target<select value={target} onChange={(event) => { setTarget(event.target.value); clearPicks() }}>{pairs.map((pair) => <option key={pair.sprint.path} value={pair.sprint.path}>{pair.pi.name} › {pair.sprint.name} ({pair.sprint.attributes?.startDate?.slice(0, 10)} – {pair.sprint.attributes?.finishDate?.slice(0, 10)}){betweenSuffix(pair)}</option>)}</select></label>
+                  {toMove.length ? <ul className="pick-list">{toMove.map(({ item }) => <li key={item.id}><label className="check"><input type="checkbox" checked={!skipMove.has(item.id)} onChange={(event) => setSkipMove((current) => { const next = new Set(current); if (event.target.checked) next.delete(item.id); else next.add(item.id); return next })} /><Pill>{item.workItemType}</Pill><ItemLink item={item} /> {item.title}<small>{shortPath(item.iterationPath)}</small></label></li>)}</ul> : <p className="muted">None of your pending items is in a past Sprint.</p>}
+                  {undated.length > 0 && <><p><strong>Without a Sprint</strong> (only a PI). Tick the ones to move:</p><ul className="pick-list" aria-label="User Stories without a Sprint">{undated.map(({ item }) => <li key={item.id}><label className="check"><input type="checkbox" checked={pickMove.has(item.id)} onChange={(event) => setPickMove((current) => { const next = new Set(current); if (event.target.checked) next.add(item.id); else next.delete(item.id); return next })} /><Pill>{item.workItemType}</Pill><ItemLink item={item} /> {item.title}<small>{shortPath(item.iterationPath)}</small></label></li>)}</ul></>}
+                  <div className="button-row"><WriteBlocked reason={moveWhy} /><button type="button" className="primary" title={moveWhy || undefined} disabled={Boolean(blocked) || Boolean(moveWhy) || moving || !chosen.length} onClick={() => void moveAll()}>{moving ? 'Moving…' : ((count) => `Move ${count} item${count === 1 ? '' : 's'}`)(chosen.length)}</button></div>
                 </>}
           </Panel>
           {/* BKL-61: the one-off move of the Time Writing items still at the project root to the current PI + Sprint. */}

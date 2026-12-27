@@ -44,8 +44,6 @@ function windchillInput(name: string, stream: StreamDef, months: readonly string
   if (!perMonth.some(({ lines }) => lines.some((line) => line.imported))) return { stream: name, why: `No Windchill export imported for ${labelOf(stream)} (Release Details → ${labelOf(stream)}).`, releases: [] }
   return { stream: name, noClasses: true, sameSupported: true, releases: perMonth.flatMap(({ month, lines }) => lines.flatMap((line) => line.releases.map((release) => ({ key: `${line.name}|${release.key}`.toLowerCase(), release: release.release, name: release.name, month })))) }
 }
-// PIR-248 (b), OI-27: where Tool Validations' Periodic Review / New Validation are kept is not known yet.
-export const toolTypeWhy = 'Periodic Review / New Validation: where these values are kept is not known yet.'
 // PIR-243: months — the months of the PI (piMonths: each month whose 15th day is inside the PI's dates).
 // STR-37: items — the fetched board's work items, for IEN from its Pulse Check source (ienCounting).
 export function meetingReleaseInputs(streams: readonly string[], months: readonly string[], state: ReleaseState, profiles: AzureConnectionProfileSummary[], epicFile: EpicSetupFile | null, windchill?: WindchillInput, items?: readonly AzureWorkItem[]): ReleaseInput[] {
@@ -67,12 +65,12 @@ export function meetingReleaseInputs(streams: readonly string[], months: readonl
     if (notSet && !(stream.models && !stream.custom && models?.result)) return { stream: name, why: `No Release Details data: ${notSet.stream?.noData || (notSet.stream && !notSet.stream.notSetUp ? 'not fetched yet' : 'no connection is set up for it')}.`, releases: [] }
     // PIR-244: a stream whose data has no Supported count (Content / Model Releases, a custom stream "Like DP").
     const noSupported = found.some((entry) => entry.stream?.supported != null) ? '' : stream.models ? 'One count of releases, no Supported (CMR-07).' : 'Counts releases only, no Supported (STR-03).'
-    // PIR-248: IOCC and a custom stream "Like IOCC" by Type of Release; Tool Validations "—" with why (OI-27); the others
+    // PIR-248: IOCC and a custom stream "Like IOCC" by Type of Release; Tool Validations by count only ("—"); the others
     // by the Release Classification of the Epic whose list classifies the stream's releases.
     const bulk = (bulkStreams as readonly string[]).includes(stream.name) ? bulkEpicFor(stream.name as BulkStream, settings.bulkEpics, loadMyBulkEpics()).epicId : undefined
     const epicId = [bulk, ...(epics[name] ?? [])].find((id) => id != null && classificationOf(epicFile, id).values.length > 0)
     const classes = epicId != null ? classificationOf(epicFile, epicId) : undefined
-    const breakdown = stream.rule === 'iocc' ? { byType: true } : stream.rule === 'tool' ? { classWhy: toolTypeWhy } : classes ? { classify: (release: string) => detectClassification(classes, release) } : { classWhy: `No Epic of ${name} has a Release Classification list (Admin → Feature setup).` }
+    const breakdown = stream.rule === 'iocc' ? { byType: true } : stream.rule === 'tool' ? { noClasses: true } : classes ? { classify: (release: string) => detectClassification(classes, release) } : { classWhy: `No Epic of ${name} has a Release Classification list (Admin → Feature setup).` }
     return {
       stream: name,
       // PIR-209: Content / Model Releases — its Azure DevOps releases (the first models.azure of the month) and its model

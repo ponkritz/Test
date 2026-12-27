@@ -1,4 +1,5 @@
-import { accessChangeProblem, accessFile, type AccessPolicy } from './access.ts'
+import { accessChangeProblem, accessFile, type AccessPolicy, type Action } from './access.ts'
+import { partRights, type PlanningPart } from './planningSplit.ts'
 
 // CON-131, CON-132 (AR-002, AR-003): the one way access.json is saved. Every writer (Role rights, the People drawer, the
 // bulk Set access role…, Access for emails not in Azure DevOps) saves through useAccess.save → the People and access
@@ -49,3 +50,9 @@ export function assertCanManageBroadcasts() { if (!broadcastsAllowed) throw new 
 let appLocationAllowed = false
 export function setAppLocationGuard(allowed: boolean) { appLocationAllowed = allowed }
 export function assertCanSetAppLocation() { if (!appLocationAllowed) throw new Error('Not saved: only the Tool Owner (“Manage pages and menu groups”) sets where the app has moved. Nothing was changed.') }
+
+// GIT-69 (PT-26): Save to Git writes a part of the shared planning data only for who may change it on its Admin page
+// (planningSplit.ts partRights), never in View as; useAccess sets the rights, fail closed until a policy is loaded.
+let mayDo: (action: Action) => boolean = () => false
+export function setPlanningRights(may: ((action: Action) => boolean) | null) { mayDo = may ?? (() => false) }
+export const maySavePart = (part: PlanningPart) => partRights[part].some((action) => mayDo(action))

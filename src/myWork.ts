@@ -269,7 +269,7 @@ export function isPastSprint(path: string, iterations: DatedIteration[], date = 
 }
 
 // Move to the current Sprint applies only to my pending User Stories sitting in a past Sprint. Stories already in the
-// current or a future Sprint, in an undated iteration (e.g. only the PI) and all other work item types are left alone.
+// current or a future Sprint, in an undated iteration (only a PI: undatedCandidates) and all other work item types are not in this list.
 // states: which of them to move — New, Active, or both (other pending states are left alone).
 export type MoveStates = 'new' | 'active' | 'both'
 export const matchesMoveStates = (state: string, states: MoveStates) => { const value = state.trim().toLowerCase(); return states === 'both' ? value === 'new' || value === 'active' : value === states }
@@ -277,6 +277,20 @@ export const matchesMoveStates = (state: string, states: MoveStates) => { const 
 // or with Move Time Writing items to the current Sprint (BKL-61).
 export function moveCandidates(items: AzureWorkItem[], me: Me, target: string, iterations: DatedIteration[], absenceEpicId?: number, date = new Date(), states: MoveStates = 'both') {
   return myPendingWork(items, me, absenceEpicId).filter(({ item }) => item.workItemType === 'User Story' && !isTimeWritingItem(item) && matchesMoveStates(item.state, states) && item.iterationPath.trim().toLowerCase() !== target.trim().toLowerCase() && isPastSprint(item.iterationPath, iterations, date))
+}
+
+// ATM-35: an iteration without a Sprint: a PI (or any path above a Sprint), or a listed one without a finish date and with
+// nothing below it. A path the team does not list, and one with no iterations read, is not known and counts as neither.
+export function isWithoutSprint(path: string, iterations: DatedIteration[]) {
+  const key = path.trim().toLowerCase()
+  if (!key) return false
+  if (iterations.some((entry) => entry.path.trim().toLowerCase().startsWith(`${key}\\`))) return true
+  const listed = iterations.find((entry) => entry.path.trim().toLowerCase() === key)
+  return Boolean(listed && !listed.attributes?.finishDate)
+}
+// ATM-35: my pending User Stories with no Sprint, which the person may choose to move; the same stories and states as moveCandidates.
+export function undatedCandidates(items: AzureWorkItem[], me: Me, iterations: DatedIteration[], absenceEpicId?: number, states: MoveStates = 'both') {
+  return myPendingWork(items, me, absenceEpicId).filter(({ item }) => item.workItemType === 'User Story' && !isTimeWritingItem(item) && matchesMoveStates(item.state, states) && isWithoutSprint(item.iterationPath, iterations))
 }
 
 // Everyone in the backlog with an Azure email (for choosing who a new work item is assigned to), sorted by name. A name

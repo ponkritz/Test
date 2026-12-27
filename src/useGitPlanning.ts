@@ -2,8 +2,10 @@
    useGitStorage's own (one hook split into parts): the linter cannot see that and reports what it did not in one hook. */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { useAppStore } from './store'
-import { applyPlanningData, forgetGitStorage, GitConflictError, gitRequestCount, historyUrl, loadGitConfig, loadGitToken, planningData, saveGitConfig, saveGitToken, serializePlanning, validateGitConfig, type GitConfig } from './gitStorage'
-import { blobSha, emptyBase, partLabels, readPlanning, setupFolderName, setupFolderOf, unsavedParts, writePlanning, type PlanningBase } from './planningSplit'
+import { applyPlanningData, forgetGitStorage, GitConflictError, gitRequestCount, historyUrl, loadGitConfig, loadGitToken, parsePlanning, planningData, saveGitConfig, saveGitToken, serializePlanning, validateGitConfig, type GitConfig } from './gitStorage'
+import { maySavePart } from './accessSave'
+import { replacedText, type ReplacedValue } from './capacity'
+import { blobSha, changedParts, emptyBase, keepAllowed, partLabels, readPlanning, setupFolderName, setupFolderOf, unsavedParts, writePlanning, type PlanningBase } from './planningSplit'
 import { adoptCommitted, type PeopleResult } from './peopleSave'
 import { changesSince, withDetails } from './gitHistory'
 import { recordJob } from './backgroundJobs'
@@ -34,10 +36,14 @@ export function useGitPlanning({ store, isSample, config, token, setConfig, setT
   // version and text of each part file: the base of the next Save to Git (only the parts that changed are written).
   const base = useRef<PlanningBase>(emptyBase())
   const [planningMode, setPlanningMode] = useState<PlanningBase['mode']>('none')
+  // SET-81: the capacity values of the last load from Git that were not valid (another value is used instead).
+  const [replacedValues, setReplacedValues] = useState<ReplacedValue[]>([])
   // GIT-68: from when the recorded changes are not yet in Git: the last load or the start of the last save.
   const since = useRef(new Date().toISOString())
   const started = useRef(false)
   const current = serializePlanning(planningData(store.state))
+  // GIT-69: the planning data as last loaded from or saved to Git (null: none there), which the parts left out keep.
+  const loadedData = () => synced ? parsePlanning(synced) : null
   const dirty = connected && synced != null && current !== synced
 
   // quiet (GIT-15): a refresh while the app is open, without the loading state that makes other areas read again.
@@ -51,6 +57,8 @@ export function useGitPlanning({ store, isSample, config, token, setConfig, setT
       // the one read — once the parts exist an older app's save of it is not newer data.
       for (const [path, version] of Object.entries(file.versions)) remember(path, version)
       if (file.mode === 'split') { delete watch.current.seen[target.path]; forget(target.path) } else remember(target.path, file.singleSha)
+      setReplacedValues(file.replaced)
+      if (file.replaced.length) recordJob('git:capacity-replaced', 'Capacity settings in Git with values that are not valid', { text: `${replacedText(file.replaced)}. Correct them in Admin → Capacity & time.`, failed: true })
       if (!file.data) { setSynced(''); setStatus('empty'); setMessage(`${target.path} does not exist yet in ${target.owner}/${target.repo}. Save to create the planning data in ${setupFolderOf(target.path)}/ from the data in this app.`); return true }
       const data = file.data
       since.current = new Date().toISOString()
@@ -100,14 +108,18 @@ export function useGitPlanning({ store, isSample, config, token, setConfig, setT
     if (isSample) { setStatus('error'); setMessage('Synthetic sample data is loaded. Saving to Git is disabled so sample mappings never reach the shared file.'); return }
     setStatus('saving'); setMessage('Saving to Git…')
     try {
-      const data = planningData(store.state)
+      // GIT-69: the parts the person has no right to change are left out, and named.
+      const all = planningData(store.state), loaded = loadedData()
+      const { leftOut } = changedParts(all, loaded, maySavePart)
+      const data = keepAllowed(all, loaded, maySavePart)
+      const left = leftOut.length ? ` Left out, because you do not have the right to change them: ${partLabels(leftOut).join(', ')}.` : ''
       const from = base.current, startedAt = new Date().toISOString()
       // GIT-43, GIT-44: one commit of the part files — all of them the first time, then only those that changed; the
       // single file is never written (it stays as it is, the copy older apps read).
       const paths = Object.keys(from.versions)
       paths.forEach((path) => beginSave(watch.current, path))
       let result: Awaited<ReturnType<typeof writePlanning>>
-      try { result = await writePlanning(config, token, data, from, (written) => withDetails(commitMessage.trim() || 'Update planning data', changesSince(store.state.audits, since.current, written))) } finally { paths.forEach((path) => endSave(watch.current, path)) }
+      try { result = await writePlanning(config, token, data, from, (written) => withDetails(commitMessage.trim() || 'Update planning data', changesSince(store.state.audits, since.current, written.filter(maySavePart))), undefined, { loaded, may: maySavePart }) } finally { paths.forEach((path) => endSave(watch.current, path)) }
       since.current = startedAt
       const folder = setupFolderOf(config.path)
       if (result) {
@@ -118,7 +130,8 @@ export function useGitPlanning({ store, isSample, config, token, setConfig, setT
         if (from.mode !== 'split') recordJob('git:planning-split', 'Planning data moved to one file per part', { text: `Saved as ${result.written.length} files in ${config.owner}/${config.repo} · ${folder}/ in one commit${from.mode === 'single' ? `; ${config.path} is left unchanged as a backup for older apps (they read it, without the changes saved from now on)` : ''}.` })
       }
       setSynced(serializePlanning(data)); setCommitUrl(result?.commitUrl ?? historyUrl({ ...config, path: folder })); setStatus('synced')
-      setMessage(result ? `Saved to ${config.owner}/${config.repo} · ${result.written.length === 1 ? `${folder}/${result.written[0]}.json` : `${result.written.length} files in ${folder}/`}` : `Nothing to save: ${setupFolderName}/ in Git already has these changes.`)
+      setMessage(result ? `Saved to ${config.owner}/${config.repo} · ${result.written.length === 1 ? `${folder}/${result.written[0]}.json` : `${result.written.length} files in ${folder}/`}.${left}` : left ? `Nothing was saved to Git.${left}` : `Nothing to save: ${setupFolderName}/ in Git already has these changes.`)
+      if (left) recordJob('git:parts-left-out', 'Save to Git', { text: `${result ? 'Saved.' : 'Nothing was saved.'}${left}` })
     } catch (error) {
       setStatus(error instanceof GitConflictError ? 'conflict' : 'error'); setMessage(error instanceof Error ? error.message : String(error))
     }
@@ -151,10 +164,13 @@ export function useGitPlanning({ store, isSample, config, token, setConfig, setT
   // GIT-68: the changes made here that the next Save to Git will write, for the top of the Git history.
   const unsavedChanges = () => dirty && config ? changesSince(store.state.audits, since.current, unsavedParts(config.path, planningData(store.state), base.current)) : []
 
+  // GIT-69: the changed parts Save to Git leaves out (their labels), and whether a changed part is left to save.
+  const saveParts = () => { if (!dirty) return { canSave: true, leftOut: [] as string[] }; const { allowed, leftOut } = changedParts(planningData(store.state), loadedData(), maySavePart); return { canSave: allowed.length > 0 || base.current.mode !== 'split', leftOut: partLabels(leftOut) } }
+
   function disconnect() {
     try { forgetGitStorage() } catch { /* nothing stored */ }
     setConfig(null); setToken(''); setSynced(null); setStatus('off'); setMessage('Git storage disconnected in this browser. The data stays in the app and in the repository.'); base.current = emptyBase(); setPlanningMode('none')
   }
 
-  return { status, message, setMessage, commitUrl, planningMode, dirty, load, startReadEnded, connect, save, disconnect, adoptPeopleCommit, unsavedChanges }
+  return { status, message, setMessage, commitUrl, planningMode, dirty, load, startReadEnded, connect, save, disconnect, adoptPeopleCommit, unsavedChanges, saveParts, replacedValues }
 }

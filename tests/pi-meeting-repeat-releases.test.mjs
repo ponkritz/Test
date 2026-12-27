@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { meetingSlides, topicSlides, noTopicsText } from '../src/piMeeting.ts'
 import { meetingExec, piMonths, piReleaseList, piReleases, repeatRows } from '../src/piMeetingData.ts'
 import { leftOutNote, oldReleasesWhy, releaseSlides, repeatSlides, unnumberedNote } from '../src/piMeetingExec.ts'
-import { meetingReleaseInputs, toolTypeWhy } from '../src/piMeetingSources.ts'
+import { meetingReleaseInputs } from '../src/piMeetingSources.ts'
 import { defaultMeetingSettings, meetingSettingsChanges, meetingSettingsProblems, parseMeetingSettings, serializeMeetingSettings } from '../src/piMeetingSettings.ts'
 import { hasTag } from '../src/piMeetingText.ts'
 import { buildMeetingPptx, deckPlan } from '../src/piMeetingPptx.ts'
@@ -219,12 +219,12 @@ test('STR-14: the long stream names in the narrowest Stream column (with Product
   assert.match(body, /<dd><strong>5<\/strong><small class="c l2" title="Digital Platform, Clinical Platform, Interoperability, Content \/ Model Releases, [^"]*">Digital Platform, /, 'the Streams tile lists the shown names, cut after two lines with all of them in the tooltip')
 })
 
-test('TC-PIR-341: each stream’s breakdown by its own category — Release Classification, Type of Release (IOCC, "Like IOCC"), Tool Validations "—" with the OI-27 reason, the unnumbered "not classified", Windchill "—", no list', () => withStreams([{ name: 'Ops', source: 'azure', rule: 'iocc', fuzzy: false, epics: [] }, { name: 'Rigs', source: 'azure', rule: 'tool', fuzzy: false, epics: [] }], () => {
+test('TC-PIR-341: each stream’s breakdown by its own category — Release Classification, Type of Release (IOCC, "Like IOCC"), Tool Validations by count only ("—"), the unnumbered "not classified", Windchill "—", no list', () => withStreams([{ name: 'Ops', source: 'azure', rule: 'iocc', fuzzy: false, epics: [] }, { name: 'Rigs', source: 'azure', rule: 'tool', fuzzy: false, epics: [] }], () => {
   const state = { azureSources: [source('op', [doc(1, 'Gateway Release Notes', '2026-10-05T10:00:00Z')]), source('rg', [doc(2, 'Gateway Release Notes', '2026-10-05T10:00:00Z')])] }
   const profiles = [{ id: 'op', reason: 'Ops', role: 'reference' }, { id: 'rg', reason: 'Rigs', role: 'reference' }]
   const [ops, rigs] = meetingReleaseInputs(['Ops', 'Rigs'], ['2026-10'], state, profiles, null)
   assert.equal(ops.byType, true, 'a stream "Like IOCC": by Type of Release')
-  assert.equal(rigs.classWhy, toolTypeWhy, 'counted like Tool Validations: "—" with why (OI-27)')
+  assert.equal(rigs.noClasses, true, 'counted like Tool Validations: one count, no split'); assert.equal(rigs.classWhy, undefined)
   assert.equal(rigs.classify, undefined)
   const hostile = '<b>Software</b>'
   const rows = piReleases([
@@ -238,7 +238,10 @@ test('TC-PIR-341: each stream’s breakdown by its own category — Release Clas
   const cell = (stream) => new RegExp(`<td>${stream}</td>[\\s\\S]*?<td>([^<]*)</td></tr>`).exec(body)[1]
   assert.equal(cell('Interoperability'), 'Type of Release: &lt;b&gt;Software&lt;/b&gt; 2 · Service 1 · no type 1', 'by count then name; escaped')
   assert.equal(cell('Digital Platform'), 'Release Classification: Major 2 · Minor 1 · not classified 1')
-  assert.equal(cell('Rigs'), `— (${toolTypeWhy})`)
+  assert.equal(cell('Rigs'), '—', 'one count, no split and no note')
+  // A meeting built before the split was dropped still holds its reason: shown as "—" too.
+  const older = plainBody(releaseSlides(meetingOf({ span, spanWhy: '', releases: rows.map((row) => row.stream === 'Rigs' ? { ...row, breakdown: { ...row.breakdown, why: 'Periodic Review / New Validation: where these values are kept is not known yet.' } } : row), releasesWhy: '' })))
+  assert.doesNotMatch(older, /Periodic Review/)
   assert.equal(cell('Service Platform'), '—', 'Windchill: "—" with no note (S&S IT shown as Service Platform, STR-15)')
   assert.equal(cell('Platform'), '— (No Epic of Platform has a Release Classification list (Admin → Feature setup).)')
   assert.doesNotMatch(body, /<b>Software/)

@@ -265,6 +265,8 @@ Nothing here describes the app of this build: the requirements in force are in [
 | DPF-02 | *(Retired — see EPS-12, DPF-06; the QE of a release removed)* The DP table shall show each release's **QE** from the **QE page**, an On-Demand Table page and two columns chosen in the DP bulk creation Epic's Feature setup (EPS-09, QV-59): the non-hidden row whose **Platform / Product** column names the release's product (PsName, else Program), exactly (ignoring case, spaces, punctuation), else as whole words either way, showing its **QE** column (built-in list values by current name, LST-09). IOCC uses the same rule on release name. Without page, both columns or existing page, the column is empty with a tooltip saying what to set. | T | S | UC-32 |
 | DPF-03 | *(Retired — see EPS-12, DPF-06; the QE of a release removed)* The DP table shall show each release's **Possible QEs** from the **QE page** (DPF-02): the value of the **Column with the Possible QE** (EPS-09) in the row naming the product, by the same product rule, also when that row has no QE. Column not chosen, product not on the page or cell empty: empty, with a tooltip saying what to set when the column is not chosen. Nothing is derived from Azure DevOps. | T | S | UC-32 |
 | EPS-09 | *(Retired — see EPS-12, DPF-06; the QE of a release removed)* **QE page**: Setup per Epic shall show, for the **DP and IOCC bulk creation Epics** (QV-59), **QE from page** (On-Demand **Table** pages, not dashboards), **Column with the Platform / Product** (Text, Long text, Dropdown, Multi-select) and **Column with the QE** (Text or Dropdown, incl. built-in list, LST). For DP also the optional **Column with the Possible QE** (Text, Long text, Dropdown, Multi-select; DPF-03). Saved in the Feature setup as `qePage: { pageId, matchColumn, qeColumn, possibleColumn? }` (**ids**, so renames keep it); the first three needed; no built-in column. Unset, a page named **Resource Mapping** is preselected as **default** ("Default: the page named “Resource Mapping”. Choose its columns to use it."). Old `qeColumns` is read and **kept as written** (older versions use it while `qe-mapping.json` exists, LIM-130), not mapped to the page: "The old QE Mapping columns (“…”, “…”) need choosing again on the QE page." QE Mapping is removed (NAV-54). | T | M | UC-34, UC-32 |
+| SET-05 | *(Retired — see MON-23; each month has its own last days)* Period control shall lock or unlock planning and actuals separately for the selected month, with a reason. Each toggle shall be audited ("Lock planning", "Unlock planning", "Lock actuals", "Unlock actuals"). | T | M | UC-14 |
+| SET-06 | *(Retired — see MON-23; a later last day replaces it)* "Extend until" shall set the planning or actuals extension to the end of the chosen date in UTC (NAV-51). See OI-01. | T | M | UC-14 |
 
 ## 5. Test cases
 
@@ -649,6 +651,15 @@ Nothing here describes the app of this build: the requirements in force are in [
 - Each release that will be created has a person drop-down, prefilled from the QE page (its name under it) or, for Content, from Assign all.
 - A release with no QE on the page can be given a person and is then created.
 - Changing a row assigns that Feature, its stories and Task to the person picked; the result lists each Feature with its person.
+
+**TC-SET-02 Period control** — *(Retired — see TC-MON-09)* Req SET-05, SET-06
+- Steps:
+  1. Lock and unlock planning with a reason.
+  2. Set Extend until.
+- Expected:
+  - Each toggle is audited, with the reason as the detail.
+  - The extension is stored as the chosen date at 23:59:59.
+  - The Monthly page reflects it per TC-MON-03.
 
 ## 6. Design
 
