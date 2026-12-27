@@ -1,5 +1,5 @@
 import { isEmail, normalEmail, type Action } from './access.ts'
-import { merge3 } from './gitSaveQueue.ts'
+import { cannotMerge, merge3 } from './gitSaveQueue.ts'
 import { pageGroups, pages as registryPages, type PageMeta } from './pages/registry.ts'
 
 // PGB-01…PGB-14 Page builder: pages a Tool Owner (or a group's co-owner) adds without a release of the tool, each of a
@@ -584,7 +584,7 @@ function mergeEdits(base: Record<string, BuiltInPageEdit> | null, mine: Record<s
 export function mergeMenuLayoutText(baseText: string | null, mineText: string, theirsText: string, mineLater: boolean): string {
   const read = (raw: string | null) => { if (!raw) return null; try { return parseMenuLayout(raw) } catch { return null } }
   const mine = read(mineText), theirs = read(theirsText), base = read(baseText)
-  if (!mine || !theirs) return mineText
+  if (!mine || !theirs) return cannotMerge(mineText, theirsText)
   const groups = mergeEntries(base?.groups ?? null, mine.groups, theirs.groups, mineLater)
   const pages = mergeEntries(base?.pages ?? null, mine.pages, theirs.pages, mineLater)
   const builtInPages = mergeEdits(base ? base.builtInPages ?? {} : null, mine.builtInPages ?? {}, theirs.builtInPages ?? {}, mineLater)

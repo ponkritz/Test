@@ -7,6 +7,7 @@ import { bridgeKey, parseBridgeResults } from './windchillBridge'
 import { parseWindchillExport } from './windchillExport'
 import type { GitStorage } from './useGitStorage'
 import type { PageProps } from './pages/types'
+import { assertCanImportWindchill, mayImportWindchill, windchillBlockedText } from './accessSave'
 import { recordJob, runInBackground, type JobResult } from './backgroundJobs'
 import { labelForView } from './streams'
 // STR-15: a job names the export as shown (S&S IT → Service Platform); the stored name is kept.
@@ -78,6 +79,7 @@ export function useWindchill(store: PageProps['store'], git: GitStorage) {
     const settings = loadWindchillSettings()
     const label = `${nextPage ? 'Import next page' : 'Import Windchill results'} · ${shownName(view)}`
     const fail = (message: string) => { setStatus((current) => ({ ...current, [id]: { state: 'error', message } })); recordJob(`windchill:${id}`, label, { text: message, failed: true }) }
+    if (!mayImportWindchill()) { fail(windchillBlockedText); return }
     if (!settings.host) { fail('No Windchill host is set in this browser. Import an export file instead.'); return }
     let page: ReturnType<typeof parseWindchillPage>, query: string
     try { page = parseWindchillPage(text, windchillServiceUrl(settings)); query = buildWindchillQuery(view) } catch (error) { fail(error instanceof Error ? error.message : String(error)); return }
@@ -95,6 +97,7 @@ export function useWindchill(store: PageProps['store'], git: GitStorage) {
   // A Windchill export (CSV) under Release Details: a new export, or a newer file for an existing one. Throws when the
   // file is not an export; returns the export's id.
   function importExport(text: string, fileName: string, name: string, id?: string, setup?: { logic: WindchillLogic; projectLevel?: number }) {
+    assertCanImportWindchill()
     const { columns, rows } = parseWindchillExport(text)
     const existing = id ? views.find((entry) => entry.id === id) : undefined
     const title = name.trim() || existing?.name || fileName.replace(/\.[^.]+$/, '') || 'Windchill export'
@@ -113,6 +116,7 @@ export function useWindchill(store: PageProps['store'], git: GitStorage) {
   function setSetup(id: string, setup: { logic: WindchillLogic; projectLevel?: number }) {
     const existing = views.find((entry) => entry.id === id)
     if (!existing) return
+    if (!mayImportWindchill()) { recordJob(`windchill:${id}`, `Setup of ${shownName(existing)}`, { text: windchillBlockedText, failed: true }); return }
     const rest: WindchillView = { ...existing }; delete rest.logic; delete rest.projectLevel
     const view: WindchillView = cleanSetup({ ...rest, logic: setup.logic, ...(setup.logic === 'ecp' ? { projectLevel: setup.projectLevel ?? 2 } : {}) })
     const next = views.map((entry) => entry.id === id ? view : entry)

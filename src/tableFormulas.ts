@@ -1,5 +1,5 @@
 import { compileFormula, formulaCell, formulaContext, formulaResultType, formulaToStored, localToday, maxFormulaLength, sameName, type Evaluated, type FormulaColumn, type FormulaContext, type FormulaRow, type LookupPages, type ResultType } from './onDemandFormula.ts'
-import { mergeKeyed, type Merge } from './gitSaveQueue.ts'
+import { cannotMerge, mergeKeyed, type Merge } from './gitSaveQueue.ts'
 import { textProblem } from './secretText.ts'
 
 // QFC-01…QFC-18 Formula columns in the tables of the Azure DevOps views (Source data) and of the Release pages
@@ -83,7 +83,7 @@ export const withTable = (file: TableFormulasFile, key: string, columns: Formula
 const safeParse = (text: string | null): TableFormulasFile | null => { if (!text) return null; try { return parseTableFormulas(text) } catch { return null } }
 export const mergeTableFormulasText: Merge = (baseText, mineText, theirsText, mineLater) => {
   const base = safeParse(baseText), mine = safeParse(mineText), theirs = safeParse(theirsText)
-  if (!mine || !theirs) return mineText
+  if (!mine || !theirs) return cannotMerge(mineText, theirsText)
   const flat = (file: TableFormulasFile | null) => file ? Object.fromEntries(Object.entries(file.tables).flatMap(([key, columns]) => columns.map((column) => [`${key}\u0000${column.id}`, column] as const))) : null
   const merged = mergeKeyed(flat(base), flat(mine)!, flat(theirs)!, mineLater)
   const order = (file: TableFormulasFile, key: string) => (file.tables[key] ?? []).map((column) => column.id)

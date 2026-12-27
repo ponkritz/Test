@@ -4,12 +4,12 @@ import { markViewsSynced, notRemoved, parseViews, restoreViews, serializeViews, 
 import { downloadJson } from '../download'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import type { GitStorage } from '../useGitStorage'
-import { Notice, Panel } from './ui'
+import { Notice, Panel, WriteBlocked } from './ui'
 import { askConfirm } from '../confirm'
 
 // Settings: keep the Azure DevOps connections (view names, queries, URLs, roles) in the Git data repository and
 // restore them on another computer. PATs are never written to Git.
-export function AzureViewsGitPanel({ git, azure }: { git: GitStorage; azure: AzureWorkspace }) {
+export function AzureViewsGitPanel({ git, azure, cleanUpBlocked }: { git: GitStorage; azure: AzureWorkspace; cleanUpBlocked: string }) {
   const [busy, setBusy] = useState('')
   const [pat, setPat] = useState('')
   // AR-005 (CON-141): the one server the typed PAT is for; the servers of the file in Git once it was read.
@@ -107,6 +107,7 @@ export function AzureViewsGitPanel({ git, azure }: { git: GitStorage; azure: Azu
     {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
   </Panel>
   <Panel className="connection-panel admin-section" eyebrow="AZURE DEVOPS" title="Back up and clean up" info={<ul><li>Download a backup of every connection (names, servers, projects, queries, roles; never a PAT).</li><li>Back up and remove all: a backup is saved to Git, then every connection and its data is removed for everyone. Add the correct ones again.</li></ul>}>
-    <div className="button-row"><button type="button" className="ghost" disabled={Boolean(busy) || !count} onClick={downloadBackup}>Download backup</button><button type="button" className="danger-button" style={{ marginTop: 0 }} disabled={Boolean(busy) || !count || !git.connected || git.readOnly} title={!git.connected ? 'Connect Git storage first' : git.readOnly ? 'Your Git token is read-only' : undefined} onClick={() => void cleanUp()}>{busy === 'clean' ? 'Cleaning up…' : `Back up and remove all ${count} connection${count === 1 ? '' : 's'}…`}</button></div>
+    <div className="button-row"><button type="button" className="ghost" disabled={Boolean(busy) || !count} onClick={downloadBackup}>Download backup</button><button type="button" className="danger-button" style={{ marginTop: 0 }} disabled={Boolean(busy) || !count || !git.connected || git.readOnly || Boolean(cleanUpBlocked)} title={!git.connected ? 'Connect Git storage first' : git.readOnly ? 'Your Git token is read-only' : cleanUpBlocked || undefined} onClick={() => void cleanUp()}>{busy === 'clean' ? 'Cleaning up…' : `Back up and remove all ${count} connection${count === 1 ? '' : 's'}…`}</button></div>
+    <WriteBlocked reason={cleanUpBlocked} />
   </Panel></>
 }

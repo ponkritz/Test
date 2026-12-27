@@ -21,10 +21,10 @@ import { Modal, Panel, SettingsSummary, WriteBlocked } from './ui'
 // (UI-50) and its fixed rules; the other tabs show their fixed rules only, each with its section in Documentation (UI-59).
 // One Reset to the built-in defaults… for the whole page asks first. Every save names the person in the change log and is
 // shared with the app data (Save to Git).
-export function DesignDefaultsPage({ store, git, canEdit, by, can }: { store: ReturnType<typeof useAppStore>; git: GitStorage; canEdit: boolean; by: string; can: (action: Action) => boolean }) {
+export function DesignDefaultsPage({ store, git, canEdit, by, can, blocked = '' }: { blocked?: string; store: ReturnType<typeof useAppStore>; git: GitStorage; canEdit: boolean; by: string; can: (action: Action) => boolean }) {
   const current = normalizeTableDefaults(store.state.tableDefaults)
   const [resetting, setResetting] = useState(false)
-  const reason = canEdit ? '' : 'Changing the design defaults needs “Table, chart and page defaults” (Admin → People & access → Role rights).'
+  const reason = canEdit ? '' : blocked || 'Changing the design defaults needs “Table, chart and page defaults” (Admin → People & access → Role rights).'
   const save = (next: TableDefaults, detail: string) => store.update((draft) => {
     draft.tableDefaults = normalizeTableDefaults(next)
     draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'DesignDefaults', entityId: 'design', detail: `${detail} — by ${by || 'someone'}`.slice(0, 2000) })

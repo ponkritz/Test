@@ -1,5 +1,6 @@
+import { viewAsBlocked } from '../viewAs'
 import { useContext, useState, type ReactNode } from 'react'
-import { DeltaLine, DeltaValue, EmptyState, Info, Metric, Metrics, Notice, Page, Panel, Pill, RequiredLegend, RequiredMark, TablePanel, type MetricDelta } from '../components/ui'
+import { DeltaLine, DeltaValue, EmptyState, Info, Metric, Metrics, Notice, Page, Panel, Pill, RequiredLegend, RequiredMark, TablePanel, type MetricDelta, WriteBlocked } from '../components/ui'
 import { EpicMixChart, ParetoChart } from '../components/WorkloadCharts'
 import { BuiltInChart } from '../components/ChartSize'
 import { builtInCharts } from '../chartSize'
@@ -69,7 +70,7 @@ export interface TeamSelection { months: string[]; name: string; filter: Dashboa
 // CAP-87, CAP-121: only — the tab drawn; onOpenTab — the tab a headline tile opens; viewProfile — the profile an Admin
 // views the tabs with (CAP-44), kept by Team Capacity so that every tab shows it; offscreen — drawn out of view for
 // Publish (PUB-16: nothing to change there).
-export function DashboardPage({ month, azure, store, my, views, navigate, canSetDefault = false, canLock = false, only, onOpenTab, viewProfile, offscreen = false, selection }: { selection: TeamSelection; only: TeamOverviewTab; onOpenTab: (tab: TeamOverviewTab) => void; viewProfile: string; offscreen?: boolean; month: string; azure: AzureWorkspace; navigate: (page: PageId) => void; store: PageProps['store']; my: MyWork; views?: PersonalViewsStore; canSetDefault?: boolean; canLock?: boolean }) {
+export function DashboardPage({ month, azure, store, my, views, navigate, canSetDefault = false, canLock = false, viewingAs = false, only, onOpenTab, viewProfile, offscreen = false, selection }: { viewingAs?: boolean; selection: TeamSelection; only: TeamOverviewTab; onOpenTab: (tab: TeamOverviewTab) => void; viewProfile: string; offscreen?: boolean; month: string; azure: AzureWorkspace; navigate: (page: PageId) => void; store: PageProps['store']; my: MyWork; views?: PersonalViewsStore; canSetDefault?: boolean; canLock?: boolean }) {
   // SET-49: the item ⚙ of a tile whose figure a shared setting drives (null without the right, SET-53).
   const gear = useSettingGear()
   const shared = capacityContext(store.state)
@@ -134,7 +135,7 @@ export function DashboardPage({ month, azure, store, my, views, navigate, canSet
       case 'capacity': return <NoHours rows={rows}><ColourKey bands={bands} /><VisualGrid group="capacity" items={[{ id: 'rebalancing', node: summary('rebalancing') }, { id: 'forecast', node: insight('forecast') }, { id: 'heatmap', node: <MonthsTab rows={rows} months={months} bands={bands} /> }, { id: 'compare', node: <Comparison rows={rows} months={months} bands={bands} /> }, { id: 'look', node: insight('look') }]} /></NoHours>
       case 'streams': return <NoHours rows={rows}><StreamsTab rows={rows} months={months} items={chartItems} settings={settings} bands={bands} streamFiltered={effective.streams.length > 0} /></NoHours>
       case 'quality': return <NoHours rows={rows}><ColourKey bands={bands} /><VisualGrid group="quality" items={[{ id: 'health', node: insight('health') }, { id: 'accuracy', node: insight('accuracy') }, { id: 'horizon', node: summary('horizon') }]} /></NoHours>
-      case 'utilization': return <VisualGrid group="utilization" items={[{ id: 'utilization', node: <UtilizationTab rows={rows} terms={termsOf(settings, defaultProfile(settings).id)} items={azure.items} months={months} headerMonth={month} settings={settings} filter={effective} profiles={settings.profiles ?? {}} bands={bands} canLock={!offscreen && canLock} onLock={lockFigures} onUnlock={unlockFigures} /> }]} />
+      case 'utilization': return <VisualGrid group="utilization" items={[{ id: 'utilization', node: <UtilizationTab rows={rows} terms={termsOf(settings, defaultProfile(settings).id)} items={azure.items} months={months} headerMonth={month} settings={settings} filter={effective} profiles={settings.profiles ?? {}} bands={bands} canLock={!offscreen && canLock} blocked={viewingAs ? viewAsBlocked : ''} onLock={lockFigures} onUnlock={unlockFigures} /> }]} />
       case 'definitions': return <DefinitionsTab terms={termsOf(settings, defaultProfile(settings).id)} hoursPerDay={settings.hoursPerDay} absenceEpicId={settings.absenceEpicId} bands={bands} formula={profileFormula(defaultProfile(settings), settings)} />
     }
   }
@@ -459,7 +460,7 @@ function InsightsTab({ rows, months, today, bands, part }: { rows: PersonMonth[]
 
 // CAP-39 Utilization: one month of the period, per person, the CAP-38 split (as Pulse Check → Last month). Region,
 // role and team member filters apply; the team figure adds up the people shown.
-function UtilizationTab({ rows, terms, items, months, headerMonth, settings, filter, profiles, bands, canLock, onLock, onUnlock }: { rows: PersonMonth[]; terms: Record<TermKey, string>; items: AzureWorkspace['items']; months: string[]; headerMonth: string; settings: ReturnType<typeof capacityContext>; filter: DashboardFilter; profiles: Record<string, { region?: Region; role?: ResourceRole }>; bands: Bands; canLock: boolean; onLock: (month: string) => void; onUnlock: (month: string, reason: string) => void }) {
+function UtilizationTab({ rows, terms, items, months, headerMonth, settings, filter, profiles, bands, canLock, blocked, onLock, onUnlock }: { rows: PersonMonth[]; terms: Record<TermKey, string>; items: AzureWorkspace['items']; months: string[]; headerMonth: string; settings: ReturnType<typeof capacityContext>; filter: DashboardFilter; profiles: Record<string, { region?: Region; role?: ResourceRole }>; bands: Bands; canLock: boolean; blocked: string; onLock: (month: string) => void; onUnlock: (month: string, reason: string) => void }) {
   const gear = useSettingGear()
   const fallback = months.includes(headerMonth) ? headerMonth : months[months.length - 1]
   // Several months: the whole period first; a month of the list shows (and locks) that month.
@@ -481,8 +482,9 @@ function UtilizationTab({ rows, terms, items, months, headerMonth, settings, fil
   return <Section eyebrow="UTILIZATION" title={`${monthName(chosen)} · ${people.length} ${people.length === 1 ? 'person' : 'people'}`} info={info} action={choose || undefined}>
     <div className="standard-hours" role="group" aria-label="Figures of the month">
       {lock ? <strong>🔒 Figures locked on {formatDateTime(lock.lockedOn)} by {lock.lockedBy}, profile {lock.profileName}</strong> : <span>Profile: <strong>{model.profile.name}</strong> · live figures{gear('profileLine')}</span>}
-      {canLock && !lock && people.length > 0 && <button type="button" className="ghost" onClick={async () => { if (await askConfirm({ eyebrow: 'DASHBOARD · LOCK', title: `Lock the figures of ${monthName(chosen)}?`, body: `The figures of ${monthName(chosen)} stay as they are now for everyone, whatever changes later, until an Admin unlocks them.`, action: 'Lock figures' })) onLock(chosen) }}>Lock figures</button>}
-      {canLock && lock && unlockReason == null && <button type="button" className="ghost" onClick={() => setUnlockReason('')}>Unlock…</button>}
+      {canLock && !lock && people.length > 0 && <button type="button" className="ghost" disabled={Boolean(blocked)} title={blocked || undefined} onClick={async () => { if (await askConfirm({ eyebrow: 'DASHBOARD · LOCK', title: `Lock the figures of ${monthName(chosen)}?`, body: `The figures of ${monthName(chosen)} stay as they are now for everyone, whatever changes later, until an Admin unlocks them.`, action: 'Lock figures' })) onLock(chosen) }}>Lock figures</button>}
+      {canLock && lock && unlockReason == null && <button type="button" className="ghost" disabled={Boolean(blocked)} title={blocked || undefined} onClick={() => setUnlockReason('')}>Unlock…</button>}
+      {canLock && <WriteBlocked reason={blocked} />}
       {!canLock && <span className="muted"> (Admins lock and unlock figures)</span>}
       {history.length > 0 && <small className="muted">Unlocked before: {history.map((entry) => `${formatDateTime(entry.unlockedOn!)} by ${entry.unlockedBy} — ${entry.unlockReason}`).join(' · ')}</small>}
     </div>

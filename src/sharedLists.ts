@@ -5,7 +5,7 @@
 //    who is added, removed and renamed (the same identity id) before saving;
 //  - Value lists — the manual lists of the Epic setup (epic-setup.json, EPS-02), offered as they are.
 // The file is stored like the other shared setup: queued and merged (GIT-17), read strictly, newer data loaded quietly.
-import { mergeKeyed, type Merge } from './gitSaveQueue.ts'
+import { cannotMerge, mergeKeyed, type Merge } from './gitSaveQueue.ts'
 import { normalizeBaseUrl, isCloudBase, type AzureConfig } from './azureClient.ts'
 import { writeBlockedReason, type Action } from './access.ts'
 import { currentValue, hasOptions, listKeyPattern, listRefPattern, newId, valuesOf, type ListItem, type OnDemandPage } from './onDemand.ts'
@@ -106,7 +106,7 @@ const safeParse = (text: string | null) => { if (!text) return null; try { retur
 // logs by entry id, so no refresh is lost from the log. A merge that is not a valid file keeps the later save.
 export const mergeSharedListsText: Merge = (baseText, mineText, theirsText, mineLater) => {
   const base = safeParse(baseText), mine = safeParse(mineText), theirs = safeParse(theirsText)
-  if (!mine || !theirs) return mineText
+  if (!mine || !theirs) return cannotMerge(mineText, theirsText)
   const byId = (file: SharedListsFile | null) => file ? Object.fromEntries(file.lists.map((list) => [list.id, list])) : null
   const merged = mergeKeyed(byId(base), byId(mine)!, byId(theirs)!, mineLater)
   const logOf = (id: string) => { const all = [...(byId(theirs)![id]?.log ?? []), ...(byId(mine)![id]?.log ?? [])]; return all.filter((entry, index) => all.findIndex((other) => other.id === entry.id) === index).sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)).slice(-maxLog) }

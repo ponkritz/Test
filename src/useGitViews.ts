@@ -237,6 +237,7 @@ export function useGitViews({ store, isSample, config, token, writeCheck, readCu
   }
   async function writeViews(text: string, commitMessage: string) {
     if (!viewsConfig || !token) throw new Error('Connect Git storage first.')
+    assertCanManageStreams()
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
     const current = await trackRead(viewsConfig, token)
     if (current.text === text) return { changed: false, commitUrl: historyUrl(viewsConfig) }
@@ -258,6 +259,8 @@ export function useGitViews({ store, isSample, config, token, writeCheck, readCu
   async function resetViews(resetAt: string, commitMessage: string) {
     if (!config || !token || !viewsConfig) throw new Error('Connect Git storage first.')
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
+    // CON-266 (M02-005): CON-93 before the first write — the marker alone already removes the connections everywhere.
+    assertCanManageStreams()
     const marker = siblingConfig(config, viewsResetPath)
     await writeTextFile(marker, token, serializeViewsReset(resetAt), await fileSha(marker, token), commitMessage)
     await writeViews(serializeViews(viewsFile([])), commitMessage)

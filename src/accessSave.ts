@@ -56,3 +56,11 @@ export function assertCanSetAppLocation() { if (!appLocationAllowed) throw new E
 let mayDo: (action: Action) => boolean = () => false
 export function setPlanningRights(may: ((action: Action) => boolean) | null) { mayDo = may ?? (() => false) }
 export const maySavePart = (part: PlanningPart) => partRights[part].some((action) => mayDo(action))
+
+// CON-267 (M06-009): the shared Windchill exports (windchill-data/, windchill-analysis/) are imported, set up and written
+// only with windchill.import, never in View as; useAccess sets it, fail closed.
+let windchillAllowed = false
+export function setWindchillGuard(allowed: boolean) { windchillAllowed = allowed }
+export const mayImportWindchill = () => windchillAllowed
+export const windchillBlockedText = 'Not saved: only people with “Import Windchill exports” can import an export or change how it is read. Nothing was changed.'
+export function assertCanImportWindchill() { if (!windchillAllowed) throw new Error(windchillBlockedText) }

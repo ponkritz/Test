@@ -210,7 +210,7 @@ test('QFC-05 two people\'s saves are merged by column id; the later wins on the 
   assert.deepEqual(parseTableFormulas(mergeTableFormulasText(base, removed, base, true)).tables, {})
   assert.deepEqual(parseTableFormulas(mergeTableFormulasText(null, mine, theirs, true)).tables['v/source'].map((column) => column.id).sort(), ['a', 'm', 't'])
   // a merge that is not a valid file keeps the later save's text
-  assert.equal(mergeTableFormulasText(base, mine, 'garbage', true), mine)
+  assert.throws(() => mergeTableFormulasText(base, mine, 'garbage', true), /cannot be read by this version of the app, so it was not written over/)
 })
 
 test('QFC-14 a table of 5,000 rows x 10 columns: each cell is worked out once (memo), nothing for a table without Formula columns', () => {

@@ -116,7 +116,7 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
       draft.resourceProfiles = { ...sampleProfiles, ...(draft.resourceProfiles ?? {}) }
       draft.audits.unshift({ id: crypto.randomUUID(), timestamp: sample.scope.fetchedAt, actor: 'u-owner', action: 'Load sample', entity: 'AzureDevOps', entityId: 'sample', detail: `${sample.items.length} synthetic work items and ${sample.releaseSource.items.length} sample release documents loaded. Nothing was read from or written to Azure DevOps.` })
       return draft
-    })
+    }, true)
     setMessage(`Synthetic sample dataset loaded: ${sample.items.length} work items and ${sample.releaseSource.items.length} release documents. Refresh from Azure replaces it with real data.`); setError('')
   }
 

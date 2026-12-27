@@ -1,3 +1,4 @@
+import { cannotMerge } from './gitSaveQueue.ts'
 import { capLog, maxSeq, onDemandPath, parseOnDemandPage, rowId, rowKeyPattern, serializeOnDemandPage, withRowKeys, withRowNumbers, type OnDemandPage, type OnDemandRow } from './onDemand.ts'
 import { parseStem, stemFilePath, stemFolderPath } from './pageFiles.ts'
 
@@ -94,7 +95,7 @@ export const rowMessage = (page: Pick<OnDemandPage, 'name' | 'keyPrefix'>, row: 
 // are taken from the row in Git. Without a base (the row never read here), every field of the later save wins.
 export function mergeRowText(baseText: string | null, mineText: string, theirsText: string, mineLater: boolean): string {
   const base = baseText ? rowObject(baseText) : null, mine = rowObject(mineText), theirs = rowObject(theirsText)
-  if (!mine || !theirs) return mineText
+  if (!mine || !theirs) return cannotMerge(mineText, theirsText)
   const cellsOf = (row: Record<string, unknown> | null) => (row?.cells && typeof row.cells === 'object' && !Array.isArray(row.cells) ? row.cells : {}) as Record<string, unknown>
   const b = cellsOf(base), m = cellsOf(mine), t = cellsOf(theirs)
   const cells: Record<string, unknown> = {}

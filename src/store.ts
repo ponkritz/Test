@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { AppState, AuditEvent } from './domain'
 import { seedState } from './seed'
-import { applyUpdate } from './storeUpdate'
+import { applyUpdate, changesPlanning } from './storeUpdate'
+import { viewingAs } from './viewAs'
+import { recordJob } from './backgroundJobs'
 import { loadBrowserState, indexedStateRepository, createStateWriter, validateBackup } from './browserState'
 import { formatTime } from './format.ts'
 
@@ -48,8 +50,16 @@ export function useAppStore() {
   }, [])
 
   // NFR-12: the large parts are copied only when the change touches them (storeUpdate.ts).
-  function update(mutator: (draft: AppState) => AppState) {
-    setState((current) => applyUpdate(current, mutator))
+  // CON-265 (M02-004, M09-001): while View as is on, a change of the shared planning data is refused here — the one place
+  // every editor passes — so nothing made as someone else waits in this browser and is saved to Git after Exit View as.
+  // loaded: the data comes from Git (or the sample), not from an editor.
+  function update(mutator: (draft: AppState) => AppState, loaded = false) {
+    setState((current) => {
+      const next = applyUpdate(current, mutator)
+      if (loaded || !viewingAs() || !changesPlanning(current, next)) return next
+      queueMicrotask(refused)
+      return current
+    })
   }
 
   function addAudit(event: Omit<AuditEvent, 'id' | 'timestamp'>) {
@@ -61,17 +71,23 @@ export function useAppStore() {
 
   // OI-09: the reset is recorded in the History of the new state (who reset it and when).
   function reset() {
+    if (viewingAs()) { refused(); return }
     const next = structuredClone(seedState)
     next.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Reset', entity: 'Planning data', entityId: 'all', detail: 'Planning data reset to the synthetic MVP data in this browser' })
     setState(next)
   }
 
   function restoreBackup(value: unknown) {
+    if (viewingAs()) throw new Error(refusedText())
     setState(structuredClone(validateBackup(value)))
   }
 
   return { state, setState, update, addAudit, reset, ready, loadError, cache, retryLoad: () => { setLoadError(''); setLoadAttempt((value) => value + 1) }, retrySave: () => setSaveAttempt((value) => value + 1), restoreBackup, hasPendingSave: () => pendingSave.current }
 }
+
+// CON-265: the reason, as a failed entry of Background jobs.
+const refusedText = () => `Not changed: you are viewing as ${viewingAs() || 'someone else'}. View as is read-only. Exit View as to make changes.`
+function refused() { recordJob('view-as:refused', 'Shared settings', { text: refusedText(), failed: true }) }
 
 function friendlyError(error: unknown) {
   if (error instanceof Error) return error.message

@@ -1,5 +1,5 @@
 import { csvCell } from './csv.ts'
-import { merge3 } from './gitSaveQueue.ts'
+import { cannotMerge, merge3 } from './gitSaveQueue.ts'
 import { blankNarrative, cleanOptions, hasOptions, hasSecond, hiddenFigure, isHiddenFigure, measureKeys, narrativeError, narrativeOut, parseColors, parseList, overTime, parseNarrative, pivotLevels, pivotLevelsOut, type ListSpec, type ChartOptions, type Narrative, type Insight, type InsightFilter, type InsightMeasure, type InsightType, type OnDemandColumn, type OnDemandPage, type OnDemandRow, type ColorPins } from './onDemand.ts'
 import { parseQueryRefs, queryOfSource, queryRefOut, type AzureQueryRef } from './azureQueryRef.ts'
 import { emptyList, listSubject } from './simpleTable.ts'
@@ -249,7 +249,7 @@ export function mergeById<T extends { id: string }>(base: T[] | null, mine: T[],
 export function mergeDashboardText(baseText: string | null, mineText: string, theirsText: string, mineLater: boolean): string {
   const read = (raw: string | null) => { if (!raw) return null; try { return parseDashboard(raw, undefined, mergeSourcePattern).dashboard } catch { return null } }
   const mine = read(mineText), theirs = read(theirsText), base = read(baseText)
-  if (!mine || !theirs) return mineText
+  if (!mine || !theirs) return cannotMerge(mineText, theirsText)
   const tabs = mergeById(base?.tabs ?? null, mine.tabs, theirs.tabs, mineLater)
   const filters = mergeById(base?.filters ?? null, mine.filters, theirs.filters, mineLater)
   const blocks = mergeById(base?.blocks ?? null, mine.blocks, theirs.blocks, mineLater)

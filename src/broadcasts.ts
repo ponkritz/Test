@@ -8,7 +8,7 @@
 // people by name (a task): it then pops up for them once per opening of the app, they cannot dismiss it, each marks it
 // done (their own name and time in the file), and it is completed — no longer shown — once everyone assigned is done.
 // Pure apart from the cached copy and the dismissals in localStorage (both guarded): no DOM, Git or network.
-import { mergeKeyed, type Merge } from './gitSaveQueue.ts'
+import { cannotMerge, mergeKeyed, type Merge } from './gitSaveQueue.ts'
 import { roles, type Role } from './access.ts'
 
 export const broadcastsFile = 'broadcasts.json'
@@ -98,7 +98,7 @@ const safeParse = (text: string | null) => { if (!text) return null; try { retur
 // changed takes the later save's.
 export const mergeBroadcastsText: Merge = (baseText, mineText, theirsText, mineLater) => {
   const base = safeParse(baseText), mine = safeParse(mineText), theirs = safeParse(theirsText)
-  if (!mine || !theirs) return mineText
+  if (!mine || !theirs) return cannotMerge(mineText, theirsText)
   // A merge that is not a valid file (more than 200 broadcasts) keeps the later save.
   // BRD-18: the done marks of a broadcast in both saves are kept together (two people marking it done at the same time).
   const merged = mergeKeyed(base?.broadcasts ?? null, mine.broadcasts, theirs.broadcasts, mineLater)

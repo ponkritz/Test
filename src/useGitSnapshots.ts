@@ -1,4 +1,4 @@
-import { assertCanManageStreams } from './accessSave'
+import { assertCanImportWindchill, assertCanManageStreams, mayImportWindchill } from './accessSave'
 import { useRef, useState } from 'react'
 import type { useAppStore } from './store'
 import { deleteFile, fileSha, GitConflictError, gitRequestCount, listFolder, readRawFile, readTextFile, siblingConfig, writeTextFile, type GitConfig } from './gitStorage'
@@ -153,6 +153,8 @@ export function useGitSnapshots({ store, isSample, config, token, writeCheck, re
   async function pushWindchill(view: WindchillView, source: WindchillSource) {
     const id = `wc:${view.id}`
     if (!config || !token || isSample) return
+    // CON-267: results fetched without the right stay in this browser; the shared file is left as it is.
+    if (!mayImportWindchill()) { note(id, 'info', 'Not saved to Git: this needs “Import Windchill exports” (Role rights). The results are only in this browser.'); return }
     const target = siblingConfig(config, `${windchillFolder}/${view.id}.json`)
     try {
       const digest = await windchillDigest(source)
@@ -174,6 +176,7 @@ export function useGitSnapshots({ store, isSample, config, token, writeCheck, re
   async function deleteWindchillExport(viewId: string, name: string) {
     if (!config || !token) throw new Error('Connect Git storage first.')
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
+    assertCanImportWindchill()
     const result = await (await import('./windchillRemoval')).deleteWindchillExportInGit(config, token, viewId, name)
     try { const digests = JSON.parse(localStorage.getItem(digestKey) ?? '{}') as Record<string, string>; delete digests[`wc:${viewId}`]; localStorage.setItem(digestKey, JSON.stringify(digests)) } catch { /* only used to skip unchanged saves */ }
     return result
@@ -184,6 +187,7 @@ export function useGitSnapshots({ store, isSample, config, token, writeCheck, re
   async function pushWindchillAnalysis(viewId: string, text: string, message: string): Promise<string> {
     if (!config || !token) throw new Error('Connect Git storage (My settings → Connections) first.')
     if (isSample) throw new Error('Not saved while the sample data is shown.')
+    assertCanImportWindchill()
     const target = siblingConfig(config, `${windchillAnalysisFolder}/${viewId}-locations.json`)
     const sha = await fileSha(target, token)
     await writeTextFile(target, token, text, sha, message)

@@ -62,7 +62,7 @@ export function useGitPlanning({ store, isSample, config, token, setConfig, setT
       if (!file.data) { setSynced(''); setStatus('empty'); setMessage(`${target.path} does not exist yet in ${target.owner}/${target.repo}. Save to create the planning data in ${setupFolderOf(target.path)}/ from the data in this app.`); return true }
       const data = file.data
       since.current = new Date().toISOString()
-      store.update((draft) => applyPlanningData(draft, data))
+      store.update((draft) => applyPlanningData(draft, data), true)
       const where = file.mode === 'split' ? `${setupFolderOf(target.path)}/` : target.path
       // GIT-42: a part file missing in Git loads as that part's default, and the notice names it.
       const missing = file.missing.length ? ` Not in Git: ${partLabels(file.missing).join(', ')} — loaded as empty (or this browser's own, for capacity settings and Table defaults); Save to Git writes ${file.missing.length === 1 ? 'it' : 'them'}.` : ''
@@ -157,7 +157,7 @@ export function useGitPlanning({ store, isSample, config, token, setConfig, setT
       if (next.resourceProfiles) draft.resourceProfiles = next.resourceProfiles
       if (next.capacitySettings) draft.capacitySettings = next.capacitySettings
       return draft
-    })
+    }, true)
     setSynced(next.synced)
   }
 

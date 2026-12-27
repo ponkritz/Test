@@ -1,3 +1,4 @@
+import { viewAsBlocked } from '../viewAs'
 import type { LinkPage } from '../broadcasts'
 import { Fragment, lazy, Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { subscribeJobs } from '../backgroundJobs'
@@ -376,11 +377,15 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
   const sees = (action: Action) => can(action) || (action === 'lists.manage' && listsOwner)
   // SET-43: a section with sub-sections shows them as a second row of tabs (remembered as 'page:section'); the node of a
   // sub-section is nodes['section:sub'].
+  // CON-265: in View as the sections that change the shared planning data are read only, as in the ⚙ pop-ups (SET-53).
+  const viewAsReason = access.viewingAs ? viewAsBlocked : ''
+  const viewed = (page: AdminTab, node: ReactNode) => !viewAsReason || !['connections', 'capacity'].includes(page) ? node
+    : <><Notice tone="info">{viewAsReason}</Notice><fieldset disabled className="plain-fieldset">{node}</fieldset></>
   const sections = (page: AdminTab, nodes: Record<string, ReactNode>): Section[] => sectionsFor(page, sees).map((section) => {
     const children = subSectionsFor(page, section.key, sees)
     return { key: section.key, label: section.label, scope: section.scope, node: section.children?.length
-      ? <SectionTabs page={subSectionsKey(page, section.key)} label={`${section.label} sections`} sections={children.map((child) => ({ key: child.key, label: child.label, node: nodes[`${section.key}:${child.key}`] }))} />
-      : nodes[section.key] }
+      ? <SectionTabs page={subSectionsKey(page, section.key)} label={`${section.label} sections`} sections={children.map((child) => ({ key: child.key, label: child.label, node: viewed(page, nodes[`${section.key}:${child.key}`]) }))} />
+      : viewed(page, nodes[section.key]) }
   })
   const connection = (part: 'mapping' | 'bulk' | 'views' | 'sample', extra: Partial<Parameters<typeof AzureConnections>[0]> = {}) => <AzureConnections section={part} azure={azure} store={store} git={git} onOpenBoard={onOpenBoard} canManage={can('streams.options')} canManageStreams={access.canManageStreams} {...extra} />
   const gitBar = <div className="shared-time-panel"><GitSyncBar git={git} /></div>
@@ -409,7 +414,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
       // SET-29, AR-141: Other views, with each read-only view's work items by type in its row (no Read-only sources section).
       views: <>{connection('views', { canRemoveForEveryone: access.canManageStreams, canAssignOtherViews: can('storage.shared'), people: Object.keys(access.policy?.members ?? {}).sort(), viewingAs: Boolean(access.viewingAs) })}<RoleStarterViewsPanel git={git} azure={azure} admin={can('storage.shared')} viewingAs={Boolean(access.viewingAs)} /></>,
       // Connections in Git.
-      shared: <><RetiredFilesPanel git={git} viewingAs={Boolean(access.viewingAs)} toolOwner={access.rights.roles.includes('Tool Owner')} /><AzureViewsGitPanel git={git} azure={azure} /></>,
+      shared: <><RetiredFilesPanel git={git} viewingAs={Boolean(access.viewingAs)} toolOwner={access.rights.roles.includes('Tool Owner')} /><AzureViewsGitPanel git={git} azure={azure} cleanUpBlocked={access.viewingAs ? viewAsReason : access.canManageStreams ? '' : 'Back up and remove all needs “Change the stream mapping” (Tool Owner).'} /></>,
       // HIS-01: Historical hours.
       history: <HistoryPanel history={history} git={git} items={azure.items} profileNames={Object.keys(capacityContext(store.state).profiles ?? {})} editable={git.connected && !git.readOnly && !git.isSample} importedBy={access.email} />,
       // GIT-67, GIT-68: the Git history.
@@ -560,7 +565,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
       { key: 'remember', label: 'Tabs and filters', scope: 'you', node: <RememberPanel /> },
     ]} />}
     {tab === 'pages' && <SectionTabs page="pages" sections={sections('pages', nodes.pages)} />}
-    {tab === 'design' && <Suspense fallback={<p className="muted" role="status">Loading the design defaults…</p>}><DesignDefaultsPage store={store} git={git} canEdit={can('layout.defaults')} by={nameOf(azure.items, azure.creatorEmail)} can={sees} /></Suspense>}
+    {tab === 'design' && <Suspense fallback={<p className="muted" role="status">Loading the design defaults…</p>}><DesignDefaultsPage store={store} git={git} canEdit={can('layout.defaults') && !viewAsReason} blocked={viewAsReason} by={nameOf(azure.items, azure.creatorEmail)} can={sees} /></Suspense>}
     {tab === 'resources' && !can('people.edit') && <Notice tone="info">People are edited by roles allowed “Edit people” (Role rights).</Notice>}
     {tab === 'capacity' && <SectionTabs page="capacity" sections={sections('capacity', nodes.capacity)} />}
     {tab === 'resources' && <SectionTabs page="resources" sections={sections('resources', nodes.resources)} />}

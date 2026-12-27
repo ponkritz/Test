@@ -7,6 +7,7 @@ const { requestAzureDevOps } = require('./azure-devops.cjs')
 const { checkForUpdate, downloadUpdate } = require('./desktop-update.cjs')
 const { isRepo, readSource, releaseBaseOf, writeSource } = require('./update-source.cjs')
 const { windchillUrl, testWindchill, queryWindchill } = require('./windchill.cjs')
+const { windchillHostGate } = require('./windchill-hosts.cjs')
 const { savePdf } = require('./pdf-export.cjs')
 const { publishTargets } = require('./html-publish.cjs')
 const distDir = path.join(__dirname, '..', 'dist')
@@ -93,20 +94,34 @@ ipcMain.handle('azure-devops:request', async (event, request) => {
 // the configured Windchill host, and a web sign-in (e.g. the company's Microsoft login) completed in the app's sign-in
 // window leaves its cookies there for the test and the searches. The app never sees a password.
 const windchillSession = () => session.fromPartition('persist:windchill')
-const windchillFetch = (request) => {
+// CON-268: single sign-on only to a host the person allowed on this computer; asked once, in the app's own dialog.
+let askingWindow = null
+const allowWindchillHost = windchillHostGate(() => app.getPath('userData'), async (host) => {
+  const options = {
+    type: 'question', buttons: ['Allow', 'Not now'], defaultId: 1, cancelId: 1, noLink: true,
+    title: 'Windchill host', message: `Allow ${host} as your Windchill host?`,
+    detail: `The app sends your Windows sign-in to ${host}. Allow this only if ${host} is your company's Windchill. You are asked once per host on this computer.`,
+  }
+  const answer = askingWindow && !askingWindow.isDestroyed() ? await dialog.showMessageBox(askingWindow, options) : await dialog.showMessageBox(options)
+  return answer.response === 0
+})
+const windchillFetch = async (event, request) => {
+  const url = windchillUrl(request)
+  askingWindow = BrowserWindow.fromWebContents(event.sender)
+  await allowWindchillHost(url)
   const ses = windchillSession()
-  ses.allowNTLMCredentialsForDomains(windchillUrl(request).hostname)
+  ses.allowNTLMCredentialsForDomains(url.hostname)
   return (url, options) => ses.fetch(url, options)
 }
 
 ipcMain.handle('windchill:test', async (event, request) => {
   if (!trustedSender(event)) throw new Error('Untrusted request source.')
-  return testWindchill(request, windchillFetch(request))
+  return testWindchill(request, await windchillFetch(event, request))
 })
 
 ipcMain.handle('windchill:query', async (event, request) => {
   if (!trustedSender(event)) throw new Error('Untrusted request source.')
-  return queryWindchill(request, windchillFetch(request))
+  return queryWindchill(request, await windchillFetch(event, request))
 })
 
 // Sign-in window: opens the service address in the Windchill session, so the user completes the login page there
@@ -116,7 +131,7 @@ let signInWindow = null
 ipcMain.handle('windchill:sign-in', async (event, request) => {
   if (!trustedSender(event)) throw new Error('Untrusted request source.')
   const url = windchillUrl(request)
-  const fetch = windchillFetch(request)
+  const fetch = await windchillFetch(event, request)
   if (signInWindow && !signInWindow.isDestroyed()) { signInWindow.focus(); throw new Error('The Windchill sign-in window is already open.') }
   const window = new BrowserWindow({
     parent: BrowserWindow.fromWebContents(event.sender) ?? undefined,

@@ -211,7 +211,7 @@ test('PGB-03, GIT-17: two saves of the menu layout are merged by group and page 
   assert.deepEqual(noBase.groups[quality].owners.sort(), [groupOwner, 'mine@example.com', 'theirs@example.com'].sort())
   assert.deepEqual(mergeOwners(['a@x.com', 'b@x.com'], ['a@x.com', 'c@x.com'], ['a@x.com', 'b@x.com', 'd@x.com']), ['a@x.com', 'd@x.com', 'c@x.com'])
   // A side that is not a layout: my text is written as it is.
-  assert.equal(mergeMenuLayoutText(baseText, serializeMenuLayout(mine), 'broken', true), serializeMenuLayout(mine))
+  assert.throws(() => mergeMenuLayoutText(baseText, serializeMenuLayout(mine), 'broken', true), /cannot be read by this version of the app, so it was not written over/)
 })
 
 test('PGB-15, PGB-16: page names are compared ignoring case, spaces and width forms; a clash names the page and its group', () => {

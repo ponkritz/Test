@@ -12,16 +12,18 @@ import { releasesInRange } from '../releasePeriod'
 import { formatDateTime, monthName } from '../format'
 import type { WindchillWorkspace } from '../useWindchill'
 import type { GitStorage } from '../useGitStorage'
-import { EmptyState, FileButton, Notice, Page, Panel, Pill, TablePanel } from './ui'
+import { EmptyState, FileButton, Notice, Page, Panel, Pill, TablePanel, WriteBlocked } from './ui'
 import { WindchillReleasesPanel, type ReleaseBoard } from './WindchillReleasesPanel'
 import { useWindchillReading } from '../useWindchillReading'
 import { usePageSettingsGear } from '../usePageSettingsGear'
 import { askConfirm } from '../confirm'
+import { useWriteBlock } from '../useCan'
+import { viewAsBlocked } from '../viewAs'
 
 // Opens the view's search in the browser, where the company sign-in works, and imports the results saved (Ctrl+S) or
 // copied from there; a next page from Windchill is added the same way. QV-63: a file or clipboard that cannot be read
 // is a Background jobs entry, like the import's result.
-function WindchillImport({ view, windchill }: { view: WindchillView; windchill: WindchillWorkspace }) {
+function WindchillImport({ view, windchill, blocked }: { view: WindchillView; windchill: WindchillWorkspace; blocked: string }) {
   const source = windchill.sources.find((entry) => entry.viewId === view.id), url = windchill.searchUrl(view.id)
   const setError = (text: string) => { recordJob(`windchill:${view.id}`, `Import Windchill results · ${labelForView(view.name, 'windchill')}`, { text, failed: true }) }
   const take = (text: string, nextPage: boolean) => windchill.importView(view.id, text, nextPage)
@@ -34,8 +36,8 @@ function WindchillImport({ view, windchill }: { view: WindchillView; windchill: 
   }
   const steps = (nextPage: boolean, href: string) => <>
     {href ? <a className="ghost" href={href} target="_blank" rel="noreferrer">{nextPage ? 'Open next page' : 'Open in browser'}</a> : <button type="button" className="ghost" disabled title="No Windchill host is set in this browser: import an export file instead">Open in browser</button>}
-    <FileButton label={nextPage ? 'Import next page' : 'Import file'} accept=".json,.txt,application/json,text/plain" onFile={file(nextPage)} />
-    <button type="button" className="ghost" onClick={() => paste(nextPage)}>{nextPage ? 'Paste next page' : 'Paste results'}</button>
+    <FileButton label={nextPage ? 'Import next page' : 'Import file'} accept=".json,.txt,application/json,text/plain" disabled={Boolean(blocked)} title={blocked || undefined} onFile={file(nextPage)} />
+    <button type="button" className="ghost" disabled={Boolean(blocked)} title={blocked || undefined} onClick={() => paste(nextPage)}>{nextPage ? 'Paste next page' : 'Paste results'}</button>
   </>
   return <div className="windchill-import">{!window.windchill && <button type="button" className="ghost" disabled={!url} title={url ? undefined : 'No Windchill host is set in this browser: import an export file instead'} onClick={() => windchill.fetchViaTab([view.id])}>Fetch via Windchill tab</button>}{steps(false, url)}{windchillNextLink(source?.next) && steps(true, windchillNextLink(source?.next))}</div>
 }
@@ -48,6 +50,9 @@ function WindchillImport({ view, windchill }: { view: WindchillView; windchill: 
 export function WindchillPage({ view, windchill, git, gitNote, month, setMonth, board, otherView }: { otherView?: OtherViewEnv; view: WindchillView; windchill: WindchillWorkspace; git?: GitStorage; gitNote?: { tone: string; text: string }; month?: string; setMonth: (month: string) => void; board?: ReleaseBoard }) {
   // SET-32: ⚙ Settings for this page (page actions, last), for the people who may change one of its settings.
   const settingsGear = usePageSettingsGear()
+  // CON-267: who may import an export and change how it is read; the reason is shown under the source bar.
+  const { why } = useWriteBlock()
+  const blocked = otherView?.viewingAs ? viewAsBlocked : why('windchill.import')
   // STR-15: the export's name as shown (S&S IT → Service Platform); view.name stays the stored name and file name.
   const shown = labelForView(view.name, 'windchill')
   const [search, setSearch] = useState('')
@@ -78,7 +83,7 @@ export function WindchillPage({ view, windchill, git, gitNote, month, setMonth, 
   const rawColumns: DataColumn<Record<string, unknown>>[] = columns.map((column) => ({ id: column, label: column, value: (row) => windchillDateValue(windchillCell(row, column)), render: (row) => windchillCell(row, column) }))
   // QV-48: a small main action (↻ import a newer file, or refresh a search) and the rest in a ⋯ menu.
   const importError = (text: string) => { if (text) recordJob(`windchill:${view.id}`, `Import Windchill export · ${shown}`, { text, failed: true }) }
-  const primary = view.exportFile ? <ExportFileButton label="↻" title="Import newer export" className="primary" onFile={(text, file) => windchill.importExport(text, file, '', view.id)} onError={importError} />
+  const primary = view.exportFile ? <ExportFileButton label="↻" title="Import newer export" blocked={blocked} className="primary" onFile={(text, file) => windchill.importExport(text, file, '', view.id)} onError={importError} />
     : <button type="button" className="primary" aria-label={source ? 'Refresh from Windchill' : 'Fetch from Windchill'} title={source ? 'Refresh from Windchill' : 'Fetch from Windchill'} disabled={status?.state === 'busy'} onClick={() => void windchill.fetchView(view.id)}>↻{status?.state === 'busy' ? <small>Searching…</small> : null}</button>
   // CON-108: ⋯ → Upload latest export… replaces this page's results with a newer export file (the same as ↻), named so
   // it is found; the page, its name and its setup (Standard / ECP) stay.
@@ -89,7 +94,7 @@ export function WindchillPage({ view, windchill, git, gitNote, month, setMonth, 
     if (!file) return
     void file.text().then((text) => { try { windchill.importExport(text, file.name, '', view.id) } catch (failure) { importError(failure instanceof Error ? failure.message : String(failure)) } }, () => importError('The file could not be read.'))
   }} /> : null
-  const menu = [...(view.exportFile ? [{ key: 'upload', label: 'Upload latest export…', onClick: () => uploadInput.current?.click() }] : []), ...(git?.connected ? [{ key: 'git', label: 'Load from Git', disabled: loading, onClick: loadFromGit }] : []), ...(view.exportFile && !otherView?.other ? [{ key: 'remove', label: 'Remove this export…', danger: true, onClick: async () => { if (await askConfirm({ eyebrow: 'WINDCHILL · EXPORTS', title: 'Remove this Windchill export?', body: `The Windchill export “${shown}” is removed from this app.`, action: 'Remove export', danger: true })) windchill.removeView(view.id) } }] : [])]
+  const menu = [...(view.exportFile ? [{ key: 'upload', label: 'Upload latest export…', disabled: Boolean(blocked), title: blocked || undefined, onClick: () => uploadInput.current?.click() }] : []), ...(git?.connected ? [{ key: 'git', label: 'Load from Git', disabled: loading, onClick: loadFromGit }] : []), ...(view.exportFile && !otherView?.other ? [{ key: 'remove', label: 'Remove this export…', danger: true, onClick: async () => { if (await askConfirm({ eyebrow: 'WINDCHILL · EXPORTS', title: 'Remove this Windchill export?', body: `The Windchill export “${shown}” is removed from this app.`, action: 'Remove export', danger: true })) windchill.removeView(view.id) } }] : [])]
   // CON-118: an export under Other views has Delete this export… (its files in Git too) in place of Remove this export….
   const exportActions = useExportActions(view, windchill, git, otherView)
   // (2) QV-64: the releases (ECP: projects) with a document dated in the header month, as the Releases table lists
@@ -113,15 +118,16 @@ export function WindchillPage({ view, windchill, git, gitNote, month, setMonth, 
       fetched={source ? `${source.rows.length} results · ${view.exportFile ? 'imported' : 'fetched'} ${formatDateTime(source.fetchedAt)}${source.fromGit ? ' (desktop app, via Git)' : ''}` : undefined}
       about={about} period={source && month ? period.bar : monthField} primary={primary} menu={menu} last={exportActions.items} />}>
       {upload}
+      <WriteBlocked reason={blocked} />
       {source && month && period.notice}
-      {!view.exportFile && <WindchillImport view={view} windchill={windchill} />}
+      {!view.exportFile && <WindchillImport view={view} windchill={windchill} blocked={blocked} />}
       {/* Warnings about the data shown (§8): the last fetch failed, so the results are older; the Git copy is not saved. */}
       {source && status?.state === 'error' && <Notice tone="warning">Not refreshed: {status.message} The results shown are from {formatDateTime(source.fetchedAt)}.</Notice>}
       {gitNote?.tone === 'error' && <Notice tone="warning">{gitNote.text}</Notice>}
     {counts}
     {!source ? <Panel><EmptyState title={`“${shown}” has not been fetched yet.`} detail="Fetch it from Windchill, or Open in browser, save the results (Ctrl+S) or copy them, then Import file or Paste results. Results saved to Git from another computer also appear here." /></Panel>
       // QV-47: the consolidation (the releases; ECP's projects) and the source data (the imported rows) are two tabs of the page.
-      : <ResultTabs id={`wc:${view.id}`} rawCount={source.rows.length} main={<WindchillReleasesPanel view={view} rows={source.rows} columns={columns} git={git} month={month} scope={period.shown.kind === 'all' ? 'all' : 'month'} range={span} periodName={label} board={board} reading={reading} onSetup={view.exportFile ? (setup) => windchill.setSetup(view.id, setup) : undefined} />} raw={<TablePanel><DataTable id={`wc:${view.id}`} columns={rawColumns} rows={rows} rowKey={(_, index) => String(index)} exportName={view.name}
+      : <ResultTabs id={`wc:${view.id}`} rawCount={source.rows.length} main={<WindchillReleasesPanel view={view} rows={source.rows} columns={columns} git={git} month={month} scope={period.shown.kind === 'all' ? 'all' : 'month'} range={span} periodName={label} board={board} reading={reading} blocked={blocked} onSetup={view.exportFile ? (setup) => windchill.setSetup(view.id, setup) : undefined} />} raw={<TablePanel><DataTable id={`wc:${view.id}`} columns={rawColumns} rows={rows} rowKey={(_, index) => String(index)} exportName={view.name}
         toolbar={<>{!view.exportFile && <Pill tone="info">{view.filters.length} filter{view.filters.length === 1 ? '' : 's'}</Pill>}<input className="search" aria-label={`Search ${shown}`} placeholder="Search all columns" value={search} onChange={(event) => setSearch(event.target.value)} /></>}
         status={`${rows.length} of ${source.rows.length}`} /></TablePanel>} />}
     {exportActions.dialog}
@@ -130,8 +136,8 @@ export function WindchillPage({ view, windchill, git, gitNote, month, setMonth, 
 const noRows: Record<string, unknown>[] = []
 
 // Chooses an export file and hands its text on; a file that is not an export is reported.
-function ExportFileButton({ label, onFile, onError, title, className = 'primary' }: { label: string; onFile: (text: string, fileName: string) => void; onError: (message: string) => void; title?: string; className?: string }) {
-  return <FileButton label={label} name={title} inputLabel={title} title={title} className={className} accept=".csv,.txt,text/csv,text/plain" onFile={(file) => {
+function ExportFileButton({ label, onFile, onError, title, className = 'primary', blocked = '' }: { blocked?: string; label: string; onFile: (text: string, fileName: string) => void; onError: (message: string) => void; title?: string; className?: string }) {
+  return <FileButton label={label} name={title} inputLabel={title} title={blocked || title} disabled={Boolean(blocked)} className={className} accept=".csv,.txt,text/csv,text/plain" onFile={(file) => {
     if (!file) return
     void file.text().then((text) => { onError(''); try { onFile(text, file.name) } catch (failure) { onError(failure instanceof Error ? failure.message : String(failure)) } }, () => onError('The file could not be read.'))
   }} />

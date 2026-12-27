@@ -1,7 +1,7 @@
 import { cleanDays, defaultExpiryDays, emptyFile, emptyMapping, listReason, maxExpiryDays, ownersReason, readOnlyListReason, sourceLabel, streamSource, streamSourceId, toolListTabLabel, toolValidationsFile, toolValidationsKind as kind } from './toolValidationsBasics.ts'
 export { sourceLabel, toolListTabLabel }
 export { cleanDays, defaultExpiryDays, emptyFile, emptyMapping, listReason, maxExpiryDays, ownersReason, readOnlyListReason, streamSource, streamSourceId, toolValidationsFile }
-import { merge3, mergeKeyed, type Merge } from './gitSaveQueue.ts'
+import { cannotMerge, merge3, mergeKeyed, type Merge } from './gitSaveQueue.ts'
 import { isHidden, kindOf, ownersOf, withListOwners, type MenuLayout } from './menuLayout.ts'
 import { releaseFor } from './releasePath.ts'
 import { approvalDateFrom, normalizeVersion } from './releaseSource.ts'
@@ -1072,7 +1072,7 @@ function mergeValues(tools: unknown[], base: Record<string, unknown> | null, min
 }
 export const mergeToolValidationsText: Merge = (baseText, mineText, theirsText, mineLater) => {
   const base = parse(baseText), mine = parse(mineText), theirs = parse(theirsText)
-  if (!mine || !theirs || theirs.kind !== kind) return mineText
+  if (!mine || !theirs || theirs.kind !== kind) return cannotMerge(mineText, theirsText)
   const tools = Object.values(mergeKeyed(base ? keyedTools(base.tools) : null, keyedTools(mine.tools), keyedTools(theirs.tools), mineLater))
   const sources = Object.values(mergeKeyed(base ? keyedSources(base.sources) : null, keyedSources(mine.sources), keyedSources(theirs.sources), mineLater))
   const baseOwners = emails(base?.owners), mineOwners = emails(mine.owners), theirOwners = emails(theirs.owners)

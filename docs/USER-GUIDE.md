@@ -434,7 +434,7 @@ An Admin can see the app as a chosen person or as a role — their menu, their p
 
 ![The View as pop-up](user-guide/images/view-as.png)
 
-View as is read only: nothing is saved to Azure DevOps or Git while it is on. Reloading the page ends it.
+View as is read only: nothing is saved to Azure DevOps or Git while it is on. Shared settings cannot be changed either; their buttons are greyed out and a line says why. Reloading the page ends it. *CON-265*
 
 ![Viewing as the role Team Member](user-guide/images/view-as-banner.png)
 
@@ -1895,6 +1895,10 @@ A Windchill search exported to CSV becomes a Release page.
 2. Choose the CSV file. The page lists the unique releases read from the **Location** folders (or else the document names), each with its documents.
 3. Choose **Period: All months** (before ↻) to see every release, not only those of the header month.
 4. To update the page with a newer export, choose **⋯ → Upload latest export…** (or ↻) and pick the new CSV: the same page keeps its name and setup.
+
+This needs the right **Import Windchill exports**. Without it the buttons are greyed out and a line says why. *CON-267*
+
+In the desktop app, the first fetch from a Windchill host asks **Allow … as your Windchill host?** Choose **Allow** only for your company's Windchill. *CON-268*
 
 ![An imported Windchill export (made-up file)](user-guide/images/windchill.png)
 

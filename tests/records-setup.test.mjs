@@ -193,7 +193,7 @@ test('REC-08: two setup saves meanwhile are merged per kind — the later save w
   const both = serializeRecordsSetup(withKindSetup(parseRecordsSetup(base), 'risks', { on: true, fields: { description: 'required', features: 'optional' } }, 'Tom Owner', at(3)))
   assert.equal(setupOf(parseRecordsSetup(mergeRecordsSetupText(base, mine, both, true))).risks.on, false, 'mine is later')
   assert.equal(setupOf(parseRecordsSetup(mergeRecordsSetupText(base, mine, both, false))).risks.fields.description, 'required', 'theirs is later')
-  assert.equal(mergeRecordsSetupText(base, mine, 'not json', true), mine, 'an unusable file is replaced by this save, never merged into')
+  assert.throws(() => mergeRecordsSetupText(base, mine, 'not json', true), /cannot be read by this version of the app, so it was not written over/, 'GIT-70: an unusable file is never written over')
 })
 
 test('REC-06: while Risks are off the monthly question is not asked; the PI Review Meeting keeps its Risks slide; a hidden field is not a column of the slide (TC-REC-03)', () => {

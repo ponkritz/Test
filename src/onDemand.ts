@@ -1,7 +1,7 @@
 import { kindOf, parseGridBox, type GridBox, type GridKind } from './chartSize.ts'
 import { csvCell } from './csv.ts'
 import { currencyDigits, formatCurrency, machineNumbers, type DisplayFormat } from './format.ts'
-import type { Merge } from './gitSaveQueue.ts'
+import { cannotMerge, type Merge } from './gitSaveQueue.ts'
 import { cleanElements, type ChartElements } from './chartElements.ts'
 import { pageSourceOut, parsePageSource, type PageSource } from './pageType.ts'
 import { mergePageTabs, pageTabsPart, parsePageTabs, parseTabOf, tabOfPart, type PageTab } from './pageTabs.ts'
@@ -948,7 +948,7 @@ export function mergeInsightParts(base: InsightParts | null, mine: InsightParts,
 export const mergeOnDemandText: Merge = (baseText, mineText, theirsText, mineLater) => {
   const read = (raw: string | null) => { if (!raw) return null; try { return parseOnDemandPage(raw) } catch { return null } }
   const mine = read(mineText), theirs = read(theirsText), base = read(baseText)
-  if (!mine || !theirs) return mineText
+  if (!mine || !theirs) return cannotMerge(mineText, theirsText)
   const headOf = (page: OnDemandPage) => ({ name: page.name, description: page.description, keyPrefix: page.keyPrefix })
   const head = later(base ? headOf(base) : undefined, headOf(mine), headOf(theirs), mineLater) ?? headOf(mine)
   const columns = mergeById(base?.columns ?? null, mine.columns, theirs.columns, mineLater)

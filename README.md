@@ -26,7 +26,7 @@ Implemented in the MVP UI:
 - **Search the app**: a search bar on every page finds pages, settings, work items and answers to common problems (NAV-113…NAV-115).
 - **Roles and access**: the roles Admin, Product Owner, People Manager, Scrum Master and Team Member decide which menu areas a person sees and what they may do.
 - **People**: the people read from Azure DevOps, with their region, capacity and role. Admins can add details that Azure DevOps does not hold. IDs: CAP-58, CAP-59, CAP-60, CAP-61, CAP-62, CON-135.
-- **View as** (Admins only): see the app as one person or one role sees it. Nothing is saved while you view as someone else.
+- **View as** (Admins only): see the app as one person or one role sees it. Nothing is saved while you view as someone else, and shared settings cannot be changed.
 - **Time Writing** (My work): your month on one page. Plan and record your hours on Azure DevOps Tasks, add ad-hoc work and see your totals. IDs: ACT-11, ACT-17, ACT-20, ACT-21, ACT-22, ACT-23, ACT-24…ACT-27, ACT-28, ACT-29, ACT-32, ACT-34, ACT-39…ACT-44, ACT-45…ACT-51, ACT-52, BKL-26, CAP-63, CAP-64.
 - **Sprint check**: move your open User Stories from past Sprints to the current one, and check the states of your items.
 - **Feature setup per Epic** (Settings): the optional User Stories, title fields, Acceptance Criteria (Feature DoD) and the default hours of a new month Task for each Epic

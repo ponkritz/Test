@@ -130,7 +130,7 @@ test('OND-09: two saves of a page are merged — rows and columns by id, the lat
   assert.equal(merged.rows.find((row) => row.id === 'r1').cells.c5, undefined)
   // Without a base (never read here) both sides' rows stay; an unreadable side keeps mine.
   assert.deepEqual(parseOnDemandPage(mergeOnDemandText(null, serializeOnDemandPage(mine), serializeOnDemandPage(theirs), true), 'conq').rows.map((row) => row.id), ['r1', 'r2', 'r4', 'r3'])
-  assert.equal(mergeOnDemandText(baseText, 'mine', '{', true), 'mine')
+  assert.throws(() => mergeOnDemandText(baseText, serializeOnDemandPage(mine), '{', true), /cannot be read by this version of the app, so it was not written over/)
 })
 
 test('CON-103: the On-Demand rights — area for every role, setup and data editing for Tool Owner and Admin; an older access.json gets them as the starting matrix does (TC-OND-06)', () => {

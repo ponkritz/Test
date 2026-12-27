@@ -4,7 +4,7 @@
 // changed by the roles with "PI Review: set up the review form" (Scrum Master and Tool Owner by default). Without the
 // file the built-in form applies (the form of PIR-13). The field "Move to next PI" keeps its special behaviour: Yes /
 // No, the PI it moves to ({PI} in its heading) and the reason; it can be relabelled but not removed.
-import { mergeKeyed, merge3, type Merge } from './gitSaveQueue.ts'
+import { cannotMerge, mergeKeyed, merge3, type Merge } from './gitSaveQueue.ts'
 import { builtInSectionOf, isReviewShow, modeShow, piPlaceholder, reviewedPiPlaceholder, reviewModes, showOfValue, type ReviewShow } from './piReview.ts'
 import { columnsError, typeLabel, type ColumnDraft, type OnDemandType } from './onDemand.ts'
 import { meetingSettingsProblems, mergeMeetingSettings, parseMeetingSettings, sameMeetingSettings, serializeMeetingSettings, type MeetingSettings } from './piMeetingSettings.ts'
@@ -238,7 +238,7 @@ const safeParse = (source: string | null) => { if (!source) return null; try { r
 // has added kept at the end. A merge that is not a valid setup (e.g. both added the same heading) keeps the later save.
 export const mergePiFormText: Merge = (baseText, mineText, theirsText, mineLater) => {
   const base = safeParse(baseText), mine = safeParse(mineText), theirs = safeParse(theirsText)
-  if (!mine || !theirs) return mineText
+  if (!mine || !theirs) return cannotMerge(mineText, theirsText)
   const byId = (setup: PiFormSetup | null) => setup ? Object.fromEntries(setup.fields.map((field) => [field.id, field])) : null
   const fields = mergeKeyed(byId(base), byId(mine)!, byId(theirs)!, mineLater)
   const order = merge3(base?.fields.map((field) => field.id), mine.fields.map((field) => field.id), theirs.fields.map((field) => field.id), mineLater) ?? mine.fields.map((field) => field.id)

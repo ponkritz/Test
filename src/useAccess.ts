@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { canManagePages, canManageStreams, parseAccess, rightsFor, sampleOwnerRights, serializeAccess, type AccessPolicy, type Action, type Area } from './access'
-import { setAppLocationGuard, setBroadcastDoneGuard, setBroadcastsGuard, setPlanningRights, setPulseSnapshotsGuard, setStreamsGuard, setTableFormulasGuard, type AccessBase } from './accessSave'
+import { setAppLocationGuard, setBroadcastDoneGuard, setBroadcastsGuard, setPlanningRights, setPulseSnapshotsGuard, setStreamsGuard, setTableFormulasGuard, setWindchillGuard, type AccessBase } from './accessSave'
 import { blobSha } from './planningSplit'
 import type { PeopleSave } from './useGitPeople'
 import { guardAzureWrites } from './azureClient'
@@ -73,6 +73,9 @@ export function useAccess(git: GitStorage, azure: AzureWorkspace, viewAs: ViewAs
   // PSN-05: the monthly snapshots of Pulse Check, likewise with pulse.snapshot.
   const snapshotsAllowed = Boolean(current.policy) && !active && rights.actions.has('pulse.snapshot')
   useEffect(() => { setPulseSnapshotsGuard(snapshotsAllowed) }, [snapshotsAllowed])
+  // CON-267: the Windchill exports, likewise with windchill.import (the sample's owner has it without a policy).
+  const windchillAllowed = !active && rights.actions.has('windchill.import')
+  useEffect(() => { setWindchillGuard(windchillAllowed) }, [windchillAllowed])
   // BRD-11: the broadcasts, likewise with broadcast.manage.
   const broadcastsAllowed = Boolean(current.policy) && !active && rights.actions.has('broadcast.manage')
   useEffect(() => { setBroadcastsGuard(broadcastsAllowed) }, [broadcastsAllowed])
