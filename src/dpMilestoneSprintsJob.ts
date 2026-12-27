@@ -96,8 +96,8 @@ export function startDpMilestoneSprintsJob(input: MilestoneJobInput) {
       progress(`${index + 1} of ${steps.length}: ${label}`)
       let current = story, moved = false
       try {
-        if (entry.moveTo) { current = await write(input.config, input.pat, story.id, { iterationPath: entry.moveTo }); moved = true }
-        if (entry.close) for (const state of closeStates(current)) current = await write(input.config, input.pat, story.id, { state })
+        if (entry.moveTo) { current = await write(input.config, input.pat, story.id, { iterationPath: entry.moveTo }, undefined, story); moved = true }
+        if (entry.close) for (const state of closeStates(current)) current = await write(input.config, input.pat, story.id, { state }, undefined, current)
         if (entry.milestone === 'IQOQ') counts.iqoq++; else if (entry.close) counts.closed++; else counts.moved++
         lines.push(`${label}: ${[moved ? `moved to ${sprintOf(current.iterationPath)}` : '', entry.close ? 'closed' : ''].filter(Boolean).join(' and ')}${entry.skipped ? `, ${entry.skipped}` : ''}`)
       } catch (error) {

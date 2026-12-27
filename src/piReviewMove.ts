@@ -9,7 +9,7 @@ import { daysUntil, meetingDateOf, myReviewFeatures } from './piReviewReminder.t
 import { shownFrom, type PiCutoff } from './piReviewStart.ts'
 import { piName, piPathOf, type Me } from './myWork.ts'
 import { plural } from './format.ts'
-import { updateAzureWorkItem, readAzureWorkItems, type AzureConfig } from './azureDevOps.ts'
+import { updateAzureWorkItem, readAzureWorkItems, type AzureConfig, type AzureTransport, type SeenItem } from './azureDevOps.ts'
 import type { Discussion } from './piReview.ts'
 import type { PiFormSetup } from './piReviewSetup.ts'
 import type { AzureWorkItem } from './domain'
@@ -103,7 +103,7 @@ export const moveButton = (rows: readonly MoveRow[]) => `Move ${featureCount(row
 // Closed / Removed meanwhile, is left alone; then per Feature its Iteration Path and after it each open User Story's
 // (read again too, left alone when Closed / Removed or already in the PI) — each write read back (SPD-09). A Feature that
 // fails is named and its User Stories are not moved (they stay with it); one failure never stops the others.
-export type MoveWrite = (config: AzureConfig, pat: string, id: number, update: { iterationPath: string }) => Promise<AzureWorkItem>
+export type MoveWrite = (config: AzureConfig, pat: string, id: number, update: { iterationPath: string }, transport?: AzureTransport, seen?: SeenItem) => Promise<AzureWorkItem>
 export type MoveRead = (config: AzureConfig, pat: string, ids: number[]) => Promise<AzureWorkItem[]>
 export type MoveResult = { moved: AzureWorkItem[]; features: number; stories: number; skipped: string[]; failed: string[] }
 export async function moveReviewedFeatures(config: AzureConfig, pat: string, rows: readonly MoveRow[], reviewedPi: string, { write = updateAzureWorkItem, read = readAzureWorkItems, progress }: { write?: MoveWrite; read?: MoveRead; progress?: (text: string) => void } = {}): Promise<MoveResult> {
@@ -115,12 +115,12 @@ export async function moveReviewedFeatures(config: AzureConfig, pat: string, row
     progress?.(`Moving ${index + 1} of ${rows.length} · #${row.feature.id}`)
     const now = fresh.get(row.feature.id)
     if (!now || closedOrRemoved(now) || !samePiNumber(piPathOf(now.iterationPath) ?? '', was)) { result.skipped.push(`#${row.feature.id}`); continue }
-    try { result.moved.push(await write(config, pat, row.feature.id, { iterationPath: row.target })); result.features += 1 }
+    try { result.moved.push(await write(config, pat, row.feature.id, { iterationPath: row.target }, undefined, now)); result.features += 1 }
     catch (failure) { result.failed.push(`#${row.feature.id}: ${failure instanceof Error ? failure.message : 'not moved'} Its User Stories were not moved.`); continue }
     for (const story of row.stories) {
       const current = fresh.get(story.id)
       if (!current || closedOrRemoved(current) || samePiNumber(piPathOf(current.iterationPath) ?? '', piParts(row.toPi) ?? [])) continue
-      try { result.moved.push(await write(config, pat, story.id, { iterationPath: row.target })); result.stories += 1 }
+      try { result.moved.push(await write(config, pat, story.id, { iterationPath: row.target }, undefined, current)); result.stories += 1 }
       catch (failure) { result.failed.push(`#${story.id}: ${failure instanceof Error ? failure.message : 'not moved'}`) }
     }
   }

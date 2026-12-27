@@ -235,7 +235,7 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
 
   async function saveTimeWritingEffort(workItemId: number, planHours: number | undefined, actualHours: number | undefined, markAdhoc = false) {
     if (!config) throw new Error('Configure a valid Azure DevOps project first.')
-    const updated = await (await import('./azureDevOps')).updateAzureTimeWritingEffort(config, pat, workItemId, planHours, actualHours, markAdhoc)
+    const updated = await (await import('./azureDevOps')).updateAzureTimeWritingEffort(config, pat, workItemId, planHours, actualHours, markAdhoc, undefined, undefined, items.find((item) => item.id === workItemId))
     // BKL-36: a month Task saved: its Feature's Time Writing titles follow the Feature name (silently).
     const titles = await (await import('./monthTaskAction')).syncTitlesAfterSave(config, pat, items, updated)
     // ACT-24, ACT-25: hours make the Task, its Time Writing story and a New Feature Active (only from New; never reopened).

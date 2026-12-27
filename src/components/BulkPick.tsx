@@ -1,3 +1,6 @@
+import { betweenSuffix, type IterationPair } from '../azureDevOps'
+import { RequiredLegend, RequiredMark } from './ui'
+
 // DPF-06, CNB-02: who the Features of a bulk Create Features pop-up are assigned to (DP, IOCC and Content alike): one
 // person for all, typed or picked, and changeable on each row to anyone with an email on the QMS-0025 board.
 export function AssignAll({ id, person, email, people, onChange }: { id: string; person: string; email: string; people: { name: string; email: string }[]; onChange: (person: string) => void }) {
@@ -28,4 +31,15 @@ export function ClassPick({ label, field, values, value, detected, version, onPi
     </select>
     {detected && <small className="muted">{detected === value ? `detected from ${version}` : `${detected} detected from ${version}`}</small>}
   </span>
+}
+
+// DPF-04, CNB-02: the PI / Sprint the Features go to, above the list. Several open Sprints: none is chosen for the person.
+export function SprintPick({ pairs, value, onPick }: { pairs: IterationPair[] | null; value: string; onPick: (path: string) => void }) {
+  if (!pairs?.length) return null
+  const name = (entry: IterationPair) => `${entry.pi.name} / ${entry.sprint.name}${betweenSuffix(entry)}`
+  if (pairs.length === 1) return <p className="muted">PI / Sprint: {name(pairs[0])}</p>
+  return <><RequiredLegend /><label className="inline-select"><span className="field-label">PI / Sprint<RequiredMark /></span><select aria-label="PI / Sprint" required value={value} onChange={(event) => onPick(event.target.value)}>
+    {!value && <option value="">Choose the PI / Sprint…</option>}
+    {pairs.map((entry) => <option key={entry.sprint.path} value={entry.sprint.path}>{name(entry)}</option>)}
+  </select></label></>
 }

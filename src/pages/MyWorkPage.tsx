@@ -112,7 +112,7 @@ export function MyWorkPage({ azure, store, my, month: headerMonth, onOpenActivit
     // backlog is refreshed from Azure when a Feature was set to Active with it, related items were closed or a write failed.
     const outcome = { failed: 0, others: 0 }
     try {
-      const updated = await updateAzureWorkItem(config, pat, item.id, { state }); azure.applyWorkItems([updated], 'Close item', `#${item.id} ${item.state} → ${updated.state}`); note({ tone: 'success', text: `#${item.id} is now ${updated.state}.` })
+      const updated = await updateAzureWorkItem(config, pat, item.id, { state }, undefined, item); azure.applyWorkItems([updated], 'Close item', `#${item.id} ${item.state} → ${updated.state}`); note({ tone: 'success', text: `#${item.id} is now ${updated.state}.` })
       // Closing a Feature offers to close its open User Stories; closing the last open User Story offers to close the Feature.
       // ATM-28: a User Story set to Active makes its New Feature Active.
       if (state === 'Active') { try { const feature = await activateFeatureOf(config, pat, azure.items, updated); if (feature) { outcome.others += 1; azure.applyWorkItems([feature], 'Set Active', `#${feature.id} → ${feature.state}`); note({ tone: 'success', text: `Feature #${feature.id} is now Active (one of its User Stories is Active).` }) } } catch (failure) { outcome.failed += 1; note({ tone: 'error', text: `The Feature could not be set to Active: ${failure instanceof Error ? failure.message : 'update failed'}` }) } }

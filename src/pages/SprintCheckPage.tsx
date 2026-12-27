@@ -2,7 +2,7 @@ import { listJobs, runInBackground, subscribeJobs } from '../backgroundJobs'
 import { useState, useSyncExternalStore } from 'react'
 import { EmptyState, Notice, Page, Panel, Pill, WriteBlocked } from '../components/ui'
 import { useWriteBlock } from '../useCan'
-import { betweenSuffix, sprintRecheck, todaysIterationPairs, readAzureIterations, updateAzureWorkItem, type AzureIteration, type IterationPair } from '../azureDevOps'
+import { betweenSuffix, sprintRecheck, todaysIterationPairs, readAzureIterations, readChildItems, updateAzureWorkItem, type AzureIteration, type IterationPair } from '../azureDevOps'
 import { capacityContext } from '../capacity'
 import { canActivateHere, isMine, moveCandidates, undatedCandidates, stateCheckChildren, nextStateFor, stateChecks, type MoveStates, type StateCheck } from '../myWork'
 import { activateFeatureOf, closeRelated } from '../closeChain'
@@ -104,7 +104,7 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
     // Feature was set to Active with it, related items were closed or a write failed.
     const outcome = { failed: 0, others: 0 }
     try {
-      const updated = await updateAzureWorkItem(config, pat, item.id, { state }); azure.applyWorkItems([updated], 'State check', `#${item.id} ${item.state} → ${updated.state}`); note({ tone: 'success', text: `#${item.id} is now ${updated.state}.` })
+      const updated = await updateAzureWorkItem(config, pat, item.id, { state }, undefined, item); azure.applyWorkItems([updated], 'State check', `#${item.id} ${item.state} → ${updated.state}`); note({ tone: 'success', text: `#${item.id} is now ${updated.state}.` })
       // ATM-28: a User Story set Active makes its New Feature Active too.
       if (state === 'Active' && updated.workItemType === 'User Story') { outcome.failed = 1; const feature = await activateFeatureOf(config, pat, azure.items, updated); outcome.failed = 0; if (feature) { outcome.others += 1; azure.applyWorkItems([feature], 'State check', `#${feature.id} → ${feature.state}`); note({ tone: 'success', text: `Feature #${feature.id} is now ${feature.state} too.` }) } }
       // Closing the last open User Story offers to close its Feature too (closeChain).
@@ -121,7 +121,10 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
     setBusy(`check-${item.id}`)
     try {
       // SPD-09: only the Feature's Iteration Path was written (read back and merged): nothing is fetched again.
-      const updated = await updateAzureWorkItem(config, pat, item.id, { iterationPath: pi }); azure.applyWorkItems([updated], 'State check', `#${item.id} ${item.iterationPath} → ${updated.iterationPath}`); note({ tone: 'success', text: `#${item.id} is now in ${shortPath(updated.iterationPath)}.` })
+      // ATM-30: the User Stories are read again: the move is still due only when their Active ones are still in that PI.
+      const stories = await readChildItems(config, pat, item.id), others = azure.items.filter((entry) => entry.parentId !== item.id)
+      if (!stateChecks([...others, ...stories], my.me, absenceEpicId).some((check) => check.kind === 'feature-old-pi' && check.item.id === item.id && check.targetPi === pi)) throw new Error('its User Stories changed in Azure DevOps meanwhile, so the move is no longer due. Nothing was changed.')
+      const updated = await updateAzureWorkItem(config, pat, item.id, { iterationPath: pi }, undefined, item); azure.applyWorkItems([updated], 'State check', `#${item.id} ${item.iterationPath} → ${updated.iterationPath}`); note({ tone: 'success', text: `#${item.id} is now in ${shortPath(updated.iterationPath)}.` })
     }
     catch (failure) { note({ tone: 'error', text: `#${item.id}: ${failure instanceof Error ? failure.message : 'update failed'}` }); await azure.refresh() }
     finally { setBusy('') }
@@ -154,7 +157,7 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
       const updated: AzureWorkItem[] = [], failed: string[] = []
       for (const [index, { item }] of rows.entries()) {
         progress(`Moving ${index + 1} of ${rows.length}…`)
-        try { updated.push(await updateAzureWorkItem(config, pat, item.id, { iterationPath: target })) } catch (failure) { failed.push(`#${item.id}: ${failure instanceof Error ? failure.message : 'failed'}`) }
+        try { updated.push(await updateAzureWorkItem(config, pat, item.id, { iterationPath: target }, undefined, item)) } catch (failure) { failed.push(`#${item.id}: ${failure instanceof Error ? failure.message : 'failed'}`) }
       }
       azure.applyWorkItems(updated, 'Move to current sprint', `${updated.length} item(s) moved to ${target}`)
       const text = `${updated.length} moved to ${shortPath(target)}.${failed.length ? ` ${failed.length} failed — ${failed.join(' · ')}` : ''}`

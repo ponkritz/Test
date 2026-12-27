@@ -12,7 +12,7 @@ import { attachFeatures, depthLabel, modelReleaseDepth, plainReleaseTitle, relea
 import type { ModelDocument, ModelRelease } from '../windchillReleases'
 import { WindchillDocumentsTable } from './ModelReleases'
 import type { FeatureSetups } from '../featureSetup'
-import { labelOf, modelStream, sitStream, type ReleaseRule } from '../streams'
+import { labelOf, modelStream, sitStream, streamNamedBy, type ReleaseRule } from '../streams'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import { formatDate, formatHours } from '../format'
 import { QueryView } from './QueryView'
@@ -98,13 +98,16 @@ function ReleaseTable({ counting, countedReason, formulaView, onOpenBulkEpics, n
   const write = useWriteBlock(), bulkWhy = write.why('work.bulk')
   const bulk = (titled || Boolean(typed)) && Boolean(azure)
   // QV-59: no bulk creation Epic is built in — without one mapped, Create Features is disabled and says where to map it.
-  const ioccEpic = useBulkEpic('IOCC').epicId, contentEpic = useBulkEpic('Content').epicId
-  const bulkStream = typed ? 'IOCC' as const : 'Content' as const, bulkEpic = typed ? ioccEpic : contentEpic
+  // An added stream like Interoperability or Content has its own bulk creation Epic, as its other Epics: never the
+  // built-in stream's.
+  const added = streamNamedBy([streamName])
+  const bulkStream = added?.custom ? added.name : typed ? 'IOCC' : 'Content', bulkEpic = useBulkEpic(bulkStream).epicId
+  const ioccEpic = typed ? bulkEpic : undefined
   const [picked, setPicked] = useState<string[]>([])
   const [bulkOpen, setBulkOpen] = useState(false)
   const featureMatch = (release: ReleaseEntry) => matches.get(release.key)?.feature
   const epicFile = useEpicSetupFile()
-  const classes = classificationOf(epicFile, typed ? ioccEpic : undefined)
+  const classes = classificationOf(epicFile, ioccEpic)
   const detected = (release: ReleaseEntry) => ioccEpic ? detectClassification(classes, release.release) : ''
   const columns: DataColumn<ReleaseEntry>[] = [
     ...(bulk ? [{ id: 'pick', label: 'Select', fixed: true, sortable: false, export: false as const, value: (release: ReleaseEntry) => picked.includes(release.key) ? 'yes' : '', render: (release: ReleaseEntry) => { const full = fullMatch(featureMatch(release)); return <input type="checkbox" aria-label={`Select ${release.name}`} disabled={full} title={full ? `Feature #${featureMatch(release)!.item.id} on QMS-0025 matches this release 100%: nothing to create` : undefined} checked={!full && picked.includes(release.key)} onChange={() => setPicked((current) => current.includes(release.key) ? current.filter((key) => key !== release.key) : [...current, release.key])} /> } }] : []),
@@ -142,7 +145,7 @@ function ReleaseTable({ counting, countedReason, formulaView, onOpenBulkEpics, n
     {groupKeys.length > 1 && <><button type="button" className="ghost" disabled={groupKeys.every((key) => collapsed.includes(key))} onClick={() => setCollapsed(groupKeys)}>Collapse all</button><button type="button" className="ghost" disabled={!collapsed.length} onClick={() => setCollapsed([])}>Expand all</button></>}
   </> : null
   return <TablePanel title={title} detail={detail} info={info} action={action} count={register.length ? `${register.length} release${register.length === 1 ? '' : 's'}` : undefined}>
-      {bulkOpen && azure && (typed ? <IoccBulkCreate releases={register.filter((release) => picked.includes(release.key))} featureTitle={featureTitle} featureMatch={featureMatch} azure={azure} featureSetup={featureSetup} onClose={() => { setBulkOpen(false); setPicked([]) }} /> : <ContentBulkCreate releases={register.filter((release) => picked.includes(release.key))} featureTitle={featureTitle} featureMatch={featureMatch} azure={azure} onClose={() => { setBulkOpen(false); setPicked([]) }} />)}
+      {bulkOpen && azure && (typed ? <IoccBulkCreate stream={bulkStream} releases={register.filter((release) => picked.includes(release.key))} featureTitle={featureTitle} featureMatch={featureMatch} azure={azure} featureSetup={featureSetup} onClose={() => { setBulkOpen(false); setPicked([]) }} /> : <ContentBulkCreate stream={bulkStream} releases={register.filter((release) => picked.includes(release.key))} featureTitle={featureTitle} featureMatch={featureMatch} azure={azure} onClose={() => { setBulkOpen(false); setPicked([]) }} />)}
       {counting && <CountedFilterLine view={counting} />}
       {register.length ? <>{formulas.notices}<DataTable id={`releases:${name}:${title}`} groupFilter={false} className="release-register" columns={[...columns, ...formulas.columns]} columnsExtra={formulas.columnsExtra} rows={register} rowKey={(release) => release.key} exportName={`${name} ${title}`} toolbar={bulk ? undefined : grouping} actions={bulk ? <><span className="muted">{picked.length} selected</span><button type="button" className="ghost" disabled={!register.length} onClick={() => setPicked(register.filter((release) => !fullMatch(featureMatch(release))).map((release) => release.key))}>Select all shown</button><button type="button" className="ghost" disabled={!picked.length} onClick={() => setPicked([])}>Clear</button><WriteBlocked reason={bulkWhy} />{!bulkWhy && !bulkEpic && <BulkEpicNotSet stream={bulkStream} onOpen={onOpenBulkEpics} />}<button type="button" className="primary" disabled={!picked.length || !assign?.canChoose || Boolean(bulkWhy) || !bulkEpic} title={bulkWhy || (!bulkEpic ? bulkEpicMissing(bulkStream) : '') || (assign?.canChoose ? 'Create a Feature for each selected release, all assigned to one person' : 'Needs the right to create work items for other people (Admin → People & access → Role rights)')} onClick={() => setBulkOpen(true)}>Create Features ({picked.length})</button></> : undefined} expand={documents} group={groups ? (_, row, span) => groupLines(groups, row, span) : undefined} /></> : allRegister.length && only ? <EmptyState title="No release in this list is counted so." detail="Clear the filter to see every release." /> : allRegister.length ? <EmptyState title="No release matches the Product Owner filter." detail="Choose other Product Owners, or clear the filter." /> : empty ?? <EmptyState title="No releases." />}
       {joined && <CountedMissing missing={joined.missing} />}

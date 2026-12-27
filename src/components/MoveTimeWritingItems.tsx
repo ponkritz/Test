@@ -75,7 +75,7 @@ function MoveTimeWritingDialog({ azure, rows, onClose, restoreFocus }: { azure: 
         progress(`Moving ${index + 1} of ${chosen.length}…`)
         const fresh = now.get(item.id), state = fresh?.state.trim().toLowerCase() ?? ''
         if (!fresh || state === 'closed' || state === 'removed' || fresh.iterationPath.trim().toLowerCase() !== fresh.project.trim().toLowerCase()) { skipped.push(`#${item.id}`); continue }
-        try { moved.push(await updateAzureWorkItem(config, pat, item.id, { iterationPath: to })) } catch (failure) { failed.push(`#${item.id}: ${failure instanceof Error ? failure.message : 'failed'}`) }
+        try { moved.push(await updateAzureWorkItem(config, pat, item.id, { iterationPath: to }, undefined, fresh)) } catch (failure) { failed.push(`#${item.id}: ${failure instanceof Error ? failure.message : 'failed'}`) }
       }
       if (moved.length) azure.applyWorkItems(moved, 'Move Time Writing items', `${moved.length} Time Writing item(s) moved from the project root to ${to} (BKL-61): ${moved.map((entry) => `#${entry.id}`).join(', ')}.`)
       const text = `${moved.length} of ${chosen.length} moved to ${shortPath(to)}${moved.length ? ` (${moved.map((entry) => `#${entry.id}`).join(', ')})` : ''}.${skipped.length ? ` Left alone, moved, closed or removed meanwhile: ${skipped.join(', ')}.` : ''}${failed.length ? ` ${failed.length} failed — ${failed.join(' · ')}` : ''}`

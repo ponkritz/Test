@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { closeSelection, defaultTicks, monthKeyNow, toggleTick, type CloseRow, type HoursChange } from '../closeList'
+import { closeBlocks, closeSelection, defaultTicks, monthKeyNow, toggleTick, type CloseRow, type HoursChange } from '../closeList'
 import { timeWritingMonth } from '../azureInsights'
 import { actualsLockedNow, planningLockedNow } from '../planningLock'
 import { useWriteBlock } from '../useCan'
@@ -78,17 +78,18 @@ export function CloseItemsDialog({ title, intro, rows, asked, blocked, onConfirm
     } finally { setBusy(false) }
   }
   const owner = (item: AzureWorkItem) => item.assignedTo?.trim() || 'Unassigned'
+  const stuck = closeBlocks(rows)
   return <Modal title={title} eyebrow="AZURE DEVOPS WRITE" wide={asking} onClose={onClose}>
     <div className="close-items">
       <p className="muted">{intro}</p>
       <ul className="close-list" aria-label="Items to close">
         {rows.map((row) => <li key={row.item.id} style={{ paddingLeft: `${row.depth * 20}px` }} className={row.mine ? '' : 'close-other'}>
-          <label className="checkbox-label"><input type="checkbox" aria-label={`Close #${row.item.id}`} checked={ticked.has(row.item.id)} onChange={(event) => setTicked(toggleTick(rows, ticked, row.item.id, event.target.checked))} />
+          <label className="checkbox-label"><input type="checkbox" aria-label={`Close #${row.item.id}`} checked={ticked.has(row.item.id)} disabled={stuck.has(row.item.id)} onChange={(event) => setTicked(toggleTick(rows, ticked, row.item.id, event.target.checked))} />
             <span className="close-type">{row.timeWriting ? 'Time Writing story' : row.monthTask ? 'Time Writing Task' : row.item.workItemType}</span>
           </label>
           <a href={row.item.url} target="_blank" rel="noreferrer" className="close-id" title={`Open #${row.item.id} in Azure DevOps`}>#{row.item.id}</a>
           <span className="close-title">{row.item.title}</span>
-          <small className="muted">{row.mine ? 'yours' : owner(row.item)} · {row.remove ? `${row.item.state} → Removed, 0 h (later month)` : row.item.state}</small>
+          <small className="muted">{row.mine ? 'yours' : owner(row.item)} · {row.remove ? `${row.item.state} → Removed, 0 h (later month)` : row.item.state}{stuck.has(row.item.id) ? ` · ${stuck.get(row.item.id)}` : ''}</small>
           {row.monthTask && !row.remove && ticked.has(row.item.id) && <HoursFields item={row.item} value={hoursOf(row.item)} blocked={hoursWhy} onChange={(value) => setTyped((now) => ({ ...now, [row.item.id]: value }))} />}
         </li>)}
       </ul>

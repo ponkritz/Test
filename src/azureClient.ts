@@ -45,7 +45,8 @@ export interface AzureRequest extends AzureConfig {
   tags?: string
   state?: string
   iterationPath?: string
-  // edit-work-item: the fields to change and the revision they were read at (WorkItemEdit, workItemEdit.ts).
+  // edit-work-item: the fields to change (WorkItemEdit, workItemEdit.ts). rev: the revision they were read at — required
+  // on every change of an existing item (edit-work-item, update-work-item, update-time-writing-effort).
   edit?: WorkItemEdit
   rev?: number
   // add-comment: the comment as plain text (escaped, line breaks as <br>) — or, with htmlComment (PIR-14, a PI Review post
@@ -126,13 +127,18 @@ export function featurePatch(config: AzureConfig, feature: FeatureInput & { area
 }
 
 // Constrained write: only System.State and System.IterationPath can change through this path.
-export function workItemUpdatePatch(request: Pick<AzureRequest, 'state' | 'iterationPath'>) {
-  const patch: { op: 'add'; path: string; value: string }[] = []
+// It starts with a test of the revision the item was read at (as the Edit form's), so Azure DevOps refuses it when
+// someone changed the item meanwhile.
+const revisionTest = (rev: number | undefined) => ({ op: 'test', path: '/rev', value: rev as unknown })
+export function workItemUpdatePatch(request: Pick<AzureRequest, 'state' | 'iterationPath' | 'rev'>) {
+  const patch: { op: string; path: string; value: unknown }[] = [revisionTest(request.rev)]
   if (request.state != null) patch.push({ op: 'add', path: '/fields/System.State', value: request.state })
   if (request.iterationPath != null) patch.push({ op: 'add', path: '/fields/System.IterationPath', value: request.iterationPath })
   return patch
 }
 
+// A State, Sprint or hours write of a page or a job refused because the item is no longer as it was read.
+export const staleMessage = (id: number, now = '') => `#${id} was changed in Azure DevOps meanwhile${now ? ` (now ${now})` : ''}. Nothing was saved for it: refresh, then try again.`
 export const conflictMessage = (id: number) => `#${id} was changed in Azure DevOps since you opened it. Nothing was saved: open it again to see the changes, then edit.`
 // Work-item Discussion: read the comments and add one (Azure DevOps work-item Comments API, a preview API on
 // dev.azure.com). The comment is sent as text: line breaks become <br>, no markup is taken from the user.
@@ -269,6 +275,7 @@ export async function requestAzure(request: AzureRequest, counter?: { count: num
   if (request.feature?.adhoc != null && (request.feature.adhoc !== true || request.operation !== 'create-child' || request.workItemType !== 'Task')) throw new Error('Only a new Task can be tagged ad-hoc. Nothing was created.')
   // MON-26 (SM-06): the hours of a new Task — numbers from 0 to 1,000,000, and on a create-child request only for a Task.
   if (request.operation === 'create-child' && ([request.feature?.taskOriginalEstimate, request.feature?.taskCompletedWork].some((value) => value != null && !validHours(value)) || (request.workItemType !== 'Task' && (request.feature?.taskOriginalEstimate != null || request.feature?.taskCompletedWork != null)))) throw new Error('Only a new Task can carry Original Estimate and Completed Work (numbers from 0 to 1,000,000 hours). Nothing was created.')
+  if ((request.operation === 'update-work-item' || request.operation === 'update-time-writing-effort') && (!Number.isSafeInteger(request.rev) || request.rev! < 1)) throw new Error('The revision of the work item is not known. Nothing was changed.')
   if (request.operation === 'edit-work-item') { const problem = !Number.isSafeInteger(request.workItemId) || request.workItemId! < 1 || !Number.isSafeInteger(request.rev) || request.rev! < 1 ? 'Invalid work item or revision.' : editProblem(request.edit ?? {}); if (problem) throw new Error(`${problem} Nothing was changed.`) }
   if ((request.operation === 'comments' || review || request.operation === 'updates') && (!Number.isSafeInteger(request.workItemId) || request.workItemId! < 1)) throw new Error('Invalid work item.')
   if (request.operation === 'saved-query' && !savedQueryId.test(request.queryId ?? '')) throw new Error('Invalid saved query id.')
@@ -285,7 +292,7 @@ export async function requestAzure(request: AzureRequest, counter?: { count: num
   const readingMetadata = request.operation === 'updates' || request.operation === 'backlog-epics' || request.operation === 'areas' || request.operation === 'team-members' || request.operation === 'iterations' || request.operation === 'iteration-tree' || request.operation === 'fields' || request.operation === 'saved-query' || request.operation === 'saved-queries'
   const create = request.operation === 'create-feature' || request.operation === 'create-child'
   const endpoint = request.operation === 'updates' ? `_apis/wit/workItems/${request.workItemId}/updates` : updating ? `_apis/wit/workitems/${request.workItemId}` : create ? `_apis/wit/workitems/$${request.operation === 'create-feature' ? 'Feature' : encodeURIComponent(request.workItemType!)}` : request.operation === 'backlog-epics' ? `${encodeURIComponent(request.team)}/_apis/work/backlogs/Microsoft.EpicCategory/workItems` : request.operation === 'iteration-tree' ? '_apis/wit/classificationnodes/iterations' : request.operation === 'fields' ? '_apis/wit/fields' : request.operation === 'saved-query' ? `_apis/wit/wiql/${request.queryId!.toLowerCase()}` : request.operation === 'saved-queries' ? '_apis/wit/queries' : readingMetadata ? `${encodeURIComponent(request.team)}/_apis/work/teamsettings/${request.operation === 'areas' ? 'teamfieldvalues' : 'iterations'}` : request.operation === 'query' ? '_apis/wit/wiql' : '_apis/wit/workitemsbatch'
-  const body = request.operation === 'edit-work-item' ? editPatch(request.edit!, request.rev!) : request.operation === 'update-work-item' ? workItemUpdatePatch(request) : request.operation === 'update-time-writing-effort' ? [{ ...(request.planHours == null ? {} : { op: 'add', path: '/fields/Microsoft.VSTS.Scheduling.OriginalEstimate', value: request.planHours }) }, { ...(request.actualHours == null ? {} : { op: 'add', path: '/fields/Microsoft.VSTS.Scheduling.CompletedWork', value: request.actualHours }) }, ...(request.tags ? [{ op: 'add', path: '/fields/System.Tags', value: request.tags }] : [])].filter(patch => 'op' in patch) : create ? featurePatch(request, request.feature!, request.operation === 'create-child' ? request.workItemType : undefined) : request.operation === 'query' ? { query: request.query } : { ids: request.ids, errorPolicy: 'Fail', $expand: 'Relations' }
+  const body = request.operation === 'edit-work-item' ? editPatch(request.edit!, request.rev!) : request.operation === 'update-work-item' ? workItemUpdatePatch(request) : request.operation === 'update-time-writing-effort' ? [revisionTest(request.rev), { ...(request.planHours == null ? {} : { op: 'add', path: '/fields/Microsoft.VSTS.Scheduling.OriginalEstimate', value: request.planHours }) }, { ...(request.actualHours == null ? {} : { op: 'add', path: '/fields/Microsoft.VSTS.Scheduling.CompletedWork', value: request.actualHours }) }, ...(request.tags ? [{ op: 'add', path: '/fields/System.Tags', value: request.tags }] : [])].filter(patch => 'op' in patch) : create ? featurePatch(request, request.feature!, request.operation === 'create-child' ? request.workItemType : undefined) : request.operation === 'query' ? { query: request.query } : { ids: request.ids, errorPolicy: 'Fail', $expand: 'Relations' }
   const versions = versionsToTry(request)
   let response: Response | undefined
   for (const [attempt, version] of versions.entries()) {
@@ -314,7 +321,7 @@ export async function requestAzure(request: AzureRequest, counter?: { count: num
   if (!response) throw new Error('Azure DevOps could not be reached.')
   if (response.status === 401) throw new Error('The PAT was rejected or has expired. Check your PAT.')
   if (response.status === 403) throw new Error(`Access denied. Check project access and PAT Work Items (${writing ? 'Read & Write' : 'Read'}) scope.`)
-  if (request.operation === 'edit-work-item' && (response.status === 412 || response.status === 409)) throw new Error(conflictMessage(request.workItemId!))
+  if (updating && (response.status === 412 || response.status === 409)) throw new Error(request.operation === 'edit-work-item' ? conflictMessage(request.workItemId!) : staleMessage(request.workItemId!))
   if (writing && (response.status === 400 || response.status === 422)) {
     const detail = await response.json().catch(() => ({})) as { message?: string }
     throw new Error(`Azure DevOps rejected the work item: ${(detail.message ?? 'Check required fields and project rules.').replaceAll(request.pat.trim(), '[redacted]').slice(0, 1200)}`)

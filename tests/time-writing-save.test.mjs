@@ -325,7 +325,7 @@ test('ACT-43: a new row whose Task was added but whose hours were not saved carr
   // no Task → failed (stays ticked with its hours).
   assert.match(saveAll, /taskId = result\.task\.id/)
   // MON-26: a new Task is created with its hours (one write); a Task that existed meanwhile takes them through the writer.
-  assert.match(saveAll, /const updated = result\.status === 'exists' \? await updateAzureTimeWritingEffort\(config, pat, result\.task\.id, effort\.plan, effort\.actual\) : result\.task\s+written = true/)
+  assert.match(saveAll, /const updated = result\.status === 'exists' \? await updateAzureTimeWritingEffort\(config, pat, result\.task\.id, effort\.plan, effort\.actual, false, undefined, undefined, unseenHours\) : result\.task\s+written = true/)
   assert.match(saveAll, /else \{ createdKeys\.push\(row\.key\); if \(written\) savedKeys\.push\(row\.key\); else moved\[row\.key\] = `task:\$\{taskId\}` \}/)
   // The key of a month Task's row is "task:<id>" — the key the hours are moved to.
   assert.match(page, /return \{ key: `task:\$\{task\.id\}`,/)

@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
-import { AssignAll, ClassPick, noAssignee, PersonPick } from './BulkPick'
+import { AssignAll, ClassPick, noAssignee, PersonPick, SprintPick } from './BulkPick'
 import { boardPeople, personEmail } from '../contentBulk'
 import type { AzureWorkItem } from '../domain'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import type { FeatureSetups } from '../featureSetup'
-import { bulkEpicMissing } from '../bulkEpics'
+import { bulkEpicOn, bulkJobKey, bulkRunning, presetSprint, refuseExisting } from '../bulkCreate'
 import { useDpCreateContext } from '../useDpCreateContext'
 import { useDpStream } from '../useStreamEpics'
 import { streamLabel } from '../streams'
 import { dpCreateLines, dpStorySprints, storySprintText, withStorySprints } from '../dpCreatePlan'
 import type { BoardHit } from '../dpBoardMatch'
-import { createFeatureWithMonthTasks, utcMonthLabel, popupIterationPairs, betweenSuffix, sprintRecheck, readAzureIterations, withFeatureDoD, HierarchyCreationError, type AzureIteration, type IterationPair } from '../azureDevOps'
+import { createFeatureWithMonthTasks, utcMonthLabel, popupIterationPairs, sprintRecheck, readAzureIterations, withFeatureDoD, HierarchyCreationError, type AzureIteration, type IterationPair } from '../azureDevOps'
 import { runInBackground } from '../backgroundJobs'
 import { adhocAfterLock } from '../planningLock'
 import { Modal, Notice } from './ui'
@@ -50,27 +50,30 @@ export function DpBulkCreate({ rows, azure, featureSetup, featureMatch, onClose 
     .map((line) => ({ ...line, sprints: dpStorySprints(line.set?.stories ?? [], line.row, iterations) }))
   const ready = lines.filter((line) => !line.skip)
   const taskTotal = ready.reduce((sum, line) => sum + line.months.length, 0)
-  const epic = azure.items.find((item) => item.id === dpEpicId && item.workItemType === 'Epic')
+  const { epic, problem: epicProblem } = bulkEpicOn(azure.items, dpEpicId, dpStream)
   const [pairs, setPairs] = useState<IterationPair[] | null>(null)
-  const [choice, setChoice] = useState(0)
+  const [choice, setChoice] = useState('')
   const [error, setError] = useState('')
+  const [running, setRunning] = useState('')
   useEffect(() => {
     if (!azure.config || !azure.pat) return
     let active = true
     readAzureIterations(azure.config, azure.pat).then((options) => {
       if (!active) return
       setIterations(options)
-      setPairs(popupIterationPairs(options))
+      const found = popupIterationPairs(options)
+      setPairs(found)
+      setChoice(presetSprint(found))
     }).catch((failure) => { if (active) setError(failure instanceof Error ? failure.message : 'Unable to load the PI / Sprint.') })
     return () => { active = false }
   }, [azure.config, azure.pat])
-  const pair = pairs?.[choice]
-  const blocked = azure.isSample ? 'Synthetic sample data is loaded: creating in Azure DevOps is disabled.' : !azure.config || !azure.pat ? 'Connect the QMS-0025 Time Writing connection with a PAT first (My settings → Connections).' : !dpEpicId ? bulkEpicMissing(dpStream) : !epic ? `Epic #${dpEpicId} is not on the loaded QMS-0025 board: load the board first.` : !pair ? (error || 'Loading the PI / Sprint…') : !ready.length ? 'None of the selected releases can be created (see the reasons).' : ready.some((line) => !ownerOf(line)) ? noAssignee : ''
+  const pair = pairs?.find((entry) => entry.sprint.path === choice)
+  const blocked = azure.isSample ? 'Synthetic sample data is loaded: creating in Azure DevOps is disabled.' : !azure.config || !azure.pat ? 'Connect the QMS-0025 Time Writing connection with a PAT first (My settings → Connections).' : epicProblem ? epicProblem : !pairs ? (error || 'Loading the PI / Sprint…') : !pairs.length ? 'No current or future PI / Sprint was found in Azure DevOps.' : !pair ? 'Choose the PI / Sprint.' : !ready.length ? 'None of the selected releases can be created (see the reasons).' : ready.some((line) => !ownerOf(line)) ? noAssignee : ''
 
   function create() {
     if (blocked || !azure.config || !epic || !pair) return
     const config = azure.config, token = azure.pat
-    const started = runInBackground(`dp-bulk:${ready.map((line) => line.row.id).join(',')}`, `Create ${ready.length} ${streamLabel(dpStream)} Feature${ready.length === 1 ? '' : 's'}`, async (progress) => {
+    const started = runInBackground(bulkJobKey(epic.id), `Create ${ready.length} ${streamLabel(dpStream)} Feature${ready.length === 1 ? '' : 's'}`, async (progress) => {
       // NAV-59: the Sprint chosen is checked again right before the first write.
       progress('Checking the PI / Sprint…')
       const changed = await sprintRecheck(config, token, pair.sprint.path)
@@ -80,6 +83,7 @@ export function DpBulkCreate({ rows, azure, featureSetup, featureMatch, onClose 
         progress(`${index + 1} of ${ready.length}: ${line.title}…`)
         const owner = ownerOf(line)
         try {
+          await refuseExisting(config, token, epic.id, line.title)
           const feature = { parentId: epic.id, title: line.title, description: withFeatureDoD(line.set!.featureDoD, '', undefined, line.fieldLines), acceptanceCriteria: '', areaPath: epic.areaPath, iterationPath: pair.pi.path, storyIterationPath: pair.sprint.path, assignedTo: owner, ...(line.dates.start ? { startDate: line.dates.start } : {}), ...(line.dates.target ? { targetDate: line.dates.target } : {}) }
           // DPF-16: the Time Writing months chosen (current month only, or Start to Target), each Task ad-hoc after its lock.
           const bundle = await createFeatureWithMonthTasks(config, token, feature, { stories: withStorySprints(line.set!.stories, line.sprints), reviewStory: false, ...(setup?.timeWritingStory ? { timeWritingStory: setup.timeWritingStory } : {}), task: { ...(setup?.task ?? { title: '{month} | {feature}', description: '', assignedTo: '', areaPath: '', iterationPath: '' }), assignedTo: owner } }, line.months, adhocAfterLock)
@@ -92,7 +96,7 @@ export function DpBulkCreate({ rows, azure, featureSetup, featureMatch, onClose 
       }
       return { text: `${done.length} of ${ready.length} Features created${done.length ? `: ${done.join('; ')}` : ''}.${failed.length ? ` Not created: ${failed.join('; ')}` : ''}`, failed: failed.length > 0 }
     })
-    if (!started) { setError('These Features are already being created (see the top bar).'); return }
+    if (!started) { setRunning(bulkRunning); return }
     onClose()
   }
 
@@ -101,6 +105,7 @@ export function DpBulkCreate({ rows, azure, featureSetup, featureMatch, onClose 
   return <Modal eyebrow="DIGITAL PLATFORM RELEASES" full title={`Create Features for ${rows.length} Digital Platform release${rows.length === 1 ? '' : 's'}`} onClose={onClose}>
     <div className="dp-bulk">
       <AssignAll id="dp-bulk-people" person={person} email={email} people={people} onChange={setPerson} />
+      <SprintPick pairs={pairs} value={choice} onPick={setChoice} />
       <p className="muted">Under Epic #{dpEpicId}{epic ? ` “${epic.title}”` : ''}. Each Feature gets the DoD and User Stories of its {classes.label} (Admin → Feature setup → Epic {dpEpicId}), its Time Writing story and month Task, all assigned to that person. <strong>Start date</strong> from the {startLabel}, <strong>Target date</strong> from the {targetLabel}.</p>
       <div className="dp-bulk-months">
         <label className="check"><input type="checkbox" checked={fromStart} onChange={(event) => setFromStart(event.target.checked)} aria-describedby="dp-bulk-months-help" />Create Time Writing month Tasks from the Start date to the Target date</label>
@@ -121,8 +126,7 @@ export function DpBulkCreate({ rows, azure, featureSetup, featureMatch, onClose 
           <td>{line.skip ? <span className="warning-text">Skipped: {line.skip}</span> : <>Will be created{line.note && <small className="warning-text"> — {line.note}</small>}{line.warned.length > 0 && <small className="warning-text"> — empty {line.warned.join(', ')}</small>}{line.dates.notes.map((note) => <small key={note} className="warning-text"> — {note}</small>)}</>}</td>
         </tr>)}</tbody>
       </table></div>
-      {pairs && pairs.length > 1 && <label className="inline-select">PI / Sprint<select aria-label="PI / Sprint" value={choice} onChange={(event) => setChoice(Number(event.target.value))}>{pairs.map((entry, index) => <option key={entry.sprint.path} value={index}>{entry.pi.name} / {entry.sprint.name}{betweenSuffix(entry)}</option>)}</select></label>}
-      {pair && pairs?.length === 1 && <p className="muted">PI / Sprint: {pair.pi.name} / {pair.sprint.name}{betweenSuffix(pair)}</p>}
+      {running && <Notice tone="info">{running}</Notice>}
       {blocked && <Notice tone={error ? 'error' : 'info'}>{blocked}</Notice>}
       <div className="button-row">
         <button type="button" className="ghost" onClick={onClose}>Cancel</button>

@@ -890,6 +890,8 @@ Cases marked **UAT** are also run in acceptance testing.
   - Move to current PI + Sprint and State checks list no item under the Epic; My open work shows none and the "{Month} tasks missing" count is unchanged.
   - The Feature row under the Epic offers no Close Feature, Complete children or ＋ Time Writing Task (Edit and ＋ User Story stay); the User Stories under the Epic offer no ＋ Time Writing Task. The Close User Story pop-up lists the training User Story only, and nothing is written before it is confirmed.
 
+**TC-ATM-29 No overwrite of a newer change** — Req ATM-36, ACT-18 — **UAT** — L1 `azure-write-guards.test.mjs` ("ATM-36: a State or Sprint write carries the revision read, and is refused when the item is no longer as seen (TC-ATM-29)", "ATM-36: hours are refused when the ones on the Task are no longer those seen, and on a closed or removed Task (TC-ATM-29)", "ATM-36: the web app and the desktop app test the revision first, refuse a write without one, and say so on 412 (TC-ATM-29)", "ATM-36: every page and job passes the item it showed to the write (TC-ATM-29)", "ATM-36: Removed and Cut are never open, on every page (TC-ATM-29)"); E2E `azure-write-guards.e2e.mjs` ("TC-ATM-29: a User Story closed by someone else meanwhile is not moved, and Sprint check says so"). Pre: my pending User Story is listed in Sprint check. Steps: 1. In Azure DevOps, close the story. 2. In the app, without a refresh, tick it and press Move. Expected: the story is not moved; Background jobs says "#… was changed in Azure DevOps meanwhile (now Closed). Nothing was saved for it: refresh, then try again.".
+
 **TC-ATM-03 Close an item** — Req ATM-06 — **UAT**
 - Steps:
   1. On a New User Story press Set User Story to Active, then Close User Story; on a New Feature press Set Feature to Active, then Close Feature. A Resolved story or Feature shows "Set to Active first".
@@ -989,7 +991,7 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-BKL-27 Complete children per Epic** — Req BKL-38, BKL-10 — L1 `feature-setup.test.mjs` ("BKL-38: Complete children per Epic — on unless the shared setup turns it off; kept through a save; mine cannot turn it off (TC-BKL-27)"); E2E `backlog.e2e.mjs` ("TC-EPS-01: Epic setup — its fields appear in New Feature (a value list, required and warning fields), the title follows its pattern, and Admin → Epic setup shows them": the Complete children setting, on and read-only without Git storage); browser check with Git storage: turn it off for an Epic and Save: its Features no longer offer Complete children on Backlogs and My Tasks [Board], another Epic's still do. Turn it on: Complete children opens with the Epic's User Stories unticked and Your own User Story; only the ticked ones (and your own) are created.
 
-**TC-BKL-28 The Close pop-up** — Req BKL-39, ACT-18 — L1 `close-list.test.mjs` ("KB-407: an open Task below a closed User Story is listed with Close Feature, under the nearest open item above it (TC-BKL-28)", "BKL-39: Close Feature lists everything open under it, parents before children; yours ticked, others’ not (TC-BKL-28)", "BKL-39: Close User Story — the story alone, or with the Feature, Time Writing story and Tasks when it is the last open one (TC-BKL-28)", "BKL-39: closing runs children first; a parent stays open when an item below it could not be closed (TC-BKL-28)"); E2E `shell.e2e.mjs` ("TC-BKL-28: Close on a Feature lists what would close with tick boxes and #ID links — yours ticked, others’ not; ticking the Feature ticks all; hours are confirmed first"); browser check with a Time Writing connection: Close Features on Time Writing and Close on a Feature row list the Feature, its User Stories and Tasks with tick boxes and #ID links. Another person's Task is unticked and keeps its story and the Feature unticked; ticking the Feature ticks everything. A ticked month Task asks to confirm the hours. Closing the last open User Story lists the Feature, Time Writing story and Tasks; closing another lists the story alone.
+**TC-BKL-28 The Close pop-up** — Req BKL-39, ACT-18 — L1 `close-list.test.mjs` ("KB-407: an open Task below a closed User Story is listed with Close Feature, under the nearest open item above it (TC-BKL-28)", "BKL-39: Close Feature lists everything open under it, parents before children; yours ticked, others’ not (TC-BKL-28)", "BKL-39: Close User Story — the story alone, or with the Feature, Time Writing story and Tasks when it is the last open one (TC-BKL-28)", "BKL-39: closing runs children first; a parent stays open when an item below it could not be closed (TC-BKL-28)"); E2E `shell.e2e.mjs` ("TC-BKL-28: Close on a Feature lists what would close with tick boxes and #ID links — yours ticked, others’ not; ticking the Feature ticks all; hours are confirmed first"); browser check with a Time Writing connection: Close Features on Time Writing and Close on a Feature row list the Feature, its User Stories and Tasks with tick boxes and #ID links. Another person's Task is unticked and keeps its story and the Feature unticked; ticking the Feature ticks everything. A ticked month Task asks to confirm the hours. Closing the last open User Story lists the Feature, Time Writing story and Tasks; closing another lists the story alone. L1 `azure-write-guards.test.mjs` ("BKL-39: an item whose State cannot be closed from here cannot be ticked, nor anything above it (TC-BKL-28)").
 
 **TC-BKL-29 Edit form keeps the PAT field while typing** — Req BKL-40 — E2E `backlog.e2e.mjs` ("TC-BKL-29: Edit without a saved PAT keeps the PAT field while it is typed in; nothing is read until Load"); browser check: Edit on a row without a saved PAT, type a token — the field stays, no "Reading #…" until Load.
 
@@ -3052,6 +3054,8 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 3. Type the later months' hours, then Create Feature.
 4. In a second project (or after removing that Feature) create the same release with DP Create Features, the months box ticked → in Azure DevOps both Features have the same title, parent, Start Date, Target Date, assignee, month Tasks and User Story Iteration Paths.
 
+**TC-DPF-20 No Feature made twice, and none under a Removed Epic** — Req DPF-19, DPF-20, DPF-04, CNB-02 — L1 `azure-write-guards.test.mjs` ("DPF-04: the bulk pop-ups share the Epic check, the Sprint preset and one job per Epic (TC-DPF-20)", "DPF-04: a Feature with the same title under the Epic is found in Azure DevOps and not made twice (TC-DPF-20)", "DPF-04: no Feature is created under a Removed or Cut Epic (TC-DPF-20)"). Expected: a Feature with the same title under the Epic is named and not made again; an Epic that is Removed or Cut is refused; with two open Sprints none is chosen; the job key is the Epic.
+
 **TC-CNB-01 Content Features in bulk** — Req CNB-01, DPF-05 — L1 `content-bulk.test.mjs` ("CNB-01: Content bulk Features — under the mapped Content bulk Epic (none built in), the DoD, one Review of Deliverables story, 4 h; a 100% Feature match is never created, a closer one is named (BLK-01)"); browser check with QMS-0025 and a test Epic mapped as the Content bulk creation Epic (QV-59), Release Details → Content:
 1. A release whose Feature matches 100 % cannot be ticked, also with an older "Content | …" title (TC-CMR-08); Windchill rows of Content / Model Releases can be selected (CMR-08, DPF-05).
 2. Select all shown, Create Features → each Feature title is listed without a stream prefix, with similar Features named.
@@ -3644,7 +3648,7 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 
 **TC-STR-24 The retired data sets are removed; old setups still load** — Req STR-24 — L1 `custom-streams.test.mjs` ("STR-24: a saved setup with the retired Pedestal and DHFI connections still loads — they are ordinary connections (Other views), not part of the stream mapping, and no preset or key brings them back (TC-STR-24)"); `setup-guide.test.mjs` ("release streams: only the streams count — the retired data sets Pedestal and DHFI are not asked for (STR-24)"); `connections.test.mjs` ("pre-filled connections from the shared setup: Time Writing and the four stream views, until saved or dismissed; no Pedestal or DHFI preset (STR-24)"); E2E `custom-streams.e2e.mjs` ("TC-STR-18: …"): no Pedestal or DHFI row in the Stream mapping.
 
-**TC-STR-25 A copy of Digital Platform matches in its own Epics and creates under its own bulk Epic** — Req STR-25, STR-22, QV-57, QV-59 — **UAT** — L1 `custom-streams.test.mjs` ("STR-25: Edit keeps a copy of Digital Platform a copy; a copy of DP has a bulk creation Epic of its own (TC-STR-25)"); E2E `dp-copy-epics.e2e.mjs` ("TC-STR-25: a copy of Digital Platform matches in its own Epics and creates Features under its own bulk creation Epic"). Expected in the E2E / UAT with Digital Platform duplicated as "Service Platform [Pedestal]":
+**TC-STR-25 A copy of Digital Platform matches in its own Epics and creates under its own bulk Epic** — Req STR-25, STR-22, QV-57, QV-59 — **UAT** — L1 `custom-streams.test.mjs` ("STR-25: Edit keeps a copy of Digital Platform a copy; a copy of DP has a bulk creation Epic of its own (TC-STR-25)"); E2E `dp-copy-epics.e2e.mjs` ("TC-STR-25: a copy of Digital Platform matches in its own Epics and creates Features under its own bulk creation Epic"). Expected in the E2E / UAT with Digital Platform duplicated as "Service Platform [Pedestal]": L1 `azure-write-guards.test.mjs` ("STR-04, QV-57: a stream like Interoperability or Content has its own bulk Epic; bulk Epics are always searched for a match (TC-STR-25)").
 - Edit with Epic #300 keeps `copyOf`; Bulk creation lists the copy and saves its Epic #300 to Git while DP keeps #100.
 - On the copy only the release whose Feature is under #300 is matched; Create Features works under Epic #300.
 
@@ -7278,6 +7282,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | ATM-33 | TC-ATM-26, TC-BKL-50 |
 | ATM-34 | TC-ATM-27 |
 | ATM-35 | TC-ATM-28 |
+| ATM-36 | TC-ATM-29 |
 | BKL-01…03, BKL-12 | TC-BKL-01, TC-BKL-34 |
 | BKL-04…09, BKL-11 | TC-BKL-02, TC-NAV-59 (BKL-08) |
 | BKL-10 | TC-BKL-03, TC-ATM-11 |
@@ -7730,7 +7735,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | ACT-15 | TC-ACT-11 |
 | ACT-16 | TC-ACT-12 |
 | ACT-17 | TC-ACT-13, TC-ACT-27 |
-| ACT-18 | TC-ACT-14, TC-ACT-34 |
+| ACT-18 | TC-ACT-14, TC-ACT-34, TC-ATM-29 |
 | ACT-20 | TC-ACT-15 |
 | ACT-21 | TC-ACT-16 |
 | ACT-22 | TC-ACT-17, TC-ACT-18, TC-ACT-29 |
@@ -7765,7 +7770,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | ACT-51 | TC-ACT-45 |
 | ACT-52 | TC-ACT-46 |
 | ACT-53 | TC-ACT-47 |
-| DPF-04 | TC-DPF-04, TC-QV-40, TC-NAV-59 |
+| DPF-04 | TC-DPF-04, TC-QV-40, TC-NAV-59, TC-DPF-20 |
 | DPF-06 | TC-DPF-19 |
 | DPF-05 | TC-DPF-04, TC-CNB-01, TC-CMR-08 |
 | DPF-07 | TC-DPF-06, TC-DPF-07 |
@@ -7780,8 +7785,10 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | DPF-16 | TC-DPF-15, TC-DPF-16, TC-DPF-18, TC-MON-12 |
 | DPF-17 | TC-DPF-17, TC-DPF-18, TC-BKL-55 |
 | DPF-18 | TC-DPF-18 |
+| DPF-19 | TC-DPF-20 |
+| DPF-20 | TC-DPF-20 |
 | CNB-01 | TC-CNB-01, TC-QV-40, TC-CMR-08 |
-| CNB-02 | TC-CNB-02, TC-NAV-59 |
+| CNB-02 | TC-CNB-02, TC-NAV-59, TC-DPF-20 |
 | EPS-01 | TC-EPS-01, TC-EPS-02 |
 | EPS-02 | TC-EPS-01, TC-EPS-02 |
 | EPS-03 | TC-EPS-03 |
@@ -7937,7 +7944,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CON-105 | TC-CON-66, TC-CON-113 |
 | STR-02 | TC-STR-01, TC-STR-05, TC-STR-06 |
 | STR-03 | TC-STR-04, TC-STR-05, TC-STR-06, TC-CMR-10 |
-| STR-04 | TC-STR-04 |
+| STR-04 | TC-STR-04, TC-STR-25 |
 | STR-05 | TC-STR-02, TC-STR-08, TC-STR-09 |
 | STR-06 | TC-STR-03 |
 | STR-07 | TC-STR-07, TC-STR-10 |
@@ -8919,7 +8926,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09, TC-FET-12, TC-FET-15, TC-FET-16 |
 | UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-MON-11, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-31, TC-BKL-33, TC-NAV-51, TC-SPD-07, TC-SPD-08, TC-MON-12, TC-MON-13, TC-BKL-55 |
 | UC-05 | TC-FET-11, TC-FET-13, TC-FET-14 |
-| UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-ATM-28, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-BKL-31, TC-BKL-32, TC-SPD-07, TC-SPD-08, TC-NAV-59 |
+| UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-ATM-28, TC-ATM-29, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-BKL-31, TC-BKL-32, TC-SPD-07, TC-SPD-08, TC-NAV-59 |
 | UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-BKL-51, TC-UI-35, TC-SET-37, TC-MON-12, TC-BKL-52, TC-BKL-53, TC-BKL-54, TC-BKL-55, TC-BKL-56, TC-NAV-59 |
 | UC-08 | TC-QV-119, TC-CON-169, TC-QV-118, TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55, TC-QV-56, TC-STR-11…16, TC-QV-86…90, TC-QV-94, TC-CON-124, TC-CON-126, TC-TVL-64, TC-TVL-66, TC-NAV-64, TC-UI-56, TC-UI-58, TC-UI-67, TC-UI-61, TC-UI-60 |
 | UC-09 | TC-OV-11…15, TC-CAP-82, TC-CAP-83, TC-CAP-84, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32, TC-UI-33, TC-CAP-54, TC-CAP-55, TC-UI-34, TC-CAP-56, TC-CAP-57, TC-UI-66 |
@@ -8939,7 +8946,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-26 | TC-CON-102, TC-MYD-01…05, TC-MYD-38, TC-MYD-39, TC-MYD-40, TC-MYD-07, TC-MYD-08, TC-MYD-09, TC-MYD-10, TC-MYD-11, TC-MYD-15, TC-MYD-16, TC-MYD-17, TC-MYD-18, TC-MYD-19, TC-MYD-20, TC-MYD-21, TC-QV-31, TC-QV-32, TC-QV-33, TC-QV-34, TC-QV-35, TC-QV-36, TC-QV-37, TC-QV-47, TC-QV-48, TC-QV-57, TC-QV-58, TC-QV-59, TC-QV-65…69, TC-UI-17, TC-QV-82, TC-QV-86…90, TC-QV-91, TC-QV-92, TC-QV-95, TC-QV-98, TC-MYD-22, TC-MYD-23, TC-MYD-24, TC-MYD-25, TC-QV-100, TC-QV-101, TC-QV-102, TC-QV-103, TC-UI-66 |
 | UC-27 | TC-HIS-01…11, TC-PIR-158, TC-CAP-49 |
 | UC-28 | TC-ACT-01…12, TC-ACT-24, TC-ACT-25, TC-ACT-30, TC-ACT-31, TC-ACT-32…45, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-ATM-21, TC-BKL-49, TC-MON-13, TC-ACT-47, TC-NAV-59 |
-| UC-32 | TC-DPF-01, TC-DPF-04, TC-DPF-19, TC-EPS-11, TC-DPF-06, TC-DPF-07, TC-DPF-08, TC-DPF-09, TC-DPF-10, TC-DPF-11, TC-DPF-12…16, TC-DPF-17, TC-DPF-18, TC-UI-26, TC-MON-12 |
+| UC-32 | TC-DPF-01, TC-DPF-04, TC-DPF-19, TC-EPS-11, TC-DPF-06, TC-DPF-07, TC-DPF-08, TC-DPF-09, TC-DPF-10, TC-DPF-11, TC-DPF-12…16, TC-DPF-17, TC-DPF-18, TC-DPF-20, TC-UI-26, TC-MON-12 |
 | UC-33 | TC-CNB-01, TC-CNB-02 |
 | UC-34 | TC-EPS-01, TC-EPS-02, TC-EPS-03, TC-EPS-04, TC-EPS-05, TC-EPS-08, TC-EPS-09, TC-EPS-10, TC-EPS-11 |
 | UC-35 | TC-ADM-01, TC-ADM-02, TC-ADM-03 |

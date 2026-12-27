@@ -127,17 +127,18 @@ test('TC-NAV-59: every form and pop-up that shows today’s Sprint shows "(today
   assert.equal(betweenSuffix({ between: true }), ' (today is between Sprints)')
   assert.equal(betweenSuffix({}), '')
   const read = (file) => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8')
-  for (const file of ['components/FeatureEditor.tsx', 'components/StoryEditor.tsx', 'pages/MyActivitiesPage.tsx', 'components/RecordFeatureDialogs.tsx', 'components/DpBulkCreate.tsx', 'components/IoccBulkCreate.tsx', 'components/ContentBulkCreate.tsx', 'components/MoveTimeWritingItems.tsx', 'pages/SprintCheckPage.tsx']) {
+  for (const file of ['components/FeatureEditor.tsx', 'components/StoryEditor.tsx', 'pages/MyActivitiesPage.tsx', 'components/RecordFeatureDialogs.tsx', 'components/BulkPick.tsx', 'components/MoveTimeWritingItems.tsx', 'pages/SprintCheckPage.tsx']) {
     const source = read(file)
     assert.match(source, /betweenSuffix\((pair|entry|pairs\[0\])\)/, `${file} shows the label`)
     assert.doesNotMatch(source, /currentIterationPairs/, `${file} uses today's rule, not currentIterationPairs`)
   }
   for (const file of ['components/DpBulkCreate.tsx', 'components/IoccBulkCreate.tsx', 'components/ContentBulkCreate.tsx']) {
     const source = read(file)
-    assert.match(source, /setPairs\(popupIterationPairs\(options\)\)/, `${file}: the pop-up rule`)
-    assert.match(source, /useState\(0\)/, `${file}: the first pair (the last ended Sprint) preselected`)
+    assert.match(source, /const found = popupIterationPairs\(options\)/, `${file}: the pop-up rule`)
+    assert.match(source, /setChoice\(presetSprint\(found\)\)/, `${file}: the last ended Sprint preselected`)
+    assert.match(source, /<SprintPick /, `${file}: the shared PI / Sprint field with the label`)
   }
   const record = read('components/RecordFeatureDialogs.tsx')
   assert.match(record, /const found = popupIterationPairs\(options\)/)
-  assert.match(record, /if \(found\.length === 1 \|\| found\[0\]\?\.between\) setChoice\(found\[0\]\.sprint\.path\)/, 'Record Feature preselects the last ended Sprint')
+  assert.match(record, /setChoice\(presetSprint\(found\)\)/, 'Record Feature preselects the last ended Sprint')
 })

@@ -1289,6 +1289,8 @@ A Feature switched off on its own stays off when its Epic is switched on. Closed
 3. **Time Writing items at the project root** counts your open Time Writing stories and month Tasks of this month and later that are still at the project root, without a Sprint. Choose **Move Time Writing items to the current Sprint…**: a pop-up names the items and the Sprint, and the move runs in Background jobs (only the Iteration Path changes; you need the right to move items to another Sprint).
 4. **State checks** list your Features and User Stories whose state does not match their children. Open a row (**›**) to set a New User Story **Active** right there; an Active Feature in an older PI than its stories offers **Move Feature to <PI>**.
 
+- **No overwrite of a newer change:** when someone changed an item in Azure DevOps after your last refresh, its State, Sprint or hours are not saved. The result names the item. Click **Refresh**, then try again. This holds on every page.
+- **Items that cannot be closed:** the Close pop-up greys out the tick of an item whose State the app cannot close (for example On Hold) and of everything above it, and says why. Change its State in Azure DevOps first.
 - Time Writing stories and month Tasks are never counted as work: Move to current PI + Sprint leaves them out, and State checks list them below a check, marked "Time Writing · not counted".
 
 ### My dashboard
@@ -1784,6 +1786,10 @@ Every Release page looks the same, top to bottom:
 **Create Feature** on a release without a match opens the New Feature form, titled for that release. Load the QMS-0025 board first.
 
 **Create Features** (Digital Platform, Interoperability and Content / Model Releases) creates a Feature for each ticked release under the stream's **bulk creation Epic**. Digital Platform also sets each Feature's Start and Target dates. Until an Epic is mapped, the button is disabled and says why; **Open Bulk creation Epics** takes you to the setting.
+
+- **PI / Sprint:** when several Sprints are open, choose one. The app does not choose for you.
+- **No Feature made twice:** a Feature with the same title already under the Epic is not made again; the result names it.
+- **Removed Epic:** nothing is created under an Epic that is Removed or Cut. Choose another bulk creation Epic.
 
 **Content / Model Releases.** The stream earlier called Content. Connections, Epics, naming patterns and Monthly pack lines set up for "Content" keep working: "Content" is still its stored name. Besides its Azure DevOps releases it counts the **model releases** filed in the **Service Platform Windchill export** (the export named "S&S IT"):
 

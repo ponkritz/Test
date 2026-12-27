@@ -1,5 +1,6 @@
+import { streamLabel } from '../streams'
 import { useEffect, useState } from 'react'
-import { AssignAll, ClassPick, noAssignee, PersonPick } from './BulkPick'
+import { AssignAll, ClassPick, noAssignee, PersonPick, SprintPick } from './BulkPick'
 import { boardPeople, personEmail } from '../contentBulk'
 import { classificationOf, epicFieldsFor, withEpicFields } from '../epicSetup'
 import { useEpicSetupFile } from '../useEpicSetup'
@@ -8,10 +9,10 @@ import type { AzureWorkspace } from '../useAzureWorkspace'
 import type { FeatureSetups } from '../featureSetup'
 import { chooseSetup, withLinkedStories } from '../featureSetup'
 import { useBulkEpic } from '../useStreamEpics'
-import { bulkEpicMissing } from '../bulkEpics'
+import { bulkEpicOn, bulkJobKey, bulkRunning, presetSprint, refuseExisting } from '../bulkCreate'
 import { ioccPlan } from '../dpBulk'
 import type { BoardHit } from '../dpBoardMatch'
-import { createFeatureFromSetup, utcMonthLabel, popupIterationPairs, betweenSuffix, sprintRecheck, readAzureIterations, withFeatureDoD, HierarchyCreationError, type IterationPair } from '../azureDevOps'
+import { createFeatureFromSetup, utcMonthLabel, popupIterationPairs, sprintRecheck, readAzureIterations, withFeatureDoD, HierarchyCreationError, type IterationPair } from '../azureDevOps'
 import { runInBackground } from '../backgroundJobs'
 import { adhocAfterLock } from '../planningLock'
 import { Modal, Notice } from './ui'
@@ -20,8 +21,8 @@ import { Modal, Notice } from './ui'
 // Admin → Streams → Bulk creation), each with the DoD and default User Stories of its release type
 // (Release or PU set, Feature setup of that Epic), the Release Classification, the Time Writing story and month Task,
 // all assigned to the person chosen, in the PI / Sprint chosen; a background job.
-export function IoccBulkCreate({ releases, azure, featureSetup, featureTitle, featureMatch, onClose }: { releases: ReleaseEntry[]; azure: AzureWorkspace; featureSetup?: FeatureSetups | null; featureTitle: (release: ReleaseEntry) => string; featureMatch: (release: ReleaseEntry) => BoardHit | undefined; onClose: () => void }) {
-  const epicId = useBulkEpic('IOCC').epicId ?? 0
+export function IoccBulkCreate({ stream, releases, azure, featureSetup, featureTitle, featureMatch, onClose }: { stream: string; releases: ReleaseEntry[]; azure: AzureWorkspace; featureSetup?: FeatureSetups | null; featureTitle: (release: ReleaseEntry) => string; featureMatch: (release: ReleaseEntry) => BoardHit | undefined; onClose: () => void }) {
+  const epicId = useBulkEpic(stream).epicId ?? 0
   const unlinked = epicId ? chooseSetup(featureSetup, epicId, true).setup : undefined
   const epicFile = useEpicSetupFile()
   // STT-02: stories linked to a User Story template take its current title and description.
@@ -40,26 +41,29 @@ export function IoccBulkCreate({ releases, azure, featureSetup, featureTitle, fe
   // EPS-03: the Epic setup's fields of the bulk Epic.
   const plan = withEpicFields(rawPlan, epicFieldsFor(epicFile, epicId), (line) => line.release.items, { index: classes.fieldIndex, of: (line) => line.classification })
   const ready = plan.filter((line) => !line.skip)
-  const epic = azure.items.find((item) => item.id === epicId && item.workItemType === 'Epic')
+  const { epic, problem: epicProblem } = bulkEpicOn(azure.items, epicId, stream)
   const [pairs, setPairs] = useState<IterationPair[] | null>(null)
-  const [choice, setChoice] = useState(0)
+  const [choice, setChoice] = useState('')
   const [error, setError] = useState('')
+  const [running, setRunning] = useState('')
   useEffect(() => {
     if (!azure.config || !azure.pat) return
     let active = true
     readAzureIterations(azure.config, azure.pat).then((options) => {
       if (!active) return
-      setPairs(popupIterationPairs(options))
+      const found = popupIterationPairs(options)
+      setPairs(found)
+      setChoice(presetSprint(found))
     }).catch((failure) => { if (active) setError(failure instanceof Error ? failure.message : 'Unable to load the PI / Sprint.') })
     return () => { active = false }
   }, [azure.config, azure.pat])
-  const pair = pairs?.[choice]
-  const blocked = azure.isSample ? 'Synthetic sample data is loaded: creating in Azure DevOps is disabled.' : !azure.config || !azure.pat ? 'Connect the QMS-0025 Time Writing connection with a PAT first (My settings → Connections).' : !epicId ? bulkEpicMissing('IOCC') : !epic ? `Epic #${epicId} is not on the loaded QMS-0025 board: load the board first.` : !pair ? (error || 'Loading the PI / Sprint…') : !ready.length ? 'None of the selected releases can be created (see the reasons).' : ready.some((line) => !ownerOf(line)) ? noAssignee : ''
+  const pair = pairs?.find((entry) => entry.sprint.path === choice)
+  const blocked = azure.isSample ? 'Synthetic sample data is loaded: creating in Azure DevOps is disabled.' : !azure.config || !azure.pat ? 'Connect the QMS-0025 Time Writing connection with a PAT first (My settings → Connections).' : epicProblem ? epicProblem : !pairs ? (error || 'Loading the PI / Sprint…') : !pairs.length ? 'No current or future PI / Sprint was found in Azure DevOps.' : !pair ? 'Choose the PI / Sprint.' : !ready.length ? 'None of the selected releases can be created (see the reasons).' : ready.some((line) => !ownerOf(line)) ? noAssignee : ''
 
   function create() {
     if (blocked || !azure.config || !epic || !pair) return
     const config = azure.config, token = azure.pat, month = utcMonthLabel(), adhoc = adhocAfterLock(month)
-    const started = runInBackground(`iocc-bulk:${ready.map((line) => line.release.key).join(',')}`, `Create ${ready.length} Interoperability Feature${ready.length === 1 ? '' : 's'}`, async (progress) => {
+    const started = runInBackground(bulkJobKey(epic.id), `Create ${ready.length} ${streamLabel(stream)} Feature${ready.length === 1 ? '' : 's'}`, async (progress) => {
       // NAV-59: the Sprint chosen is checked again right before the first write.
       progress('Checking the PI / Sprint…')
       const changed = await sprintRecheck(config, token, pair.sprint.path)
@@ -69,6 +73,7 @@ export function IoccBulkCreate({ releases, azure, featureSetup, featureTitle, fe
         progress(`${index + 1} of ${ready.length}: ${line.title}…`)
         const owner = ownerOf(line)
         try {
+          await refuseExisting(config, token, epic.id, line.title)
           const feature = { parentId: epic.id, title: line.title, description: withFeatureDoD(line.set!.featureDoD, '', undefined, line.fieldLines), acceptanceCriteria: '', areaPath: epic.areaPath, iterationPath: pair.pi.path, storyIterationPath: pair.sprint.path, assignedTo: owner }
           const bundle = await createFeatureFromSetup(config, token, feature, { stories: line.set!.stories, reviewStory: false, ...(setup?.timeWritingStory ? { timeWritingStory: setup.timeWritingStory } : {}), task: { ...(setup?.task ?? { title: '{month} | {feature}', description: '', assignedTo: '', areaPath: '', iterationPath: '' }), assignedTo: owner } }, month, undefined, adhoc)
           azure.featureCreated([epic, ...bundle.items])
@@ -80,16 +85,17 @@ export function IoccBulkCreate({ releases, azure, featureSetup, featureTitle, fe
       }
       return { text: `${done.length} of ${ready.length} Features created${done.length ? `: ${done.join('; ')}` : ''}.${failed.length ? ` Not created: ${failed.join('; ')}` : ''}`, failed: failed.length > 0 }
     })
-    if (!started) { setError('These Features are already being created (see the top bar).'); return }
+    if (!started) { setRunning(bulkRunning); return }
     onClose()
   }
 
   // UI-30: full size like the DP pop-up — only the list scrolls between the fixed header and actions.
-  return <Modal eyebrow="INTEROPERABILITY RELEASES" full title={`Create Features for ${releases.length} Interoperability release${releases.length === 1 ? '' : 's'}`} onClose={onClose}>
+  return <Modal eyebrow={`${streamLabel(stream).toUpperCase()} RELEASES`} full title={`Create Features for ${releases.length} ${streamLabel(stream)} release${releases.length === 1 ? '' : 's'}`} onClose={onClose}>
     <div className="dp-bulk">
       <AssignAll id="iocc-bulk-people" person={person} email={email} people={people} onChange={setPerson} />
+      <SprintPick pairs={pairs} value={choice} onPick={setChoice} />
       <p className="muted">Under Epic #{epicId}{epic ? ` “${epic.title}”` : ''}: each Feature gets {setup ? <>the DoD and User Stories of the {classes.label} chosen on its row (Admin → Feature setup → Epic #{epicId}; a value without its own set uses the Epic’s default)</> : <>Digital Platform's built-in Release / PU sets (Epic #{epicId || '—'} has no Feature setup)</>}, its Time Writing story and month Task, all assigned to that person.</p>
-      <div className="azure-table modal-scroll"><table aria-label="Interoperability releases to create">
+      <div className="azure-table modal-scroll"><table aria-label={`${streamLabel(stream)} releases to create`}>
         <thead><tr><th scope="col">Release name</th><th scope="col">Version</th>{classes.values.length > 0 && <th scope="col">{classes.label}</th>}<th scope="col">Feature title</th><th scope="col">User Stories</th><th scope="col">Assigned to</th><th scope="col">Result</th></tr></thead>
         <tbody>{plan.map((line) => <tr key={line.release.key} className={line.skip ? 'muted' : undefined}>
           <td>{line.release.name}</td>
@@ -101,8 +107,7 @@ export function IoccBulkCreate({ releases, azure, featureSetup, featureTitle, fe
           <td>{line.skip ? <span className="warning-text">Skipped: {line.skip}</span> : <>Will be created{line.note && <small className="warning-text"> — {line.note}</small>}{line.warned.length > 0 && <small className="warning-text"> — empty {line.warned.join(', ')}</small>}</>}</td>
         </tr>)}</tbody>
       </table></div>
-      {pairs && pairs.length > 1 && <label className="inline-select">PI / Sprint<select aria-label="PI / Sprint" value={choice} onChange={(event) => setChoice(Number(event.target.value))}>{pairs.map((entry, index) => <option key={entry.sprint.path} value={index}>{entry.pi.name} / {entry.sprint.name}{betweenSuffix(entry)}</option>)}</select></label>}
-      {pair && pairs?.length === 1 && <p className="muted">PI / Sprint: {pair.pi.name} / {pair.sprint.name}{betweenSuffix(pair)}</p>}
+      {running && <Notice tone="info">{running}</Notice>}
       {blocked && <Notice tone={error ? 'error' : 'info'}>{blocked}</Notice>}
       <div className="button-row">
         <button type="button" className="ghost" onClick={onClose}>Cancel</button>

@@ -61,6 +61,8 @@ type Row = {
   shared?: boolean
 }
 // ACT-18: a closed month Task is read-only here.
+// ＋ Add on a Task that appeared meanwhile: no hours of it were seen, so hours someone entered are not overwritten.
+const unseenHours = {}
 const closedTask = (row: { task?: AzureWorkItem }) => Boolean(row.task && !isPending(row.task))
 const adhocTask = (task: AzureWorkItem) => task.tags.split(';').some((tag) => tag.trim().toLowerCase() === 'ad-hoc')
 
@@ -224,7 +226,7 @@ export function MyActivitiesPage({ azure, store, my, month, scope, assign, featu
     const started = runInBackground('activities:save', `Holiday “${entry.name}” to ${hoursText} h`, async (progress) => {
       progress(`Saving the hours of #${entry.id}…`)
       // SPD-09: only the holiday's Task is written; the Task read back is merged, nothing is fetched again.
-      try { const updated = await updateAzureTimeWritingEffort(config, pat, entry.id, effort.plan, effort.actual); azure.applyWorkItems([updated], 'Update Azure effort', `Holiday hours of #${updated.id} set to ${hoursText} h.`) }
+      try { const updated = await updateAzureTimeWritingEffort(config, pat, entry.id, effort.plan, effort.actual, false, undefined, undefined, azure.items.find((item) => item.id === entry.id)); azure.applyWorkItems([updated], 'Update Azure effort', `Holiday hours of #${updated.id} set to ${hoursText} h.`) }
       catch (failure) { const text = `The hours of ${entry.name} (#${entry.id}) were not saved: ${failure instanceof Error ? failure.message : 'update failed'}`; setMessage({ tone: 'error', text }); progress('Refreshing your work…'); await azure.refresh(); return { text, failed: true } }
       const text = `${entry.name} (#${entry.id}) is now ${hoursText} h for ${entry.scope === 'everyone' ? 'everyone' : entry.scope} in ${label}${effort.plan == null ? ' (Completed Work; planning is locked)' : ''}.`
       setMessage({ tone: 'success', text })
@@ -311,7 +313,7 @@ export function MyActivitiesPage({ azure, store, my, month, scope, assign, featu
             if (result.iterationNote && !notes.includes(result.iterationNote)) notes.push(result.iterationNote)
             if (effort.plan != null || effort.actual != null) {
               // A new Task was created with its hours; one that existed meanwhile takes them through the writer (locks checked).
-              const updated = result.status === 'exists' ? await updateAzureTimeWritingEffort(config, pat, result.task.id, effort.plan, effort.actual) : result.task
+              const updated = result.status === 'exists' ? await updateAzureTimeWritingEffort(config, pat, result.task.id, effort.plan, effort.actual, false, undefined, undefined, unseenHours) : result.task
               written = true
               // BKL-41: typed hours make the new Task and its Time Writing story Active (the Epic setup's default hours do not).
               const activation = await activateAfterHours(config, pat, [...azure.items, result.story], updated)
@@ -475,7 +477,7 @@ export function MyActivitiesPage({ azure, store, my, month, scope, assign, featu
         const effort = effortOf(entry)
         // MON-26: a new Task gets its hours (typed, else the setup's default) when it is created, also after the planning lock.
         const result = await ensureMonthTask(config, pat, feature.id, assignee, label, undefined, planLocked, effort.plan ?? setupHours(featureSetup, epicOf(feature)?.id), undefined, effort.actual)
-        if (result.status === 'exists' && (effort.plan != null || effort.actual != null)) await updateAzureTimeWritingEffort(config, pat, result.task.id, effort.plan, effort.actual)
+        if (result.status === 'exists' && (effort.plan != null || effort.actual != null)) await updateAzureTimeWritingEffort(config, pat, result.task.id, effort.plan, effort.actual, false, undefined, undefined, existingTask?.id === result.task.id ? existingTask : unseenHours)
         setNewHours({}); setFeatureId('')
         await azure.refresh()
         const text = result.status === 'exists' ? `${feature.title} already had its ${label} task; its hours were updated.` : `${feature.title} added for ${label}.${result.iterationNote ? ` ${result.iterationNote}` : ''}`

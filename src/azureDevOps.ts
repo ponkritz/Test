@@ -8,8 +8,9 @@ export type { EditLockRules } from './workItemEdit.ts'
 
 export * from './azureClient.ts'
 export * from './azureRead.ts'
-import { conflictMessage, featureFieldsProblem, isAssignee, requestAzure, storyFieldsProblem, validHours, type AzureConfig, type AzureRequest, type AzureTransport, type FeatureInput, type StoryFields } from './azureClient.ts'
+import { conflictMessage, featureFieldsProblem, isAssignee, requestAzure, staleMessage, storyFieldsProblem, validHours, type AzureConfig, type AzureRequest, type AzureTransport, type FeatureInput, type StoryFields } from './azureClient.ts'
 import { todaysIterationPairs, writableSprint, betweenSuffix, identityName, literal, mapAzureWorkItem, mergeAzureWorkItems, readAzureIterations, type AzureIteration, type RawItem } from './azureRead.ts'
+import { isGoneState, isOpenState } from './workStates.ts'
 import { dayText } from './dpMilestoneSprints.ts'
 // The Feature DoD (Definition of Done) is mandatory. It opens the Feature's Description as "Feature DoD: …", where
 // Backlog Health looks for it; these are the defaults per release classification.
@@ -40,6 +41,7 @@ export async function createAzureFeature(config: AzureConfig, pat: string, featu
   const parentResponse = await transport({ ...config, pat, operation: 'items', ids: [feature.parentId] }) as { value: RawItem[] }
   const parent = parentResponse.value?.find((item) => item.id === feature.parentId)
   if (!parent || parent.fields['System.WorkItemType'] !== 'Epic') throw new Error('The selected parent is not an accessible Epic. Refresh and select an Epic.')
+  if (isGoneState(String(parent.fields['System.State'] ?? ''))) throw new Error(`Epic #${feature.parentId} is ${String(parent.fields['System.State'])}. Nothing was created under it.`)
   const parentProject = parent.fields['System.TeamProject']
   if (typeof parentProject === 'string' && parentProject.toLowerCase() !== config.project.toLowerCase()) throw new Error('The parent Epic belongs to a different project.')
   const areaPath = feature.areaPath?.trim() || parent.fields['System.AreaPath']
@@ -76,11 +78,30 @@ export async function createAzureFeature(config: AzureConfig, pat: string, featu
 
 const hasAdhocTag = (tags: string) => tags.split(';').some((tag) => tag.trim().toLowerCase() === 'ad-hoc')
 
+// What the person saw when they chose the change (the item on the page). A write reads the item again first and is
+// refused when what it changes is no longer as seen: someone else's newer change is never overwritten.
+export type SeenHours = Pick<AzureWorkItem, 'originalEstimate' | 'completedWork'>
+export type SeenItem = Pick<AzureWorkItem, 'state' | 'iterationPath' | 'parentId'>
+const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+// '' when the change may be written: hours that differ from those seen (and from the new value) are someone else's.
+export function hoursChangedSince(seen: SeenHours, now: SeenHours, change: { plan?: number; actual?: number }) {
+  const moved = (before: number | undefined, current: number | undefined, wanted: number | undefined) => wanted != null && current !== wanted && (before ?? 0) !== (current ?? 0)
+  return [moved(seen.originalEstimate, now.originalEstimate, change.plan) ? `${now.originalEstimate ?? 0} h Original Estimate` : '', moved(seen.completedWork, now.completedWork, change.actual) ? `${now.completedWork ?? 0} h Completed Work` : ''].filter(Boolean).join(', ')
+}
+// A State change needs the State seen. A move needs the item where it was seen: same iteration, same parent, still open.
+export function itemChangedSince(seen: SeenItem, now: SeenItem, change: { state?: string; iterationPath?: string }) {
+  if (change.state && !sameText(seen.state, now.state)) return now.state
+  if (!change.iterationPath) return ''
+  if (isOpenState(seen.state) && !isOpenState(now.state)) return now.state
+  if (!sameText(seen.iterationPath, now.iterationPath)) return `in ${now.iterationPath}`
+  return seen.parentId !== now.parentId ? now.parentId == null ? 'without a parent' : `under #${now.parentId}` : ''
+}
+
 /** Updates only the two Azure scheduling fields on a selected-month Task. */
 // MON-25 (Changed 12 Dec 2026): the month locks are checked here, on the Task as it is now, by the Edit form's check
 // (monthHoursLock) with the app's lock settings at the moment of the write — every caller (Time Writing, Close, the
 // Task creation paths) is refused alike; rules other than the app's only in tests.
-export async function updateAzureTimeWritingEffort(config: AzureConfig, pat: string, workItemId: number, planHours: number | undefined, actualHours: number | undefined, markAdhoc = false, transport: AzureTransport = requestAzure, rules: EditLockRules = appLockRules): Promise<AzureWorkItem> {
+export async function updateAzureTimeWritingEffort(config: AzureConfig, pat: string, workItemId: number, planHours: number | undefined, actualHours: number | undefined, markAdhoc = false, transport: AzureTransport = requestAzure, rules: EditLockRules = appLockRules, seen?: SeenHours): Promise<AzureWorkItem> {
   if (!pat.trim()) throw new Error('Select a PAT profile with Work Items (Read & Write) before saving Plan or Actual.')
   if (!Number.isSafeInteger(workItemId) || workItemId < 1 || (planHours == null && actualHours == null) || (planHours != null && !validHours(planHours)) || (actualHours != null && !validHours(actualHours))) throw new Error('Original Estimate and Completed Work must be numbers from 0 to 1,000,000 hours.')
   const source = await transport({ ...config, pat, operation: 'items', ids: [workItemId] }) as { value?: RawItem[] }
@@ -88,10 +109,15 @@ export async function updateAzureTimeWritingEffort(config: AzureConfig, pat: str
   // Only a Task whose title starts or ends with a month and year (any delimiter, any parent story name) can be edited here.
   if (!raw || raw.fields['System.WorkItemType'] !== 'Task' || !timeWritingMonth(String(raw.fields['System.Title'] ?? ''))) throw new Error('Only a month-named Time Writing Task can be updated from Monthly effort.')
   const existingTags = typeof raw.fields['System.Tags'] === 'string' ? raw.fields['System.Tags'] : ''
-  const lock = monthHoursLock(mapAzureWorkItem(raw, config), timeWritingMonth(String(raw.fields['System.Title'] ?? ''))!, { originalEstimate: planHours, completedWork: actualHours }, rules)
+  const held = mapAzureWorkItem(raw, config)
+  // ACT-18: a closed (or removed) month Task is read-only, whichever page writes.
+  if (!isOpenState(held.state)) throw new Error(`#${workItemId} is ${held.state}: its hours are read-only. Nothing was saved.`)
+  const newer = seen ? hoursChangedSince(seen, held, { plan: planHours, actual: actualHours }) : ''
+  if (newer) throw new Error(staleMessage(workItemId, newer))
+  const lock = monthHoursLock(held, timeWritingMonth(String(raw.fields['System.Title'] ?? ''))!, { originalEstimate: planHours, completedWork: actualHours }, rules)
   if (lock.problem) throw new Error(lock.problem)
   const tags = lock.tags ?? (markAdhoc && !isAdhocTask(existingTags) ? withAdhocTag(existingTags) : undefined)
-  const response = await transport({ ...config, pat, operation: 'update-time-writing-effort', workItemId, planHours, actualHours, tags }) as RawItem
+  const response = await transport({ ...config, pat, operation: 'update-time-writing-effort', workItemId, rev: raw.rev, planHours, actualHours, tags }) as RawItem
   if (response.id !== workItemId) throw new Error('Azure DevOps returned an unexpected work item after saving effort.')
   const updated = mapAzureWorkItem(response, config)
   if ((planHours != null && updated.originalEstimate !== planHours) || (actualHours != null && updated.completedWork !== actualHours) || (tags && !updated.tags.split(';').some(tag => tag.trim().toLowerCase() === 'ad-hoc'))) throw new Error('Azure DevOps did not confirm the saved fields. Refresh before retrying.')
@@ -753,15 +779,22 @@ export async function readAzureWorkItems(config: AzureConfig, pat: string, ids: 
   return items
 }
 
-// Changes a work item's state and/or iteration path, then reads it back and checks the change landed.
-export async function updateAzureWorkItem(config: AzureConfig, pat: string, workItemId: number, update: { state?: string; iterationPath?: string }, transport: AzureTransport = requestAzure): Promise<AzureWorkItem> {
+// Changes a work item's state and/or iteration path, then reads it back and checks the change landed. The item is read
+// first: the write carries that revision, and is refused when the item is no longer as seen (itemChangedSince). An item
+// someone already set to the State wanted is returned as it is: nothing to write.
+export async function updateAzureWorkItem(config: AzureConfig, pat: string, workItemId: number, update: { state?: string; iterationPath?: string }, transport: AzureTransport = requestAzure, seen?: SeenItem): Promise<AzureWorkItem> {
   if (!pat.trim()) throw new Error('Enter a Work Items (Read & Write) PAT.')
   if (!Number.isSafeInteger(workItemId) || workItemId < 1) throw new Error('Invalid work item.')
   const state = update.state?.trim(), iterationPath = update.iterationPath?.trim()
   if (!state && !iterationPath) throw new Error('Nothing to change.')
   if (state != null && (state.length > 64 || !/^[\p{L}\p{N} _-]+$/u.test(state))) throw new Error('Invalid state.')
   if (iterationPath != null && (iterationPath.length > 4096 || /\p{Cc}/u.test(iterationPath))) throw new Error('Invalid iteration path.')
-  await transport({ ...config, pat, operation: 'update-work-item', workItemId, ...(state ? { state } : {}), ...(iterationPath ? { iterationPath } : {}) })
+  const before = (await transport({ ...config, pat, operation: 'items', ids: [workItemId] }) as { value?: RawItem[] }).value?.find((item) => item.id === workItemId)
+  if (!before) throw new Error(`#${workItemId} could not be read. Nothing was changed.`)
+  const now = mapAzureWorkItem(before, config), changed = seen ? itemChangedSince(seen, now, { state, iterationPath }) : ''
+  if (changed && state && !iterationPath && sameText(now.state, state)) return now
+  if (changed) throw new Error(staleMessage(workItemId, changed))
+  await transport({ ...config, pat, operation: 'update-work-item', workItemId, rev: before.rev, ...(state ? { state } : {}), ...(iterationPath ? { iterationPath } : {}) })
   const read = await transport({ ...config, pat, operation: 'items', ids: [workItemId] }) as { value?: RawItem[] }
   const raw = read.value?.find((item) => item.id === workItemId)
   if (!raw) throw new Error(`#${workItemId} was updated but could not be read back. Check it in Azure DevOps.`)

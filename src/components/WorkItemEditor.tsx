@@ -1,4 +1,4 @@
-import { finishedStates } from '../workStates'
+import { isOpenState } from '../workStates'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AzureWorkItem } from '../domain'
 import { syncTitlesAfterSave } from '../monthTaskAction'
@@ -25,7 +25,6 @@ import type { SaveOutcome } from '../connectionSpeed'
 // reads the item fresh when it opens; Save sends only what changed, refused if the item changed in Azure meanwhile.
 // When a Feature moves to another PI, its open User Stories can be moved to a Sprint of that PI in the same job.
 type Loaded = Awaited<ReturnType<typeof readWorkItemForEdit>>
-const closedStates: string[] = [...finishedStates, 'removed'] // owner decision 10
 export function WorkItemEditor({ item: opened, items, config, savedPat = '', me, canChoose, onSavePat, onUpdated, onDone, onFailed, onClose }: { item: AzureWorkItem; items: AzureWorkItem[]; config: AzureConfig; savedPat?: string; me: string; canChoose: boolean; onSavePat?: (pat: string) => void; onUpdated?: (items: AzureWorkItem[]) => void; onDone?: (text: string, item: AzureWorkItem, outcome: SaveOutcome) => void; onFailed?: (text: string) => void; onClose: () => void }) {
   const people = useMemo(() => assignablePeople(items), [items])
   const [pat, setPat] = useState(savedPat)
@@ -99,7 +98,7 @@ export function WorkItemEditor({ item: opened, items, config, savedPat = '', me,
   const currentName = item?.assignedTo || current
   const assignee = editAssignee({ canChoose, chosen: assigneeName ? people.find((person) => person.name === assigneeName)?.email ?? '' : '', assigned: Boolean(currentName), assignToMe, me })
   // Open User Stories under a Feature (not its Time Writing story), offered to follow the Feature to its new PI.
-  const openStories = type === 'Feature' ? items.filter((entry) => entry.parentId === opened.id && entry.workItemType === 'User Story' && !isTimeWritingStory(entry) && !closedStates.includes(entry.state.trim().toLowerCase())) : []
+  const openStories = type === 'Feature' ? items.filter((entry) => entry.parentId === opened.id && entry.workItemType === 'User Story' && !isTimeWritingStory(entry) && isOpenState(entry.state)) : []
   const piChanged = Boolean(item && type === 'Feature' && iterationPath !== item.iterationPath)
   const sprintsOfPi = pairs.filter((pair) => pair.pi.path === iterationPath)
 
@@ -154,7 +153,7 @@ export function WorkItemEditor({ item: opened, items, config, savedPat = '', me,
         const moved: AzureWorkItem[] = [], failed: string[] = []
         for (const [index, story] of move.entries()) {
           progress(`Moving User Story ${index + 1} of ${move.length}…`)
-          try { moved.push(await updateAzureWorkItem(config, token, story.id, { iterationPath: storySprint })) } catch (failure) { failed.push(`#${story.id}: ${failure instanceof Error ? failure.message : 'failed'}`) }
+          try { moved.push(await updateAzureWorkItem(config, token, story.id, { iterationPath: storySprint }, undefined, story)) } catch (failure) { failed.push(`#${story.id}: ${failure instanceof Error ? failure.message : 'failed'}`) }
         }
         // ATM-28: a User Story set to Active makes its New Feature Active.
         let activated: AzureWorkItem | null = null
