@@ -36,7 +36,7 @@ function Chart({ groups, shown, compared, title }: { groups: CompareGroup[]; sho
   ]
   const value = (group: CompareGroup, entry: Series) => entry.key === 'completed' ? group.completed[entry.at] : group.supported?.[entry.at]
   const values = groups.flatMap((group) => series.map((entry) => value(group, entry) ?? 0))
-  const ticks = niceTicks(Math.max(1, ...values), 4)
+  const ticks = niceTicks(Math.max(1, ...values), 4, true)
   const top = ticks[ticks.length - 1]
   const height = Math.round(300 * useHeightFactor()), pad = { top: 22, right: 14, bottom: 70, left: 56 }
   const plotWidth = Math.max(10, width - pad.left - pad.right), plotHeight = height - pad.top - pad.bottom

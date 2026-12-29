@@ -39,10 +39,10 @@ const cutOf = (choice, kind = 'table-insights', target = page) => cutTablePage(t
 test('OND-91, OND-93: a table page publishes only the rows that pass the publisher’s filter row, never a hidden row, with the filters and counts in its header (TC-OND-90)', () => {
   const file = cutOf(q3q4)
   assert.deepEqual(file.sources[0].rows.map((row) => row.id), ['r1', 'r2', 'r7'], 'Q3–Q4 2026 and QRE; the hidden r4, r5 (Q1), r6 (2025), r3 (QA) and r8 (no date) left out')
-  assert.deepEqual(file.meta.cut, ['Found on: Q3 2026, Q4 2026', 'Department: QRE'])
+  assert.deepEqual(file.meta.cut, ['Found on: Q3 2026, Q4 2026 · Nov 2026 is not finished', 'Department: QRE'])
   assert.equal(file.meta.rows, 3)
   assert.equal(file.meta.all, 7, 'the rows that are not hidden')
-  assert.equal(cutLine(file), 'Data published: Found on: Q3 2026, Q4 2026 · Department: QRE · 3 of 7 rows')
+  assert.equal(cutLine(file), 'Data published: Found on: Q3 2026, Q4 2026 · Nov 2026 is not finished · Department: QRE · 3 of 7 rows')
   assert.deepEqual(file.meta.notes, ['1 row without a date in Found on left out by the period.'])
   assert.equal(file.meta.by, 'Ana <Costa>')
   assert.equal(file.meta.atIso, now.toISOString())

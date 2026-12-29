@@ -92,8 +92,14 @@ function setParagraphs(shape: Shape, keep: number, paragraphs: string[], lines: 
 // The paragraph to copy for list lines: the first one with a run after the kept ones, else the last one.
 const patternOf = (shape: Shape, from = 0) => shape.paragraphs.slice(from).find((paragraph) => /<a:r>/.test(paragraph)) ?? shape.paragraphs.at(-1) ?? '<a:p/>'
 const fillList = (shape: Shape, lines: string[], keep = 0) => setParagraphs(shape, keep, lines.map((line) => paragraphLike(patternOf(shape, keep), line)), lines)
-// Replaces one shape's text in place (title, status word, …), keeping the first run's formatting.
-const setRunText = (xml: string, find: RegExp, text: string) => xml.replace(find, () => `<a:t>${escapeXml(text)}</a:t>`)
+// Replaces one shape's text in place (title, status word, …), keeping the first run's formatting. PowerPoint may keep one
+// line as several runs: the text goes in the first one and the others are emptied.
+const setRunText = (xml: string, text: string) => { let at = 0; return xml.replace(/<a:t>[^<]*<\/a:t>/g, () => at++ ? '<a:t></a:t>' : `<a:t>${escapeXml(text)}</a:t>`) }
+// The same for the one paragraph whose whole text fits; undefined leaves the paragraph as it is.
+const setLine = (xml: string, make: (text: string) => string | undefined) => xml.replace(/<a:p>[\s\S]*?<\/a:p>/g, (paragraph) => {
+  const next = make([...paragraph.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map((entry) => unescapeXml(entry[1])).join(''))
+  return next == null ? paragraph : setRunText(paragraph, next)
+})
 
 const statusLook: Record<OverallStatus, { symbol: string; circle: string; text?: string }> = {
   'On Track': { symbol: '✓', circle: '0E7A11' },
@@ -113,9 +119,11 @@ export function fillPulseSlide(slide: string, fill: PulseFill): { xml: string; m
   const change = (shape: Shape | undefined, what: string, make: (shape: Shape) => string) => { if (shape) changes.set(shape, make(shape)); else missing.push(what) }
   // Title "<Department>| Performance Pulse update" and the month line "<Month YYYY> Update".
   const title = shapes.find((shape) => /performance pulse update/i.test(shape.text))
-  change(title, 'title', (shape) => shape.xml
-    .replace(/<a:t>([^<]*)\|([^<]*Performance Pulse update[^<]*)<\/a:t>/i, (all, _before: string, after: string) => fill.department.trim() ? `<a:t>${escapeXml(fill.department.trim())}|${after}</a:t>` : all)
-    .replace(/<a:t>[A-Z][a-z]+ \d{4} Update<\/a:t>/, () => `<a:t>${escapeXml(fill.monthLine)}</a:t>`))
+  change(title, 'title', (shape) => setLine(shape.xml, (text) => {
+    const named = /^([^|]*)\|(.*Performance Pulse update.*)$/i.exec(text)
+    if (named) return fill.department.trim() ? `${fill.department.trim()}|${named[2]}` : undefined
+    return /^\s*[A-Z][a-z]+ \d{4} Update\s*$/.test(text) ? fill.monthLine : undefined
+  }))
   const body = (label: string, what: string, lines: string[]) => { const found = labelled(shapes, label); change(found && bodyBelow(shapes, found, pulseLabels), what, (shape) => fillList(shape, lines)) }
   body('SUMMARY', 'Summary', fill.summary)
   body('Demonstrated value', 'Key takeaways', fill.takeaways)
@@ -139,9 +147,9 @@ export function fillPulseSlide(slide: string, fill: PulseFill): { xml: string; m
   const word = shapes.find((shape) => overallStatuses.some((status) => norm(status) === norm(shape.text)))
   const chosen = overallStatuses.find((status) => norm(status) === norm(fill.status))
   const look = chosen ? statusLook[chosen] : notSetLook
-  change(word, 'Overall status', (shape) => { const xml = setRunText(shape.xml, /<a:t>[^<]*<\/a:t>/, chosen ?? notSetStatus); return look.text ? xml.replace(/<a:srgbClr val="[0-9A-F]{6}"\/>/gi, `<a:srgbClr val="${look.text}"/>`) : xml })
+  change(word, 'Overall status', (shape) => { const xml = setRunText(shape.xml, chosen ?? notSetStatus); return look.text ? xml.replace(/<a:srgbClr val="[0-9A-F]{6}"\/>/gi, `<a:srgbClr val="${look.text}"/>`) : xml })
   const symbol = shapes.find((shape) => /^[✓✔!✕✖×]$/.test(shape.text))
-  change(symbol, 'Overall status symbol', (shape) => setRunText(shape.xml, /<a:t>[^<]*<\/a:t>/, look.symbol))
+  change(symbol, 'Overall status symbol', (shape) => setRunText(shape.xml, look.symbol))
   const circle = symbol && shapes.find((shape) => /prst="ellipse"/.test(shape.xml) && Math.abs(shape.x - symbol.x) < 50_000 && Math.abs(shape.y - symbol.y) < 50_000)
   if (circle) changes.set(circle, circle.xml.replace(/(<p:spPr>[\s\S]*?<a:solidFill>)<a:srgbClr val="[0-9A-F]{6}"\/>/i, `$1<a:srgbClr val="${look.circle}"/>`))
   // KPI PULSE: the rows under the label, a name on the left and its value on the right, filled in order.
@@ -157,9 +165,9 @@ export function fillPulseSlide(slide: string, fill: PulseFill): { xml: string; m
     const values = inside.filter((shape) => shape.x >= split)
     names.forEach((name, index) => {
       const row = fill.kpis[index]
-      changes.set(name, setRunText(name.xml, /<a:t>[^<]*<\/a:t>/, row?.label ?? ''))
+      changes.set(name, setRunText(name.xml, row?.label ?? ''))
       const near = values.filter((value) => Math.abs(value.y - name.y) < 90_000).sort((a, b) => Number(Boolean(b.text)) - Number(Boolean(a.text)) || Math.abs(a.y - name.y) - Math.abs(b.y - name.y))
-      near.forEach((value, at) => changes.set(value, at === 0 ? (/<a:t>/.test(value.xml) ? setRunText(value.xml, /<a:t>[^<]*<\/a:t>/, row?.value ?? '') : fillList(value, [row?.value ?? ''])) : value.xml.replace(/<a:t>[^<]*<\/a:t>/g, '<a:t></a:t>')))
+      near.forEach((value, at) => changes.set(value, at === 0 ? (/<a:t>/.test(value.xml) ? setRunText(value.xml, row?.value ?? '') : fillList(value, [row?.value ?? ''])) : value.xml.replace(/<a:t>[^<]*<\/a:t>/g, '<a:t></a:t>')))
     })
     if (fill.kpis.length > names.length) missing.push(`KPI rows beyond the template's ${names.length}`)
   }

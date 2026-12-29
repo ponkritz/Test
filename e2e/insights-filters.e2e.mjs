@@ -1,6 +1,7 @@
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { infoText, navigate, openPage, rolesFile, startApp, text } from './helpers.mjs'
+const running = ` · ${new Date().toLocaleString('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })} is not finished`
 
 // The Insights tab's filter row (OND-50…OND-56) against a mocked GitHub: the owner sets up a period on Found on and a
 // Category filter with Filters… (saved to Git with the page); the viewer narrows to a quarter and a value — every chart
@@ -115,7 +116,7 @@ test('TC-OND-40: the owner sets up a period and a Category filter; the viewer na
   assert.equal(saved().data.insights.length, 2, 'the charts are kept')
 
   // OND-53: the current year to start with — the row without a date and last year's left out.
-  await scope(page).filter({ hasText: `Period on Found on: ${year} (whole year) · 6 of 8 rows counted (1 without a date in Found on left out).` }).waitFor()
+  await scope(page).filter({ hasText: `Period on Found on: ${year} (whole year)${running} · 6 of 8 rows counted (1 without a date in Found on left out).` }).waitFor()
   assert.equal(await kpi(page), '6')
 
   // OND-54: Q1 and Scrap — every chart, its Table view and the drill-down follow.
@@ -146,7 +147,7 @@ test('TC-OND-40: the owner sets up a period and a Category filter; the viewer na
 
   // Reset filters: the current year, no filter.
   await row(page).getByRole('button', { name: 'Reset filters' }).click()
-  await scope(page).filter({ hasText: `Period on Found on: ${year} (whole year) · 6 of 8 rows counted` }).waitFor()
+  await scope(page).filter({ hasText: `Period on Found on: ${year} (whole year)${running} · 6 of 8 rows counted` }).waitFor()
   assert.equal(await row(page).getByRole('button', { name: 'Reset filters' }).isDisabled(), true)
   assert.equal(await kpi(page), '6')
   assert.deepEqual(errors.filter((entry) => !/401|Unauthorized/.test(entry)), [])

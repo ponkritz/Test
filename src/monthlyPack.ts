@@ -1,7 +1,7 @@
 import { isFinishedState } from './workStates.ts'
 import type { PulseFill } from './pptxTemplate.ts'
 import type { AzureWorkItem } from './domain'
-import { approvalMonthOf } from './releaseQuery.ts'
+import { closedMonthOf } from './closedOn.ts'
 import { isMonthTask, timeWritingMonth } from './azureInsights.ts'
 
 // Monthly pack (PCK): the two Pulse Check slides — the 2x2 (Actions/Deliverables, Observations, Focus Areas,
@@ -118,7 +118,6 @@ export function epicDescendants(items: AzureWorkItem[], epicIds: number[]): Azur
   for (const id of epicIds) walk(id)
   return found
 }
-export const closedMonthOf = (item: AzureWorkItem, timeZone?: string) => item.closedDate ? approvalMonthOf(item.closedDate, timeZone) : isFinished(item) ? approvalMonthOf(item.changedDate, timeZone) : undefined
 export const yearMonths = (month: string) => Array.from({ length: Number(month.slice(5)) }, (_, index) => `${month.slice(0, 4)}-${String(index + 1).padStart(2, '0')}`)
 export const sameMonthLastYear = (month: string) => `${Number(month.slice(0, 4)) - 1}-${month.slice(5)}`
 const pct = (value: number | null) => value == null ? '—' : `${value.toFixed(1)}%`
@@ -129,6 +128,8 @@ export function kpiValue(row: KpiRow, items: AzureWorkItem[], month: string, uti
   if (row.metric === 'utilization-month') return pct(utilization.month)
   if (row.metric === 'utilization-ytd') return pct(utilization.ytd)
   if (!row.epicId) return typed ?? ''
+  // An Epic that was not read (nothing fetched yet, or another connection) has no figure: "—", never 0.
+  if (!items.some((item) => item.id === row.epicId)) return '—'
   const below = epicDescendants(items, [row.epicId])
   if (row.metric === 'open') return String(below.filter((item) => !isFinished(item)).length)
   if (row.metric === 'closed-month') return String(below.filter((item) => closedMonthOf(item, timeZone) === month).length)

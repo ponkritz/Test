@@ -143,7 +143,7 @@ export function cutTablePage(page: OnDemandPage, { kind, choice, publishedBy, no
   const setup = charts ? resolveFilterSetup(visible) : { fields: [], dropped: [] }
   const narrowed = narrowInsightRows(visible, setup, choice, currentYear)
   const cut = !narrowed.active ? [] : [
-    setup.period && narrowed.months ? `${setup.period.name}: ${periodText(narrowed.months, currentYear, choice.period)}` : '',
+    setup.period && narrowed.months ? `${setup.period.name}: ${periodText(narrowed.months, currentYear, choice.period, now.toISOString().slice(0, 7))}` : '',
     ...setup.fields.map((column) => fieldText(column, choice.fields[column.id], narrowed.currencies[column.id])),
   ].filter(Boolean)
   const notes = narrowed.noDate && setup.period ? [`${rowsText(narrowed.noDate)} without a date in ${setup.period.name} left out by the period.`] : []
@@ -314,7 +314,7 @@ export function cutDashboard({ name, description, dashboard, pageOf, period, cho
   if (hoursCut.source) sources.push(hoursCut.source)
   const sourceOf = (key: string) => sources.find((entry) => pageSource(entry.id) === key)
   const cut = [
-    blocks.some((block) => block.period) ? `Period: ${periodText(months, currentYear, period)}` : '',
+    blocks.some((block) => block.period) ? `Period: ${periodText(months, currentYear, period, now.toISOString().slice(0, 7))}` : '',
     ...filters.filter((filter) => kept[filter.id]?.length).map((filter) => `${dashboardFilterLabel(filter, filters, sourceOf)}: ${kept[filter.id].map((value) => (hoursFilters.has(filter.id) ? hoursCut.scrub(value) : value) || noneLabel).join(', ')}`),
   ].filter(Boolean)
   const out: PublishedDashboard = { tabs: dashboard.tabs, filters, blocks }

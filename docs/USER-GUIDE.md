@@ -1395,6 +1395,7 @@ A block's **⋯** also has Move up, Move down, Edit… and Remove…; drag its b
 - **Compare with** (not in a Year) → **Previous period** (the default) compares with the same period the table above uses: the quarter or half-year before, the PI before, or the same number of days just before a range. **Same period last year** compares with the same months a year earlier (Q4 2026 with Q4 2025), the same days a year earlier for a range (29 February counts as 28 February), or for a PI the PI that ran a year earlier by its dates. When no such PI is known, only this period is shown and ⓘ says why.
 - **Years** / **Periods: 2 · 3** adds the period before the one compared with — the year before last, two quarters back, or the same quarter two years back — as a third line. Your choices of Compare with and 2 · 3 are kept for you.
 - A **Date range** shorter than 28 days has no chart per month: the tiles and the table count it, and the panel says why.
+- **Work closed and opened** and **Ongoing activities** leave out Time Writing User Stories: they hold hours, not work.
 - **Export ▾** on each chart saves the chart as an image (**Chart image (.png)**, with its title and legend, on white) or its **Table** as **Excel** or **CSV**; the period tables **Releases · …** and **Work closed and opened · …** have **Export ▾** too. You see it when you may export tables; the result is listed in **Background jobs**.
 
 Point at a month to read each period. **Data labels** writes the numbers on the lines. Streams you left out with **Streams not counted** are in no line.

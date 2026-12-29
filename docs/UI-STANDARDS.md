@@ -433,6 +433,7 @@ preview, Discard; FET-25); the other pages still show their results in the page.
   than two halves; a third count is its own tile.
 - **Charts**: inside `ChartFrame` (`components/WorkloadCharts.tsx`) — legend, Data labels toggle and **Table / Chart**
   toggle, axis names (UI-17).
+- More than five values: the palette repeats in a lighter, then a darker shade (`shadeOf`), so two values never share a colour.
 - **Colours** of measures are the same everywhere: planned, actual and capacity use the `--viz-series-*` tokens.
 - **Size** (approved 2026-11-23): a chart or table panel takes **Width ⅓ / ½ / ⅔ / Full** of the 6-column chart grid
   and **Height Small / Medium / Large**; the owner's size is set in the chart's pop-up (Display), **Size…** or an

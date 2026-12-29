@@ -1,5 +1,5 @@
 import { useId, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { arcPath, barPath, columnPath, epicSlots, niceTicks, otherColor, useElementWidth } from '../chartUtils'
+import { arcPath, barPath, columnPath, epicSlots, niceTicks, otherColor, shadeOf, useElementWidth } from '../chartUtils'
 import { useDataLabels } from '../useDataLabels'
 import { useHeightFactor } from '../useChartSize'
 import { additive, displayText, hiddenFigure, isHiddenFigure, overTime, rowId, type ColorPins as Pins, type Insight, type OnDemandPage, type OnDemandRow } from '../onDemand'
@@ -34,7 +34,7 @@ const colors = (buckets: Bucket[], pins?: ColorPins) => {
   const pinned = new Set(buckets.map((bucket) => pinOf(bucket, pins)).filter((slot): slot is number => typeof slot === 'number').map((slot) => epicSlots[(slot - 1) % epicSlots.length]))
   const free = epicSlots.filter((color) => !pinned.has(color))
   let at = 0
-  return buckets.map((bucket) => { if (bucket.key === otherKey || bucket.key === noneKey) return otherColor; const pin = pinOf(bucket, pins); if (pin) return pinColor(pin); const list = free.length ? free : epicSlots; const color = list[at % list.length]; at++; return color })
+  return buckets.map((bucket) => { if (bucket.key === otherKey || bucket.key === noneKey) return otherColor; const pin = pinOf(bucket, pins); if (pin) return pinColor(pin); const list = free.length ? free : epicSlots; const color = shadeOf(list[at % list.length], Math.floor(at / list.length)); at++; return color })
 }
 // CHT-41: a label drawn on a bar or slice of a "#rrggbb" colour takes the readable text colour (no halo on dark text);
 // on a palette colour the chart's label style applies.
@@ -83,6 +83,7 @@ export function InsightView({ page, insight, colors: pins, drill = true, narrowe
   const data = chartData(page, insight, currency)
   const notes = [
     data.rows.noNumber ? `${data.rows.noNumber} row${data.rows.noNumber === 1 ? '' : 's'} without a number left out.` : '',
+    data.rows.gaps ? 'The dates span too long a time to draw every period: the periods without data are left out.' : '',
     data.rows.noDate ? `${data.rows.noDate} row${data.rows.noDate === 1 ? '' : 's'} without a valid date left out.` : '',
     data.rows.otherCurrency ? `${data.rows.otherCurrency} row${data.rows.otherCurrency === 1 ? '' : 's'} in other currencies left out.` : '',
     currencyText(data),

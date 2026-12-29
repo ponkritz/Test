@@ -18,16 +18,16 @@ import { EditorTabs } from './EditorTabs'
 import { coloredColumnOf, editorCounts, editorTabLabels, editorTabsFor, filterError, firstErrorTab, panelId, splitProblems, tabId, type EditorTab } from '../chartEditor'
 import { PivotFields } from './PivotFields'
 import { categoryLabelOf, currencyText, formatShown, insightRules, isNestedPivot, withPivotFields, measureColumns, measuresFor, noneKey, noneLabel, secondLabel, valueLabelOf, valueText } from '../onDemandInsights'
-import { asInsight, noData, blockData, blockDataset, isToolSource, withStatusShown, blockError, blockProblems, blockSubject, blockTypeLabel, blockTypes, categoryColumns, filterColumns, kpiText, kpiValue, periodColumns, periodNote, secondColumns, summaryExportTotals, summaryRows, tableLimit, withBlockType, withSource, scopeText, teamWideText, type Dashboard, type DashboardBlock, type Dataset, type Narrowed, type SummaryRow } from '../dashboardPages'
+import { asInsight, noData, blockData, blockDataset, isToolSource, withStatusShown, blockError, blockProblems, blockSubject, blockTypeLabel, blockTypes, categoryColumns, filterColumns, kpiRows, kpiText, kpiValue, periodColumns, periodNote, secondColumns, summaryExportTotals, summaryRows, tableLimit, withBlockType, withSource, scopeText, teamWideText, type Dashboard, type DashboardBlock, type Dataset, type Narrowed, type SummaryRow } from '../dashboardPages'
 
 // DSH-05, DSH-06 The blocks of a Dashboard page: a KPI tile (Metric, UI-STANDARDS §9), a bar, line or pie chart — the
 // On-Demand insight charts in the shared chart frame (OND-12: legend, Data labels, Table / Chart) — and a summary table
 // in the shared table (largest first, the first 10 rows, Show all, Export). Empty: "No data for this selection.".
 
 const filtersText = (dataset: Dataset, filters: InsightFilter[]) => filters.length ? filters.map((filter) => { const column = dataset.page.columns.find((entry) => entry.id === filter.column); return `${column?.name ?? '(removed column)'}: ${[...(filter.values ?? []).map((value) => optionLabel(column, value, noneLabel)), filter.from || filter.to ? `${filter.from ?? '…'} – ${filter.to ?? '…'}` : ''].filter(Boolean).join(', ')}` }).join(' · ') : ''
-function counted(narrowed: Narrowed) {
-  const parts = [narrowed.byPeriod && narrowed.outside ? `${narrowed.outside} outside the period` : '', narrowed.noDate ? `${narrowed.noDate} without a date for the period` : '', narrowed.filtered ? `${narrowed.filtered} filtered out` : ''].filter(Boolean)
-  return `${narrowed.page.rows.length} of ${narrowed.all} row${narrowed.all === 1 ? '' : 's'}${parts.length ? ` (${parts.join(', ')})` : ''}`
+function counted(narrowed: Narrowed, own = 0) {
+  const parts = [own ? `${own} left out by its own filters` : '', narrowed.byPeriod && narrowed.outside ? `${narrowed.outside} outside the period` : '', narrowed.noDate ? `${narrowed.noDate} without a date for the period` : '', narrowed.filtered ? `${narrowed.filtered} filtered out` : ''].filter(Boolean)
+  return `${narrowed.page.rows.length - own} of ${narrowed.all} row${narrowed.all === 1 ? '' : 's'}${parts.length ? ` (${parts.join(', ')})` : ''}`
 }
 
 // A KPI tile: the number, what it measures, the period line; "Open {tab} →" when the dashboard has tabs.
@@ -36,8 +36,10 @@ export function KpiTile({ dataset, block, narrowed, tabName, onOpenTab }: { data
   const problems = narrowed ? blockProblems(dataset, block) : [dataset.problem ?? '']
   if (problems.length || !narrowed) return <Metric label={block.title} value="—" hint={<span className="dsh-problem">Cannot be shown: {problems.join(' ')}</span>} />
   const value = kpiValue(narrowed.page, block, currency)
+  // DSH-05: the rows named are the rows behind the number, after the tile's own filters.
+  const own = narrowed.page.rows.length - kpiRows(narrowed.page, block).length
   return <Metric label={block.title} value={narrowed.page.rows.length || block.measure === 'count' ? kpiText(value) : '—'} hint={<>
-    <span>{blockSubject(dataset, block, value.currency)} · {narrowed.page.rows.length ? counted(narrowed) : noData.title}</span>
+    <span>{blockSubject(dataset, block, value.currency)} · {narrowed.page.rows.length ? counted(narrowed, own) : noData.title}</span>
     {dataset.capped && <span className="dsh-capped" role="note">{dataset.capped}</span>}
     {dataset.scope?.kind === 'team' && <span className="dsh-scope-note" role="note"> · {teamWideText}</span>}
     {value.currencies.length > 1 && <label className="od-currency-pick">Currency<select aria-label={`Currency of ${block.title}`} value={value.currency} onChange={(event) => setCurrency(event.target.value)}>{value.currencies.map((entry) => <option key={entry.code} value={entry.code}>{entry.code} ({entry.rows} row{entry.rows === 1 ? '' : 's'})</option>)}</select></label>}

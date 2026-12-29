@@ -75,7 +75,7 @@ test('OND-143: a Stream × Month block over the Time Writing hours is published 
   assert.equal(formatValue(kpiValue(published(file).page, file.dashboard.blocks[1]).value), hoursHidden)
   // The header and the pop-up say what was left out and why, that the hours are totals without names, and the rule.
   assert.deepEqual(file.meta.notes, [safeText, '4 blocks over the Time Writing hours per team member are not published: they show, filter or average hours by team member, region or role.', hoursTotalsNote, hoursSmallGroupsNote])
-  assert.equal(cutLine(file), `Data published: Period: 2026 (whole year) · Stream: Content, DP · ${source.rows.length} of ${source.all} rows`)
+  assert.equal(cutLine(file), `Data published: Period: 2026 (whole year) · Oct 2026 is not finished · Stream: Content, DP · ${source.rows.length} of ${source.all} rows`)
   // No synthetic person's name anywhere in the file (its data and the whole HTML).
   const html = await buildStandaloneHtml(file, { js: 'void 0', css: 'body{}' })
   for (const name of people) assert.ok(!html.includes(name) && !JSON.stringify(file).includes(name), name)

@@ -425,6 +425,8 @@ Cases marked **UAT** are also run in acceptance testing.
   2. Open the profile menu and choose **Troubleshooting**.
 - Expected: (1) the answer opens under the question; (2) the User guide opens at Troubleshooting and FAQ.
 
+**TC-NAV-78 Work closed and opened counts real work, in the right month** — Req NAV-20, FET-24 — L1 `figures-read-right.test.mjs` ("NAV-20: Work closed and opened and Ongoing activities leave out the Time Writing User Stories (TC-NAV-78)") ; L1 `figures-read-right.test.mjs` ("NAV-20, FET-24: a Feature without a Closed Date is closed in the same month on Pulse Check, in the Monthly pack and in the capacity figures (TC-NAV-78)"). Expected: one closing month on every page.
+
 **TC-NAV-72 Lead cards on Home per role, with live figures** — Req NAV-106, NAV-107, NAV-42 — **UAT** — L1 `home-cards.test.mjs` ("NAV-106: the cards follow the roles, most important first; only pages the person may open, at most seven (TC-NAV-72)", "NAV-106: with the starting role rights every role gets seven cards (TC-NAV-72)", "NAV-106: each role's cards have words and an icon, and name a page of the app (TC-NAV-72)", "NAV-107: a card's figure is the figure of its page; no loaded data, no figure (TC-NAV-72)"); E2E `shell.e2e.mjs` ("TC-NAV-72: Home leads with the pages of the person's role and their live figures; a search hides the cards")
 - Steps:
   1. As a Team Member open Home; read the cards; press the large one.
@@ -1414,6 +1416,8 @@ Cases marked **UAT** are also run in acceptance testing.
 **TC-QV-120 One row for the period on Pulse Check and the Release pages** — Req QV-134 — L1 `release-pages-range.test.mjs` ("QV-134: Pulse Check and the Release pages have one period control and one month field, not in the top bar (TC-QV-120)"); E2E `pulse-compare.e2e.mjs`, `documents-and-data.e2e.mjs` (TC-QV-55: the month in the row, none in the top bar), `release-pages-range.e2e.mjs`; browser check: Pulse Check at 1366 px: Period, Month, Streams not counted and Reset filters on one line; Period = Quarter hides Month and lists the quarters from the newest one.
 - Steps: open Digital Platform (Releases), then Clinical Platform, Interoperability and Content / Model Releases (Source data) with All months; choose a Type, then a person; Reset filters.
 - Expected: no State / Type / People rows above the table; each filter lists its values with the number of rows; the count line says "n of m items · filtered · x overdue · y changed in 7 days"; Reset filters shows every row.
+
+**TC-QV-121 Unusual column names** — Req QV-03 — L1 `figures-read-right.test.mjs` ("QV-03: a query column named like a part of every object is only a name (TC-QV-121)"). Expected: the view opens; the column is empty or named as unknown.
 
 **TC-QV-94 IOCC counted by the title rule again, whatever its query** — Req QV-104, QV-36, QV-97 — L1 `streams.test.mjs` ("QV-104: IOCC with a tree query (FROM WorkItemLinks) is counted by the title rule as before — no Release containers, Compliance Certification and a bare “Notes” counted as before (TC-QV-94)"), `dashboard-sources.test.mjs` ("QV-97: the dashboard data sources — IOCC by the title rule and “Like IOCC”: a release Completed in the month is not also Supported in it; Supported-only stays (TC-QV-82)"); browser check: Release Details → Interoperability with the IOCC tree query fetched: a Release container over a Notes, a Release Plan and a Verification Report under a Compliance Certification Area Path, signed in November. Expected: the first IOCC connection is used. The Releases table lists the documents' releases by their Titles (Mobile 2.3.1, Gateway 1.0, Hub 3.0), no Release container. Completed = Mobile 2.3.1 (a Title with Notes) and Hub 3.0 (Verification Report under Compliance Certification); Supported = 3. A bare "Notes" is a Release Notes. ⓘ What was counted names the title rule (by Author Approval Date) with no "Rule in use" line. The page has no release-tree view.
 
@@ -2627,6 +2631,8 @@ browser check at 1440 and 1920 px: Risks, Improvements, AI Initiatives, an On-De
 **TC-PCK-10 Capabilities count in Key takeaways** — Req PCK-12, PCK-11 — L1 `monthly-pack.test.mjs` ("PCK-12: Key takeaways — the Capabilities count joins the Supported line"); browser check with the team data: with the Capabilities Epics set, Pulse Check → Monthly pack → Key takeaways shows "Supported: … ; Capabilities (Projects & Services) = n" with n the number of Features in the Capabilities bullet; the .pptx carries it.
 - Expected: the characters appear as they are typed; no month of releases is read again while typing; the generated lines and KPIs follow the typed text.
 
+**TC-PCK-11 No false zero, no left-over template text** — Req PCK-04, PCK-08 — L1 `figures-read-right.test.mjs` ("PCK-04: an Epic metric shows "—" when its Epic was not read, never 0 (TC-PCK-11)") ; L1 `figures-read-right.test.mjs` ("PCK-08: a template line that PowerPoint keeps as several runs is replaced whole (TC-PCK-11)"). Expected: the slide shows only the new text.
+
 **TC-PCK-06 The pack in the team's PowerPoint template** — Req PCK-01, PCK-08 — L1 `pptx-template.test.mjs` (all tests, with a synthetic template; the real one is never in this repository); browser check with the team template. Also L1 `pptx-template.test.mjs` ("PCK-08: no status chosen is written as \"Not set\" with a grey circle, never a green On Track").
 - Steps: (1) Settings → Monthly pack: Upload template… (the team .pptx), set the Department name, Save to Git. (2) Pulse Check → Monthly pack: choose At Risk, type text in every box and a long Risks list; Download .pptx; open it in PowerPoint. (3) Upload a .txt renamed .pptx.
 - Expected:
@@ -2723,6 +2729,8 @@ UAT:
 3. Choose a PI, then a Date range: the figures follow.
 4. Press **Export** → Excel: each Feature is followed by its User Stories.
 5. **＋ Add block…**: add a tile over a Windchill export or another source. It counts the tab's period.
+
+**TC-MYD-41 A reason instead of zeros; a question before a shared default** — Req MYD-02, MYD-03, MYD-06 — L1 `figures-read-right.test.mjs` ("MYD-02, MYD-03, MYD-09: My dashboard gives a reason instead of zeros for a person without items, and asks before a default for everyone (TC-MYD-41)"). Expected: Cancel changes nothing.
 
 **TC-HIS-01 Historical hours page** — Req HIS-01 — E2E `shell.e2e.mjs` ("TC-HIS-01: Settings → Historical hours explains the import and needs Git storage to upload"); browser check with Git storage and the real planning workbook: Upload Excel… reads TransformedData; the counts (rows May–Sep 2026, people, recorded hours, rows not imported with their reasons) match the workbook; Save to Git writes `history-hours.json` to the data repository (not to the app's repository); the page shows the source, cut-off and the Azure DevOps Tasks left out; Remove history removes the file.
 
@@ -3981,6 +3989,8 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 - A block over **your own My view** shows "This is someone else’s own My view …" to everyone else.
 - An Admin **viewing as** someone: "Not read while viewing as someone else …".
 
+**TC-DSH-24 A KPI tile names its own rows; a running month is named** — Req DSH-02, DSH-05 — L1 `figures-read-right.test.mjs` ("DSH-05: the rows named on a KPI tile are the rows of its number, after its own filters (TC-DSH-24)") ; L1 `figures-read-right.test.mjs` ("DSH-02: a period with the running month says that the month is not finished (TC-DSH-24)"). Expected: number and row count agree.
+
 ### 6.32 Chart options
 
 **TC-CHT-01 The owner makes a Pareto and a stacked horizontal bar with Top 5 + Other, a target line and a pinned colour, drills into them and sets the widths** — Req CHT-01, CHT-04, CHT-08, CHT-09, CHT-10, CHT-11, CHT-12, CHT-14 — **UAT** — L1 `chart-options.test.mjs` ("CHT-12: a Pareto — largest first, “Other” last, each share and the cumulative share up to 100% (TC-CHT-08)"); E2E `chart-options.e2e.mjs` ("TC-CHT-01: the owner makes a Pareto and a stacked horizontal bar with Top 5 + Other and a target line, pins a colour, drills into a bar, sets the widths and saves to Git"); UAT on a table page with a Dropdown of at least seven values, a Multi-select and a Number column:
@@ -4207,6 +4217,8 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 **TC-CHT-88 The six new charts drawn** — Req CHT-90…CHT-95, CHT-10 — E2E `chart-new-types.e2e.mjs` ("TC-CHT-88: the six new charts of a page are drawn from its rows, with their Table view, the rows behind a step and the published page"); browser check: the numbers of the heatmap are readable in the light and the dark theme.
 
 **TC-CHT-89 Add a heatmap, Planned against actual and 100% stacked bars** — Req CHT-90, CHT-92, CHT-93 — E2E `chart-new-types.e2e.mjs` ("TC-CHT-89: a Tool Owner adds a heatmap and a Planned against actual chart, and stacks bars to 100% — saved in Git").
+
+**TC-CHT-90 A chart that can be read** — Req CHT-01, CHT-03, CHT-09 — L1 `figures-read-right.test.mjs` ("CHT-03: one mistyped year does not push the real periods off a line chart (TC-CHT-90)") ; L1 `figures-read-right.test.mjs` ("CHT-01, CHT-09: the axis of a count has no label twice, and more than five values never share a colour (TC-CHT-90)"). Expected: every period with data is drawn; labels and colours are unique.
 
 ### 6.33 Tool Validations master list
 
@@ -7298,7 +7310,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | FET-20 | TC-FET-08, TC-FET-09 |
 | FET-21 | TC-FET-09 |
 | FET-22 | TC-FET-10 |
-| FET-23, FET-24 | TC-FET-11, TC-FET-13 (FET-24), TC-FET-14 (FET-24) |
+| FET-23, FET-24 | TC-FET-11, TC-FET-13 (FET-24), TC-FET-14 (FET-24), TC-NAV-78 |
 | FET-25 | TC-FET-12 |
 | FET-26 | TC-FET-15 |
 | FET-27 | TC-FET-15 |
@@ -7391,7 +7403,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | BKL-66 | TC-BKL-55 |
 | BKL-67 | TC-BKL-56 |
 | QV-01, QV-02 | TC-QV-01 |
-| QV-03, QV-05 | TC-QV-02 |
+| QV-03, QV-05 | TC-QV-02, TC-QV-121 |
 | QV-04 | TC-FET-07 |
 | QV-06…10 | TC-QV-03, TC-QV-118 |
 | QV-11 | TC-QV-04 |
@@ -7712,21 +7724,21 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | PCK-01, PCK-06 | TC-PCK-01, TC-PCK-04 |
 | PCK-02 | TC-PCK-01, TC-PCK-04, TC-CMR-12 |
 | PCK-03 | TC-PCK-03 |
-| PCK-04 | TC-PCK-02 |
+| PCK-04 | TC-PCK-02, TC-PCK-11 |
 | PCK-05 | TC-PCK-03, TC-PCK-04 |
 | PCK-07 | TC-PCK-05 |
-| PCK-08 | TC-PCK-06, TC-PIR-200, TC-PIR-202, TC-PIR-203, TC-PIR-204, TC-PIR-230 |
+| PCK-08 | TC-PCK-06, TC-PIR-200, TC-PIR-202, TC-PIR-203, TC-PIR-204, TC-PIR-230, TC-PCK-11 |
 | PCK-09 | TC-PCK-07 |
 | PCK-10 | TC-PCK-08 |
 | PCK-11 | TC-PCK-09 |
 | PCK-12 | TC-PCK-10 |
 | NFR-01 | TC-INS-04 |
 | MYD-01 | TC-MYD-01 |
-| MYD-02 | TC-MYD-01 |
-| MYD-03 | TC-MYD-01 |
+| MYD-02 | TC-MYD-01, TC-MYD-41 |
+| MYD-03 | TC-MYD-01, TC-MYD-41 |
 | MYD-04 | TC-MYD-01 |
 | MYD-05 | TC-MYD-02, TC-CON-110, TC-CON-170 |
-| MYD-06 | TC-MYD-03, TC-MYD-04 |
+| MYD-06 | TC-MYD-03, TC-MYD-04, TC-MYD-41 |
 | MYD-07 | TC-MYD-04, TC-MYD-18, TC-NAV-73 |
 | MYD-08 | TC-MYD-04, TC-UI-17 |
 | MYD-09 | TC-MYD-03 |
@@ -8115,10 +8127,10 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | PGB-42 | TC-PGB-32, TC-PGB-33 |
 | PGB-43 | TC-PGB-32, TC-PGB-33 |
 | DSH-01 | TC-DSH-01, TC-DSH-02, TC-DSH-10 |
-| DSH-02 | TC-DSH-01, TC-DSH-09 |
+| DSH-02 | TC-DSH-01, TC-DSH-09, TC-DSH-24 |
 | DSH-03 | TC-DSH-01, TC-DSH-08, TC-DSH-11, TC-DSH-16, TC-TVL-12, TC-DSH-17 |
 | DSH-04 | TC-DSH-08, TC-DSH-16, TC-TVL-12, TC-DSH-17, TC-DSH-18 |
-| DSH-05 | TC-DSH-01, TC-DSH-06, TC-DSH-07, TC-DSH-16, TC-DSH-20 |
+| DSH-05 | TC-DSH-01, TC-DSH-06, TC-DSH-07, TC-DSH-16, TC-DSH-20, TC-DSH-24 |
 | DSH-06 | TC-DSH-01, TC-DSH-06, TC-DSH-10, TC-DSH-14 |
 | DSH-07 | TC-DSH-01, TC-DSH-05 |
 | DSH-08 | TC-DSH-01, TC-DSH-03, TC-DSH-04, TC-OND-137, TC-DSH-18 |
@@ -8137,14 +8149,14 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | DSH-21 | TC-DSH-21 |
 | DSH-22 | TC-DSH-22 |
 | DSH-23 | TC-DSH-23 |
-| CHT-01 | TC-CHT-01, TC-CHT-02, TC-CHT-11, TC-CHT-12 |
+| CHT-01 | TC-CHT-01, TC-CHT-02, TC-CHT-11, TC-CHT-12, TC-CHT-90 |
 | CHT-02 | TC-CHT-07 |
-| CHT-03 | TC-CHT-04 |
+| CHT-03 | TC-CHT-04, TC-CHT-90 |
 | CHT-04 | TC-CHT-01, TC-CHT-05 |
 | CHT-05, CHT-06 | TC-CHT-06, TC-CHT-12 |
 | CHT-07 | TC-CHT-07, TC-OND-210 |
 | CHT-08 | TC-CHT-01, TC-CHT-10 |
-| CHT-09 | TC-CHT-01, TC-CHT-02, TC-CHT-10 |
+| CHT-09 | TC-CHT-01, TC-CHT-02, TC-CHT-10, TC-CHT-90 |
 | CHT-10 | TC-CHT-01, TC-CHT-02, TC-CHT-09 |
 | CHT-11 | TC-CHT-01, TC-CHT-02, TC-CHT-13 |
 | CHT-12 | TC-CHT-01, TC-CHT-02, TC-CHT-08, TC-CHT-11 |

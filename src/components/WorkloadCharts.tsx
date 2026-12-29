@@ -56,7 +56,7 @@ export function EpicMixChart({ series, selected, onSelect, colors }: { series: M
     return { point, values, total: values.reduce((sum, value) => sum + value, 0) }
   })
   const shown = stacks.some((stack) => stack.values[groups.length - 1] > 0) ? groups : groups.slice(0, -1)
-  const ticks = niceTicks(Math.max(1, ...stacks.map((stack) => Math.max(stack.total, stack.point.available ?? 0))))
+  const ticks = niceTicks(Math.max(1, ...stacks.map((stack) => Math.max(stack.total, stack.point.available ?? 0))), 4, true)
   const top = ticks[ticks.length - 1]
   const band = plotWidth / Math.max(1, series.length)
   const x = (index: number) => pad.left + band * (index + 0.5)
@@ -113,7 +113,7 @@ export function EpicBulletChart({ streams, colors }: { streams: StreamSummary[];
   const pad = { top: 6, right: 104, bottom: 46, left: 140 }
   const height = pad.top + streams.length * rowHeight + pad.bottom
   const plotWidth = Math.max(10, width - pad.left - pad.right)
-  const ticks = niceTicks(Math.max(1, ...streams.flatMap((stream) => [stream.work, stream.planned])), Math.max(2, Math.min(5, Math.floor(plotWidth / 90))))
+  const ticks = niceTicks(Math.max(1, ...streams.flatMap((stream) => [stream.work, stream.planned])), Math.max(2, Math.min(5, Math.floor(plotWidth / 90))), true)
   const top = ticks[ticks.length - 1]
   const x = (value: number) => pad.left + value / top * plotWidth
   const rowY = (index: number) => pad.top + index * rowHeight + (rowHeight - barHeight) / 2

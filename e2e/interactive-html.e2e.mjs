@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { menuOf, navigate, openPage, rolesFile, startApp, text } from './helpers.mjs'
+const running = ` · ${new Date().toLocaleString('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })} is not finished`
 
 // Publish interactive HTML… (OND-90…OND-99) in a browser against a mocked GitHub, with showSaveFilePicker replaced by a
 // stub that keeps what is written. A table page: the Tool Owner narrows CoNQ's Insights to Q3 and Department QRE and
@@ -262,7 +263,7 @@ test('TC-OND-95: an On-Demand Dashboard over two table pages published with its 
   assert.deepEqual(data.sources.map((source) => [source.name, source.rows.map((row) => row.seq)]), [['CoNQ', [1, 2, 4, 5, 6, 10]], ['Supplier issues', [1, 2, 3]]])
 
   const { file, requests, problems, close } = await openFile(html, 'Quality board.html')
-  assert.equal(await text(file.getByTestId('published-cut')), `Data published: Period: ${year} (whole year) · Department: QRE · 9 of 13 rows`)
+  assert.equal(await text(file.getByTestId('published-cut')), `Data published: Period: ${year} (whole year)${running} · Department: QRE · 9 of 13 rows`)
   const tile = (title) => file.locator('.metric-grid article', { has: file.locator('span', { hasText: new RegExp(`^${title}$`) }) }).locator('strong')
   assert.equal(await text(tile('CoNQ rows')), '6')
   assert.equal(await text(tile('Issues')), '3')

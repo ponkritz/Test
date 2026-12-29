@@ -3,7 +3,7 @@ import { cannotJoin, cannotMerge, merge3 } from './gitSaveQueue.ts'
 import { blankNarrative, cleanOptions, hasOptions, hasSecond, hiddenFigure, isHiddenFigure, measureKeys, narrativeError, narrativeOut, parseColors, parseList, overTime, parseNarrative, pivotLevels, pivotLevelsOut, type ListSpec, type ChartOptions, type Narrative, type Insight, type InsightFilter, type InsightMeasure, type InsightType, type OnDemandColumn, type OnDemandPage, type OnDemandRow, type ColorPins } from './onDemand.ts'
 import { parseQueryRefs, queryOfSource, queryRefOut, type AzureQueryRef } from './azureQueryRef.ts'
 import { emptyList, listSubject } from './simpleTable.ts'
-import { bucketsOf, categoryColumns, chartData, pivotColumnFields, pivotRowFields, dateGroupLabels, filterColumns, formatValue, grainOf, insightProblems, insightSubject, insightTypes, kpiData, measureText, noneKey, otherKey, passesFilter, secondColumns, secondLabel, startsFull, valueColumns, withType, type ChartData } from './onDemandInsights.ts'
+import { bucketsOf, categoryColumns, chartData, pivotColumnFields, pivotRowFields, dateGroupLabels, filterColumns, filterRowsFor, formatValue, grainOf, insightProblems, insightSubject, insightTypes, kpiData, measureText, noneKey, otherKey, passesFilter, secondColumns, secondLabel, startsFull, valueColumns, withType, type ChartData } from './onDemandInsights.ts'
 
 // DSH-01…DSH-12 On-Demand Dashboard pages: a page type of the page builder (PGB-01) that is read only for everyone and
 // built by its owners from blocks — KPI tiles, bar, line and pie charts and summary tables — over the rows of any table
@@ -444,6 +444,8 @@ export function narrowToDays(dataset: Dataset, block: DashboardBlock, span: { st
 // ---- aggregation (DSH-05) ----
 // A KPI tile: the measure over the rows (each row once), one currency at a time for a Currency column (OND-24).
 export interface KpiValue { value: number | null; rows: number; used: number; currency: string; currencies: { code: string; rows: number }[]; otherCurrency: number; noNumber: number }
+// The rows a KPI tile's number is made of: after its own filters.
+export const kpiRows = (page: OnDemandPage, block: DashboardBlock) => filterRowsFor(page, asInsight(block))
 export function kpiValue(page: OnDemandPage, block: DashboardBlock, currency = ''): KpiValue {
   const data = kpiData(page, asInsight(block), currency)
   return { value: data.total, rows: data.rows.matched, used: data.rows.used, currency: data.currency, currencies: data.currencies, otherCurrency: data.rows.otherCurrency, noNumber: data.rows.noNumber }

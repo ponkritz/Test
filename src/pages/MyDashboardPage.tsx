@@ -1,3 +1,4 @@
+import { DefaultForEveryone } from '../components/PersonalLayout'
 import { usePageCommand } from '../pageCommands'
 import { FilterBar } from '../components/FilterBar'
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
@@ -190,6 +191,8 @@ export function MyDashboardPage({ month, azure, store, my, navigate, views, canS
   const names = myNames(azure.items, my.me)
   const rows = names.length ? personMonths(azure.items, sixMonths, today, capacity).filter((row) => names.includes(row.person)) : []
   const now = totals(rows.filter((row) => row.month === month))
+  // MYD-02, MYD-03: nothing read is assigned to this person (another spelling, not fetched yet): a reason, not zeros.
+  const unmatched = azure.items.some((item) => isMine(item, my.me)) || rows.length ? undefined : `No Azure DevOps item read here is assigned to ${name || my.me.email || 'you'}. Fetch Time Writing, or check the work email on My settings.`
   const problems = problemBreakdown(itemsForPerson(azure.items, my.me, capacity), [month], capacity)
   const checks = stateChecks(azure.items, my.me, my.absenceEpicId)
   const count = (type: string) => my.pending.filter((row) => row.item.workItemType === type).length
@@ -205,7 +208,7 @@ export function MyDashboardPage({ month, azure, store, my, navigate, views, canS
   const adhocNow = adhocOf(now)
   const open = (page: PageId, text: string) => <button type="button" className="text-button" onClick={() => navigate(page)}>{text} →</button>
   const sectionNode: Record<string, ReactNode> = {
-    hours: <TablePanel title={`My hours · ${label}`} setting={<>{gear('planned')}{gear('utilization')}</>} info={<ul><li>Your row of Team Capacity per month: {label} first, then the six months before it. Live figures, not the locked ones.</li><li>Overrun = hours recorded above the estimate. Ad-hoc = the Original Estimate (planned) and Completed Work (recorded) of your Tasks created after the month's planning lock, with their share. A Task can count in both.</li><li>Overrun and Ad-hoc count all your recorded work, training and NPRA hours too. The table leaves those out, so shares can differ.</li></ul>} action={open('activities', 'Time Writing')}>
+    hours: <TablePanel title={`My hours · ${label}`} setting={<>{gear('planned')}{gear('utilization')}</>} info={<ul><li>Your row of Team Capacity per month: {label} first, then the six months before it. Live figures, not the locked ones.</li><li>Overrun = hours recorded above the estimate. Ad-hoc = the Original Estimate (planned) and Completed Work (recorded) of your Tasks created after the month's planning lock, with their share. A Task can count in both.</li><li>Overrun and Ad-hoc count all your recorded work, training and NPRA hours too. The table leaves those out, so shares can differ.</li></ul>} action={open('activities', 'Time Writing')} empty={unmatched}>
       <Metrics>
         <Metric label="Overrun" value={`${formatHours(problems.overrun.total)}h`} hint="Recorded above the estimate" />
         {/* MYD-32: the ad-hoc part of Planned and Recorded and its share, in the ad-hoc colour (replaces the ad-hoc part of "Overrun · ad-hoc"). */}
@@ -214,7 +217,7 @@ export function MyDashboardPage({ month, azure, store, my, navigate, views, canS
       {/* MYD-33, MYD-34: Team Capacity's columns, one row per month, from the same function and column builder. */}
       <MyHoursTable items={azure.items} month={month} settings={capacity} names={names} />
     </TablePanel>,
-    work: <TablePanel title="My open work" setting={gear('openWork')} info="Your New and Active work items (work under the absence Epic left out), and the state checks of Sprint check." action={open('mywork', 'My Tasks [Board]')}>
+    work: <TablePanel title="My open work" setting={gear('openWork')} info="Your New and Active work items (work under the absence Epic left out), and the state checks of Sprint check." action={open('mywork', 'My Tasks [Board]')} empty={unmatched}>
       <Metrics>
         <Metric label="Features" value={count('Feature')} hint="open, assigned to you" />
         <Metric label="User Stories" value={count('User Story')} hint={`${count('Task')} Tasks, ${count('Bug')} Bugs`} />
@@ -289,7 +292,7 @@ export function MyDashboardPage({ month, azure, store, my, navigate, views, canS
       </li> })}</ol>
       <div className="button-row">
         <button type="button" className="ghost" onClick={reset}>Reset to the default My dashboard</button>
-        {canSetDefault && <button type="button" className="ghost" onClick={() => { setStatus('Saving…'); views.saveAsDefault().then((saved) => setStatus(saved.merged ? 'Saved as the default for everyone — merged with a change by someone else.' : 'The order of the sections saved as the default for everyone (your own blocks stay yours).'), (failure: unknown) => setStatus(`Not saved: ${failure instanceof Error ? failure.message : String(failure)}`)) }}>Use as default for everyone</button>}
+        {canSetDefault && <DefaultForEveryone what="the order and the hidden sections of My dashboard (not your own blocks)" onSave={() => { setStatus('Saving…'); views.saveAsDefault().then((saved) => setStatus(saved.merged ? 'Saved as the default for everyone — merged with a change by someone else.' : 'The order of the sections saved as the default for everyone (your own blocks stay yours).'), (failure: unknown) => setStatus(`Not saved: ${failure instanceof Error ? failure.message : String(failure)}`)) }} />}
       </div>
       <small className="muted">Only you see your blocks and layout. {views.inGit ? 'Kept with your personal views in Git, on every computer.' : 'Kept in this browser (connect Git storage and read your work email from your token in My settings to keep it everywhere).'} {mine.blocks.length} of {maxMyBlocks} blocks of your own.</small>
     </div>}

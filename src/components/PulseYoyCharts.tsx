@@ -32,7 +32,7 @@ function Lines({ data, monthly, title, labelsKey, table, cumulative }: { data: P
   const lines: Line[] = data.lines.map((line, at) => ({ ...line, at, color: colors[at] ?? colors[colors.length - 1], name: cumulative ? `${line.label} (cumulative)` : line.label })).filter((line) => !line.why)
   const differ = namesDiffer(monthly)
   // Counts are whole releases: the axis goes to at least 4, so its ticks are never halves.
-  const ticks = niceTicks(Math.max(4, ...lines.flatMap((entry) => entry.values).filter((value): value is number => value != null)), 4)
+  const ticks = niceTicks(Math.max(4, ...lines.flatMap((entry) => entry.values).filter((value): value is number => value != null)), 4, true)
   const top = ticks[ticks.length - 1]
   const narrow = width < 520
   const height = Math.round(300 * useHeightFactor()), pad = { top: 22, right: 14, bottom: 52, left: 56 }

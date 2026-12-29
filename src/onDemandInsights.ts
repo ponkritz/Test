@@ -266,7 +266,7 @@ export interface InsightData {
   categoryTotals: (number | null)[] // each row once per category, whatever its series
   seriesTotals: (number | null)[]
   total: number | null // each row once
-  rows: { all: number; matched: number; used: number; noNumber: number; noDate: number; multi: boolean; otherCurrency: number }
+  rows: { all: number; matched: number; used: number; noNumber: number; noDate: number; multi: boolean; otherCurrency: number; gaps?: boolean }
   // OND-24: for a Sum / Average of a Currency column, the currencies found in the matched rows (with how many rows
   // each, most first) and the one shown; '' / [] otherwise. Amounts of different currencies are never added up.
   currencies: { code: string; rows: number }[]
@@ -374,13 +374,15 @@ export function aggregate(page: OnDemandPage, insight: Insight, limits: { maxCat
     if (column && hasOptions(column.type)) return column.options.indexOf(a.key) - column.options.indexOf(b.key)
     return a.key.localeCompare(b.key, undefined, { numeric: true, sensitivity: 'base' })
   }
-  let categories = [...catSeen.values()].sort(natural(category))
+  let categories = [...catSeen.values()].sort(natural(category)), gaps = false
   if (overTime(insight.type) && categories.length) {
     // Every period from the first to the last, so the line keeps time to scale.
     const periods: Bucket[] = []
     const last = categories[categories.length - 1].key
     for (let period = categories[0]; period.key <= last && periods.length < maxPeriods(grain); period = periodAfter(period.key, grain)) periods.push(period)
-    categories = periods
+    // CHT-03: a span too long to draw (one mistyped year is enough) keeps the periods with data, never cuts the last ones off.
+    gaps = periods[periods.length - 1].key < last
+    if (!gaps) categories = periods
   } else if (insight.sort === 'value' || insight.type === 'pareto') {
     const rank = (bucket: Bucket) => bucket.key === otherKey ? 2 : bucket.key === noneKey ? 1 : 0
     categories.sort((a, b) => rank(a) - rank(b) || (result(insight.measure, catTotals.get(b.key)) ?? -Infinity) - (result(insight.measure, catTotals.get(a.key)) ?? -Infinity) || natural(category)(a, b))
@@ -393,7 +395,7 @@ export function aggregate(page: OnDemandPage, insight: Insight, limits: { maxCat
     categoryTotals: categories.map((cat) => result(insight.measure, catTotals.get(cat.key))),
     seriesTotals: series.map((ser) => result(insight.measure, serTotals.get(ser.key))),
     total: prepared.length ? result(insight.measure, all.get('')) : blank ? null : 0,
-    rows: { all: page.rows.length, matched: matched.length, used: prepared.length, noNumber: insight.measure === 'count' || insight.measure === 'distinct' ? 0 : noNumber, noDate, multi, otherCurrency },
+    rows: { all: page.rows.length, matched: matched.length, used: prepared.length, noNumber: insight.measure === 'count' || insight.measure === 'distinct' ? 0 : noNumber, noDate, multi, otherCurrency, ...(gaps ? { gaps } : {}) },
     currencies, currency,
   }
 }

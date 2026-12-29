@@ -1,3 +1,4 @@
+import { runningText } from '../insightFilters'
 import { FilterBar } from '../components/FilterBar'
 import { useMemo, useState } from 'react'
 import { usePageTabs } from '../usePageTabs'
@@ -180,7 +181,7 @@ export function CustomDashboardPage({ git, store, pageId, menu, viewer, views, o
   const group = findGroup(menu.layout, placement.group)
   // OND-68, OND-70: every KPI tile and block of every tab for the PDF, with the viewer's period and filters or with the
   // dashboard's defaults (the current year, no filter), drawn by the same components (no ⋯, no resize handle).
-  const scopeLine = (period: Period, choices: Record<string, string[]>) => { const list = periodMonths(period, currentYear), years = periodYears(period, currentYear); return `Period: ${list.length === years.length * 12 ? `${years.join(', ')} (whole ${years.length > 1 ? 'years' : 'year'})` : list.map((month) => `${monthNames[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`).join(', ')}${Object.values(choices).some((value) => value.length) ? ` · ${dashboard.filters.filter((filter) => choices[filter.id]?.length).map((filter) => { const dataset = datasetOf(filter.source); const column = dataset.page.columns.find((entry) => entry.id === filter.column); return `${column?.name ?? '?'}: ${choices[filter.id].map((value) => optionLabel(column, value, noneLabel)).join(', ')}` }).join(' · ')}` : ''}.` }
+  const scopeLine = (period: Period, choices: Record<string, string[]>) => { const list = periodMonths(period, currentYear), years = periodYears(period, currentYear); return `Period: ${list.length === years.length * 12 ? `${years.join(', ')} (whole ${years.length > 1 ? 'years' : 'year'})` : list.map((month) => `${monthNames[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`).join(', ')}${runningText(list)}${Object.values(choices).some((value) => value.length) ? ` · ${dashboard.filters.filter((filter) => choices[filter.id]?.length).map((filter) => { const dataset = datasetOf(filter.source); const column = dataset.page.columns.find((entry) => entry.id === filter.column); return `${column?.name ?? '?'}: ${choices[filter.id].map((value) => optionLabel(column, value, noneLabel)).join(', ')}` }).join(' · ')}` : ''}.` }
   const printItems = (): PrintItem[] => dashboard.blocks.map((entry) => {
     const card = entry.type === 'kpi', size = sizeOf(entry).size
     const tab = card || !tabs.length ? undefined : (tabs.find((candidate) => candidate.id === entry.tab) ?? tabs[0]).name
@@ -309,7 +310,7 @@ export function CustomDashboardPage({ git, store, pageId, menu, viewer, views, o
     </FilterBar>
     {/* UI-23: the period, filters and tab as the view for everyone (Tool Owner). */}
     <PageViewForEveryone entryKey={viewerKey(pageId)} what={`${page.name} period, filters and tab`} value={viewed} onUse={(value) => setViewed(readViewed(pageId, value))} />
-    <p className="muted dsh-scope" role="status">Period: {months.length === countingYears.length * 12 ? `${countingYears.join(', ')} (whole ${several ? 'years' : 'year'})` : months.map((month) => `${monthNames[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`).join(', ')}{Object.values(viewed.choices).some((value) => value.length) ? ' · filtered' : ''}.</p></div>
+    <p className="muted dsh-scope" role="status">Period: {months.length === countingYears.length * 12 ? `${countingYears.join(', ')} (whole ${several ? 'years' : 'year'})` : months.map((month) => `${monthNames[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`).join(', ')}{runningText(months)}{Object.values(viewed.choices).some((value) => value.length) ? ' · filtered' : ''}.</p></div>
 
     {!dashboard.blocks.length ? <Panel eyebrow={(group?.name ?? 'On-Demand').toUpperCase()} title={page.name} info={<DashboardInfo path={dash.path} history={dash.history} owners={owners} />}>
       <EmptyState title="No blocks yet." detail={buildReason ? 'The dashboard’s owners add KPI tiles, charts and summary tables.' : 'Add the first one with ＋ Add block…: a KPI tile, a bar, line or pie chart, or a summary table over a table page.'} />
