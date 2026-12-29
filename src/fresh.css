@@ -1389,6 +1389,9 @@ tbody tr.tvl-hl-red td{background:var(--hl-red-bg)}tbody tr.tvl-hl-red td:first-
 @media(max-width:760px){.pir-meeting-editor,.pir-meeting-editor .form-row{grid-template-columns:1fr}}
 /* PIR-180…PIR-189: the PI Review Meeting on screen — the Arrange slides list (Conduct) beside the slide, 16:9. */
 .pir-deck-body{display:flex;flex-direction:column;gap:12px;min-height:0}
+/* PIR-186: the deck takes the height left in the pop-up, so Fit to window can measure its place; a very low window scrolls. */
+.modal-full>.pir-deck-body{overflow:auto}
+.modal-full>.pir-deck-body>.pir-deck{flex:1 1 auto;min-height:260px}
 .pir-deck-mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .pir-deck{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:16px}
 .pir-deck.conducting{grid-template-columns:minmax(340px,440px) minmax(0,1fr)}
@@ -1402,14 +1405,18 @@ tbody tr.tvl-hl-red td{background:var(--hl-red-bg)}tbody tr.tvl-hl-red td:first-
 .pir-deck-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 .pir-deck-pad{display:inline-block;width:18px;flex:none}
 .pir-deck-list li.hidden>.pir-deck-row .pir-deck-name,.pir-deck-items li.hidden .pir-deck-name{color:var(--text-3);text-decoration:line-through}
-.pir-deck-stage{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;overflow:auto}
+.pir-deck-stage{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;overflow:auto;container-type:size}
 .pir-deck-stage:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.pir-deck-slide{position:relative;flex:none;width:min(100%,calc((100vh - 320px) * 16 / 9));min-width:240px;max-width:1280px;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.pir-deck-slide{position:relative;flex:none;width:min(100%,calc((100cqh - 52px) * 16 / 9));min-width:240px;max-width:1280px;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
 .pir-deck-slide.actual{width:1280px;min-width:1280px;max-width:none;box-sizing:content-box}
+/* PIR-186: Full screen — the slide and its buttons only. */
+.pir-deck-stage:fullscreen{align-items:center;background:var(--surface)}
+.pir-deck-stage:fullscreen .pir-deck-slide{max-width:none;border:0;border-radius:0}
+.pir-deck-stage:fullscreen .pir-deck-full,.pir-deck-stage:fullscreen .pir-deck-nav small,.pir-deck-stage:fullscreen .pir-deck-nav .segmented{display:none}
 .pir-deck-row .check{margin:0;font-size:12px;color:var(--text)}
 .pir-deck-nav{align-items:center;flex-wrap:wrap}
 .pir-deck-counter{font-size:13px;font-variant-numeric:tabular-nums;color:var(--text)}
-@media(max-width:760px){.pir-deck.conducting{grid-template-columns:1fr}.pir-deck-row{flex-wrap:wrap}}
+@media(max-width:760px){.pir-deck.conducting{grid-template-columns:1fr}.pir-deck.conducting .pir-deck-stage{container-type:normal}.pir-deck-row{flex-wrap:wrap}}
 .pir-deck-row>small{white-space:nowrap}
 /* PIR-100: the discussion colours' preview — the slide text on each background, as in the meeting file. */
 .pir-tone-preview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;max-width:480px}.pir-tone-preview span{padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#1b2430;font-size:12px}.pir-tone-preview strong{display:block;font-size:11px}

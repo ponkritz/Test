@@ -53,8 +53,8 @@ export function usePiFormSetup(git: GitStorage) {
   const save = useCallback(async (next: PiFormSetup, message: string) => {
     const label = 'PI Review form · Save to Git'
     try {
-      const { readPiFormSetup, serializePiFormSetup } = await core()
-      const result = await git.writePiForm(serializePiFormSetup(next), message)
+      const { readPiFormSetup, serializePiFormSetup, withFormerHeadings } = await core()
+      const result = await git.writePiForm(serializePiFormSetup(withFormerHeadings(next, state.file ?? builtIn)), message)
       const file = readPiFormSetup(result.text)
       remember(result.text)
       setState((current) => ({ ...current, file, error: '' }))
@@ -64,7 +64,7 @@ export function usePiFormSetup(git: GitStorage) {
       recordJob('pi-review-form', label, { text: failure instanceof Error ? failure.message : String(failure), failed: true })
       throw failure
     }
-  }, [git])
+  }, [git, state.file, builtIn])
 
   // PIR-33: the Discussions are read with the setup's "PI Review starts from" (a change reads them again).
   const setup = state.file ?? builtIn
@@ -77,3 +77,5 @@ export function usePiFormSetup(git: GitStorage) {
   }
 }
 export type PiFormStore = ReturnType<typeof usePiFormSetup>
+// PIR-19: why the form in use is not known ('' when it is, and without Git storage: the built-in form).
+export const formWaitOf = (store: { connected: boolean; loaded: boolean; file?: PiFormSetup | null; error: string }) => !store.connected || store.file ? '' : !store.loaded ? 'The PI Review form is still being read from Git: wait a moment.' : store.error ? `The PI Review form could not be read from Git: ${store.error} Reload the page to try again.` : ''

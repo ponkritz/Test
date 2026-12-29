@@ -52,7 +52,7 @@ export function bulkBlock(postBlock: string, { discussion, busy = '' }: { discus
 // defaults, Moves to by the same next-PI rule), and — PIR-82…PIR-84 — one row per Feature, started from its own review
 // (rowStartOf, given by the caller) — PIR-130: every field per row, no shared paragraphs. problem: the Features are not
 // in one PI (one comment heading).
-export type BulkWriting = { targets: BulkTarget[]; rows: BulkRow[]; pi: string; initial: ReviewForm; setup: PiFormSetup; next: NextPi; moveNote: string; moveShort: string; moveWarn: boolean; problem: string }
+export type BulkWriting = { targets: BulkTarget[]; rows: BulkRow[]; pi: string; initial: ReviewForm; setup: PiFormSetup; next: NextPi; moveNote: string; moveShort: string; moveWarn: boolean; problem: string; waiting?: string }
 export function startBulkForm(targets: BulkTarget[], pi: string, items: AzureWorkItem[], setup: PiFormSetup = builtInFormSetup(), iterations: PiIterations = { list: null }, today: Date = new Date(), startOf?: (item: AzureWorkItem, movePi: string) => RowStart): BulkWriting {
   const reviewed = targets.map(({ item }) => ({ id: item.id, pi: reviewedPiOf(item, pi) }))
   const shared = reviewed[0]?.pi ?? pi

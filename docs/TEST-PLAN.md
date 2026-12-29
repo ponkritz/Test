@@ -5379,6 +5379,20 @@ Expected: four rules and no button but the ⓘ, which says the rules are "fixed 
 
 **TC-PIR-414 Convert… loses no line** — Req PIR-378 — L1 `pi-review-old-format.test.mjs` ("PIR-378: Convert… keeps every line of the old comment — further move sentences, and texts without a field (TC-PIR-414)").
 
+**TC-PIR-415 The headings of removed fields stay readable** — Req PIR-20 — L1 `pi-review-nothing-lost.test.mjs` ("TC-PIR-415: the heading of a removed or renamed field is kept — its text never moves to another field; the file keeps it over a save, a read and a merge"). Expected: The text of a removed or renamed field never moves to another field.
+
+**TC-PIR-416 No review without the form of the team** — Req PIR-19 — L1 `pi-review-nothing-lost.test.mjs` ("TC-PIR-416: no review is written while the form of the team is still being read from Git, or could not be read"). Expected: Review… is disabled with the reason until the form is read.
+
+**TC-PIR-417 A PI by its number** — Req PIR-55 — L1 `pi-review-nothing-lost.test.mjs` ("TC-PIR-417: a PI is found by its number however its name is written, and a Sprint named after its PI is not the PI"). Expected: PI 26.4 is found as PI 2026.4, PI26.4 or PI-26.4.
+
+**TC-PIR-418 The meeting says what it could not read** — Req PIR-54, PIR-93, PIR-150, PIR-163 — L1 `pi-review-nothing-lost.test.mjs` ("TC-PIR-418: the PI Review Meeting says what it could not read — a stream not read is “—”, never 0; hours with a month missing are not complete; Features not checked for a move are named on the first slide and the Summary; the shared bulk Epic only"). Expected: No part of a figure is shown as the whole.
+
+**TC-PIR-419 One person once in the Team** — Req PIR-102 — L1 `pi-review-nothing-lost.test.mjs` ("TC-PIR-419: one person counts once in the Team of a Feature, whatever the spelling; two people of one name stay two"). Expected: Hours of two spellings are added; two people of one name stay two.
+
+**TC-PIR-420 PowerPoint tables end inside the slide** — Req PIR-113 — L1 `pi-review-nothing-lost.test.mjs` ("TC-PIR-420: the tables of the PowerPoint file are cut as on the slide and end inside it"). Expected: Each table is as high as its rows and ends on the slide.
+
+**TC-PIR-421 Nothing typed is lost; slides on a projector** — Req PIR-13, PIR-37, PIR-186 — L1 `pi-review-nothing-lost.test.mjs` ("TC-PIR-421: a review that could not be posted comes back with its text, and Fit to window uses the place of the slide") ; E2E `pi-review-form.e2e.mjs` ("TC-PIR-421: a review that could not be posted opens again with its text, and a second bulk post keeps its pop-up until the first has finished") ; E2E `pi-meeting-arrange.e2e.mjs` (the slide at 1280 × 720, in the pop-up and in Full screen). Expected: The form comes back with its text; the second bulk post waits; in Full screen the slide is wider than 1100 px.
+
 **TC-PIR-356 The PI Review Meeting counts without the New Features; a saved meeting keeps its snapshot** — Req PIR-254, PIR-52, PIR-91, PIR-235, PIR-42 — L1 `pi-review-skip-new.test.mjs` ("TC-PIR-356: PIR-254 — the meeting's figures follow (Features in the PI, moved, previous PI), a saved meeting keeps its snapshot"). Pre: the data of TC-PIR-355 with a review on every Feature; the history of 260 and 261 shows PI 26.4 → PI 27.1. Expected: the deck of PI 26.4 has the Features 201, 205…209 and the moved 260 (not 261). The previous PI "PI 26.3" has 1 Closed and 0 ad-hoc (the New ad-hoc 151 not counted). No slide shows "Feature 202", 203, 204, 151 or 261. A meeting saved with 202…204 in its snapshot still lists "Feature 202"; a deck built again can count fewer.
 
 **TC-PIR-357 A New Feature is not in PI Review, its Summary or My PI Review until it leaves New** — Req PIR-253, PIR-03, PIR-17, PIR-223 — **UAT** — E2E `pi-review-skip-new.e2e.mjs` ("TC-PIR-357: a Feature in the State New is not in PI Review, its Summary or My PI Review; once a fetch shows it Active it appears in all three"). Pre: a mocked Azure DevOps with Rita Gomez's Features 201 (Active, PI 2026.4) and 205 "Gauge study kick-off" (New, PI 2026.4\Sprint 2); Tool Owner. Expected:
@@ -8313,14 +8327,14 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | PIR-10 | TC-PIR-09, TC-PIR-11, TC-PIR-50 |
 | PIR-11 | TC-PIR-10, TC-PIR-11 |
 | PIR-12 | TC-PIR-12 |
-| PIR-13 | TC-PIR-13, TC-PIR-14, TC-PIR-16, TC-PIR-17, TC-PIR-25, TC-PIR-27, TC-PIR-28, TC-PIR-32, TC-PIR-33, TC-PIR-48, TC-PIR-260 |
+| PIR-13 | TC-PIR-13, TC-PIR-14, TC-PIR-16, TC-PIR-17, TC-PIR-25, TC-PIR-27, TC-PIR-28, TC-PIR-32, TC-PIR-33, TC-PIR-48, TC-PIR-260, TC-PIR-421 |
 | PIR-14 | TC-PIR-13, TC-PIR-16, TC-PIR-28, TC-PIR-29, TC-PIR-48 |
 | PIR-15 | TC-PIR-15, TC-PIR-16, TC-PIR-260 |
 | PIR-16 | TC-PIR-16 |
 | PIR-17 | TC-PIR-17, TC-PIR-26, TC-PIR-27, TC-PIR-35, TC-PIR-38, TC-PIR-50, TC-PIR-51, TC-PIR-62, TC-PIR-291, TC-PIR-355, TC-PIR-357, TC-PIR-411 |
 | PIR-18 | TC-PIR-14, TC-PIR-18, TC-PIR-25, TC-PIR-28, TC-PIR-33, TC-PIR-48, TC-PIR-309 |
-| PIR-19 | TC-PIR-19, TC-PIR-22, TC-PIR-23, TC-PIR-30, TC-PIR-34 |
-| PIR-20 | TC-PIR-20, TC-PIR-23, TC-PIR-24, TC-PIR-33 |
+| PIR-19 | TC-PIR-19, TC-PIR-22, TC-PIR-23, TC-PIR-30, TC-PIR-34, TC-PIR-416 |
+| PIR-20 | TC-PIR-20, TC-PIR-23, TC-PIR-24, TC-PIR-33, TC-PIR-415 |
 | PIR-21 | TC-PIR-21, TC-PIR-23, TC-PIR-28, TC-PIR-29 |
 | PIR-22 | TC-PIR-21, TC-PIR-23, TC-PIR-261, TC-PIR-269 |
 | PIR-24 | TC-PIR-26, TC-PIR-17, TC-PIR-27, TC-PIR-289, TC-PIR-290, TC-PIR-291 |
@@ -8334,7 +8348,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | PIR-34 | TC-PIR-35, TC-PIR-36, TC-PIR-37, TC-PIR-38, TC-PIR-39, TC-PIR-48, TC-PIR-50 |
 | PIR-35 | TC-PIR-37, TC-PIR-62 |
 | PIR-36 | TC-PIR-38, TC-PIR-48, TC-PIR-50, TC-PIR-80, TC-PIR-84, TC-PIR-144 |
-| PIR-37 | TC-PIR-38, TC-PIR-39, TC-PIR-80, TC-PIR-84 |
+| PIR-37 | TC-PIR-38, TC-PIR-39, TC-PIR-80, TC-PIR-84, TC-PIR-421 |
 | PIR-38 | TC-PIR-40 |
 | PIR-39 | TC-PIR-41 |
 | PIR-40 | TC-PIR-42, TC-PIR-46, TC-PIR-47, TC-PIR-184, TC-PIR-327, TC-PIR-330, TC-PIR-332 |
@@ -8351,8 +8365,8 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | PIR-51 | TC-PIR-52, TC-PIR-61 |
 | PIR-52 | TC-PIR-56, TC-PIR-61, TC-PIR-356 |
 | PIR-53 | TC-PIR-56, TC-PIR-61, TC-PIR-283, TC-PIR-284, TC-PIR-335, TC-PIR-336 |
-| PIR-54 | TC-PIR-57, TC-PIR-61, TC-PIR-243, TC-PIR-285, TC-PIR-288, TC-PIR-337, TC-PIR-338, TC-PIR-340 |
-| PIR-55 | TC-PIR-54, TC-PIR-61, TC-PIR-244 |
+| PIR-54 | TC-PIR-57, TC-PIR-61, TC-PIR-243, TC-PIR-285, TC-PIR-288, TC-PIR-337, TC-PIR-338, TC-PIR-340, TC-PIR-418 |
+| PIR-55 | TC-PIR-54, TC-PIR-61, TC-PIR-244, TC-PIR-417 |
 | PIR-56 | TC-PIR-55, TC-PIR-61, TC-PIR-244 |
 | PIR-57 | TC-PIR-58, TC-PIR-61, TC-PIR-85, TC-PIR-243, TC-PIR-284, TC-PIR-355 |
 | PIR-58 | TC-PIR-59, TC-PIR-60, TC-PIR-61, TC-PIR-86, TC-PIR-109, TC-PIR-110, TC-PIR-210, TC-PIR-211, TC-PIR-212, TC-PIR-237, TC-PIR-283, TC-PIR-333, TC-PIR-334, TC-PIR-336, TC-PIR-372 |
@@ -8386,7 +8400,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | PIR-90 | TC-PIR-89, TC-PIR-92, TC-PIR-372, TC-SET-25 |
 | PIR-91 | TC-PIR-93, TC-PIR-94, TC-PIR-98, TC-PIR-270, TC-PIR-355, TC-PIR-356 |
 | PIR-92 | TC-PIR-97, TC-PIR-98 |
-| PIR-93 | TC-PIR-95, TC-PIR-98 |
+| PIR-93 | TC-PIR-95, TC-PIR-98, TC-PIR-418 |
 | PIR-94 | TC-PIR-96, TC-PIR-98 |
 | PIR-95 | TC-PIR-93, TC-PIR-97, TC-PIR-98 |
 | PIR-96 | TC-PIR-87, TC-PIR-90, TC-PIR-92, TC-PIR-99, TC-PIR-107, TC-PIR-108, TC-PIR-400 |
@@ -8395,7 +8409,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | PIR-99 | TC-PIR-102, TC-PIR-108, TC-PIR-161, TC-PIR-168, TC-PIR-223, TC-PIR-343, TC-PIR-370 |
 | PIR-100 | TC-PIR-103, TC-PIR-108, TC-PIR-211, TC-PIR-276 |
 | PIR-101 | TC-PIR-105, TC-PIR-108 |
-| PIR-102 | TC-PIR-104, TC-PIR-108, TC-PIR-223 |
+| PIR-102 | TC-PIR-104, TC-PIR-108, TC-PIR-223, TC-PIR-419 |
 | PIR-103 | TC-PIR-105, TC-PIR-106, TC-PIR-108 |
 | PIR-104 | TC-PIR-109, TC-PIR-113, TC-PIR-114, TC-PIR-203 |
 | PIR-105 | TC-PIR-64, TC-PIR-110, TC-PIR-114, TC-PIR-172 |
@@ -8412,13 +8426,13 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | PIR-110 | TC-PIR-115, TC-PIR-119, TC-PIR-200, TC-PIR-201, TC-PIR-202, TC-PIR-230, TC-PIR-248, TC-PIR-249, TC-PIR-250, TC-PIR-255, TC-PIR-256, TC-PIR-257 |
 | PIR-111 | TC-PIR-116, TC-PIR-119, TC-PIR-160, TC-PIR-163, TC-PIR-249, TC-PIR-250, TC-PIR-251, TC-PIR-252, TC-PIR-253, TC-PIR-256, TC-PIR-257, TC-PIR-263, TC-PIR-268 |
 | PIR-112 | TC-PIR-117, TC-PIR-119, TC-PIR-163, TC-PIR-168, TC-PIR-171, TC-PIR-175, TC-PIR-184, TC-PIR-186, TC-PIR-201, TC-PIR-203, TC-PIR-204, TC-PIR-206, TC-PIR-207, TC-PIR-263, TC-PIR-278, TC-PIR-280 |
-| PIR-113 | TC-PIR-116, TC-PIR-117, TC-PIR-119, TC-PIR-170, TC-PIR-171, TC-PIR-203, TC-PIR-204 |
+| PIR-113 | TC-PIR-116, TC-PIR-117, TC-PIR-119, TC-PIR-170, TC-PIR-171, TC-PIR-203, TC-PIR-204, TC-PIR-420 |
 | PIR-114 | TC-PIR-118, TC-PIR-119, TC-PIR-340, TC-PIR-373 |
 | PIR-115 | TC-PIR-117, TC-PIR-119, TC-PIR-172 |
 | PIR-116 | TC-PIR-118, TC-PIR-119, TC-PIR-340, TC-PIR-382 |
 | PIR-117 | TC-PIR-116, TC-PIR-117, TC-PIR-118, TC-PIR-119, TC-PIR-170 |
 | PIR-118 | TC-PIR-118, TC-PIR-119, TC-PIR-163, TC-PIR-173, TC-PIR-175, TC-PIR-205, TC-PIR-271, TC-PIR-273 |
-| PIR-150 | TC-PIR-150, TC-PIR-151, TC-PIR-156, TC-PIR-159 |
+| PIR-150 | TC-PIR-150, TC-PIR-151, TC-PIR-156, TC-PIR-159, TC-PIR-418 |
 | PIR-151 | TC-PIR-154, TC-PIR-159 |
 | PIR-152 | TC-PIR-155, TC-PIR-159 |
 | PIR-153 | TC-PIR-153 |
@@ -8431,7 +8445,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | PIR-160 | TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175, TC-PIR-206, TC-PIR-253 |
 | PIR-161 | TC-PIR-164, TC-PIR-167, TC-PIR-243, TC-PIR-285, TC-PIR-338 |
 | PIR-162 | TC-PIR-165, TC-PIR-167 |
-| PIR-163 | TC-PIR-165, TC-PIR-167 |
+| PIR-163 | TC-PIR-165, TC-PIR-167, TC-PIR-418 |
 | PIR-164 | TC-PIR-166 |
 | PIR-165 | TC-PIR-160, TC-PIR-163, TC-PIR-167, TC-PIR-171, TC-PIR-175, TC-PIR-273 |
 | PIR-166 | TC-PIR-168, TC-PIR-46, TC-PIR-61, TC-PIR-214, TC-PIR-370 |
@@ -8448,7 +8462,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | PIR-183 | TC-PIR-181, TC-PIR-183, TC-PIR-187, TC-PIR-194, TC-PIR-195, TC-PIR-245, TC-PIR-259, TC-PIR-278, TC-PIR-343, TC-PIR-374 |
 | PIR-184 | TC-PIR-182, TC-PIR-317, TC-PIR-318 |
 | PIR-185 | TC-PIR-181, TC-PIR-185, TC-PIR-186, TC-PIR-187, TC-PIR-241, TC-PIR-242 |
-| PIR-186 | TC-PIR-181, TC-PIR-187, TC-PIR-191, TC-PIR-231, TC-PIR-232, TC-PIR-234, TC-PIR-242, TC-PIR-247, TC-PIR-374 |
+| PIR-186 | TC-PIR-181, TC-PIR-187, TC-PIR-191, TC-PIR-231, TC-PIR-232, TC-PIR-234, TC-PIR-242, TC-PIR-247, TC-PIR-374, TC-PIR-421 |
 | PIR-187 | TC-PIR-183, TC-PIR-184, TC-PIR-187, TC-PIR-192, TC-PIR-193, TC-PIR-194, TC-PIR-200 |
 | PIR-188 | TC-PIR-186, TC-PIR-187, TC-PIR-192, TC-CON-111, TC-PIR-247 |
 | PIR-189 | TC-PIR-187, TC-PIR-188, TC-PIR-190, TC-PIR-319, TC-PIR-364, TC-PIR-368 |

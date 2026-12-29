@@ -808,6 +808,57 @@ test('TC-PIR-35: Edit review… changes my own review in place — prefilled, sa
   assert.deepEqual(errors, [])
   await context.close()
 })
+// TC-PIR-421 (PIR-13, PIR-37): nothing typed is lost — a failed post opens the form again with the text; Update review for
+// n… pressed while another bulk post runs keeps its pop-up and the ticks.
+test('TC-PIR-421: a review that could not be posted opens again with its text, and a second bulk post keeps its pop-up until the first has finished', async () => {
+  const { page, context, errors, state } = await open({ world: [...bulkWorld(), raw(208, 'Feature', 'Sensor bench check', 'Project\\PI 2026.4', 100)] })
+  await navigate(page, 'My PI Review')
+  await rowOf(page, '201').locator('.pill', { hasText: 'Not reviewed' }).waitFor()
+  state.failNextPost = true
+  await page.getByRole('button', { name: 'Review Feature 201' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Review of Feature #201' })
+  await dialog.getByRole('textbox', { name: /^Learnings/ }).fill('Calibrate first')
+  await dialog.getByRole('textbox', { name: /^Struggles/ }).fill('Parts late')
+  await dialog.getByRole('radio', { name: 'Review Offline' }).check()
+  const send = async () => { await dialog.getByRole('button', { name: 'Post to Azure DevOps' }).click(); await page.getByRole('dialog', { name: 'Post the review to Feature #201?' }).getByRole('button', { name: 'Post review to #201' }).click() }
+  await send()
+  await dialog.locator('.notice', { hasText: 'The review was not posted' }).waitFor()
+  assert.equal(await dialog.getByRole('textbox', { name: /^Learnings/ }).inputValue(), 'Calibrate first')
+  assert.equal(await dialog.getByRole('textbox', { name: /^Struggles/ }).inputValue(), 'Parts late')
+  assert.deepEqual(state.posts, [])
+  await send()
+  await jobDone(page, 'Post review · #201', 'Posted to the Discussion of #201 and read back')
+  assert.deepEqual(state.posts.map((post) => post.id), [201])
+  // Two bulk posts: the first is held; the second keeps everything typed.
+  let release
+  state.gate = new Promise((resolve) => { release = resolve })
+  const bulk = async (ids, learnings) => {
+    for (const id of ids) await page.getByRole('checkbox', { name: `Select Feature ${id}`, exact: true }).check()
+    await updateIn(page, `Update review for ${ids.length}…`).click()
+    const popup = page.getByRole('dialog', { name: `Review of ${ids.length} Features` })
+    for (const id of ids) {
+      await popup.getByRole('textbox', { name: `Learnings of #${id}` }).fill(`${learnings} ${id}`)
+      await popup.getByRole('textbox', { name: `Struggles of #${id}` }).fill('Parts late')
+    }
+    await popup.getByRole('combobox', { name: 'Review meeting for all' }).selectOption('Review Offline')
+    await popup.getByRole('button', { name: 'Apply Review meeting to all' }).click()
+    const post = async () => { await popup.getByRole('button', { name: `Post to ${ids.length} Features` }).click(); await page.getByRole('dialog', { name: `Post the review to ${ids.length} Features?` }).getByRole('button', { name: `Post review to ${ids.length} Features` }).click() }
+    await post()
+    return { popup, post }
+  }
+  const first = await bulk(['205', '206'], 'First')
+  await first.popup.waitFor({ state: 'detached' })
+  const second = await bulk(['207', '208'], 'Second')
+  await second.popup.locator('.notice', { hasText: 'Your text is kept here' }).waitFor()
+  assert.equal(await second.popup.getByRole('textbox', { name: 'Learnings of #207' }).inputValue(), 'Second 207')
+  state.gate = undefined
+  release()
+  await until(async () => state.posts.length === 3, 'the first bulk post')
+  await until(async () => { if (state.posts.length === 5) return true; if (await second.popup.count() && !await page.getByRole('dialog', { name: /^Post the review to/ }).count()) await second.post(); return state.posts.length === 5 }, 'the second bulk post')
+  assert.deepEqual(state.posts.slice(3).map((post) => post.id).sort(), [207, 208])
+  assert.deepEqual(errors, [])
+  await context.close()
+})
 const until = async (check, what) => { for (const end = Date.now() + 60000; Date.now() < end;) { if (await check()) return; await new Promise((resolve) => setTimeout(resolve, 50)) } assert.fail(`timed out waiting for ${what}`) }
 
 // PIR-34 on PI Review: Rita edits her own review from the row and the drawer; Lena (a lead) sees Write review… on

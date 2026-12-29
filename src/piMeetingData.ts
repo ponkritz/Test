@@ -20,6 +20,7 @@ import type { KnownPerson } from './ownerPeople.ts'
 import type { PiFormSetup } from './piReviewSetup.ts'
 import type { AzureIteration } from './azureRead.ts'
 import type { AzureWorkItem } from './domain'
+import { samePiName } from './piNumber.ts'
 import { inSpan, piMonths, piSpanOf, spanDays, type PiSpan } from './piSpan.ts'
 import { formatInteger } from './format.ts'
 
@@ -444,7 +445,6 @@ export interface ExecInput {
   // PIR-150: the imported Historical hours (history-hours.json), for the hours of the months before its cut-off.
   history?: HistoryFile | null
 }
-const samePiName = (a: string, b: string) => lower(piName(a)) === lower(piName(b))
 // PIR-284, PIR-285: the streams ticked for any team, each once, in the stream order of the app (a name that is no stream
 // of the app any more: last, as written).
 export function teamStreamsOf(settings: Pick<MeetingSettings, 'groupStreams'>): string[] {

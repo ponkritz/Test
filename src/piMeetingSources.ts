@@ -13,7 +13,7 @@ import type { AzureWorkItem } from './domain'
 import { windchillReleasesOf, type WindchillInput } from './cumulativeReleases.ts'
 import { allStreams, labelOf, sameStream, type StreamDef } from './streams.ts'
 import { normalizeReleaseSourceSettings, streamEpics } from './releaseSettings.ts'
-import { bulkEpicFor, bulkStreamNames, loadMyBulkEpics } from './bulkEpics.ts'
+import { bulkEpicFor, bulkStreamNames } from './bulkEpics.ts'
 import { classificationOf, detectClassification, type EpicSetupFile } from './epicSetup.ts'
 import type { ReleaseInput } from './piMeetingData.ts'
 import type { AppState } from './domain'
@@ -67,7 +67,8 @@ export function meetingReleaseInputs(streams: readonly string[], months: readonl
     const noSupported = found.some((entry) => entry.stream?.supported != null) ? '' : stream.models ? 'One count of releases, no Supported (CMR-07).' : 'Counts releases only, no Supported (STR-03).'
     // PIR-248: IOCC and a custom stream "Like IOCC" by Type of Release; Tool Validations by count only ("—"); the others
     // by the Release Classification of the Epic whose list classifies the stream's releases.
-    const bulk = bulkStreamNames().includes(stream.name) ? bulkEpicFor(stream.name, settings.bulkEpics, loadMyBulkEpics()).epicId : undefined
+    // PIR-54: the shared bulk Epic only, never the builder's own: every builder gets the same counts.
+    const bulk = bulkStreamNames().includes(stream.name) ? bulkEpicFor(stream.name, settings.bulkEpics, undefined).epicId : undefined
     const epicId = [bulk, ...(epics[name] ?? [])].find((id) => id != null && classificationOf(epicFile, id).values.length > 0)
     const classes = epicId != null ? classificationOf(epicFile, epicId) : undefined
     const breakdown = stream.rule === 'iocc' ? { byType: true } : stream.rule === 'tool' ? { noClasses: true } : classes ? { classify: (release: string) => detectClassification(classes, release) } : { classWhy: `No Epic of ${name} has a Release Classification list (Admin → Feature setup).` }

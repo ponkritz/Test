@@ -51,7 +51,7 @@ const ids = (list: readonly BulkRow[]) => list.map((row) => `#${row.target.item.
 // PIR-84, PIR-130: what saving does — in the pop-up's ⓘ.
 export const bulkNote = 'Each Feature gets its own review, every field in its own row, preloaded from its review of this PI (yours, else the latest one, else your old-format comment; a Feature without one starts with the form’s defaults): a new comment where you have no review of this PI yet, your review replaced where you have one, nothing written where the review would stay the same.'
 
-export function BulkReviewDialog({ writing, blocked, blockOf, onPost, onClose }: { writing: BulkWriting; blocked: string; blockOf: (item: BulkRow['target']['item']) => string; onPost: (jobs: BulkJob[], skipped: BulkOutcome[]) => void; onClose: () => void }) {
+export function BulkReviewDialog({ writing, blocked, blockOf, onPost, onClose }: { writing: BulkWriting; blocked: string; blockOf: (item: BulkRow['target']['item']) => string; onPost: (jobs: BulkJob[], skipped: BulkOutcome[]) => boolean; onClose: () => void }) {
   const { pi, setup, moveNote, moveShort, moveWarn, problem, initial } = writing
   const [rows, setRows] = useState(writing.rows)
   const [all, setAll] = useState<Record<string, string>>({})
@@ -97,7 +97,8 @@ export function BulkReviewDialog({ writing, blocked, blockOf, onPost, onClose }:
     if (sent.current) return
     sent.current = true
     setConfirming(false)
-    onPost(writes.map(({ row, result }) => ({ target: row.target, form: result.form, text: result.text })),
+    // PIR-37: refused while another bulk post runs: this one can be sent again.
+    sent.current = onPost(writes.map(({ row, result }) => ({ target: row.target, form: result.form, text: result.text })),
       rows.flatMap((row, index): BulkOutcome[] => results[index].kind === 'unchanged' ? [{ item: row.target.item, result: 'unchanged' }] : results[index].kind === 'blocked' ? [{ item: row.target.item, result: 'blocked', reason: results[index].reason }] : []))
   }
 
@@ -169,6 +170,7 @@ export function BulkReviewDialog({ writing, blocked, blockOf, onPost, onClose }:
           <h3>Preview of #{current.target.item.id} <Info iconOnly label="About the preview">The comment of the active row, as it will look in Azure DevOps.</Info></h3>
           <ReviewPreview heading={reviewHeadingFor(currentResult.form)} blocks={reviewBlocks(currentResult.form, setup)} />
         </section>}
+        {writing.waiting && <Notice tone="warning">{writing.waiting}</Notice>}
         {tried && problems.length > 0 && <Notice tone="error">{problems.join(' ')}</Notice>}
       </div>
       <div className="modal-actions"><WriteBlocked reason={why} /><button type="button" className="ghost" onClick={onClose}>Cancel</button><button type="submit" className="primary" disabled={Boolean(stop)} title={stop || undefined}>Post to {features(writes.length)}</button></div>

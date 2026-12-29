@@ -48,7 +48,7 @@ import { arrangeEntries, titleSection, unitOf, type Unit } from './piMeetingArra
 import { groupTiles } from './piMeetingExec.ts'
 import { isClosedState, ownerOfEpic } from './piMeetingData.ts'
 import { movedLabel } from './piMeetingMoved.ts'
-import { footerHeight, headerHeight, padBottom, padTop, padX, slack, slideHeight, slideWidth, titleLines } from './piMeetingLayout.ts'
+import { footerHeight, headerHeight, padBottom, padTop, padX, slack, slideHeight, slideWidth, titleLines, splitText, wrapLines } from './piMeetingLayout.ts'
 import { plural } from './format.ts'
 
 export { meetingTemplateFile } from './piMeetingFile.ts'
@@ -562,16 +562,22 @@ class SlideWriter {
     const id = this.next()
     this.shapes.push(`<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name} ${id}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr>${phTag}</p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr><a:normAutofit/></a:bodyPr><a:lstStyle/>${paragraphs}</p:txBody></p:sp>`)
   }
-  table(x: number, y: number, w: number, widths: number[], rows: { cells: { text: string; num?: boolean; span?: boolean }[]; head?: boolean; fill?: string; bold?: boolean }[], px = 14) {
+  table(x: number, y: number, w: number, widths: number[], rows: { cells: { text: string; num?: boolean; span?: boolean; lines?: number }[]; head?: boolean; fill?: string; bold?: boolean }[], px = 14) {
     const id = this.next(), total = widths.reduce((sum, width) => sum + width, 0) || 1
     const cols = widths.map((width) => Math.max(1, Math.round(w * this.geo.ex * width / total)))
-    const rowH = Math.round((px * 1.36 + 11) * this.geo.ey)
+    // PIR-113: a cell holds the lines the slide of the HTML deck shows of it (else PowerPoint makes the row taller and the
+    // table runs off the slide), and each row is as high as its longest cell.
+    const widthAt = (at: number) => w * widths[at] / total - 24
+    const cut = (value: { text: string; lines?: number }, at: number, font: number) => { if (!value.lines || widths[at] == null || wrapLines(value.text, widthAt(at) + 8, font) <= value.lines) return value.text; const parts = splitText(value.text, widthAt(at), font, value.lines); return parts.length > 1 ? `${parts[0].replace(/[\s.,;:]*.$/u, '')}…` : value.text }
+    const heightOf = (row: typeof rows[number]) => { const font = (row.head ? 12 : px) * this.fontScale, most = Math.max(1, ...row.cells.map((value, at) => value.span || widths[at] == null ? 1 : Math.min(value.lines ?? Infinity, wrapLines(cut(value, at, font), widthAt(at), font)))); return Math.round((font * 1.36 * most + 11 * this.fontScale) * this.geo.ey) }
     const cell = (value: { text: string; num?: boolean }, head: boolean, bold: boolean, fill: string | undefined, span = 0) => `<a:tc${span > 1 ? ` gridSpan="${span}"` : ''}><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr${value.num ? ' algn="r"' : ''}/><a:r><a:rPr lang="en-US" sz="${this.sz(head ? 12 : px)}"${head || bold ? ' b="1"' : ''} dirty="0"/><a:t>${escapeXml(clean(value.text))}</a:t></a:r></a:p></a:txBody><a:tcPr marL="72000" marR="72000" marT="36000" marB="36000">${fill ? fillOf(fill) : ''}</a:tcPr></a:tc>`
-    const body = rows.map((row) => {
+    const heights = rows.map(heightOf)
+    const body = rows.map((row, index) => {
+      const rowH = heights[index], font = (row.head ? 12 : px) * this.fontScale
       if (row.cells.length === 1 && row.cells[0].span) return `<a:tr h="${rowH}">${cell(row.cells[0], false, true, row.fill, cols.length)}${cols.slice(1).map(() => '<a:tc hMerge="1"><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="en-US"/></a:p></a:txBody><a:tcPr/></a:tc>').join('')}</a:tr>`
-      return `<a:tr h="${rowH}">${cols.map((_, at) => cell(row.cells[at] ?? { text: '' }, Boolean(row.head), Boolean(row.bold), row.fill)).join('')}</a:tr>`
+      return `<a:tr h="${rowH}">${cols.map((_, at) => cell(row.cells[at] ? { ...row.cells[at], text: cut(row.cells[at], at, font) } : { text: '' }, Boolean(row.head), Boolean(row.bold), row.fill)).join('')}</a:tr>`
     }).join('')
-    this.shapes.push(`<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Table ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${Math.round(x * this.geo.ex)}" y="${Math.round(y * this.geo.ey)}"/><a:ext cx="${cols.reduce((sum, col) => sum + col, 0)}" cy="${rowH * rows.length}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1" bandRow="1"><a:tableStyleId>${tableStyle}</a:tableStyleId></a:tblPr><a:tblGrid>${cols.map((col) => `<a:gridCol w="${col}"/>`).join('')}</a:tblGrid>${body}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`)
+    this.shapes.push(`<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${id}" name="Table ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${Math.round(x * this.geo.ex)}" y="${Math.round(y * this.geo.ey)}"/><a:ext cx="${cols.reduce((sum, col) => sum + col, 0)}" cy="${heights.reduce((sum, height) => sum + height, 0)}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1" bandRow="1"><a:tableStyleId>${tableStyle}</a:tableStyleId></a:tblPr><a:tblGrid>${cols.map((col) => `<a:gridCol w="${col}"/>`).join('')}</a:tblGrid>${body}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`)
   }
 }
 const tableStyle = '{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}'
@@ -590,17 +596,19 @@ function sectionParas(node: HtmlNode): Para[] {
   const items = find(node, (child) => child.tag === 'ul') ? itemsOf(node) : [...findAll(node, (child) => child.tag === 'p').map(flat)]
   return [{ runs: [{ text: head ? flat(head) : '', px: 13, bold: true, tone: 'accent' }] }, ...items.map((item) => ({ runs: [{ text: item, px: 15 }], bullet: items.length > 1 }))]
 }
+// The lines the HTML deck shows of a cell (its clamp class l1…; none: the whole text).
+const clampOf = (cell: HtmlNode) => { const box = find(cell, (child) => child.cls.some((name) => /^l\d+$/.test(name))); return box ? Number(box.cls.find((name) => /^l\d+$/.test(name))!.slice(1)) : undefined }
 function tableRows(node: HtmlNode, tones: Tones) {
   const widths = findAll(node, (child) => child.tag === 'col').map((col) => Number(/^w(\d+)$/.exec(col.cls.find((name) => /^w\d+$/.test(name)) ?? '')?.[1] ?? 10))
   const rows: Parameters<SlideWriter['table']>[4] = []
   const head = find(node, (child) => child.tag === 'thead')
-  if (head) for (const tr of findAll(head, (child) => child.tag === 'tr')) rows.push({ head: true, cells: elements(tr).map((cell) => ({ text: flat(cell), num: has(cell, 'num') })) })
+  if (head) for (const tr of findAll(head, (child) => child.tag === 'tr')) rows.push({ head: true, cells: elements(tr).map((cell) => ({ text: flat(cell), num: has(cell, 'num'), lines: clampOf(cell) })) })
   for (const part of ['tbody', 'tfoot']) {
     const section = find(node, (child) => child.tag === part)
     if (!section) continue
     for (const tr of findAll(section, (child) => child.tag === 'tr')) {
       if (has(tr, 'group')) { rows.push({ cells: [{ text: flat(tr), span: true }] }); continue }
-      rows.push({ cells: elements(tr).map((cell) => ({ text: flat(cell), num: has(cell, 'num') })), fill: toneFill(tr, tones), bold: part === 'tfoot' })
+      rows.push({ cells: elements(tr).map((cell) => ({ text: flat(cell), num: has(cell, 'num'), lines: clampOf(cell) })), fill: toneFill(tr, tones), bold: part === 'tfoot' })
     }
   }
   return { widths: widths.length ? widths : (rows[0]?.cells.map(() => 1) ?? [1]), rows }

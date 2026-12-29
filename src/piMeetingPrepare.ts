@@ -22,6 +22,7 @@ import type { ToolsRead } from './piMeetingTools.ts'
 import type { InsightsRead } from './piMeetingInsightsRead.ts'
 import type { SiteInput } from './piSummarySources.ts'
 import { piReviewSummaryOf } from './piReviewSummary.ts'
+import { samePiName } from './piNumber.ts'
 import type { AzureIteration } from './azureRead.ts'
 import type { Area } from './access.ts'
 import type { CapacitySettings } from './capacity.ts'
@@ -41,6 +42,8 @@ export type MeetingRow = { item: AzureWorkItem; epic?: AzureWorkItem; movedTo?: 
 // PIR-198: people — the known people (name and work e-mail) that resolve the Scrum Master assignments for {ScrumMaster}.
 export interface MeetingContext {
   items: AzureWorkItem[]; iterations: AzureIteration[] | null; capacity: CapacitySettings; absenceEpicId?: number; withStories: boolean; history?: HistoryFile | null
+  // PIR-150: the Historical hours are still being read (the build waits), or why they could not be read (said on the slides).
+  historyLoading?: boolean; historyWhy?: string
   releaseState: Pick<AppState, 'azureSources' | 'releaseSource'> & Partial<Pick<AppState, 'releaseSourceSettings' | 'windchillSources'>>; profiles: AzureConnectionProfileSummary[]; epicFile: EpicSetupFile | null; team: string; people?: readonly KnownPerson[]
   // PIR-208: the Windchill exports as the Monthly pack reads them (packInputs.ts WindchillData: the views and the imported
   // exports), for the Windchill streams' releases.
@@ -117,7 +120,7 @@ export function prepareMeeting({ pi, rows, setup, start, config, pat, readBlocke
   // by months, so also without the PI's dates).
   const settings = setup.meeting ?? defaultMeetingSettings(), today = utcDay(at), ctx = context
   const pis = ctx ? piOptions(ctx.iterations ?? [], ctx.items) : []
-  const here = pis.findIndex((entry) => piName(entry).toLowerCase() === name.toLowerCase())
+  const here = pis.findIndex((entry) => samePiName(entry, name))
   const previousPath = !scoped && here >= 0 ? pis[here + 1] : undefined
   const byId = ctx ? new Map(ctx.items.map((item) => [item.id, item])) : new Map<number, AzureWorkItem>()
   const previousRows: MeetingRow[] = ctx && previousPath ? piFeatures(ctx.items, previousPath, { absenceEpicId: ctx.absenceEpicId, withStories: ctx.withStories }).map((item) => ({ item, epic: epicOf(ctx.items, item, byId) })) : []
@@ -169,7 +172,7 @@ export function prepareMeeting({ pi, rows, setup, start, config, pat, readBlocke
     // PIR-152, PIR-157: the Team hours — before the cut-off of the Historical hours only their rows mapped to the Feature,
     // from the cut-off on Azure DevOps.
     const teamSpan = ctx && span ? teamInputs(ctx.items, piMonths(span), ctx.history) : undefined
-    const teams = ctx ? featureTeams(teamSpan?.items ?? ctx.items, own.map((row) => ({ id: row.item.id, assignedTo: row.item.assignedTo })), teamSpan?.months ?? null) : new Map()
+    const teams = ctx ? featureTeams(teamSpan?.items ?? ctx.items, own.map((row) => ({ id: row.item.id, assignedTo: row.item.assignedTo, assignedToEmail: row.item.assignedToEmail })), teamSpan?.months ?? null) : new Map()
     const reviews = storyReviews(stories, discussionOf, setup, start, name)
     // PIR-276: with groups and General / Misc not included (PIR-275) its Features leave the deck here, once: every count and
     // list of the deck follows; the Summary, Review and My PI Review read their own data and keep counting them.
@@ -187,11 +190,13 @@ export function prepareMeeting({ pi, rows, setup, start, config, pat, readBlocke
       releases: span && releaseStreamsOf(settings).length ? meetingReleaseInputs(releaseStreamsOf(settings), piMonths(span), ctx.releaseState, ctx.profiles, ctx.epicFile, ctx.windchill, ctx.items) : [],
       streamEpics, moveOf: (item) => latestMove(item, setup, start), history: ctx.history ?? null,
     }) : undefined
+    // PIR-150: without the Historical hours the hours are not complete: said on every slide that shows them.
+    if (exec && ctx?.historyWhy) for (const figures of [exec.hours, exec.utilization]) figures.missingWhy = [figures.missingWhy, ctx.historyWhy].filter(Boolean).join(' ')
     // PIR-68: the Epics' Product Owners (display names) from the Epic setup in use.
     const owners = meetingOwners(ctx?.epicFile), byStream = streamOwners(ctx?.epicFile, streamEpics)
     // PIR-198: the Scrum Masters of the title slide (none with sample data).
     const scrumMasters = ctx && !viewer.isSample ? scrumMastersForMeeting(ctx.capacity.accessRoles, ctx.people ?? [], ctx.capacity.profiles, today) : []
-    const meeting: Meeting = { pi: name, builtAt: exportStamp(at), builtBy, start, features, settings, ...(exec ? { exec } : {}), ...(ctx?.team ? { team: ctx.team } : {}), ...(Object.keys(owners).length ? { owners } : {}), ...(Object.keys(byStream).length ? { streamOwners: byStream } : {}), ...(scoped ? { only: scopedKinds } : {}), ...(scrumMasters.length ? { scrumMasters } : {}), ...(themeOnly.length ? { themeOnly } : {}) }
+    const meeting: Meeting = { pi: name, builtAt: exportStamp(at), builtBy, start, features, settings, ...(exec ? { exec } : {}), ...(ctx?.team ? { team: ctx.team } : {}), ...(Object.keys(owners).length ? { owners } : {}), ...(Object.keys(byStream).length ? { streamOwners: byStream } : {}), ...(scoped ? { only: scopedKinds } : {}), ...(scrumMasters.length ? { scrumMasters } : {}), ...(themeOnly.length ? { themeOnly } : {}), ...(here.unread ? { uncheckedMoves: here.unread } : {}) }
     // PIR-204: the open risks as read now (the slide keeps those of this PI's Features and those without a Feature).
     if (risks) { progress('Reading the risks…'); const read = await risks(); meeting.risks = read.risks; if (read.note) meeting.risksNote = read.note; if (read.hidden?.length) meeting.risksHidden = read.hidden; if (read.ordered) meeting.risksOrdered = true; if (read.fields) { meeting.risksFields = read.fields.slice(0, maxRiskSlideFields); meeting.risksTitle = read.title; const more = read.fields.slice(maxRiskSlideFields).map((field) => field.label); if (more.length) meeting.risksMore = more } }
     // PIR-228: the Tool Validations master list as read now, for the Tools slide (the full deck only: a scoped Review

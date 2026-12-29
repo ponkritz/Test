@@ -43,7 +43,7 @@ import { withHistory } from './history'
 import { CanContext, ReadOnlyContext } from './useCan'
 import { ReviewEnvContext, type PiReviewGit, type ReviewEnv } from './reviewEnv'
 import { featureOwner } from './epicOwners'
-import { usePiFormSetup } from './usePiFormSetup'
+import { formWaitOf, usePiFormSetup } from './usePiFormSetup'
 import { formSetupBlock } from './piFormBlock'
 import { EpicSetupContext, useEpicSetup } from './useEpicSetup'
 import { OnPremContext } from './onPremValues'
@@ -506,7 +506,7 @@ export default function App() {
   // DSC-01…DSC-09: the PI review store's Git storage — writable only with a token that can write, not with the sample, not
   // in View as (DSC-06).
   const reviewGit: PiReviewGit | undefined = git.connected && git.config ? { ...git.piReviewGit, scope: `${git.config.owner}/${git.config.repo}@${git.config.branch}:${git.config.path}`, writeBlock: access.viewingAs ? `Viewing as ${viewAsLabel(access.viewingAs)}: nothing is saved to Git.` : gitReasonOf(git).replace(' to change the pages and the menu; they are shared through Git', '') } : undefined
-  const reviewEnv: ReviewEnv = { email: access.email, name: my.self.me.name ?? '', viewingAs: access.viewingAs ? viewAsLabel(access.viewingAs) : '', isSample: azure.isSample, config: azure.config, pat: azure.pat, items: azure.items, addAudit: store.addAudit, formSetup: piForm.setup, openFormSetup: () => openSettings('pireview', 'form'), reviewGit }
+  const reviewEnv: ReviewEnv = { email: access.email, name: my.self.me.name ?? '', viewingAs: access.viewingAs ? viewAsLabel(access.viewingAs) : '', isSample: azure.isSample, config: azure.config, pat: azure.pat, items: azure.items, addAudit: store.addAudit, formSetup: piForm.setup, formWait: formWaitOf(piForm), openFormSetup: () => openSettings('pireview', 'form'), reviewGit }
   // DSC-10: the weekly check of the PI reviews — at app start, on any page, once per page load, after the fetched data and
   // Git storage were read, only when the app can read the Time Writing connection and write Git; in the background
   // (Background jobs), loaded on demand (NFR-08).

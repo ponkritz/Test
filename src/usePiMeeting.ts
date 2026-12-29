@@ -101,7 +101,7 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
   const shown = canConductMeeting(viewer.can)
   const name = meetingPi(pi)
   // PIR-40: why the button is disabled ('' when it is not).
-  const why = !pi ? 'Choose a PI first.' : !inRange ? `${name} is before PI Review starts (${reviewStartLabel(start)}).` : !rows.length ? 'No Features in this PI.' : building ? 'Building the PI Review Meeting — see Background jobs.' : ''
+  const why = !pi ? 'Choose a PI first.' : !inRange ? `${name} is before PI Review starts (${reviewStartLabel(start)}).` : !rows.length ? 'No Features in this PI.' : context?.historyLoading ? 'The Historical hours are still being read from Git: wait a moment.' : building ? 'Building the PI Review Meeting — see Background jobs.' : ''
   // PIR-47: why the copy cannot be kept in Git; the download is never blocked by it.
   const saveWhy = meetingSaveBlock({ viewingAs: viewer.viewingAs, rolesMissing: viewer.readOnly, isSample: viewer.isSample || Boolean(git?.isSample), connected: Boolean(git?.connected), readOnly: Boolean(git?.readOnly) })
   const listable = Boolean(lists && pi && git?.connected && !git.isSample && !viewer.isSample)

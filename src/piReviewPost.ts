@@ -1,6 +1,8 @@
 // PI Review, the review form (PIR-13…PIR-15, CON-113): who may post a Feature's review, the next PI, the form's checks,
 // the comment built from it in the standard format PI Review reads back (splitReviewComment), and the post itself — a
 // new comment in the Feature's Discussion, written with the person's own PAT to dev.azure.com only.
+import { comparable, comparePiNumbers, piParts, piText, tidyPiName } from './piNumber.ts'
+export { comparable, comparePiNumbers, piParts, piText, tidyPiName }
 import { isCloudBase, collectionUrl, requestAzure, type AzureConfig, type AzureTransport } from './azureClient.ts'
 import { writeBlockedReason, type Action } from './access.ts'
 import { isMine, piName, piPathOf, type Me } from './myWork.ts'
@@ -31,23 +33,7 @@ export function emptyReviewForm(movePi = '', setup: PiFormSetup = builtInFormSet
 }
 const builtIn = new Set(['learnings', 'struggles', 'move', 'review', 'remarks'])
 
-// PIR-13: the PI written in the Move question — "PI" and its number ("PI 26.5", "PI 2026.5"); PIR-25: also read from
-// "PI26.4", "PI-26.4", "PI.26.4", "PI_26.4" and "Program Increment 26.4", with any Unicode space (a non-breaking or
-// narrow space), zero-width characters, full-width digits and other dot characters, and with text before or after it
-// ("Release PI 25.1", "PI 25.1 (Jan–Mar)", "PI 25.1 - Q1": the number is kept); '' when the name has no PI number
-// ("PI Planning", "PI Q4 2026", "API2").
-export const tidyPiName = (name: string) => name.normalize('NFKC').replace(/[​-‍⁠﻿­]/g, '').replace(/[\s\p{Zs}]+/gu, ' ').replace(/[․﹒]/g, '.').trim()
-const piPattern = /(?:^|[^\p{L}\p{N}])(?:pi|program ?increment)[ ._:-]*(\d+(?:\.\d+)*)(?![\p{L}\p{N}]|\.\d)/iu
-export const piText = (name: string) => { const match = piPattern.exec(tidyPiName(name)); return match ? `PI ${match[1]}` : '' }
-// PIR-25: a PI's number parts ("Q\\PI 26.4" → [26, 4]); null without a PI number. Compared with a two-digit year read
-// as 20xx, so PI 26.4 and PI 2026.4 are the same PI and PI 26.4 comes before PI 2027.1.
-export const piParts = (path: string) => { const text = piText(piName(path)); return text ? text.slice(3).split('.').map(Number) : null }
-export const comparable = (parts: readonly number[]) => parts.length >= 2 && parts[0] < 100 ? [parts[0] + 2000, ...parts.slice(1)] : [...parts]
-export function comparePiNumbers(a: readonly number[], b: readonly number[]): number {
-  const x = comparable(a), y = comparable(b)
-  for (let index = 0; index < Math.max(x.length, y.length); index++) { const diff = (x[index] ?? -1) - (y[index] ?? -1); if (diff) return diff }
-  return 0
-}
+// The PI numbers (piText, piParts, comparePiNumbers): src/piNumber.ts.
 // PIR-25: the PIs in a year — the highest last number of any known "year.number" PI, at least 4 (PI x.1…x.4).
 export const PIS_PER_YEAR_MIN = 4
 export function pisPerYear(known: readonly string[]): number {
@@ -212,7 +198,7 @@ export function personOf(items: readonly Pick<AzureWorkItem, 'assignedTo' | 'ass
 // Feature; the Feature's assignee (their work email is the Feature's Assigned To email) with "Add a comment".
 // PIR-70: epicOwnerOf — the Product Owner of the Epic a Feature is under (the shared Epic setup in Git, EPS-11).
 export type ReviewFeature = Pick<AzureWorkItem, 'assignedTo' | 'assignedToEmail'> & Partial<Pick<AzureWorkItem, 'id' | 'parentId' | 'workItemType'>>
-export interface ReviewViewer { can: (action: Action) => boolean; readOnly: boolean; viewingAs: string; email: string; isSample: boolean; config: AzureConfig | null; pat: string; epicOwnerOf?: (feature: ReviewFeature) => ProductOwner | undefined }
+export interface ReviewViewer { can: (action: Action) => boolean; readOnly: boolean; viewingAs: string; email: string; isSample: boolean; config: AzureConfig | null; pat: string; formWait?: string; epicOwnerOf?: (feature: ReviewFeature) => ProductOwner | undefined }
 const sameEmail = (a: string | undefined, b: string | undefined) => Boolean(a?.trim() && b?.trim() && a.trim().toLowerCase() === b.trim().toLowerCase())
 export const isReviewLead = (viewer: Pick<ReviewViewer, 'can'>) => viewer.can('pireview.post')
 export const isFeatureAssignee = (viewer: Pick<ReviewViewer, 'email'>, feature: Pick<AzureWorkItem, 'assignedToEmail'>) => sameEmail(viewer.email, feature.assignedToEmail)
@@ -229,7 +215,8 @@ export function reviewPageBlock(viewer: ReviewViewer): string {
   let cloud = false
   try { cloud = isCloudBase(collectionUrl(viewer.config)) } catch { cloud = false }
   if (!cloud) return 'Reviews are posted to Azure DevOps Services (dev.azure.com) only: this connection is on premises and read only.'
-  return ''
+  // PIR-19: never the built-in form while the team's own form is not known (its fields would be missing in the review).
+  return viewer.formWait ?? ''
 }
 // PIR-13: why this Feature's review cannot be posted ('' when it can): the page's reason, else the right.
 // PIR-70: the Product Owner of the Feature's Epic may post it as the assignee may (with "Add a comment"), without the

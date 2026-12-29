@@ -654,6 +654,7 @@ So work left behind in a past Sprint is not lost, and states stay true.
 
 - **Review…:** fills in the review form and posts it as a comment on the Feature in Azure DevOps.
 - **Edit review…:** replaces your own review comment.
+- **A review that could not be posted** opens again with your text and the reason. Try again, or open it later from **Background jobs**.
 - **Update review for several:** tick two or more Features and write their reviews in one table.
 - **My Epics:** a Product Owner also sees the Features of their Epics.
 - **Reminder:** a pop-up says how many reviews are left before the PI closes.
@@ -1601,7 +1602,7 @@ The file is a **snapshot**: reviews written after you built it are not in it. Bu
 3. Press **Save arrangement to Git**. Everyone who presents or downloads this PI's meeting gets the same order.
 4. Choose **Download .pptx** for a PowerPoint deck, or **Download HTML** for the HTML file. With **Also save a copy to Git** ticked, the HTML copy is saved in Git too.
 
-- **Previous** and **Next** (or ← →) move between slides. **Fit to window** is the default; **Actual size** lets browser zoom enlarge the slide.
+- **Previous** and **Next** (or ← →) move between slides. **Fit to window** is the default; **Actual size** lets browser zoom enlarge the slide. **Full screen** shows the slides alone, for a projector; press Esc to go back.
 - Closing with changes not saved asks **Keep editing** or **Discard changes**. If someone else saved a newer arrangement meanwhile, theirs is kept and **Reload their arrangement** shows it.
 - **Download .pptx** is also on PI Review, next to **Conduct PI Meeting**: the whole meeting as one PowerPoint deck.
 - **Learnings and Struggles per person** follow the Struggles: one slide per Assigned To with their Learnings and Struggles side by side. A point written for several Features shows once, with all their Feature IDs. Each person gets at most two such slides. Hide them in the meeting presentation setup if you do not want them.

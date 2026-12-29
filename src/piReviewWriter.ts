@@ -22,7 +22,7 @@ export function useReviewViewer(): ReviewViewer & { env: ReviewEnv | null } {
   const env = useContext(ReviewEnvContext), can = useCan(), readOnly = useContext(ReadOnlyContext), epicFile = useEpicSetupFile()
   const items = env?.items
   const epicOwnerOf = useMemo(() => { const list = items ?? [], byId = new Map(list.map((item) => [item.id, item])); return (feature: ReviewFeature) => featureOwner(epicFile, list, feature.id != null ? byId.get(feature.id) ?? (feature.workItemType ? feature as AzureWorkItem : undefined) : undefined, byId) }, [items, epicFile])
-  return { env, can, readOnly, viewingAs: env?.viewingAs ?? '', email: env?.email ?? '', isSample: env?.isSample ?? false, config: env?.config ?? null, pat: env?.pat ?? '', epicOwnerOf }
+  return { env, can, readOnly, viewingAs: env?.viewingAs ?? '', email: env?.email ?? '', isSample: env?.isSample ?? false, config: env?.config ?? null, pat: env?.pat ?? '', formWait: env?.formWait ?? '', epicOwnerOf }
 }
 
 // PIR-13: the review being written — the Feature, its PI, the form it starts from, the comment it was prefilled from.
@@ -36,7 +36,8 @@ export function useReviewViewer(): ReviewViewer & { env: ReviewEnv | null } {
 // last save did not go through (the pop-up then offers "Post as a new review instead").
 // PIR-76 (temporary, LIM-235): converting — Convert… of an old-format comment: the PIs the reviewed PI is chosen from;
 // saving is the edit of that comment (editing), audited as converted.
-export type Writing = { item: AzureWorkItem; pi: string; initial: ReviewForm; prefilledFrom?: WorkItemComment; prefilledOther?: string; partly: boolean; setup: PiFormSetup; next: NextPi; moveNote: string; moveShort: string; moveWarn: boolean; editing?: { commentId: number; date: string; failed?: string }; converting?: { options: string[] } }
+// PIR-13: failed — why the last post did not go through (the form is open again with what was typed).
+export type Writing = { failed?: string; item: AzureWorkItem; pi: string; initial: ReviewForm; prefilledFrom?: WorkItemComment; prefilledOther?: string; partly: boolean; setup: PiFormSetup; next: NextPi; moveNote: string; moveShort: string; moveWarn: boolean; editing?: { commentId: number; date: string; failed?: string }; converting?: { options: string[] } }
 // PIR-25: PiIterations — the Azure DevOps iterations the next PI is worked out from (piReviewBulk).
 // PIR-19: the form setup in use (the built-in form without a provider or a file).
 export const formSetupOf = (env: ReviewEnv | null | undefined) => env?.formSetup ?? builtInSetup
@@ -155,11 +156,19 @@ export function useReviewWriter(pi: string, iterations: PiIterations = { list: n
   // PIR-34: "Post as a new review instead" after a failed edit — the same form posted as a new comment.
   function postNew(form: ReviewForm, text: string) {
     if (!env?.config || !writing) return
-    const { item, pi: reviewed } = writing, config = env.config
+    const current = writing, { item, pi: reviewed } = current, config = env.config
     setWriting(null)
     const started = runInBackground(`pireview:post:${item.key}`, `Post review · #${item.id}`, async (progress) => {
       progress(`Posting the review of #${item.id}…`)
-      const id = await postAndAudit(env, item, form, text, reviewed)
+      let id: number
+      try { id = await postAndAudit(env, item, form, text, reviewed) }
+      catch (failure) {
+        // PIR-13: nothing typed is lost — the form opens again, unless another one is open: then from Background jobs.
+        const message = failure instanceof Error ? failure.message : 'unknown error'
+        const back: Writing = { ...current, initial: form, editing: undefined, failed: message }
+        setWriting((open) => open ?? back)
+        return { text: `The review of #${item.id} was not posted: ${message} The form is open again with your text.`, failed: true, action: { label: 'Open the review again', run: () => setWriting(back) } }
+      }
       progress(`Reading the Discussion of #${item.id} again…`)
       let readError = ''
       try { await readDiscussionInto(config, env.pat, item, { fresh: true }) } catch (failure) { readError = failure instanceof Error ? failure.message : 'unknown error' }
@@ -285,10 +294,13 @@ export function useBulkReview(pi: string, iterations: PiIterations & { problem?:
     if (!started) recordJob('pireview:bulk:busy', label, { text: 'A PI review for several Features is being posted already: wait for it to finish, then write again. Nothing was posted.', failed: true })
   }
   function post(jobs: readonly BulkJob[], skipped: readonly BulkOutcome[] = []) {
-    if (!writing || writing.problem) return
+    if (!writing || writing.problem) return false
+    // PIR-37: while another bulk post runs the pop-up stays open with everything typed.
+    if (isRunning('pireview:bulk')) { setWriting({ ...writing, waiting: 'A PI review for several Features is being posted already. Your text is kept here: post it when that job has finished.' }); return false }
     const reviewed = writing.pi
     setWriting(null)
     run(jobs, skipped, reviewed)
+    return true
   }
   return { writing, opening, start, post, cancel: () => setWriting(null) }
 }

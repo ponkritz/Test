@@ -2,7 +2,7 @@ import { useAskedTab } from '../askedTab'
 import type { DeckTemplateGit } from '../components/PiDeckTemplatePanel'
 import { OwnerPeopleContext } from '../usePageNames'
 import type { WindchillInput } from '../cumulativeReleases'
-import type { HistoryFile } from '../history'
+import type { HistoryStore } from '../useHistory'
 import { lazy, Suspense, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { DataTable } from '../components/DataTable'
 import { MultiSelect } from '../components/MultiSelect'
@@ -104,7 +104,7 @@ const modeKey = (latest: Latest | undefined) => !latest ? 'unread' : latest.spli
 // form setup the confirmation's Edit groups… and Edit meeting presentation… save, as PI Review → Setup does.
 // PIR-255…PIR-262: actions — what the meeting's whole deck needs for the team's actions (the records setup, the record
 // pop-ups, Create Feature…), passed by AppPages.
-export function PiReviewPage({ sees, azure, store, self, git, history, windchill, piForm, piFormBlock, by, actions, site: siteEnv }: { site?: SummarySiteEnv; sees?: (area: Area) => boolean; azure: AzureWorkspace; store: PageProps['store']; self?: { me: Me; known: boolean }; git?: MeetingGit; history?: HistoryFile | null; windchill?: WindchillInput; piForm: PiFormStore; piFormBlock: string; by: string; actions?: MeetingActionsEnv }) {
+export function PiReviewPage({ sees, azure, store, self, git, history, windchill, piForm, piFormBlock, by, actions, site: siteEnv }: { site?: SummarySiteEnv; sees?: (area: Area) => boolean; azure: AzureWorkspace; store: PageProps['store']; self?: { me: Me; known: boolean }; git?: MeetingGit; history?: Pick<HistoryStore, 'file' | 'loaded' | 'note'>; windchill?: WindchillInput; piForm: PiFormStore; piFormBlock: string; by: string; actions?: MeetingActionsEnv }) {
   const { config, pat, items, isSample } = azure
   const poster = useReviewViewer()
   // PIR-19, PIR-20: the form setup in use — its headings split the comments, its added fields are columns of their own.
@@ -239,7 +239,7 @@ export function PiReviewPage({ sees, azure, store, self, git, history, windchill
   const capacity = capacityContext(store.state)
   // PIS-14, PIS-17: the other data sources of the Summary dashboard — for its blocks and for those marked as slides.
   const summarySite = usePiSummarySite(siteEnv, { sees, me: self?.me, state: store.state, profiles: azure.connectionProfiles, windchill, gitConnected: Boolean(git?.connected), fetchAzure: azure.fetchCloud })
-  const context: MeetingContext = { items, iterations: iterations.list, capacity, absenceEpicId, withStories, history: history ?? null, releaseState: store.state, profiles: azure.connectionProfiles, epicFile, team: config?.project ?? '', people, ...(sees ? { sees } : {}), ...(windchill ? { windchill } : {}), ...(summarySite.site ? { site: summarySite.site } : {}) }
+  const context: MeetingContext = { items, iterations: iterations.list, capacity, absenceEpicId, withStories, history: history?.file ?? null, ...(history && !history.loaded ? { historyLoading: true } : {}), ...(history?.note ? { historyWhy: history.note } : {}), releaseState: store.state, profiles: azure.connectionProfiles, epicFile, team: config?.project ?? '', people, ...(sees ? { sees } : {}), ...(windchill ? { windchill } : {}), ...(summarySite.site ? { site: summarySite.site } : {}) }
   // PIR-181: whose slides Review shows — the whole deck for the holders of pireview.conduct or pireview.post, else the
   // Features assigned to me and those of the Epics I am the Product Owner of.
   const ownEmail = poster.email || me?.email || ''

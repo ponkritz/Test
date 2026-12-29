@@ -128,6 +128,30 @@ test('TC-PIR-187: the Scrum Master arranges the PI meeting in the output (a sect
   await actual.waitFor()
   assert.equal(Math.round((await actual.boundingBox()).width), 1282, 'the 1280 px slide and its border')
   await dialog.getByRole('radio', { name: 'Fit to window', exact: true }).click()
+  // TC-PIR-421 (PIR-186): on a 1280 × 720 projector the slide fills its place — its width or its height — with the buttons below it in view.
+  const viewport = page.viewportSize()
+  await page.setViewportSize({ width: 1280, height: 720 })
+  for (let tries = 0; ; tries += 1) {
+    const [slide, stage, next] = [await dialog.locator('.pir-deck-slide').boundingBox(), await dialog.locator('.pir-deck-stage').boundingBox(), await dialog.getByRole('button', { name: 'Next', exact: true }).boundingBox()]
+    const fills = slide.width >= stage.width - 3 || slide.height >= stage.height - 70
+    if (fills && slide.width > 711 && next.y + next.height <= stage.y + stage.height + 1) break
+    assert.ok(tries < 100, `the slide ${Math.round(slide.width)} × ${Math.round(slide.height)} in ${Math.round(stage.width)} × ${Math.round(stage.height)}`)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  // Full screen: the slide and its buttons alone, much larger; the keyboard moves on; leaving it gives the pop-up back.
+  await dialog.getByRole('button', { name: 'Full screen', exact: true }).click()
+  for (let tries = 0; ; tries += 1) {
+    const [whole, wide] = [await page.evaluate(() => Boolean(document.fullscreenElement?.matches('.pir-deck-stage'))), (await dialog.locator('.pir-deck-slide').boundingBox()).width]
+    if (whole && wide > 1100) break
+    assert.ok(tries < 100, `Full screen ${whole}: ${Math.round(wide)} px wide`)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  await page.keyboard.press('Home')
+  await dialog.locator('.pir-deck-counter', { hasText: /^1 \/ / }).waitFor()
+  await page.evaluate(() => document.exitFullscreen())
+  await dialog.getByRole('button', { name: 'Full screen', exact: true }).waitFor()
+  await dialog.locator('.pir-deck-nav').getByText('Fit to window').waitFor()
+  await page.setViewportSize(viewport)
   await actual.waitFor({ state: 'detached' })
   // Conduct: Rita's section above Ken's, the Summary hidden, the slide of Feature 201 hidden — with the keyboard.
   // TC-PIR-231 (KB-225): the mode is a radio group — one Tab stop, → chooses Conduct.

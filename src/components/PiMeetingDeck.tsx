@@ -17,7 +17,7 @@ import { ActionEditor, AddAction, ListEditor, WithMeetingLists, type MeetingActi
 // Arrange slides list (move and hide sections and single slides, Reset to setup order), Save arrangement to Git for this
 // PI's meeting, and Download HTML / .pptx in the arrangement shown. The logic: src/usePiMeeting.ts, src/piMeetingArrange.ts.
 type Mode = 'review' | 'conduct'
-// PIR-186 (KB-222): Fit to window (the slide as large as the window allows — browser zoom does not
+// PIR-186 (KB-222): Fit to window (the slide as large as its place in the pop-up allows, with the buttons below it — browser zoom does not
 // enlarge it) or Actual size (1280 × 720 at 100 %, the stage scrolls, so browser zoom enlarges the slide's text).
 type Size = 'fit' | 'actual'
 // PIR-189: the slides on screen are the slides of the HTML file itself (buildMeetingHtml), each shown alone in a shadow
@@ -81,6 +81,7 @@ function DeckView({ meeting, reviewOnly = false, restoreFocus, lists, editors }:
   // A newer arrangement read or saved (Save, or kept from someone else) replaces the draft.
   if (deck && base !== deck.arrangement) { setBase(deck.arrangement); setDraft(deck.arrangement) }
   // KB-223: after ↑ / ↓ the focus stays on the moved row's button, or on its other button when this one is now disabled.
+  const stageBox = useRef<HTMLDivElement>(null)
   const { box: arrangeBox, refocus: setRefocus } = useArrowRefocus(draft)
   const [at, setAt] = useState(0)
   const [open, setOpen] = useState<string[]>([])
@@ -167,6 +168,7 @@ function DeckView({ meeting, reviewOnly = false, restoreFocus, lists, editors }:
         <WriteBlocked reason={conductWhy} />
         {reviewOnly && !preview && meeting.shown && <small className="muted">To arrange or download the meeting, open it on PI Review.</small>}
       </div>
+      {deck.readNote.trim() && <Notice tone="warning">{deck.readNote.trim()}</Notice>}
       {deck.note && <Notice tone="warning">{deck.note}</Notice>}
       {actions?.note && <Notice tone="warning">{actions.note}</Notice>}
       {deck.newer && <Notice tone="warning">{newerBy} saved a newer slide arrangement of {deck.pi} after you opened the meeting. It is kept in Git and your changes are not saved; they are still shown here. <button type="button" className="text-button" onClick={meeting.reloadNewer}>Reload their arrangement</button></Notice>}
@@ -199,7 +201,7 @@ function DeckView({ meeting, reviewOnly = false, restoreFocus, lists, editors }:
           </ol>
           <div className="button-row"><button type="button" className="ghost" disabled={isEmptyArrangement(draft)} title={isEmptyArrangement(draft) ? 'Already the setup order.' : undefined} onClick={() => setDraft(emptyArrangement())}>Reset to setup order</button></div>
         </section>}
-        <div className="pir-deck-stage" tabIndex={0} role="region" aria-label="Slides" onKeyDown={keys}>
+        <div ref={stageBox} className="pir-deck-stage" tabIndex={0} role="region" aria-label="Slides" onKeyDown={keys}>
           {failed ? <Notice tone="error">The slides could not be built: {failed} Close and open the meeting again; if it fails again, check the team template in Storage (PI Review → Setup → PowerPoint template).</Notice> : !shown ? <p className="muted" role="status">Building the slides…</p> : current ? <SlideFrame key={at} style={shown.style} html={current.html} label={current.label} actual={size === 'actual'} /> : <p className="muted">Every slide is hidden.</p>}
           <div className="button-row pir-deck-nav">
             <button type="button" className="ghost" disabled={at <= 0} onClick={() => go(at - 1)}>Previous</button>
@@ -208,6 +210,8 @@ function DeckView({ meeting, reviewOnly = false, restoreFocus, lists, editors }:
             {/* KB-225: a slide change announces the slide's name, not only the counter. */}
             <span className="sr-only" aria-live="polite">{current ? `Slide ${current.label}` : ''}</span>
             <Segmented label="Slide size" value={size} onChange={setSize} options={[{ key: 'fit', label: 'Fit to window' }, { key: 'actual', label: 'Actual size' }]} />
+            {/* PIR-186: the slides alone on the whole screen, for a projector; Esc goes back. */}
+            {document.fullscreenEnabled && <button type="button" className="ghost pir-deck-full" title="Show the slides on the whole screen. Esc goes back." onClick={() => { setSize('fit'); const box = stageBox.current; if (box) void box.requestFullscreen().then(() => box.focus(), () => undefined) }}>Full screen</button>}
             <small className="muted">← → Home End move between slides while the slides have the focus. Actual size: browser zoom enlarges the slide.</small>
           </div>
           {slideKey && editors && notes && <ActionEditor slide={slideKey} notes={notes} change={change} editors={editors} />}

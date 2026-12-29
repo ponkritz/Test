@@ -135,6 +135,7 @@ export function ReviewDialog({ writing, blocked, onPost, onPostNew, onClose }: {
         : prefilledFrom && <p className="muted pir-review-note">Prefilled from the latest review comment ({prefilledFrom.author}, {formatDateTime(prefilledFrom.date)}){prefilledOther ? `, written for ${prefilledOther}: check it before posting` : ''}.</p>}
       <ReviewFields form={form} onChange={setForm} pi={pi} partly={partly} setup={setup} moveNote={moveNote} moveShort={moveShort} moveWarn={moveWarn} about={converting ? oldFormatNote : editing ? editingNote : postingNote} />
       {tried && problems.length > 0 && <Notice tone="error">{problems.join(' ')}</Notice>}
+      {writing.failed && <Notice tone="error">The review was not posted: {writing.failed} Your text is kept: try again. If the Discussion already shows it, close this form.</Notice>}
       {editing?.failed && <Notice tone="error">The review was not edited: {editing.failed} Try again, or post it as a new review instead (PI Review reads the newest comment).</Notice>}
       <div className="modal-actions"><WriteBlocked reason={why} /><button type="button" className="ghost" onClick={onClose}>Cancel</button>{editing?.failed && onPostNew && <button type="button" className="ghost" disabled={Boolean(blocked)} onClick={asNew}>Post as a new review instead</button>}<button type="submit" className="primary" disabled={Boolean(blocked)} title={blocked || undefined}>{editing ? 'Save to Azure DevOps' : 'Post to Azure DevOps'}</button></div>
     </form>

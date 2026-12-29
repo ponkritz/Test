@@ -27,7 +27,7 @@ import { MeetingOpenButton } from './PiMeeting'
 import { usePiMeeting, type MeetingContext, type MeetingGit } from '../usePiMeeting'
 import { capacityContext } from '../capacity'
 import { teamPeople } from '../people'
-import type { HistoryFile } from '../history'
+import type { HistoryStore } from '../useHistory'
 import type { PageProps } from './types'
 import { shownDateOf } from '../azureDevOps'
 import type { AzureWorkItem } from '../domain'
@@ -67,7 +67,7 @@ const statusLabel: Record<Status['state'], string> = { unread: 'Not read', loadi
 const statusText = (status: Status) => status.state === 'other' && status.comment && status.count ? `${statusLabel.other} — ${otherPiHint(status.comment.date, status.count)}` : statusLabel[status.state]
 
 // PIR-180, PIR-181, PIR-409: store, git and history — for Preview My PI Presentation (the list's slides of the PI's meeting).
-export function MyPiReviewPage({ azure, my, store, git, history }: { azure: AzureWorkspace; my: MyWork; store?: PageProps['store']; git?: MeetingGit; history?: HistoryFile | null }) {
+export function MyPiReviewPage({ azure, my, store, git, history }: { azure: AzureWorkspace; my: MyWork; store?: PageProps['store']; git?: MeetingGit; history?: Pick<HistoryStore, 'file' | 'loaded' | 'note'> }) {
   const { config, pat, items, isSample } = azure
   const poster = useReviewViewer()
   // PIR-19: my review is found by the headings of the form setup in use (and the built-in ones).
@@ -189,7 +189,7 @@ export function MyPiReviewPage({ azure, my, store, git, history }: { azure: Azur
   // the Product Owner of), whatever my role, in this PI's arrangement; the whole deck and Conduct are on PI Review.
   const meetingRows = useMemo(() => piFeatures(items, pi, { absenceEpicId }).map((item) => ({ item, epic: epicOf(items, item, byId) })), [items, pi, absenceEpicId, byId])
   const myEmail = poster.email || (self.known ? self.me.email ?? '' : '')
-  const context: MeetingContext | undefined = store ? { items, iterations: iterations.list, capacity: capacityContext(store.state), absenceEpicId, withStories: false, history: history ?? null, releaseState: store.state, profiles: azure.connectionProfiles, epicFile, team: config?.project ?? '', people: knownPeople } : undefined
+  const context: MeetingContext | undefined = store ? { items, iterations: iterations.list, capacity: capacityContext(store.state), absenceEpicId, withStories: false, history: history?.file ?? null, ...(history && !history.loaded ? { historyLoading: true } : {}), ...(history?.note ? { historyWhy: history.note } : {}), releaseState: store.state, profiles: azure.connectionProfiles, epicFile, team: config?.project ?? '', people: knownPeople } : undefined
   // PIR-409, PIR-410: Preview My PI Presentation — the list's slides: one's own (as Open PI Meeting did), or, for the Product
   // Owner of the Epics of all the Features listed, the person shown's. The viewer's Epics by their own work email (never
   // those of the person shown); without it they are the Product Owner of none.
@@ -267,7 +267,7 @@ export function MyPiReviewPage({ azure, my, store, git, history }: { azure: Azur
           status={`${reviewed} of ${rows.length} reviewed${shownRows.length !== rows.length ? ` · ${shownRows.length} shown` : ''}${reviewStore.ready && rows.length ? ` · ${storeStatusLine(rows, reviewStore.record)}` : ''}`} defaultSort={{ id: 'id' }}
           empty={<EmptyState title={!pi ? 'Choose a PI.' : rows.length ? 'No Feature matches the filters.' : asOwner ? owns.length ? `No Features of ${who ? `${who}’s` : 'your'} Epics in ${piLabel(pi)}.` : `${who || 'You'} ${who ? 'is' : 'are'} not the Product Owner of any Epic${ownerEmail ? '' : ' (no work email known)'}.` : `No Features assigned to ${who || 'you'} in ${piLabel(pi)}.`} detail={!pi ? 'Pick the PI in the PI list.' : rows.length ? 'Change the filters, or Reset filters.' : asOwner && !owns.length ? 'The Product Owner of an Epic is set in Admin → PO & Team mapping → Product Owners (matched by work email).' : who ? 'Choose another PI or person, or Reset filters.' : 'Choose another PI, or fetch the data again.'} />} />
       </TablePanel>}
-    {bulk.writing && <BulkReviewDialog key={`bulk:${bulk.writing.targets.map((target) => target.item.key).join(',')}`} writing={bulk.writing} blocked={pageBlock} blockOf={tickBlock} onPost={(jobs, skipped) => { setSelected([]); bulk.post(jobs, skipped) }} onClose={bulk.cancel} />}
+    {bulk.writing && <BulkReviewDialog key={`bulk:${bulk.writing.targets.map((target) => target.item.key).join(',')}`} writing={bulk.writing} blocked={pageBlock} blockOf={tickBlock} onPost={(jobs, skipped) => { const started = bulk.post(jobs, skipped); if (started) setSelected([]); return started }} onClose={bulk.cancel} />}
     {writer.writing && <ReviewDialog key={`review:${writer.writing.item.key}`} writing={writer.writing} blocked={reviewPostBlock(poster, writer.writing.item)} onPost={writer.post} onPostNew={writer.postNew} onClose={writer.cancel} />}
   </Page>
 }

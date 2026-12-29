@@ -384,7 +384,8 @@ export function headingText(heading: string, reviewedPi: string) {
 const setupPatterns = new Map<string, HeadingPatterns>()
 function patternsFor(setup: PiFormSetup | undefined): HeadingPatterns {
   if (!setup) return builtInPatterns
-  const configured: HeadingWord[] = setup.fields.filter((field) => field.heading.trim()).map((field) => ({ section: field.id, pattern: headingPattern(field.heading), inline: true }))
+  // PIR-20: the headings in use first, then those of removed or renamed fields, so their text never lands in another field.
+  const configured: HeadingWord[] = [...setup.fields, ...(setup.former ?? [])].filter((field) => field.heading.trim()).map((field) => ({ section: field.id, pattern: headingPattern(field.heading), inline: true }))
   const key = JSON.stringify(configured)
   let found = setupPatterns.get(key)
   if (!found) { found = patternsOf([...configured, ...headingWords]); if (setupPatterns.size > 20) setupPatterns.clear(); setupPatterns.set(key, found) }
