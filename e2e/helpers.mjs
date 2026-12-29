@@ -1,10 +1,11 @@
-// Shared set-up for the end-to-end suite (e2e/*.e2e.mjs): serves the built web app (dist/) with `vite preview` on a
+// Shared set-up for the end-to-end suite (e2e/*.e2e.mjs): serves the built web app (dist/) from this process on a
 // free port, opens a Chromium page with Playwright, collects page errors, and offers the actions the scenarios share.
 // The suite runs against the build under test, exactly as the browser would, with no Azure DevOps, GitHub or network:
 // data comes from the synthetic sample (SMP-01) or from fixtures in e2e/fixtures.
-import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { createServer } from 'node:net'
+import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { defaultPolicy, serializeAccess } from '../src/access.ts'
@@ -21,29 +22,35 @@ import { seedState } from '../src/seed.ts'
 const root = new URL('../', import.meta.url)
 export const fixture = (name) => fileURLToPath(new URL(`fixtures/${name}`, import.meta.url))
 
-const freePort = () => new Promise((resolve, reject) => {
-  const server = createServer()
-  server.listen(0, '127.0.0.1', () => { const { port } = server.address(); server.close(() => resolve(port)) })
-  server.on('error', reject)
-})
+// The web server of the suite. It runs inside the test process, so it cannot die on its own: a separate `vite preview`
+// process that ended early made every later scenario of its file fail with ERR_CONNECTION_REFUSED.
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webm': 'video/webm' }
+export async function serveFolder(folder) {
+  const server = createServer(async (request, response) => {
+    response.on('error', () => { /* the page went away */ })
+    try {
+      const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
+      const file = normalize(join(folder, path === '/' ? 'index.html' : path))
+      if (!file.startsWith(normalize(folder + sep))) { response.writeHead(403).end(); return }
+      const body = await readFile(file)
+      const head = { 'content-type': types[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache', 'accept-ranges': 'bytes' }
+      // A clip asks for a part of its file.
+      const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range ?? '')
+      if (range && Number(range[1]) < body.length) {
+        const from = Number(range[1]), to = Math.min(range[2] ? Number(range[2]) : body.length - 1, body.length - 1)
+        response.writeHead(206, { ...head, 'content-range': `bytes ${from}-${to}/${body.length}` }).end(body.subarray(from, to + 1))
+      } else response.writeHead(200, head).end(body)
+    } catch { response.writeHead(404).end() }
+  })
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve) })
+  return { url: `http://127.0.0.1:${server.address().port}/`, close: () => new Promise((resolve) => { server.close(resolve); server.closeAllConnections() }) }
+}
 
 export async function startApp() {
   if (!existsSync(new URL('dist/index.html', root))) throw new Error('dist/index.html is missing: run `pnpm build:web` before `pnpm test:e2e`.')
-  const port = await freePort()
-  // vite is started directly with this Node (no npx wrapper), so that killing the process ends the server.
-  const vite = fileURLToPath(new URL('node_modules/vite/bin/vite.js', root))
-  // --bypass-lock: every test file serves dist/ on its own port at the same time; vite 8.4 otherwise refuses a second
-  // preview process for the same project.
-  const server = spawn(process.execPath, [vite, 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--bypass-lock'], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] })
-  const url = `http://127.0.0.1:${port}/`
-  const started = Date.now()
-  for (;;) {
-    try { const response = await fetch(url); if (response.ok) break } catch { /* not up yet */ }
-    if (Date.now() - started > 30000) { server.kill(); throw new Error('vite preview did not start within 30 s') }
-    await new Promise((resolve) => setTimeout(resolve, 200))
-  }
+  const { url, close } = await serveFolder(fileURLToPath(new URL('dist', root)))
   const browser = await chromium.launch()
-  const stop = async () => { await browser.close(); server.kill() }
+  const stop = async () => { await browser.close(); await close() }
   return { url, browser, stop }
 }
 

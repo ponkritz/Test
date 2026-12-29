@@ -33,7 +33,8 @@ const byTc = (a, b) => { const [pa, na] = tcKey(a), [pb, nb] = tcKey(b); return 
 const list = (ids, sort = byId) => [...new Set(ids)].sort(sort).join(', ') || '—'
 
 export function readRequirements() {
-  const srs = `${read('REQUIREMENTS-SPECIFICATION.md')}\n${read(retiredFile)}`
+  // The retired document also keeps retired failure modes, risks and mitigations (§7, §8): they are no requirements.
+  const srs = `${read('REQUIREMENTS-SPECIFICATION.md')}\n${read(retiredFile).split(/^## 7\. /m)[0]}`
   const useCases = [], userReqs = [], systemReqs = [], detailed = []
   for (const line of srs.split('\n')) {
     if (!line.startsWith('| ')) continue

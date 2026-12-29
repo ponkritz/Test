@@ -21,7 +21,7 @@ Update the documents **in the same commit / pull request** as the code, never as
   - A new row goes in §1 Open, in its kind's table. Accepted rows stay there.
   - A fixed or closed row moves to the same kind's table in `docs/FIXED-ISSUES.md` (DOC-30). Change only its Status, with the fixing PR. Never delete a row.
   - Add a LIM row only for a limitation a user can hit. A note on what a function does not do goes in the requirement text or in `docs/TECHNICAL-DESIGN.md`.
-- `docs/DFMEA.md` and `docs/SECURITY-ASSESSMENT.md`: when a function, control, import/export format or trust boundary changes. Name the DF / R / SM rows in the PR.
+- `docs/DFMEA.md` and `docs/SECURITY-ASSESSMENT.md`: when a function, control, import/export format or trust boundary changes. Name the DF / R / SM rows in the PR. Move the row of a removed function to `docs/RETIRED-REQUIREMENTS.md` (DOC-34).
 - `docs/DEVELOPMENT-PROCESS.md`: when the process changes.
 
 ### Requirement levels and traceability

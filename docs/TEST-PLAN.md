@@ -1751,10 +1751,6 @@ Boundary table (defaults 100 / 80):
 
 Expected (L3): an India holiday applies only to people mapped to India, and a person without a region is listed in the Resources warning.
 
-### 6.10 Baselines
-
-*Retired with the Baselines page (NAV-65): its removal is tested by TC-NAV-65 and TC-CON-129; the normalisers kept for the planning data by TC-GIT-02. The unit tests of `baseline.test.mjs` for the formula, caps and release rows ("one formula for every stream …", "Serviceability: …", "release rows: …", TC-BAS-01, TC-BAS-03) and "sample scopes match sample releases …" (TC-BAS-01, SMP-04) were removed with the code; "rules and scopes are normalised …" stays as "GIT-03: …" under TC-GIT-02.*
-
 ### 6.11 Git storage
 
 **TC-GIT-01 Config validation** — Req GIT-01 — L1 `git-storage.test.mjs`.
@@ -1912,10 +1908,6 @@ Browser check: in View as, with the synthetic sample, with a read-only token and
 **TC-GIT-45 A GitHub request that never answers is given up and said in plain words** — Req GIT-46, GIT-27 — L1 `page-tabs.test.mjs` ("GIT-46: a GitHub request without an answer is given up after the time limit and reported in plain words (TC-GIT-45)"); browser check: block api.github.com so the request hangs (a proxy that drops answers), press Save to Git — after 2 minutes the save is tried once more, then the message "GitHub did not answer within 2 minutes (network, VPN or proxy): … is not saved. Your change is kept here …" with Retry; nothing is stuck "Saving…".
 
 **TC-GIT-46 The on-prem views' data from Git is loaded after start, file by file** — Req GIT-47, FET-21, SPD-33 — L1 `git-snapshots.test.mjs` ("GIT-47: at start the on-prem views' data is read only after the setup and the start-up fetch (or 60 seconds), once the browser is idle (TC-GIT-46)"; "GIT-47: the files are read one after another and each is applied as soon as it is read, with a turn for the browser between files (TC-GIT-46)"; "GIT-47: applying the files one by one gives the same data as applying them together; an older file never replaces newer data (TC-GIT-46)"); browser check (web app, Git storage with several on-prem view files): reload: the Time Writing fetch runs first; then the on-prem views' data arrives view after view, and the pages answer clicks meanwhile. Settings → Connection speed shows one Git measurement per file; the Git storage read at start (SPD-33) does not include these files.
-
-### 6.12 Snapshots
-
-*Retired with the Snapshots page (NAV-100): its removal is tested by TC-NAV-66, the JSON backup by TC-STO-04 and TC-STO-05.*
 
 ### 6.13 Settings
 
@@ -2316,6 +2308,8 @@ Stored keys, {GroupName} / {GroupShort}, General / Misc and test names keep the 
 
 **TC-DOC-18 The map of the app is complete** — Req DOC-33 — L1 `app-map.test.mjs` ("DOC-33: the chart shows every arrow of the table, from view to view, and loads nothing (TC-DOC-18)"; "DOC-33: every page, Admin page and requirement area is in the map, and every code file it names exists (TC-DOC-18)"; "DOC-33: every file and folder the app keeps in Git storage is in the map (TC-DOC-18)"); E2E `documents-and-data.e2e.mjs` ("TC-DOC-14, TC-DOC-18: the Data flow and the Mind map show their chart from the build"). Expected: Documentation → Mind map shows the chart inside the page; a new page, Admin page, area or stored file without a row fails the test.
 
+**TC-DOC-19 Risks of removed functions kept apart** — Req DOC-34 — L1 `validation-package.test.mjs` ("mitigations, DFMEA rows, findings, risks and issues have unique IDs; the counts are current on main (TC-CI-07)"). Expected: no retired row in the DFMEA or the security assessment; every DFMEA row has 13 columns; no ID is used twice, also not one of a retired row.
+
 ### 6.19 User interface
 
 **TC-UI-01 Theme** — Req UI-01, UI-02 — L1 `theme.test.mjs`.
@@ -2647,10 +2641,6 @@ browser check at 1440 and 1920 px: Risks, Improvements, AI Initiatives, an On-De
 **TC-CI-14 Handover document stays true to the code** — Req CI-17 — L1 `handover.test.mjs` ("CI-17: every file the handover names exists (TC-CI-14)", "CI-17: the handover names each file with the built-in repository name and each Actions variable (TC-CI-14)", "CI-17: the handover holds no secret and not the current repository name (TC-CI-14)"); inspection: `docs/HANDOVER.md` shows on the Documentation page under 7 Release and transfer.
 
 **TC-CI-18 Browser tests selected per change** — Req CI-24, CI-04, CI-06 — L1 `e2e-select.test.mjs` ("CI-24: a change runs the browser scenarios of its areas and the core ones (TC-CI-18)", "CI-24: in doubt every scenario runs — shared code, start-up, menu, styles, dependencies, unknown files (TC-CI-18)", "CI-24: the parts hold every file once (TC-CI-18)", "CI-04, CI-06, CI-24: pull requests run the selection; main runs everything before the web app, installers and release go out (TC-CI-18)"); inspection: the log of *Run end-to-end tests* names the selection and its reason.
-
-### 6.21 QE Mapping
-
-*Retired with the QE Mapping page (NAV-54): its removal is tested by TC-NAV-54, TC-CON-73, TC-MYD-15 and TC-GIT-23.*
 
 ### 6.22 Monthly pack
 
@@ -3064,10 +3054,6 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
   5. With a typed hour, let the Tool Owner take Time Writing away from your role and save access.json; wait until the roles are loaded → the app leaves Time Writing without a question, the page is gone from the menu and what was typed is gone (LIM-419).
 
 **TC-ACT-05 Suggestions by state, Add all** — Req ACT-09, ACT-10 — E2E `shell.e2e.mjs` ("TC-ACT-05: suggestions filter by Active / New / Both and Add all moves them into Your activities"); browser check with the Time Writing connection: with a New and an Active Feature of yours without a task, Active / New / Both narrow the suggestions; Add all puts the shown ones in Your activities and Save creates their tasks; the Features keep their state (ATM-28: a New Feature becomes Active only through an Active User Story).
-
-### 6.26 Planning Overview
-
-*Retired with the Testing menu and the Planning Overview page (NAV-56): its removal is tested by TC-NAV-56.*
 
 ### 6.27 Capacity vs Actual
 
@@ -7685,6 +7671,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | DOC-31 | TC-DOC-16 |
 | DOC-32 | TC-DOC-17 |
 | DOC-33 | TC-DOC-18 |
+| DOC-34 | TC-DOC-19 |
 | UI-01, UI-02 | TC-UI-01 |
 | UI-03, UI-04 | TC-INS-03 |
 | UI-05 | TC-UI-02 |
@@ -9096,7 +9083,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-17 | TC-DSK-01…06, TC-INS-02, TC-CON-174 |
 | UC-18 | TC-SMP-01, TC-ATM-06, TC-GIT-04, TC-SMP-02, TC-SMP-03, TC-SMP-04 |
 | UC-19 | TC-INS-04, TC-CI-01, TC-CI-02, TC-CI-03, TC-CI-07, TC-CI-08, TC-CI-18, TC-DOC-03 |
-| UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04, TC-DOC-05, TC-DOC-06, TC-DOC-07, TC-DOC-13, TC-DOC-14, TC-DOC-18 |
+| UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04, TC-DOC-05, TC-DOC-06, TC-DOC-07, TC-DOC-13, TC-DOC-14, TC-DOC-18, TC-DOC-19 |
 | UC-21 | TC-SCR-01, TC-NAV-53, TC-NAV-54, TC-NAV-55, TC-NAV-60, TC-CON-105, TC-CON-112, TC-NAV-61, TC-NAV-65 |
 | UC-22 | TC-ACC-01, TC-ACC-02, TC-CON-57, TC-CON-58, TC-CON-63, TC-CON-64, TC-CON-65, TC-CON-66, TC-PGB-06, TC-GIT-15, TC-MYD-07, TC-CON-70, TC-CON-71, TC-LST-07, TC-CON-73, TC-CON-90, TC-CON-91, TC-CON-92, TC-CON-93, TC-CON-94, TC-CON-95, TC-CON-110, TC-CON-170, TC-CON-113, TC-CON-124, TC-CON-127, TC-CON-129, TC-CON-171, TC-CON-172, TC-CON-173, TC-CON-175, TC-CON-176, TC-CON-177, TC-CON-178 |
 | UC-24 | TC-PCK-01…10, TC-PSN-01…07 |

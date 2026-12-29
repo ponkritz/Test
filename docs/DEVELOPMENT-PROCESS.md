@@ -73,7 +73,7 @@ Every change — feature, fix, dependency update, document correction — follow
 |---|---|---|
 | `requirement-gathering` (lead) | 1, 5 (README), 6, 9; the hand-off brief and the final checklist | REQUIREMENTS-SPECIFICATION.md, README.md, KNOWN-ISSUES.md |
 | `settings` | 3 for the Settings area | connections, presets, PAT handling, Git setup, access roles, periods, Feature setup, streams |
-| `export` | 3 for exports | CSV, backups, Git snapshots, Windchill exports, Monthly pack .pptx |
+| `export` | 3 for exports | CSV, backups, view data in Git, Windchill exports, Monthly pack .pptx |
 | `test-protocol` | 4 (cases) | TEST-PLAN.md (§6, §7, use cases), UAT-PLAN.md, VERIFICATION-PLAN.md |
 | `automation-testing` | 4 (tests), 6 | tests/*.test.mjs, e2e/*.e2e.mjs, their SOFTWARE-COMPONENTS rows |
 | `dfmea` | 2 (design risk) | DFMEA.md |
@@ -89,9 +89,9 @@ Other coding agents (e.g. Codex) follow the same rules through `AGENTS.md`, whic
 The lead starts a change that adds or changes requirement rows, a write path, a trust boundary or an import / export format: it writes the requirement rows and a hand-off brief naming the specialists and what each must do, and lists open questions for the user instead of assuming. The main session runs the specialists from the brief (an agent does not start another agent): Settings / Export / UI uniformity (or the main session for other code), then Test Protocol and Automation Testing, then DFMEA and Security, and the lead again for the checklist before the pull request. A smaller change (a fix inside one function, a document correction) may be done by the main session alone, doing each role's part itself; Security still reviews it when it touches a write, credentials or Git storage, a format or a trust boundary. The agents follow CLAUDE.md and the constraints in it; they do not replace the human review of the pull request.
 
 
-### 4.1 Ruflo (agent tooling) — removed
+### 4.1 Third-party agent tools
 
-*(Removed 19 Dec 2026, product owner: "Remove Ruflo from repo".)* Ruflo 3.88.0 was set up in v22.4.1 (its agents, skills, commands and helper scripts under `.claude/`, hooks in `.claude/settings.json`, `.claude-flow/` and the MCP server in `.mcp.json`); all of it is removed again. Bringing a third-party agent tool into the repository needs the product owner's decision first, then a pull request of its own with a SECURITY-ASSESSMENT row and a change note.
+A third-party agent tool in the repository needs the product owner's decision first. It then gets a pull request of its own, with a row in SECURITY-ASSESSMENT.md and a change note.
 
 ## 5. Verification strategy
 

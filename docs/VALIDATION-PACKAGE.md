@@ -103,13 +103,13 @@ The Documentation page shows the User guide and the Quick start first, under **S
 
 | Item | Result | Evidence |
 |---|---|---|
-| Requirements | 20 user, 24 system, 340 detailed in force (15 retired) | TRACEABILITY-MATRIX.md header |
+| Requirements | Counts in the header of the matrix | TRACEABILITY-MATRIX.md header |
 | Trace gaps | 0 | TRACEABILITY-MATRIX.md §8 |
 | Automated tests | `pnpm test`: all unit, storage, document and traceability tests pass; `pnpm test:e2e`: the UAT scenarios of SOFTWARE-COMPONENTS.md §1.10 pass | CI log of the build (VERIFICATION-PLAN.md) |
 | Static checks | `tsc -b`, `oxlint`, version check: clean | CI log |
-| Dependency audit | 0 advisories (370 packages) | SOFTWARE-COMPONENTS.md §4 |
-| Security assessment | 16 findings: 4 fixed in this build (PT-01, PT-02, PT-07, PT-14), the rest low/informational with planned actions; no high residual risk | SECURITY-ASSESSMENT.md §2–3 |
-| DFMEA | 30 failure modes; every S = 5 mode has a residual detection of 1; one residual RPN ≥ 15 with a planned mitigation | DFMEA.md §7 |
+| Dependency audit | The daily audit reports no open advisory, or KNOWN-ISSUES.md names it | SOFTWARE-COMPONENTS.md §4 |
+| Security assessment | Every finding has a status; open ones have a planned action | SECURITY-ASSESSMENT.md §2–3 |
+| DFMEA | Counts in the summary; every residual RPN of 15 or more names its decision | DFMEA.md §12 |
 | Known bugs open | The known bugs still open or accepted, none blocking; fixed ones are kept in FIXED-ISSUES.md | KNOWN-ISSUES.md §1.1 |
 | Manual system tests (L3) and UAT (L4) | To be run on the released build per TEST-PLAN.md §8 and UAT-PLAN.md; the result record and the UAT sign-off complete this package | TEST-PLAN.md §8; UAT feedback record |
 

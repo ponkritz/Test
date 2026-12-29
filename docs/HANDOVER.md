@@ -56,12 +56,6 @@ requirements and tests are in [RETIRED-REQUIREMENTS.md](RETIRED-REQUIREMENTS.md)
 
 The full text of each ID is in [KNOWN-ISSUES.md](KNOWN-ISSUES.md) §1. Remove an item here when it is closed there.
 
-**Bugs to fix, most important first**
-
-| ID | Problem | Until then |
-|---|---|---|
-| KB-409 | Old rows can stay after a connection is edited | Fetch again after the edit |
-
 **To confirm with live data or on a real computer**
 
 | ID | Check |
@@ -71,11 +65,6 @@ The full text of each ID is in [KNOWN-ISSUES.md](KNOWN-ISSUES.md) §1. Remove an
 | KB-59 | The desktop app opens every page |
 | KB-60 | ↻ Refresh brings new Time Writing data |
 | KB-167 | A Task shown under the wrong Feature: check its User Story ID |
-
-**Decisions for the product owner**
-
-| ID | Question |
-|---|---|
 
 **Parked for later:** one box for Search and Ask the app (OI-57), matching DP releases to Features (OI-14), Undo in History (OI-15), a tile view without the side menu
 (OI-16), custom stream gaps (OI-17), a Release view as a page type (OI-18), PI Review Discussions in Git (OI-19), deleted

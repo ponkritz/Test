@@ -11,7 +11,7 @@
 // request edits those shared lines.
 // Usage: node scripts/release-changes.mjs --check            validate the waiting notes
 //        node scripts/release-changes.mjs --apply [date]     write the release; prints the new version, or nothing
-//        node scripts/release-changes.mjs --counts           write the counts of DFMEA.md §7 and KNOWN-ISSUES.md
+//        node scripts/release-changes.mjs --counts           write the counts of the DFMEA.md summary and KNOWN-ISSUES.md
 //        node scripts/release-changes.mjs --pr-check <base>  a pull request adds a note and leaves the version alone
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -74,7 +74,14 @@ function replaceLine(text, pattern, line, what) {
   if (found.length !== 1) throw new Error(`${what}: expected one count line, found ${found.length}`)
   return text.replace(new RegExp(pattern.source, 'm'), () => line)
 }
-export const withDfmeaCount = (text) => replaceLine(text, /^\| Failure modes analysed \| \d+ \|/, `| Failure modes analysed | ${[...text.matchAll(/^\| DF-\d+ \|/gm)].length} |`, 'DFMEA.md')
+export function withDfmeaCount(text) {
+  const rows = [...text.matchAll(/^\| DF-\d+ \|.*$/gm)].map((match) => match[0].split(/(?<!\\)\|/).slice(1, -1).map((cell) => cell.trim()))
+  const residual = (row) => Number(/(\d+)\D*$/.exec(row[10] ?? '')?.[1] ?? 0)
+  const counts = [['With S = 5', (row) => row[5] === '5'], ['Initial RPN ≥ 40', (row) => Number(row[8]) >= 40], ['Residual RPN ≥ 15', (row) => residual(row) >= 15]]
+  let out = replaceLine(text, /^\| Failure modes analysed \| \d+ \|/, `| Failure modes analysed | ${rows.length} |`, 'DFMEA.md')
+  for (const [name, test] of counts) if (out.includes(`\n| ${name} |`)) out = replaceLine(out, new RegExp(`^\\| ${name} \\| \\d+ \\|`), `| ${name} | ${rows.filter(test).length} |`, `DFMEA.md, ${name}`)
+  return out
+}
 // KNOWN-ISSUES.md holds the count line and the open rows, FIXED-ISSUES.md the fixed ones (DOC-30).
 export function withIssueCounts(text, fixedText) {
   const counts = {}
