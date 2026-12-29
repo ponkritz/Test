@@ -34,7 +34,7 @@ export interface Passages { kind: 'passages'; hits: AskHit[]; compared?: true; c
 export type AskAnswer = Guidance | Passages | { kind: 'capabilities'; intro?: AskHit; features: string[] } | { kind: 'none' }
 
 // HLP-02: the sources in order of preference; the weight favours the User guide when two passages match as well.
-export const askSourceWeights: Record<string, number> = { 'USER-GUIDE.md': 1, 'README.md': 0.6, 'REQUIREMENTS-SPECIFICATION.md': 0.35 }
+export const askSourceWeights: Record<string, number> = { 'USER-GUIDE.md': 1, 'README.md': 0.6, 'REQUIREMENTS-SPECIFICATION.md': 0.25 }
 export const maxPassageChars = 900
 // HLP-04: the weight of a passage under a release-history heading of the User guide.
 export const whatsNewWeight = 0.3

@@ -1148,7 +1148,7 @@ So a shared setting is changed once, by the people allowed to; the changes are l
 
 ### Write your time (Time Writing)
 
-**My Work → Time Writing** is your month on one page: your month Tasks with planned and actual hours, and what is still missing.
+**My Work → Time Writing** is your month on one page. Enter your planned hours and your actual hours for each month Task, and see what is still missing.
 
 ![Time Writing for Chen Wei, with the synthetic sample](user-guide/images/time-writing.png)
 
@@ -1235,7 +1235,7 @@ Your templates are kept in **this browser** under your work email (My settings):
 
 ### Create a Feature
 
-Every page creates a Feature with the same **New Feature** form: QMS-0025, My Tasks [Board], Time Writing and Create Feature on a Release page.
+Create a new Feature with the **New Feature** form. It is the same on every page: QMS-0025, My Tasks [Board], Time Writing and Create Feature on a Release page.
 
 1. Press **＋ New Feature**. The form opens with only the **Parent Epic**: choose it first (choosing another Epic later starts its fields again).
 2. **Feature** — fill in the Epic's title fields; they build the **Feature title**. Then choose Assigned to, **Priority** (1–4, default 2), **PI → Sprint**, Start date and Target date. If the Sprints do not load, enter your PAT and press **Load Sprints**.
@@ -2114,7 +2114,7 @@ All rows that match must have the same currency; else the row shows **—**.
 
 ### Start a table from a file
 
-A new Table (Build your own) page can take its columns and rows from an Excel or CSV file.
+Make a new table from an existing Excel spreadsheet or CSV file: a Table (Build your own) page takes its columns and rows from the file.
 
 1. In **＋ Add page…**, tick **Table (Build your own)** and choose the file under **Start from a file (optional)**. On an empty page, choose **Start from a file…** next to Set up columns… instead.
 2. The **Start from a file** pop-up lists each column of the file's header with its **Column name**, a suggested type, **Required** and a **Sample value**. Change what you need.
