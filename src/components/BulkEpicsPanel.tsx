@@ -1,3 +1,4 @@
+import { auditActor } from '../auditActor'
 import { streamLabel } from '../streams'
 import { useEffect, useRef, useState } from 'react'
 import type { AzureWorkItem } from '../domain'
@@ -37,7 +38,7 @@ export function BulkEpicsPanel({ store, items, canManage, git }: { store: PagePr
     const next = { ...(settings.bulkEpics ?? {}) }
     if (text.trim()) next[stream] = Number(text); else delete next[stream]
     state.releaseSourceSettings = { ...settings, bulkEpics: Object.keys(next).length ? next : undefined }
-    state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'ReleaseSourceSettings', entityId: `bulk:${stream}`, detail: text.trim() ? `${stream} bulk creation under Epic #${text.trim()} (shared)` : `${stream} bulk creation Epic cleared (shared): not set` })
+    state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'ReleaseSourceSettings', entityId: `bulk:${stream}`, detail: text.trim() ? `${stream} bulk creation under Epic #${text.trim()} (shared)` : `${stream} bulk creation Epic cleared (shared): not set` })
     return state
   })
   const saveMine = (stream: BulkStream, text: string) => { const next = { ...mine }; if (text.trim()) next[stream] = Number(text); else delete next[stream]; saveMyBulkEpics(next); setMine(next) }

@@ -1,5 +1,6 @@
 
 
+import { auditActor } from './auditActor.ts'
 import { type NamingPattern } from './namingPatterns.ts'
 import type { AppState, AzureWorkItem } from './domain'
 
@@ -211,6 +212,6 @@ export function withToolValidationsSettings(state: AppState, next: ToolValidatio
   const merged = { ...(current.toolValidations ?? {}), ...next }
   const clean = Object.fromEntries(Object.entries(merged).filter(([, value]) => value)) as ToolValidationsSettings
   state.releaseSourceSettings = { ...current, toolValidations: Object.keys(clean).length ? clean : undefined }
-  state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'ReleaseSourceSettings', entityId: 'tool-validations', detail })
+  state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'ReleaseSourceSettings', entityId: 'tool-validations', detail })
   return state
 }

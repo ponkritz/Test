@@ -1,3 +1,4 @@
+import { auditActor } from '../auditActor'
 import { useAskedTab } from '../askedTab'
 import { Suspense, useContext, useMemo, useState, type ReactNode } from 'react'
 import { SectionTabs } from '../components/SectionTabs'
@@ -178,7 +179,7 @@ export function TeamCapacityPage({ setMonth, canPickProfile = false, azure, stor
       const base = normalizeProfiles(store.state.resourceProfiles)
       const { detail, profiles } = linkProfile(base, from, to, targetKey)
       await git.savePeople({ message: `People & access: Same person as… ${from} → ${to}`, profiles: { base, mine: profiles, link: { from, to } }, emailOf: (name) => settings.azureEmails?.[name] })
-      store.update((draft) => { draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'Resource', entityId: to, detail: detail.slice(0, 2000) }); return draft })
+      store.update((draft) => { draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'Resource', entityId: to, detail: detail.slice(0, 2000) }); return draft })
       recordJob('people-profile', `Same person · ${to}`, { text: `${detail} Saved to Git with its change log entries.` })
       setLinking(null)
     } catch (failure) {

@@ -1,3 +1,4 @@
+import { auditActor } from './auditActor'
 import { fetchProblemKind, type FetchProblem } from './setupGuide'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { initialWorkEmail, saveWorkEmail } from './workEmail'
@@ -118,7 +119,7 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
       // Sample team structure fills only people who have no profile yet, so real mappings are never overwritten.
       // SMP-10: each is marked, so it is never written to Git (planningData) and goes with the sample (withoutSample).
       draft.resourceProfiles = { ...Object.fromEntries(Object.entries(sampleProfiles).map(([name, profile]) => [name, { ...profile, sample: true }])), ...(draft.resourceProfiles ?? {}) }
-      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: sample.scope.fetchedAt, actor: 'u-owner', action: 'Load sample', entity: 'AzureDevOps', entityId: 'sample', detail: `${sample.items.length} synthetic work items and ${sample.releaseSource.items.length} sample release documents loaded. Nothing was read from or written to Azure DevOps.` })
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: sample.scope.fetchedAt, actor: auditActor(), action: 'Load sample', entity: 'AzureDevOps', entityId: 'sample', detail: `${sample.items.length} synthetic work items and ${sample.releaseSource.items.length} sample release documents loaded. Nothing was read from or written to Azure DevOps.` })
       return draft
     }, true)
     setMessage(`Synthetic sample dataset loaded: ${sample.items.length} work items and ${sample.releaseSource.items.length} release documents. Refresh from Azure replaces it with real data.`); setError('')
@@ -220,7 +221,7 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
       draft.azureWorkItems = mergeAzureWorkItems(draft.azureWorkItems ?? [], incoming)
       if (draft.azureBacklogScope && sameAzureScope(draft.azureBacklogScope, config)) draft.azureBacklogScope.itemKeys = [...new Set([...draft.azureBacklogScope.itemKeys, ...incoming.map((item) => item.key)])]
       const feature = incoming.find((item) => item.workItemType === 'Feature')
-      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Save verified hierarchy', entity: 'AzureDevOps Feature', entityId: String(feature?.id ?? ''), detail: `${incoming.length} verified source records saved for Feature #${feature?.id ?? 'unknown'}. Check the operation result for completion status.` })
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Save verified hierarchy', entity: 'AzureDevOps Feature', entityId: String(feature?.id ?? ''), detail: `${incoming.length} verified source records saved for Feature #${feature?.id ?? 'unknown'}. Check the operation result for completion status.` })
       return draft
     })
   }
@@ -232,7 +233,7 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
     store.update((draft) => {
       draft.azureWorkItems = mergeAzureWorkItems(draft.azureWorkItems ?? [], incoming)
       if (draft.azureBacklogScope && sameAzureScope(draft.azureBacklogScope, config)) draft.azureBacklogScope.itemKeys = [...new Set([...draft.azureBacklogScope.itemKeys, ...incoming.map((item) => item.key)])]
-      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action, entity: 'AzureDevOps work item', entityId: incoming.map((item) => `#${item.id}`).join(', ').slice(0, 200), detail })
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action, entity: 'AzureDevOps work item', entityId: incoming.map((item) => `#${item.id}`).join(', ').slice(0, 200), detail })
       return draft
     })
   }
@@ -249,7 +250,7 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
     setPreview((current) => current ? { ...current, items: mergeAzureWorkItems(current.items, changed), scope: { ...current.scope, itemKeys: [...new Set([...current.scope.itemKeys, ...changed.map((entry) => entry.key)])] } } : current)
     store.update((draft) => {
       draft.azureWorkItems = mergeAzureWorkItems(draft.azureWorkItems ?? [], changed)
-      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update Azure effort', entity: 'AzureDevOps Time Writing Task', entityId: String(updated.id), detail: `Updated Original Estimate to ${planHours ?? 'unchanged'}h and Completed Work to ${actualHours ?? 'unchanged'}h on Azure DevOps Task #${updated.id}${markAdhoc ? '; tagged ad-hoc' : ''}.${titles.note}` })
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update Azure effort', entity: 'AzureDevOps Time Writing Task', entityId: String(updated.id), detail: `Updated Original Estimate to ${planHours ?? 'unchanged'}h and Completed Work to ${actualHours ?? 'unchanged'}h on Azure DevOps Task #${updated.id}${markAdhoc ? '; tagged ad-hoc' : ''}.${titles.note}` })
       return draft
     })
     setMessage(`Azure DevOps Task #${updated.id} saved and verified.${titles.note}${[...hours.notes, ...hours.failed].map((note) => ` ${note}`).join('')}`); setError('')
@@ -372,7 +373,7 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
         store.update((draft) => {
           draft.azureSources = [...(draft.azureSources ?? []).filter((source) => source.connectionId !== id), keepParentTitles(draft.azureSources, id, entry)]
           delete draft.releaseSource
-          draft.audits.unshift({ id: crypto.randomUUID(), timestamp: snapshot.fetchedAt, actor: 'u-owner', action: 'Sync', entity: 'ReleaseSource', entityId: `${parsed.organization}/${parsed.project}`, detail: `${snapshot.items.length} release documents fetched read-only from “${profile.reason}”` })
+          draft.audits.unshift({ id: crypto.randomUUID(), timestamp: snapshot.fetchedAt, actor: auditActor(), action: 'Sync', entity: 'ReleaseSource', entityId: `${parsed.organization}/${parsed.project}`, detail: `${snapshot.items.length} release documents fetched read-only from “${profile.reason}”` })
           return draft
         })
         measured(snapshot.items.length)
@@ -386,7 +387,7 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
         const entry = { connectionId: id, name: profile.reason, role, organization: parsed.organization, project: parsed.project, query: query || `Team backlog: ${parsed.team}`, fetchedAt, items, ...layout }
         store.update((draft) => {
           draft.azureSources = [...(draft.azureSources ?? []).filter((source) => source.connectionId !== id), keepParentTitles(draft.azureSources, id, entry)]
-          draft.audits.unshift({ id: crypto.randomUUID(), timestamp: fetchedAt, actor: 'u-owner', action: 'Sync', entity: 'AzureSource', entityId: `${parsed.organization}/${parsed.project}`, detail: `${items.length} work items fetched read-only for backlog view “${profile.reason}”` })
+          draft.audits.unshift({ id: crypto.randomUUID(), timestamp: fetchedAt, actor: auditActor(), action: 'Sync', entity: 'AzureSource', entityId: `${parsed.organization}/${parsed.project}`, detail: `${items.length} work items fetched read-only for backlog view “${profile.reason}”` })
           return draft
         })
         measured(items.length)
@@ -399,7 +400,7 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
         const entry = { connectionId: id, name: profile.reason, role: role === 'documents' ? 'documents' as const : 'reference' as const, organization: parsed.organization, project: parsed.project, query: query || projectQuery, fetchedAt, items, ...layout }
         store.update((draft) => {
           draft.azureSources = [...(draft.azureSources ?? []).filter((source) => source.connectionId !== id), keepParentTitles(draft.azureSources, id, entry)]
-          draft.audits.unshift({ id: crypto.randomUUID(), timestamp: fetchedAt, actor: 'u-owner', action: 'Sync', entity: 'AzureSource', entityId: `${parsed.organization}/${parsed.project}`, detail: `${items.length} work items fetched read-only from “${profile.reason}”` })
+          draft.audits.unshift({ id: crypto.randomUUID(), timestamp: fetchedAt, actor: auditActor(), action: 'Sync', entity: 'AzureSource', entityId: `${parsed.organization}/${parsed.project}`, detail: `${items.length} work items fetched read-only from “${profile.reason}”` })
           return draft
         })
         measured(items.length)
@@ -555,7 +556,7 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
       withoutSample(draft)
       draft.azureWorkItems = mergeAzureWorkItems([], result.items)
       draft.azureBacklogScope = structuredClone(result.scope)
-      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Sync', entity: 'AzureDevOps', entityId: 'work-items', detail: `${how}: replaced Azure cache with ${result.items.length} records from ${result.scope.team || result.scope.project}. Other app data and Azure source records were not changed.` })
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Sync', entity: 'AzureDevOps', entityId: 'work-items', detail: `${how}: replaced Azure cache with ${result.items.length} records from ${result.scope.team || result.scope.project}. Other app data and Azure source records were not changed.` })
       return draft
     })
     setPreview(null)

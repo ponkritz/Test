@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps, react/immutability -- the refs and functions passed in are
    useGitStorage's own (one hook split into parts): the linter cannot see that and reports what it did not in one hook. */
 import { appLocationFile } from './appLocation'
-import { assertCanChangeTableFormulas, assertCanManageBroadcasts, assertCanSetAppLocation, assertCanManageStreams, assertCanMarkBroadcastDone, assertCanSavePulseSnapshot } from './accessSave'
+import { assertCanWriteEpicSetup, assertCanWriteFeatureSetup, assertCanWriteRoleStarters, assertCanChangeTableFormulas, assertCanManageBroadcasts, assertCanSetAppLocation, assertCanManageStreams, assertCanMarkBroadcastDone, assertCanSavePulseSnapshot } from './accessSave'
 import { snapshotFolderName, snapshotMonthOf, snapshotPath, snapshotSetupPath } from './pulseSnapshot'
 import { useCallback } from 'react'
 import { deleteFile, deleteFileAt, fileSha, listFolder, readBinaryFile, readTextFile, siblingConfig, writeTextFile, type GitConfig } from './gitStorage'
@@ -47,6 +47,7 @@ export function useGitSharedFiles({ isSample, config, token, readOnly, trackRead
   async function writeFeatureSetup(text: string, sha: string | null, commitMessage: string) {
     if (!config || !token) throw new Error('Connect Git storage first.')
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
+    assertCanWriteFeatureSetup()
     return trackWrite(siblingConfig(config, 'feature-setup.json'), token, text, sha, commitMessage)
   }
   // EPS-01: the Epic setup (epic-setup.json): the same rules as the shared Feature setup.
@@ -57,6 +58,7 @@ export function useGitSharedFiles({ isSample, config, token, readOnly, trackRead
   async function writeEpicSetup(text: string, sha: string | null, commitMessage: string) {
     if (!config || !token) throw new Error('Connect Git storage first.')
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
+    assertCanWriteEpicSetup()
     return trackWrite(siblingConfig(config, 'epic-setup.json'), token, text, sha, commitMessage)
   }
   // GIT-28: a shared file the app no longer uses (retiredData.ts — qe-mapping.json): whether it is there (its version
@@ -314,6 +316,7 @@ export function useGitSharedFiles({ isSample, config, token, readOnly, trackRead
   async function writeRoleStarters(text: string, sha: string | null, commitMessage: string) {
     if (!config || !token) throw new Error('Connect Git storage first.')
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
+    assertCanWriteRoleStarters()
     return trackWrite(siblingConfig(config, roleStartersPath), token, text, sha, commitMessage)
   }
   const readPersonalViews = useCallback(async (email: string) => {

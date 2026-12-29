@@ -1,5 +1,6 @@
 
 
+import { auditActor } from './auditActor.ts'
 import { normalizeBulkEpics, type BulkStream } from './bulkEpics.ts'
 import { normalizeDpBulkDates, type DpBulkDates } from './dpBulkDateSettings.ts'
 import { normalizeDpMilestoneSprints, type DpMilestoneSprintSettings } from './dpMilestoneSprintSettings.ts'
@@ -153,7 +154,7 @@ export function withModelReleaseSettings(state: AppState, next: ModelReleaseSett
   const clean = normalizeModelReleaseSettings(next)
   const { modelReleases: _dropped, ...rest } = current
   state.releaseSourceSettings = clean ? { ...rest, modelReleases: clean } : rest
-  state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'ReleaseSourceSettings', entityId: 'model-releases', detail })
+  state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'ReleaseSourceSettings', entityId: 'model-releases', detail })
   return state
 }
 // STR-32: where Pulse Check counts IEN (Capabilities, the built-in stream ECP) from — its Windchill exports (the default,
@@ -182,7 +183,7 @@ export function withIenPulseSettings(state: AppState, next: { source: IenSource;
   const clean = next.source === 'windchill' ? undefined : normalizeIenPulseSettings(next)
   const { ienPulse: _dropped, ...rest } = current
   state.releaseSourceSettings = clean ? { ...rest, ienPulse: clean } : rest
-  state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'ReleaseSourceSettings', entityId: 'ien-pulse', detail })
+  state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'ReleaseSourceSettings', entityId: 'ien-pulse', detail })
   return state
 }
 // QV-58: the streams whose Release pages show their Completed and Supported counts, and that name why they have no data.
@@ -294,7 +295,7 @@ export function withStreamSourceSettings(state: AppState, stream: string, next: 
   const all = normalizeStreamSources(list.length ? { ...others, [stream]: list } : others)
   const { streamSources: _dropped, ...rest } = current
   state.releaseSourceSettings = all ? { ...rest, streamSources: all } : rest
-  state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'ReleaseSourceSettings', entityId: `stream-sources:${stream}`, detail })
+  state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'ReleaseSourceSettings', entityId: `stream-sources:${stream}`, detail })
   return state
 }
 export const streamSourceText = (ref: StreamSourceRef) => ref.kind === 'azure' ? `Azure DevOps connection “${ref.name}” · ${(streamSourceRules.find(([value]) => value === (ref.rule ?? 'path')) ?? streamSourceRules[0])[1]}` : ref.kind === 'upload' ? `Manual upload “${ref.name}” (Import Windchill export, CSV)` : `Windchill export “${ref.name}”`

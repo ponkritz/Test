@@ -1,3 +1,4 @@
+import { auditActor } from '../auditActor'
 import { viewAsBlocked } from '../viewAs'
 import type { LinkPage } from '../broadcasts'
 import { Fragment, lazy, Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
@@ -24,20 +25,20 @@ import { MyViewsPanel } from '../components/MyViewsPanel'
 import { RoleStarterViewsPanel } from '../components/RoleStarterViews'
 import { startersBlocked } from '../roleStarters'
 import { useNow } from '../useNow'
-import { actualsLockDate, actualsLocked, defaultActualsLockDay, defaultPlanLockDay, planLockDate, planningLocked } from '../planningLock'
 import { groupOf } from '../history'
 import { fetchTeamMembers } from '../azureDevOps'
 import { HistoryPanel } from '../components/HistoryPanel'
 import type { HistoryStore } from '../useHistory'
 import { PageLayoutPanel, RememberPanel, StartViewPanel, ThemePanel } from '../components/LookAndFeel'
 import type { StartView } from '../homeTiles'
-import { EmptyState, Info, Modal, Notice, Page, Panel, Pill, SettingsSummary } from '../components/ui'
-import { formatDate, formatDateTime, formatHours, monthName } from '../format'
+import { EmptyState, Info, Modal, Notice, Page, Panel, SettingsSummary } from '../components/ui'
+import { formatHours, monthName } from '../format'
 import { utcToday } from '../businessTime'
-import { azureResources, capacityContext, capacityModel, profileKeyOf, profileOf, type CapacityRoles, normalizeCapacitySettings, normalizeProfiles, replacedCapacityValues, replacedText, resourceRows, standardHoursTotal, type StandardHourLine, type CapacitySettings, type MonthLock, type ResourceProfile, type SharedTimeRule } from '../capacity'
+import { azureResources, capacityContext, capacityModel, profileKeyOf, profileOf, type CapacityRoles, normalizeCapacitySettings, normalizeProfiles, replacedCapacityValues, replacedText, resourceRows, standardHoursTotal, type StandardHourLine, type CapacitySettings, type ResourceProfile, type SharedTimeRule } from '../capacity'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import type { GitStorage } from '../useGitStorage'
 import { GitSyncBar } from '../components/GitStorage'
+import { MonthLocksPanel } from '../components/MonthLocksPanel'
 import { RetiredFilesPanel } from '../components/RetiredFiles'
 import { AzureViewsGitPanel } from '../components/AzureViewsGit'
 import { AzureConnections } from '../components/AzureConnections'
@@ -106,7 +107,6 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
   const recordsEnv = useRecordsSetupEnv()
   // BKL-57: the Features that track hours per User Story (story-hours.json).
   const storyHours = useStoryHoursStore()
-  const [reason, setReason] = useState('Approved operational extension')
   const [capacityMessage, setCapacityMessage] = useState('')
   const [capacityEdit, setCapacityEdit] = useState<CapacityPart | null>(null)
   const capacity = capacityContext(store.state)
@@ -142,7 +142,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
   const counted = monthModel.people.filter((person) => person.name !== 'Unassigned')
   const sumOf = (pick: (person: typeof counted[number]) => number) => counted.reduce((sum, person) => sum + pick(person), 0)
   const removedNames = Object.entries(profiles).filter(([, profile]) => profile.removed).map(([name]) => name).sort((a, b) => a.localeCompare(b))
-  const unmapped = resources.filter((person) => !profiles[person.name]?.region).map((person) => person.name)
+  const unmapped = resources.filter((person) => !profileOf(person.name, capacity)?.region).map((person) => person.name)
   const names = resources.map((person) => person.name)
 
   // Managers typed in by name because they have no Time Writing Tasks (not on the board): offered to everyone too.
@@ -176,7 +176,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
   const noteOf = (person: typeof allResources[number]) => person.months ? `${person.months} ${person.months === 1 ? 'month' : 'months'} · ${person.firstMonth === person.lastMonth ? shortMonthName(person.firstMonth) : `${shortMonthName(person.firstMonth)} – ${shortMonthName(person.lastMonth)}`}`
     : `${teamNames.has(person.name) || person.sources.includes('team') ? 'Team member' : 'Assigned To in Azure DevOps'} · no Time Writing yet`
   const entryOf = (name: string, inAzure: boolean, note?: string): PersonEntry => {
-    const profile = profiles[name] ?? {}, email = emailOf(name)
+    const profile = profileOf(name, capacity) ?? {}, email = emailOf(name)
     return { name, email, emailSaved: Boolean(email) && !emailOfName.has(name), roles: appRolesOf(email), grants: email ? access.policy?.grants?.[email] ?? [] : [], profile, status: personStatus(profile, inAzure, utcToday()), note }
   }
   const listedNames = new Set(resources.map((person) => person.name))
@@ -188,7 +188,9 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
   // PAL-02: the person's work email (by name) and Azure DevOps name (by email) for the log entries.
   const nameOfEmail = new Map([...emailOfName.entries()].map(([name, email]) => [email, name] as const))
   const named = { emailOf: (name: string) => emailOf(name), nameOf: (email: string) => nameOfEmail.get(email) }
-  const audit = (entity: string, entityId: string, detail: string) => store.update((draft) => { draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity, entityId, detail: detail.slice(0, 2000) }); return draft })
+  const audit = (entity: string, entityId: string, detail: string) => store.update((draft) => { draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity, entityId, detail: detail.slice(0, 2000) }); return draft })
+  // CAP-68: a profile saved under another spelling of the name is changed there, never written a second time.
+  const savedAs = (name: string) => profileKeyOf(name, capacity) ?? name
   const profilesNow = () => normalizeProfiles(store.state.resourceProfiles)
   // CON-131: access.save checks the Tool Owner rule (CON-93) and that the saver keeps “Manage access”; PAL-04: one commit.
   async function saveRoles(chosenFor: { name: string; email?: string }[], chosen: Role[]) {
@@ -202,7 +204,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
   async function savePeopleProfiles(names: string[], patch: Partial<ResourceProfile>, detail: string) {
     if (peopleReason) throw new Error(peopleReason)
     const base = profilesNow()
-    await git.savePeople({ message: `People & access: ${detail}`, profiles: { base, mine: patchProfiles(base, names, patch) }, ...named })
+    await git.savePeople({ message: `People & access: ${detail}`, profiles: { base, mine: patchProfiles(base, names.map(savedAs), patch) }, ...named })
     audit('Resource', names.length === 1 ? names[0] : `${names.length} people`, detail)
   }
   // CAP-59, PAL-04: the drawer, Mark as left… and Not part of the team — the profile and the roles in ONE commit.
@@ -210,7 +212,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
     const changesProfile = Object.keys(patch).length > 0
     if (changesProfile && peopleReason) throw new Error(peopleReason)
     const base = profilesNow()
-    const profilesPart = changesProfile ? { profiles: { base, mine: patchProfiles(base, [person.name], patch) } } : {}
+    const profilesPart = changesProfile ? { profiles: { base, mine: patchProfiles(base, [savedAs(person.name)], patch) } } : {}
     const roles = chosen ? setRolesFor(access.policy ?? defaultPolicy(access.email), [person], chosen) : null
     // RIN-03: the person's own Insights rights, in the same access.json save (and commit) as their roles.
     const granted = given && person.email ? withGrants(roles?.policy ?? access.policy ?? defaultPolicy(access.email), person.email, given) : null
@@ -261,17 +263,9 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
     store.update((draft) => {
       const now = new Date().toISOString()
       draft.capacitySettings = normalizeCapacitySettings(change(normalizeCapacitySettings(draft.capacitySettings)))
-      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: now, actor: 'u-owner', action: 'Update', entity: 'PeriodControl', entityId: month, detail: reason ? `${detail} — ${reason}` : detail })
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: now, actor: auditActor(), action: 'Update', entity: 'PeriodControl', entityId: month, detail })
       return draft
     })
-  }
-  function setMonthLock(patch: Partial<MonthLock>, detail: string) {
-    setLocks((settings) => {
-      const current = settings.monthLocks?.[month] ?? {}
-      const next: MonthLock = { ...current, ...patch, ...(reason ? { reason } : {}), updatedAt: new Date().toISOString(), updatedBy: access.email || 'Settings' }
-      for (const key of Object.keys(patch) as (keyof MonthLock)[]) if (patch[key] === undefined) delete next[key]
-      return { ...settings, monthLocks: { ...(settings.monthLocks ?? {}), [month]: next } }
-    }, detail)
   }
 
   // CAP-41/42: the custom calculation profiles and the default profile, shared in Git and audited.
@@ -279,7 +273,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
     if (only?.blocked) return // SET-53: View as — a ⚙ pop-up is read only, nothing is written
     store.update((draft) => {
       draft.capacitySettings = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), calculationProfiles: profiles, defaultProfileId: defaultId, defaultChosenWithV3: true })
-      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: 'calculation-profiles', detail: detail.slice(0, 2000) })
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'CapacitySettings', entityId: 'calculation-profiles', detail: detail.slice(0, 2000) })
       return draft
     })
   }
@@ -290,7 +284,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
     store.update((draft) => {
       const next = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), standardHours: lines })
       draft.capacitySettings = next
-      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: 'standard-hours', detail: `Standard Hours ${standardHoursTotal(next.standardHours)}h: ${(next.standardHours ?? []).map((line) => `${line.label} ${line.hours}h`).join(', ') || 'none'}`.slice(0, 2000) })
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'CapacitySettings', entityId: 'standard-hours', detail: `Standard Hours ${standardHoursTotal(next.standardHours)}h: ${(next.standardHours ?? []).map((line) => `${line.label} ${line.hours}h`).join(', ') || 'none'}`.slice(0, 2000) })
       return draft
     })
   }
@@ -300,7 +294,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
     if (only?.blocked) return // SET-53: View as — a ⚙ pop-up is read only, nothing is written
     store.update((draft) => {
       draft.capacitySettings = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), profileTerms: terms })
-      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: 'profile-terms', detail: detail.slice(0, 2000) })
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'CapacitySettings', entityId: 'profile-terms', detail: detail.slice(0, 2000) })
       return draft
     })
   }
@@ -310,7 +304,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
     if (only?.blocked) return // SET-53: View as — a ⚙ pop-up is read only, nothing is written
     store.update((draft) => {
       draft.capacitySettings = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), bucketRules: rules })
-      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: 'bucket-rules', detail: detail.slice(0, 2000) })
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'CapacitySettings', entityId: 'bucket-rules', detail: detail.slice(0, 2000) })
       return draft
     })
   }
@@ -320,7 +314,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
     if (only?.blocked) return // SET-53: View as — a ⚙ pop-up is read only, nothing is written
     store.update((draft) => {
       draft.capacitySettings = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), insightThresholds: thresholds })
-      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: 'insight-thresholds', detail: detail.slice(0, 2000) })
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'CapacitySettings', entityId: 'insight-thresholds', detail: detail.slice(0, 2000) })
       return draft
     })
   }
@@ -331,7 +325,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
     if (only?.blocked || access.viewingAs || !can('capacity.rules')) return
     store.update((draft) => {
       draft.capacitySettings = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), connectionSpeed: thresholds })
-      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: 'connection-speed', detail: detail.slice(0, 2000) })
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'CapacitySettings', entityId: 'connection-speed', detail: detail.slice(0, 2000) })
       return draft
     })
   }
@@ -346,7 +340,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
     store.update((draft) => {
       const next = applyCapacityPart(draft.capacitySettings, part, input)
       draft.capacitySettings = next.settings
-      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: now, actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: 'capacity', detail: next.detail })
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: now, actor: auditActor(), action: 'Update', entity: 'CapacitySettings', entityId: 'capacity', detail: next.detail })
       return draft
     })
     setCapacityMessage(`${settingsCatalogue[part].label} saved here. Save to Git (bar below) so everyone gets it.`)
@@ -358,7 +352,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
     const now = new Date().toISOString()
     store.update((draft) => {
       draft.capacitySettings = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), sharedTime: rules })
-      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: now, actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: 'shared-time', detail })
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: now, actor: auditActor(), action: 'Update', entity: 'CapacitySettings', entityId: 'shared-time', detail })
       return draft
     })
     setCapacityMessage(`${detail}. Save to Git (bar above) so everyone gets it.`)
@@ -462,23 +456,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
       // Thresholds: the Insight thresholds (CAP-47); the Overloaded / Has capacity bands stay with the capacity settings.
       thresholds: <>{gitBar}<InsightThresholdsPanel settings={capacity} canEdit={can('capacity.rules')} onSave={saveInsightThresholds} />{/* SPD-05: below the Insight thresholds. */}<ConnectionSpeedThresholdsPanel settings={capacity} onSave={saveSpeedThresholds} viewingAs={Boolean(access.viewingAs)} /></>,
       // Month locks (MON-21…MON-24).
-      locks: <Panel eyebrow="MONTH LOCKS" title={`Locks of ${monthName(month)}`} info={<ul><li>Each month has a last day for its plan and one for its actuals. It locks after midnight UTC.</li><li>Without a date of its own, a month uses the default days below.</li><li>Lock now locks a month early. Set a later last day to reopen it.</li></ul>}>
-        <GitSyncBar git={git} />
-        <div className="lock-defaults">
-          <label>Last day to update the plan<input type="number" min={1} max={28} value={capacity.planLockDay ?? defaultPlanLockDay} onChange={(event) => { const day = Number(event.target.value); if (day >= 1 && day <= 28) setLocks((settings) => ({ ...settings, planLockDay: day }), `Default planning lock day = ${day}`) }} /><small className="muted">of the month (every month without its own date); locked from the next day</small></label>
-          <label>Last day to update actuals<input type="number" min={1} max={28} value={capacity.actualsLockDay ?? defaultActualsLockDay} onChange={(event) => { const day = Number(event.target.value); if (day >= 1 && day <= 28) setLocks((settings) => ({ ...settings, actualsLockDay: day }), `Default actuals lock day = ${day}`) }} /><small className="muted">of the next month; locked from the next day</small></label>
-        </div>
-        <label>Reason for change<textarea value={reason} onChange={(event) => setReason(event.target.value)} /></label>
-        {([['planning', 'Planning', planLockDate(capacity, month), planningLocked(capacity, month, lockNow), 'planOn', 'planLocked'], ['actuals', 'Actuals', actualsLockDate(capacity, month), actualsLocked(capacity, month, lockNow), 'actualsOn', 'actualsLocked']] as const).map(([kind, label, date, locked, dateKey, flagKey]) => {
-          const own = capacity.monthLocks?.[month]
-          return <div className="control-card" key={kind}><div><strong>{label} of {monthName(month)}</strong><p>Last day to update: {formatDate(date)}{own?.[dateKey] ? ' (date of this month)' : ' (default)'}{own?.[flagKey] ? ' · locked early' : ''}</p>{own?.updatedAt && <p className="muted">Last change of this month: {own.updatedBy || 'unknown'}, {formatDateTime(own.updatedAt)}{own.reason ? ` — ${own.reason}` : ''}</p>}</div>
-            <Pill tone={locked ? 'locked' : 'open'}>{locked ? 'Locked' : 'Open'}</Pill>
-            <label>Last day to update<input type="date" aria-label={`${label} last day to update of ${monthName(month)}`} value={date} onChange={(event) => event.target.value && setMonthLock({ [dateKey]: event.target.value }, `${label} of ${month} locks after ${event.target.value}`)} /></label>
-            {own?.[dateKey] && <button type="button" className="ghost" onClick={() => setMonthLock({ [dateKey]: undefined }, `${label} of ${month}: default lock date`)}>Use default</button>}
-            <button type="button" className="primary" onClick={() => setMonthLock({ [flagKey]: own?.[flagKey] ? undefined : true }, `${label} of ${month} ${own?.[flagKey] ? 'no longer locked early' : 'locked now'}`)}>{own?.[flagKey] ? 'Undo early lock' : 'Lock now'}</button>
-          </div>
-        })}
-      </Panel>,
+      locks: <MonthLocksPanel capacity={capacity} month={month} now={lockNow} git={git} by={access.email} onSave={setLocks} />,
     } as Record<string, ReactNode>,
     resources: {
       people: <PeoplePanel entries={peopleEntries} names={names} outside={outside} defaultRole={access.policy?.defaultRole ?? null} defaultJoinedOn={capacity.defaultJoinedOn} accessReason={accessReason} accessOnly={accessOnly}

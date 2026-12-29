@@ -798,7 +798,7 @@ Each month has a last day for the plan and a last day for the actuals; after it,
 
 - **Plan lock:** by default after the 5th of the month; then only Actual can change.
 - **Actuals lock:** by default after the 4th of the next month; then the month is locked.
-- **Month locks:** the days, and locking a month early, are set in Admin → Capacity & time → Month locks.
+- **Month locks:** the days, and locking a month early, are set in Admin → Capacity & time → Month locks. Each change of a month needs a reason.
 - **Everywhere:** the lock holds on every page that writes month hours.
 - **Selected month:** the month you chose, the same on every page. Team Capacity, Pulse Check and the Release pages have it beside **Period**; other pages in the top bar.
 
@@ -2150,7 +2150,7 @@ Large pages can be converted to **row files** (see below). On such a page **Edit
 
 - **Hide row** (in the drawer, or **Hide** in the table) takes a row out of the table, the charts, the exports and the dashboards for everyone. It stays in Git with its ID and a History entry.
 - Tick **Show hidden rows (n)** to see them greyed; **Show row** brings one back.
-- Only the **Tool Owner** deletes a hidden row for good, with **Delete row…**. Its ID is never given again.
+- Only the **Tool Owner** deletes a hidden row for good, with **Delete row…**. Its ID is never given again. A row someone else changed meanwhile is kept: reload the page first.
 
 ### The page menu (⋯)
 

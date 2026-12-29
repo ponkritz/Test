@@ -591,6 +591,14 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-CON-174 The desktop app asks before a new Windchill host** — Req CON-268, DSK-17 — L1 `shared-write-guards.test.mjs` ("CON-268: the desktop app asks once before a Windchill host gets the Windows sign-in, and remembers only an Allow (TC-CON-174)"). Desktop check: fetch from a Windchill host for the first time. Choose Not now: the fetch says that the host is not allowed. Fetch again and choose Allow: the search runs, and the next fetch does not ask.
 
+**TC-CON-175 Only who may manage access changes the roles** — Req CON-131 — L1 `admin-access-rows.test.mjs` ("TC-CON-175: only who may manage access now changes the roles; the first roles file can still be set up"). Expected: A person without Manage access cannot give it to themselves.
+
+**TC-CON-176 The roles kept belong to one repository** — Req CON-101 — L1 `admin-access-rows.test.mjs` ("TC-CON-176: the roles kept in the browser belong to one repository"). Expected: Another repository never gets the roles of the first; until its own are read the app is read-only.
+
+**TC-CON-177 The shared setup files are guarded in Git storage** — Req CON-269 — L1 `admin-access-rows.test.mjs` ("TC-CON-177: the shared Feature setup, Epic setup and role starter views are refused without the right, before any request"). Expected: Without the right nothing is sent.
+
+**TC-CON-178 A recorded change names the person** — Req CON-270 — L1 `admin-access-rows.test.mjs` ("TC-CON-178: a recorded change names the signed-in person"). Expected: No entry has a fixed name.
+
 **TC-CON-111 "Also save a copy to Git" for Download HTML in Conduct** — Req CON-151, PIR-188, PIR-47 — L1 `pi-meeting-arrange.test.mjs` ("CON-151 (D5): Download HTML in Conduct asks before the Git copy — \"Also save a copy to Git\", ticked by default, off and disabled with the reason where the copy cannot be saved (TC-CON-111)"): the box applies to Download HTML only, not to Download .pptx; the copy is written only when ticked; E2E `pi-meeting-arrange.e2e.mjs` (TC-PIR-187: ticked by default, that download keeps one copy in Git; unticked, the next download saves none and the page says "No copy saved to Git (“Also save a copy to Git” was not ticked).") ; browser check: in View as or without Git storage the box is unticked and disabled, with the reason next to it.
 
 **TC-CON-112 Backlog Health lists Time Writing items, not counted** — Req CON-152, CON-40 — L1 `time-writing-sprint.test.mjs` ("CON-152: Backlog Health lists Time Writing items in In older Sprints and Unassigned after the counted rows, marked in the export, and leaves them out of the counts (TC-CON-112)", "ATM-33, CON-152: splitCounted keeps the order and parts the listed rows into counted and Time Writing (not counted); the note and the marker"): the CSV and Export Work Item Type read "… · Time Writing · not counted"; E2E `time-writing-sprint.e2e.mjs` ("TC-BKL-50: …"): the In older Sprints tile shows 1 with "+ 2 Time Writing, not counted"; the tab reads "In older Sprints (1)"; #220 and #221 come after #210 with the pill "Time Writing · not counted"; the table count reads "1 item (+ 2 Time Writing, not counted)"; browser check: the tile turns red only for counted rows; Export CSV carries the marker in Work Item Type.
@@ -801,7 +809,9 @@ Cases marked **UAT** are also run in acceptance testing.
   - An existing month Task that is reused is not tagged.
   - With planning open (or extended in Settings), nothing is tagged.
 
-**TC-MON-09 Period control** — Req MON-21, MON-23 — E2E `shell.e2e.mjs` ("TC-MON-09: Period control shows each month's own plan and actuals lock dates and locks a month early"); browser check with Git storage: set the default days to 5 and 4: the fields read "Last day to update the plan" and "Last day to update actuals". November planning shows "Last day to update: 5 Nov (default)" (open on 5 November, Locked from 6 November), actuals "4 Dec". For November set a date of its own, Use default, Lock now and Undo early lock. Save to Git and open on another computer: the same locks show.
+**TC-MON-09 Period control** — Req MON-21, MON-23 — E2E `shell.e2e.mjs` ("TC-MON-09: Period control shows each month's own plan and actuals lock dates and locks a month early"); browser check with Git storage: choose **Edit default days…** and set 5 and 4: the summary reads "Last day to update the plan" and "Last day to update actuals". November planning shows "Last day to update: 5 Nov (default)" (open on 5 November, Locked from 6 November), actuals "4 Dec". For November use **Edit last day…** (also **Use default day**), **Lock now…** and **Undo early lock…**, each with a reason. Save to Git and open on another computer: the same locks show.
+
+**TC-MON-14 A month lock is changed with its reason** — Req MON-21, MON-23 — L1 `admin-access-rows.test.mjs` ("TC-MON-14: a change of a month lock needs its reason, and lock days are checked before they are saved") ; E2E `shell.e2e.mjs` ("TC-MON-09: Period control shows each month's own plan and actuals lock dates and locks a month early"). Expected: Without a reason, or with a day outside 1 to 28, nothing is saved.
 
 **TC-MON-10 Month locks over the month change and in Git** — Req MON-06, MON-07, MON-22, MON-24 — L1 `planning-lock.test.mjs` ("month locks: by default November planning locks after 5 November and November actuals after 4 December…", "month locks reset when the month rolls over…", "month locks: each month can have its own dates…", "month locks are kept with the capacity settings in the Git planning data…"); browser check: keep Monthly Time Writing open over midnight at a lock date — the pill changes within a minute.
 
@@ -1685,6 +1695,8 @@ browser check: group the one-member Time Writing table by Type: each group row s
 **TC-CAP-86 Locked figures come back whole** — Req CAP-43, DSH-16 — L1 `capacity-one-person.test.mjs` ("CAP-43: locked figures keep every field when read back (standard deductions, formula figures, ad-hoc hours)") ; L1 `capacity-one-person.test.mjs` ("DSH-16, CAP-43: a locked month never gives a negative line; its hours stay the locked ones"). Expected: the saved record equals the figures locked; no negative hours.
 
 **TC-CAP-87 Zero, blank and missing** — Req CAP-11, CAP-63, CAP-73, CAP-55, OV-14 — L1 `capacity-one-person.test.mjs` ("CAP-11, CAP-63: a holiday with 0 h recorded or planned counts 0 h; one working day only when nothing is entered") ; L1 `capacity-one-person.test.mjs` ("CAP-55: IF with a missing test gives blank, not the else part") ; L1 `capacity-one-person.test.mjs` ("OV-14: a month without figures breaks a run of overloaded months"). Expected: 0 h stays 0 h; a blank test gives a blank; January, March and April are not three months in a row.
+
+**TC-CAP-88 A profile under another spelling** — Req CAP-58, CAP-68 — L1 `admin-access-rows.test.mjs` ("TC-CAP-88: People finds and saves a profile under the spelling it is kept in"). Expected: People shows its region, role and dates and changes the same profile.
 
 **TC-CAP-61 Team Capacity over a period adds up its months** — Req CAP-92, CAP-91 — L1 `team-capacity-period.test.mjs` ("CAP-92: a range of whole months is the sum of its months, per person, in the total and in the tiles"; "CAP-92: utilization and the statuses are worked out again from the sums, and the status filters apply after the sums"; "CAP-92: whole months only — a month only partly in a Date range is left out, not pro-rated (TC-CAP-61)"; "CAP-92: a Date range without a whole month counts nothing and says so (TC-CAP-61)"; "CAP-92: a PI counts its whole months, the same as their sum"; "CAP-91: Selected month stays as before — one whole month is that month exactly"; "CAP-92: Actuals not completed over a period — a person flagged in a month of the period whose check is open")
 - Pre: synthetic items with Tasks in October, November and December; a joiner from 16 November.
@@ -3376,6 +3388,10 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 **TC-OND-59 Export PDF of an On-Demand Dashboard** — Req OND-68, OND-69, OND-70 — browser check: on a dashboard with two KPI tiles and blocks on two tabs, the page ⋯ → Export PDF… lists the tiles (KPI card) and each block with its tab; All exports every tile and block, whatever tab is open, with "Period: 2026 (whole year) · Category: Scrap." when filtered; a block over a page in Sample carries "Sample data" in the footer.
 
 **TC-OND-219 A long, wide table is printed whole** — Req OND-70 — E2E `pdf-export.e2e.mjs` ("TC-OND-219: a long, wide table is printed whole — every row and column, over as many pages as it needs"). A pivot table of 80 rows and 14 departments: the print view has 80 rows and the Total, no scroll box, and fits the width of the sheet.
+
+**TC-OND-220 Deleting a row someone else changed** — Req OND-33 — L1 `admin-access-rows.test.mjs` ("TC-OND-220: a row someone else changed is not deleted; one already gone is done"). Expected: Their change is kept and the reason is shown.
+
+**TC-OND-221 A row lock needs a work email** — Req OND-35 — L1 `admin-access-rows.test.mjs` ("TC-OND-221: a row lock needs a work email"). Expected: No lock is written without one.
 
 **TC-OND-61 The schedule's due times** — Req OND-78, OND-79 — L1 `standalone-html.test.mjs` ("OND-78, OND-79: the schedule — due times with a fake clock, a missed run once at the next start, read back strictly (TC-OND-61)"); browser check: a schedule Daily at a time two minutes ahead runs once at that time (Background jobs "Scheduled publish · CoNQ"), not again in the same day; with the app closed over that time it runs once at the next start.
 
@@ -7295,7 +7311,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CON-98 | TC-CON-61, TC-CON-68 |
 | CON-99 | TC-CON-61, TC-CON-68 |
 | CON-100 | TC-CON-62 |
-| CON-101 | TC-CON-63, TC-CON-64, TC-PIR-200 |
+| CON-101 | TC-CON-63, TC-CON-64, TC-PIR-200, TC-CON-176 |
 | CON-102 | TC-CON-64, TC-CON-113 |
 | CON-21, CON-22 | TC-CON-08 |
 | CON-23, CON-24 | TC-CON-09 |
@@ -7336,9 +7352,9 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | MON-11, MON-12, MON-14, MON-16, MON-17 | TC-MON-11 |
 | MON-15 | TC-MON-06 |
 | MON-20 | TC-MON-08, TC-MON-11, TC-MON-12 |
-| MON-21 | TC-MON-09 |
+| MON-21 | TC-MON-09, TC-MON-14 |
 | MON-22 | TC-MON-10, TC-MON-11 |
-| MON-23 | TC-MON-09 |
+| MON-23 | TC-MON-09, TC-MON-14 |
 | MON-24 | TC-MON-10 |
 | MON-25 | TC-MON-11, TC-MON-12, TC-MON-13 |
 | MON-26 | TC-MON-12, TC-MON-13, TC-BKL-55 |
@@ -7530,7 +7546,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CAP-55 | TC-CAP-27, TC-CAP-87 |
 | CAP-56 | TC-CAP-28 |
 | CAP-57 | TC-CAP-22, TC-CAP-29 |
-| CAP-58 | TC-CAP-30 |
+| CAP-58 | TC-CAP-30, TC-CAP-88 |
 | CAP-59 | TC-CAP-31, TC-PAL-07, TC-PAL-14 |
 | CAP-60 | TC-CAP-32, TC-UI-27, TC-PAL-04 |
 | CAP-61 | TC-CAP-33 |
@@ -7540,7 +7556,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CAP-65 | TC-CAP-36, TC-CAP-37, TC-CAP-60 |
 | CAP-66 | TC-CAP-37, TC-CAP-50, TC-CAP-60 |
 | CAP-67 | TC-CAP-36, TC-CAP-37 |
-| CAP-68 | TC-CAP-37, TC-CAP-38, TC-CAP-40, TC-CAP-41 |
+| CAP-68 | TC-CAP-37, TC-CAP-38, TC-CAP-40, TC-CAP-41, TC-CAP-88 |
 | CAP-69 | TC-CAP-37, TC-CAP-39 |
 | CAP-70 | TC-CAP-37, TC-CAP-39, TC-PAL-04 |
 | CAP-71 | TC-CAP-37, TC-CAP-42, TC-CAP-85 |
@@ -7928,9 +7944,9 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | OND-30 | TC-OND-24, TC-OND-01, TC-OND-08 |
 | OND-31 | TC-OND-26, TC-OND-27, TC-OND-33 |
 | OND-32 | TC-OND-26, TC-OND-33, TC-OND-50 |
-| OND-33 | TC-OND-28, TC-OND-33 |
+| OND-33 | TC-OND-28, TC-OND-33, TC-OND-220 |
 | OND-34 | TC-OND-29 |
-| OND-35 | TC-OND-30, TC-OND-33 |
+| OND-35 | TC-OND-30, TC-OND-33, TC-OND-221 |
 | OND-36 | TC-OND-31, TC-OND-33 |
 | OND-37 | TC-OND-32, TC-OND-33 |
 | OND-38 | TC-OND-30, TC-OND-33 |
@@ -8582,7 +8598,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CON-123 | TC-CON-78, TC-CON-79 |
 | CON-124 | TC-CON-79, TC-CON-80 |
 | CON-130 | TC-CON-90 |
-| CON-131 | TC-CON-91, TC-PAL-04 |
+| CON-131 | TC-CON-91, TC-PAL-04, TC-CON-175 |
 | CON-132 | TC-CON-92 |
 | CON-133 | TC-CON-93 |
 | CON-134 | TC-CON-94 |
@@ -8618,6 +8634,8 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CON-266 | TC-CON-172 |
 | CON-267 | TC-CON-173 |
 | CON-268 | TC-CON-174 |
+| CON-269 | TC-CON-177 |
+| CON-270 | TC-CON-178 |
 | GIT-29 | TC-GIT-24 |
 | GIT-30 | TC-GIT-25, TC-CON-79 |
 | GIT-31 | TC-GIT-26 |
@@ -9028,7 +9046,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-01 | TC-UI-76…81, TC-NAV-69, TC-NAV-67, TC-CON-168, TC-NAV-68, TC-CON-166, TC-CON-167, TC-NAV-66, TC-NAV-01…06, TC-NAV-33, TC-NAV-37, TC-UI-01, TC-UI-02, TC-UI-03, TC-CON-36, TC-CON-38, TC-NAV-38, TC-NAV-39, TC-NAV-40, TC-NAV-41, TC-NAV-42, TC-NAV-45, TC-NAV-46, TC-NAV-47, TC-NAV-48, TC-UI-09, TC-UI-10, TC-UI-11, TC-UI-12, TC-NAV-50, TC-SET-08, TC-NAV-51, TC-NAV-52, TC-NAV-53, TC-NAV-54, TC-NAV-56, TC-NAV-57, TC-UI-37, TC-UI-38, TC-NAV-65, TC-UI-68, TC-NAV-76 |
 | UC-02 | TC-STR-47, TC-CON-165, TC-STR-18, TC-STR-19, TC-STR-21, TC-STR-22, TC-STR-23, TC-STR-24, TC-STR-25, TC-STR-26, TC-STR-27, TC-STR-28, TC-STR-32, TC-STR-33, TC-STR-34, TC-STR-35, TC-STR-36, TC-STR-37, TC-STR-38, TC-STR-39, TC-CON-01…07, TC-CON-160, TC-CON-162, TC-CON-17…19, TC-CON-44, TC-CON-28, TC-NAV-02, TC-NAV-34, TC-QV-14, TC-QV-16, TC-QV-23, TC-CON-46, TC-QV-25, TC-CON-47, TC-QV-38, TC-QV-39, TC-QV-40, TC-FET-11, TC-FET-13, TC-FET-14, TC-STR-02, TC-STR-03, TC-CON-75, TC-CON-76, TC-CON-77, TC-CON-78, TC-CON-79, TC-CON-80, TC-CON-100, TC-CON-101, TC-CON-103, TC-STR-12…14, TC-STR-16, TC-CON-128, TC-CON-124…127, TC-STR-42…46 |
 | UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09, TC-FET-12, TC-FET-15, TC-FET-16 |
-| UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-MON-11, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-31, TC-BKL-33, TC-NAV-51, TC-SPD-07, TC-SPD-08, TC-MON-12, TC-MON-13, TC-BKL-55 |
+| UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-MON-11, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-31, TC-BKL-33, TC-NAV-51, TC-SPD-07, TC-SPD-08, TC-MON-12, TC-MON-13, TC-MON-14, TC-BKL-55 |
 | UC-05 | TC-FET-11, TC-FET-13, TC-FET-14, TC-SMP-05 |
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-ATM-28, TC-ATM-29, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-BKL-31, TC-BKL-32, TC-SPD-07, TC-SPD-08, TC-NAV-59 |
 | UC-07 | TC-BKL-01…09, TC-BKL-57, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-BKL-51, TC-UI-35, TC-SET-37, TC-MON-12, TC-BKL-52, TC-BKL-53, TC-BKL-54, TC-BKL-55, TC-BKL-56, TC-NAV-59 |
@@ -9044,7 +9062,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-19 | TC-INS-04, TC-CI-01, TC-CI-02, TC-CI-03, TC-CI-07, TC-CI-08, TC-CI-18, TC-DOC-03 |
 | UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04, TC-DOC-05, TC-DOC-06, TC-DOC-07, TC-DOC-13, TC-DOC-14, TC-DOC-18 |
 | UC-21 | TC-SCR-01, TC-NAV-53, TC-NAV-54, TC-NAV-55, TC-NAV-60, TC-CON-105, TC-CON-112, TC-NAV-61, TC-NAV-65 |
-| UC-22 | TC-ACC-01, TC-ACC-02, TC-CON-57, TC-CON-58, TC-CON-63, TC-CON-64, TC-CON-65, TC-CON-66, TC-PGB-06, TC-GIT-15, TC-MYD-07, TC-CON-70, TC-CON-71, TC-LST-07, TC-CON-73, TC-CON-90, TC-CON-91, TC-CON-92, TC-CON-93, TC-CON-94, TC-CON-95, TC-CON-110, TC-CON-170, TC-CON-113, TC-CON-124, TC-CON-127, TC-CON-129, TC-CON-171, TC-CON-172, TC-CON-173 |
+| UC-22 | TC-ACC-01, TC-ACC-02, TC-CON-57, TC-CON-58, TC-CON-63, TC-CON-64, TC-CON-65, TC-CON-66, TC-PGB-06, TC-GIT-15, TC-MYD-07, TC-CON-70, TC-CON-71, TC-LST-07, TC-CON-73, TC-CON-90, TC-CON-91, TC-CON-92, TC-CON-93, TC-CON-94, TC-CON-95, TC-CON-110, TC-CON-170, TC-CON-113, TC-CON-124, TC-CON-127, TC-CON-129, TC-CON-171, TC-CON-172, TC-CON-173, TC-CON-175, TC-CON-176, TC-CON-177, TC-CON-178 |
 | UC-24 | TC-PCK-01…10, TC-PSN-01…07 |
 | UC-25 | TC-WSP-01…07 |
 | UC-26 | TC-CON-102, TC-MYD-01…05, TC-MYD-38, TC-MYD-39, TC-MYD-40, TC-MYD-07, TC-MYD-08, TC-MYD-09, TC-MYD-10, TC-MYD-11, TC-MYD-15, TC-MYD-16, TC-MYD-17, TC-MYD-18, TC-MYD-19, TC-MYD-20, TC-MYD-21, TC-QV-31, TC-QV-32, TC-QV-33, TC-QV-34, TC-QV-35, TC-QV-36, TC-QV-37, TC-QV-47, TC-QV-48, TC-QV-57, TC-QV-58, TC-QV-59, TC-QV-65…69, TC-UI-17, TC-QV-82, TC-QV-86…90, TC-QV-91, TC-QV-92, TC-QV-95, TC-QV-98, TC-MYD-22, TC-MYD-23, TC-MYD-24, TC-MYD-25, TC-QV-100, TC-QV-101, TC-QV-102, TC-QV-103, TC-UI-66 |

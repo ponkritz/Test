@@ -85,8 +85,8 @@ async function capacitySummary(page) {
 }
 async function lockDays(page) {
   await openSection(page, 'Capacity & time', 'Month locks')
-  await page.getByLabel('Last day to update the plan').waitFor()
-  return { plan: await page.getByLabel('Last day to update the plan').inputValue(), actuals: await page.getByLabel('Last day to update actuals').inputValue(), state: await text(page.locator('.control-card').first()) + ' / ' + await text(page.locator('.control-card').nth(1)) }
+  await page.getByRole('button', { name: 'Edit default days…' }).waitFor()
+  return { days: await text(page.locator('.settings-summary').first()), state: await text(page.locator('.control-card').first()) + ' / ' + await text(page.locator('.control-card').nth(1)) }
 }
 async function changes(page) {
   await navigate(page, /^\W*Overview/)
@@ -151,7 +151,7 @@ test('TC-SET-33: a Tool Owner changes Standard deductions from the ⚙ of Time W
   assert.deepEqual(Object.keys(after), ['Team Holidays and Training Epic', 'Funded hours per day', 'Utilization bands', 'NPRA maximum', deductionsRow])
   assert.deepEqual(await lockDays(page), locksBefore, 'the Month locks are kept')
   const entries = (await changes(page)).filter((entry) => /Standard deductions/.test(entry))
-  assert.deepEqual(entries, ['CapacitySettings Standard deductions per person per month: travel 3h, breaks 0h, meetings 0h'], 'one entry in Latest changes, naming the setting only')
+  assert.deepEqual(entries, ['CapacitySettings Standard deductions per person per month: travel 3h, breaks 0h, meetings 0h · Unknown (no work email)'], 'one entry in Latest changes, naming the setting only')
   // Step 6: Open in Admin → closes the pop-up and opens Admin → Capacity & time on the tab Capacity.
   await navigate(page, 'Time Writing')
   const third = await openSetting(page, change(tile(page, 'Capacity'), 'Standard deductions'), 'Standard deductions', 'Time Writing')
@@ -268,11 +268,16 @@ test('TC-SET-34: the item ⚙s of Time Writing and My Tasks [Board] open Month l
   const locks = await openSetting(page, change(deadline, 'Month locks'), 'Month locks', 'Time Writing')
   await locks.getByRole('heading', { name: new RegExp(`^Locks of ${label}`) }).waitFor()
   assert.equal(await alsoUsed(locks), '', 'no “Also used by” line: Month locks count on Time Writing only')
-  assert.match(await locks.getByLabel('Last day to update the plan').inputValue(), /^\d+$/, 'the default last day to update the plan')
-  assert.match(await locks.getByLabel('Last day to update actuals').inputValue(), /^\d+$/, 'the default last day to update actuals')
-  assert.equal(await locks.getByLabel(`Planning last day to update of ${label}`).inputValue().then((value) => value.slice(0, 7)), month, 'the plan’s date of the month shown')
-  assert.equal(await locks.getByLabel(`Actuals last day to update of ${label}`).inputValue().then((value) => value.slice(0, 7)), monthKey(month, 1), 'the actuals’ date: in the next month')
-  assert.equal(await locks.getByRole('button', { name: 'Lock now', exact: true }).count(), 2)
+  assert.match(await text(locks.locator('.settings-summary')), /Last day to update the plan ?Day \d+ of the month.*Last day to update actuals ?Day \d+ of the next month/, 'the default last days')
+  await locks.getByRole('button', { name: 'Edit last day of Planning', exact: true }).click()
+  const planDate = page.getByRole('dialog', { name: `Last day of planning, ${label}` })
+  assert.equal(await planDate.getByLabel(`Planning last day to update of ${label}`).inputValue().then((value) => value.slice(0, 7)), month, 'the plan’s date of the month shown')
+  await planDate.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await locks.getByRole('button', { name: 'Edit last day of Actuals', exact: true }).click()
+  const actualsDate = page.getByRole('dialog', { name: `Last day of actuals, ${label}` })
+  assert.equal(await actualsDate.getByLabel(`Actuals last day to update of ${label}`).inputValue().then((value) => value.slice(0, 7)), monthKey(month, 1), 'the actuals’ date: in the next month')
+  await actualsDate.getByRole('button', { name: 'Cancel', exact: true }).click()
+  assert.equal(await locks.getByRole('button', { name: 'Lock now…', exact: true }).count(), 2)
   assert.equal(await locks.getByLabel('Travel (h)').count(), 0, 'no other setting')
   await closeSetting(page, locks, 'Change Month locks')
   // Step 2: the Leave and holidays block (ACT-38: the holidays are shown there only) → Holidays and common activities,
@@ -562,18 +567,16 @@ test('TC-SET-39: View as a Team Member shows no ⚙; View as a role with the rig
   const locks = await openSetting(page, change(page.locator('.act-tile-deadline'), 'Month locks'), 'Month locks', 'Time Writing')
   assert.equal(await text(locks.locator('.setting-read-only')), 'Viewing as the role Admin: read only — nothing is saved to Git.')
   assert.equal(await locks.locator('fieldset.plain-fieldset:disabled').count(), 1, 'the editor is in a disabled fieldset')
-  const lockNow = locks.getByRole('button', { name: 'Lock now', exact: true })
+  const lockNow = locks.getByRole('button', { name: 'Lock now…', exact: true })
   assert.equal(await lockNow.count(), 2)
-  for (let index = 0; index < 2; index++) assert.equal(await lockNow.nth(index).isDisabled(), true, 'Lock now is disabled')
-  const planDay = locks.getByLabel('Last day to update the plan'), actualsDay = locks.getByLabel('Last day to update actuals')
-  assert.equal(await planDay.isDisabled(), true, 'the lock day of the plan is disabled')
-  assert.equal(await actualsDay.isDisabled(), true, 'the lock day of the actuals is disabled')
+  for (let index = 0; index < 2; index++) assert.equal(await lockNow.nth(index).isDisabled(), true, 'Lock now… is disabled')
+  assert.equal(await locks.getByRole('button', { name: 'Edit default days…' }).isDisabled(), true, 'the default days cannot be edited')
   assert.equal(await locks.locator('.page-settings-body').locator('input, textarea, select, button').evaluateAll((list) => list.filter((control) => !control.matches(':disabled')).length), 0, 'no control of the editor can be used')
   const shownBefore = await text(locks.locator('.page-settings-body'))
   await lockNow.first().click({ force: true })
-  await lockNow.first().dispatchEvent('click')
+  assert.equal(await page.getByRole('dialog', { name: /^Lock planning of / }).count(), 0, 'no pop-up opens')
   assert.equal(await text(locks.locator('.page-settings-body')), shownBefore, 'a click on the disabled Lock now changes nothing')
-  assert.equal(await planDay.inputValue(), locksBefore.plan); assert.equal(await actualsDay.inputValue(), locksBefore.actuals)
+  assert.equal(await text(locks.locator('.settings-summary').first()), locksBefore.days)
   await closeSetting(page, locks, 'Change Month locks')
   // Step 4: Exit View as — the saved values are those of Pre and Changes has no new entry.
   await page.locator('.view-as-banner').getByRole('button', { name: 'Exit View as' }).click()

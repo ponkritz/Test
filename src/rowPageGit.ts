@@ -1,7 +1,8 @@
-import { GitConflictError, deleteFileAt, listEntries, readTextFile, siblingConfig, writeTextFile, type Fetch, type GitConfig, gitFetch } from './gitStorage.ts'
-import { stampMessage } from './gitSaveQueue.ts'
+import { GitConflictError, deleteFileAt, fileSha, listEntries, readTextFile, siblingConfig, writeTextFile, type Fetch, type GitConfig, gitFetch } from './gitStorage.ts'
+import { retryTransient, stampMessage } from './gitSaveQueue.ts'
 import { commitFiles, readBlobs, readTree, type CommitFile } from './gitTrees.ts'
 import { stemFilePath } from './pageFiles.ts'
+import { blobSha } from './planningSplit.ts'
 import { pageGoneText } from './pageFilesGit.ts'
 import { newRowKey, parseOnDemandPage, rowKeyPattern, type OnDemandPage, type OnDemandRow } from './onDemand.ts'
 import { assembleRowPage, convertedFiles, counterPath, diffPages, isMovedMarker, keyOfRowFile, pageFolder, pageJsonPath, parseCounter, rowFilePath, serializeCounter, serializeHead, serializeRow } from './rowFiles.ts'
@@ -148,7 +149,20 @@ export async function readLocks(lockConfig: GitConfig, token: string, pageId: st
 // Edit: the row's lock taken — created when there is none (GitHub refuses to create a file that exists), else taken
 // over when it is the person's own or expired (an update of the version read: two takeovers cannot both win). ok false:
 // someone else holds it (the lock read back, to say who and since when).
+// OND-33: one row's file removed at the version read here (its text), else as the row is written. False answers of GitHub
+// (gone, or another version) are told apart by looking at the file again: gone is done, another version is refused.
+export async function removeRow(target: GitConfig, token: string, row: OnDemandRow, readText: string | null, message: string, fetchImpl: Fetch = gitFetch) {
+  if (!row.key) throw new Error('Not deleted: this row has no file in Git yet. Reload the page and delete it again.')
+  const sha = await blobSha(readText ?? serializeRow(row))
+  await retryTransient(async () => {
+    if (await deleteFileAt(target, token, sha, message, fetchImpl)) return
+    if (await fileSha(target, token, fetchImpl)) throw new Error('Not deleted: someone else changed this row after you opened the page, so their change is kept. Reload the page to see it, then delete it again.')
+  }, target.path)
+}
+
 export async function takeLock(lockConfig: GitConfig, token: string, pageId: string, key: string, who: { by: string; name: string; session: string }, now: number, timeoutMs: number, fetchImpl: Fetch = gitFetch): Promise<{ ok: true; lock: RowLock; sha: string } | { ok: false; lock: RowLock | null }> {
+  // OND-35: the lock names a person by work email; a lock without one is read as no lock and would protect nothing.
+  if (!who.by.includes('@')) throw new Error('Not locked: read your work email from your token (My settings) to edit rows of this page.')
   const target = at(lockConfig, lockPath(pageId, key))
   const lock = newLock(who, now, timeoutMs)
   const message = `Lock ${key} of ${pageId} (${who.by})`

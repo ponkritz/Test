@@ -1,3 +1,4 @@
+import { auditActor } from '../auditActor'
 import { useEffect, useRef, useState } from 'react'
 import type { AzureConnectionProfileSummary } from '../azureCredentials'
 import { bulkSharedBlocked } from '../bulkEpics'
@@ -39,7 +40,7 @@ export function DpBulkDatesPanel({ store, profiles, canManage, git, stream = 'DP
       const value = Object.keys(stored).length ? stored : undefined
       if (stream === 'DP') state.releaseSourceSettings = { ...settings, dpBulkDates: value }
       else { const map = { ...(settings.dpBulkDatesByStream ?? {}) }; if (value) map[stream] = value; else delete map[stream]; state.releaseSourceSettings = { ...settings, dpBulkDatesByStream: Object.keys(map).length ? map : undefined } }
-      state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'ReleaseSourceSettings', entityId: `bulk:${stream}:dates`, detail: `${stream === 'DP' ? 'DP' : name} bulk creation dates (shared): Start date from ${next.start}, Target date from ${next.target}` })
+      state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'ReleaseSourceSettings', entityId: `bulk:${stream}:dates`, detail: `${stream === 'DP' ? 'DP' : name} bulk creation dates (shared): Start date from ${next.start}, Target date from ${next.target}` })
       return state
     })
     setPending(next)

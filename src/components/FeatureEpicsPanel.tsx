@@ -1,3 +1,4 @@
+import { auditActor } from '../auditActor'
 import { streamLabel } from '../streams'
 import { useState } from 'react'
 import type { AzureWorkItem } from '../domain'
@@ -23,7 +24,7 @@ export function FeatureEpicsPanel({ store, items, canManage, fixed }: { store: P
     const map = { ...(settings.featureEpics ?? {}) }
     if (next.length) map[stream] = next; else delete map[stream]
     state.releaseSourceSettings = { ...settings, featureEpics: Object.keys(map).length ? map : undefined }
-    state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'ReleaseSourceSettings', entityId: `epics:${stream}`, detail: next.length ? `${stream} Features matched in Epics ${next.map((id) => `#${id}`).join(', ')}` : `${stream} Features matched across the whole board` })
+    state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'ReleaseSourceSettings', entityId: `epics:${stream}`, detail: next.length ? `${stream} Features matched in Epics ${next.map((id) => `#${id}`).join(', ')}` : `${stream} Features matched across the whole board` })
     return state
   })
   const body = <>

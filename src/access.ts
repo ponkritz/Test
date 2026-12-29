@@ -418,6 +418,8 @@ export function toolOwnerChange(before: AccessPolicy | null, after: AccessPolicy
 // Tool Owner changes who holds the stream mapping, and one must remain) and "a policy may not lock its editor out".
 // '' when the change may be saved, else why not ("Not saved: …").
 export function accessChangeProblem(before: AccessPolicy | null, after: AccessPolicy, email: string): string {
+  // CON-131: only who may manage access now changes the roles; before is null while the first roles file is set up.
+  if (before && email && !rightsFor(before, email).actions.has('access.manage')) return 'Not saved: only people with “Manage access” can change the access roles.'
   const owner = toolOwnerChange(before, after, email)
   if (owner) return `Not saved: ${owner}`
   if (!keepsManager(after, email)) return email ? `Not saved: ${email} would lose “Manage access”. Keep a role with it for yourself (e.g. Admin).` : 'Not saved: no email is set on your Time Writing connection, so the app cannot check that you keep “Manage access”.'

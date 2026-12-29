@@ -1,3 +1,4 @@
+import { auditActor, setAuditActor } from './auditActor'
 import { askTab } from './askedTab'
 import type { SnapshotBase } from './pulseSnapshotSave'
 import { pageTabList, type PageTabEntry } from './pageTabList'
@@ -188,6 +189,8 @@ export default function App() {
   // GIT-22: the app user named in every commit the app writes — the display name Azure DevOps gives for the work email
   // and the work email itself (none while viewing as someone else: nothing is saved then).
   const saverName = my.self.me.email ? my.self.me.name ?? '' : '', saverEmail = azure.isSample ? '' : azure.creatorEmail
+  // The changes of the planning data name the same person (auditActor.ts).
+  useEffect(() => { setAuditActor({ name: saverName, email: saverEmail }) }, [saverName, saverEmail])
   useEffect(() => { setCommitSaver(access.viewingAs ? {} : { name: saverName, email: saverEmail }) }, [access.viewingAs, saverName, saverEmail])
   // GIT-29…GIT-38: Load everything and Load latest Release Details, and the Streams update prompt (useLoadJobs.ts).
   const { startJob, streamsRun, setStreamsRun, loadRunning, streamsSkipped, setStreamsSkipped, streamsDue } = useLoadJobs({ git, azure, windchill, access, setupSynced, startersRef, reloadFeatureSetup: () => featureSetup.reload(), reloadCustomStreams: () => customStreams.reload(true) })
@@ -600,11 +603,11 @@ export default function App() {
   const recordsEnv: RecordsSetupEnv = {
     store: recordsSetup, by: saverName,
     blocked: access.viewingAs ? 'Viewing as someone else: read only — nothing is saved.' : azure.isSample || git.isSample ? 'Synthetic sample data is loaded. Saving to Git is disabled.' : !git.connected ? 'Connect Git storage (My settings → Connections) to change the setup: it is shared with the team through Git.' : git.readOnly ? 'View only: your Git token can read but not save.' : writeBlockedReason(access.readOnly, access.can('storage.shared') ? [] : ['storage.shared'], 'in Git'),
-    addAudit: (detail) => store.addAudit({ actor: 'u-owner', action: 'Records setup', entity: 'Records setup', entityId: 'records-setup.json', detail }),
+    addAudit: (detail) => store.addAudit({ actor: auditActor(), action: 'Records setup', entity: 'Records setup', entityId: 'records-setup.json', detail }),
     // RCF-06: the fields of each kind — changed by the holders of its manage permission, in its own data file.
     git, viewingAs: Boolean(access.viewingAs), isSample: azure.isSample || git.isSample, manage: manageOf, people: my.people,
     manageBlocked: (kind) => writeBlockedReason(access.readOnly, manageOf[kind] ? [] : [`${kind}.manage` as const], 'in Git'),
-    addFieldsAudit: (kind, detail) => store.addAudit({ actor: 'u-owner', action: 'Record fields', entity: 'Record fields', entityId: kind, detail }),
+    addFieldsAudit: (kind, detail) => store.addAudit({ actor: auditActor(), action: 'Record fields', entity: 'Record fields', entityId: kind, detail }),
   }
   // HLP-05, HLP-06: where Ask the app's answers may send the person — only the pages and Settings sections they can open.
   const canSeeSetting = (action: Parameters<typeof access.can>[0]) => access.can(action) || (action === 'lists.manage' && ownsAPage(menu.layout, viewedEmail))

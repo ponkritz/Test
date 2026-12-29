@@ -13,7 +13,7 @@ test('TC-CON-171: while viewing as a Tool Owner the Month locks cannot be change
   const { page, context, errors } = await openPage(app, { roles: 'Tool Owner', width: 1440 })
   await loadSample(page)
   await openSection(page, 'Capacity & time', 'Month locks')
-  const cards = page.locator('.control-card'), lock = page.getByRole('button', { name: 'Lock now', exact: true })
+  const cards = page.locator('.control-card'), lock = page.getByRole('button', { name: 'Lock now…', exact: true })
   await cards.first().waitFor()
   const before = [await text(cards.nth(0)), await text(cards.nth(1))], locks = await lock.count()
   assert.ok(locks > 0)
@@ -28,7 +28,7 @@ test('TC-CON-171: while viewing as a Tool Owner the Month locks cannot be change
   await openSection(page, 'Capacity & time', 'Month locks')
   await page.getByText(reason, { exact: true }).first().waitFor()
   for (let index = 0; index < locks; index++) assert.equal(await lock.nth(index).isDisabled(), true)
-  assert.equal(await page.getByLabel('Last day to update the plan').isDisabled(), true)
+  assert.equal(await page.getByRole('button', { name: 'Edit default days…' }).isDisabled(), true)
   // Streams: the shared naming patterns are read only too.
   await navigate(page, /^\W*Streams$/)
   await page.getByText(reason, { exact: true }).first().waitFor()

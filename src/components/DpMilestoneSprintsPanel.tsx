@@ -1,3 +1,4 @@
+import { auditActor } from '../auditActor'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { listJobs, showJob, subscribeJobs } from '../backgroundJobs'
 import { bulkSharedBlocked } from '../bulkEpics'
@@ -58,7 +59,7 @@ export function DpMilestoneSprintsPanel({ store, canManage, git, stream = 'DP' }
       const value = next.on || next.from ? next : undefined
       if (isDp) state.releaseSourceSettings = { ...settings, dpMilestoneSprints: value }
       else { const map = { ...(settings.dpMilestoneSprintsByStream ?? {}) }; if (value) map[stream] = value; else delete map[stream]; state.releaseSourceSettings = { ...settings, dpMilestoneSprintsByStream: Object.keys(map).length ? map : undefined } }
-      state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'ReleaseSourceSettings', entityId: milestoneJobKeyOf(stream), detail: `${short} milestone Sprints (shared): automatic updates ${next.on ? 'On' : 'Off'}${next.from ? `, only milestones done on or after ${next.from}` : ''}` })
+      state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'ReleaseSourceSettings', entityId: milestoneJobKeyOf(stream), detail: `${short} milestone Sprints (shared): automatic updates ${next.on ? 'On' : 'Off'}${next.from ? `, only milestones done on or after ${next.from}` : ''}` })
       return state
     })
     setPending(next)

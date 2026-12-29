@@ -1,3 +1,4 @@
+import { auditActor } from '../auditActor'
 import { useState } from 'react'
 import type { Action } from '../access'
 import { designGroups, designTabs, type DesignTab } from '../designTabs'
@@ -27,7 +28,7 @@ export function DesignDefaultsPage({ store, git, canEdit, by, can, blocked = '' 
   const reason = canEdit ? '' : blocked || 'Changing the design defaults needs “Table, chart and page defaults” (Admin → People & access → Role rights).'
   const save = (next: TableDefaults, detail: string) => store.update((draft) => {
     draft.tableDefaults = normalizeTableDefaults(next)
-    draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'DesignDefaults', entityId: 'design', detail: `${detail} — by ${by || 'someone'}`.slice(0, 2000) })
+    draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'DesignDefaults', entityId: 'design', detail: `${detail} — by ${by || 'someone'}`.slice(0, 2000) })
     return draft
   })
   const shown = sectionsFor('design', can)

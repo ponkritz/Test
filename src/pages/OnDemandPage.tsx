@@ -166,7 +166,7 @@ export function OnDemandPage({ git, store, pageId, me, onOpen, kind = 'table-ins
   const holderOf = (row: OnDemandRow) => locking.active && row.key ? heldBy(locking.locks[row.key]?.lock, me, now) : null
   const timeoutMinutes = store.lockSettings.timeoutMinutes
   const lockReason = (row: OnDemandRow) => { const lock = holderOf(row); return lock ? lockedText(lock, rowId(page, row) || row.key || 'this row', timeoutMinutes) : '' }
-  const meReason = rowFiles && !me ? 'Read your work email from your token (My settings) to edit rows of this page: the row lock names who is editing.' : ''
+  const meReason = rowFiles && !me.includes('@') ? 'Read your work email from your token (My settings) to edit rows of this page: the row lock names who is editing.' : ''
   const editRowsReason = rowsReason || meReason
   // UI-83: the reason of a disabled ＋ Add row that no Notice or WriteBlocked line above the table says already.
   const addRowWhy = gitReason || sampleBlock || (!rights.rows && viewer.readOnly) ? '' : editRowsReason

@@ -1,3 +1,4 @@
+import { auditActor } from '../auditActor'
 import { useState, useSyncExternalStore } from 'react'
 import { DataTable, type DataColumn } from './DataTable'
 import { gitLabel, GitStorageDialog, GitStorageNotices, GitSyncBar, gitTone, loadLatest } from './GitStorage'
@@ -57,13 +58,13 @@ export function ConnectionsPanel({ store, git, profiles, viewingAs, servers, not
       : git.readOnly ? 'Your Git token is read-only: the list cannot be saved.' : '')
   const write = (next: SetupRow[] | SetupConnection[], detail: string) => store.update((draft) => {
     draft.setupLinks = { ...draft.setupLinks, connections: rowsToSave(next as SetupRow[]) }
-    draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'Connections', entityId: 'setup-links', detail })
+    draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'Connections', entityId: 'setup-links', detail })
     return draft
   })
   const setGuide = (on: boolean) => store.update((draft) => {
     const { guideOff: _off, ...rest } = draft.setupLinks ?? {}
     draft.setupLinks = on ? rest : { ...rest, guideOff: true }
-    draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'Connections', entityId: 'setup-links', detail: `Get started ${on ? 'opens by itself' : 'no longer opens by itself'}` })
+    draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'Connections', entityId: 'setup-links', detail: `Get started ${on ? 'opens by itself' : 'no longer opens by itself'}` })
     return draft
   })
   const move = (index: number, by: -1 | 1) => write(moveRow(shared, index, by), `${shared[index].name} moved ${by < 0 ? 'up' : 'down'}`)

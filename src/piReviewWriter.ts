@@ -1,3 +1,4 @@
+import { auditActor } from './auditActor'
 import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { isRunning, runInBackground, recordJob } from './backgroundJobs'
 import { discussionReading, ownReviewOf, piText, postReview, prefilledOtherPi, readDiscussionInto, reviewPeriodOf, updateReview, reviewFormFrom, reviewSummary, type NextPi, type ReviewFeature, type ReviewForm, type ReviewViewer } from './piReviewPost'
@@ -72,13 +73,13 @@ export function startForm(item: AzureWorkItem, pi: string, items: AzureWorkItem[
 export async function editAndAudit(env: ReviewEnv, item: AzureWorkItem, commentId: number, form: ReviewForm, text: string, pi: string, converted = false) {
   if (!env.config) throw new Error('Connect the Time Writing connection (with its PAT) to edit a review.')
   const id = await updateReview(env.config, env.pat, item, commentId, text)
-  env.addAudit({ actor: 'u-owner', action: converted ? 'Convert PI review (old format)' : 'Edit PI review', entity: 'AzureDevOps Feature', entityId: String(item.id), detail: `${converted ? 'Old-format comment' : 'PI review comment'} ${id} in the Discussion of Feature #${item.id} ${converted ? 'converted to the review format' : 'edited'}${pi ? ` (${piLabel(pi)})` : ''}: ${reviewSummary(form)}.` })
+  env.addAudit({ actor: auditActor(), action: converted ? 'Convert PI review (old format)' : 'Edit PI review', entity: 'AzureDevOps Feature', entityId: String(item.id), detail: `${converted ? 'Old-format comment' : 'PI review comment'} ${id} in the Discussion of Feature #${item.id} ${converted ? 'converted to the review format' : 'edited'}${pi ? ` (${piLabel(pi)})` : ''}: ${reviewSummary(form)}.` })
   return id
 }
 export async function postAndAudit(env: ReviewEnv, item: AzureWorkItem, form: ReviewForm, text: string, pi: string) {
   if (!env.config) throw new Error('Connect the Time Writing connection (with its PAT) to post a review.')
   const id = await postReview(env.config, env.pat, item, text)
-  env.addAudit({ actor: 'u-owner', action: 'Post PI review', entity: 'AzureDevOps Feature', entityId: String(item.id), detail: `PI review comment ${id} added to the Discussion of Feature #${item.id}${pi ? ` (${piLabel(pi)})` : ''}: ${reviewSummary(form)}.` })
+  env.addAudit({ actor: auditActor(), action: 'Post PI review', entity: 'AzureDevOps Feature', entityId: String(item.id), detail: `PI review comment ${id} added to the Discussion of Feature #${item.id}${pi ? ` (${piLabel(pi)})` : ''}: ${reviewSummary(form)}.` })
   return id
 }
 

@@ -29,7 +29,7 @@ export function AdminOverview({ steps, facts, git, audits, showChanges, onOpenTa
         : <p className="muted">{git.connected ? 'Everything shared is saved in Git.' : 'Connect Git storage (My settings → Connections) to share the setup.'}</p>}
     </Panel>
     {showChanges && <Panel className="admin-section" eyebrow="CHANGES" title="Latest changes on this computer" action={<button type="button" className="ghost" onClick={() => onOpenTab('storage', 'githistory')}>Git history →</button>}>
-      {audits.length ? <ul className="audit-mini">{audits.slice(0, 5).map((item) => <li key={item.id}><time>{formatDateTime(item.timestamp)}</time> <strong>{item.entity}</strong> {item.detail}</li>)}</ul> : <p className="muted">No changes recorded yet.</p>}
+      {audits.length ? <ul className="audit-mini">{audits.slice(0, 5).map((item) => <li key={item.id}><time>{formatDateTime(item.timestamp)}</time> <strong>{item.entity}</strong> {item.detail}{item.actor !== 'u-owner' && <span className="muted"> · {item.actor}</span>}</li>)}</ul> : <p className="muted">No changes recorded yet.</p>}
     </Panel>}
   </>
 }

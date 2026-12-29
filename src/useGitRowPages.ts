@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps, react/immutability -- the refs and functions passed in are
    useGitStorage's own (one hook split into parts): the linter cannot see that and reports what it did not in one hook. */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { deleteFile, gitFetch, historyUrl, siblingConfig, type GitConfig } from './gitStorage'
+import { gitFetch, historyUrl, siblingConfig, type GitConfig } from './gitStorage'
 import { mergeOnDemandText, type OnDemandPage } from './onDemand'
 import { stemFilePath, stemFolderPath } from './pageFiles'
 import { branchExists, ensureBranch } from './gitTrees'
@@ -89,7 +89,9 @@ export function useGitRowPages({ isSample, config, token, watch, forget, remembe
         seenText.current[rowTarget(single).path] = result.text
         outcome = { sha: result.sha ?? '', commitUrl: result.commitUrl || historyUrl(rowTarget(single)), merged: result.merged, unchanged: result.unchanged, keptNewer: false }
       } else if (single && diff.removed.length === 1) {
-        if (single.key) await deleteFile(rowTarget(single), token, stampMessage(message, at))
+        // OND-33: only the version read here is removed; a row someone else changed since stays (a change wins over a removal).
+        await (await rowPageGit()).removeRow(rowTarget(single), token, single, singleBase, stampMessage(message, at))
+        delete seenText.current[rowTarget(single).path]
       } else if (diff.head && !rowsChanged && next.name !== base.name) {
         const done = await retryTransient(async () => (await pageFilesGit()).saveRowHead(target, token, id, { text: serializeHead(next), base: headBase, at, message, merge: mergeOnDemandText }), pageJsonPath(stem))
         if (done.stem !== done.fromStem) { placeRef.current({ id, stem: done.stem, rows: true, path: `${stemFolderPath(done.stem)}/`, others: [] }); await markNamed(done.stem) }

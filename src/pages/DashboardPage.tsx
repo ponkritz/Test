@@ -1,3 +1,4 @@
+import { auditActor } from '../auditActor'
 import { viewAsBlocked } from '../viewAs'
 import { useContext, useState, type ReactNode } from 'react'
 import { DeltaLine, DeltaValue, EmptyState, Info, Metric, Metrics, Notice, Page, Panel, Pill, RequiredLegend, RequiredMark, TablePanel, type MetricDelta, WriteBlocked } from '../components/ui'
@@ -84,7 +85,7 @@ export function DashboardPage({ month, azure, store, my, views, navigate, canSet
     const model = capacityModel(azure.items, lockMonth, { ...withViewedProfile(capacityContext(draft), viewProfile), figureLocks: undefined })
     const entry = { lockedOn: new Date().toISOString(), lockedBy: who, profileName: model.profile.name, formula: model.profile.formula, people: lockedPeople(model.people) }
     draft.capacitySettings = normalizeCapacitySettings({ ...current, figureLocks: { ...current.figureLocks, [lockMonth]: [...(current.figureLocks?.[lockMonth] ?? []), entry].slice(-5) } })
-    draft.audits.unshift({ id: crypto.randomUUID(), timestamp: entry.lockedOn, actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: `figures-${lockMonth}`, detail: `Figures of ${monthName(lockMonth)} locked by ${who} with profile ${model.profile.name}: ${model.people.length} people, ${formatHours(model.totals.utilized)}h total actual ÷ ${formatHours(model.totals.available)}h = ${formatPercent(model.totals.utilization)}` })
+    draft.audits.unshift({ id: crypto.randomUUID(), timestamp: entry.lockedOn, actor: auditActor(), action: 'Update', entity: 'CapacitySettings', entityId: `figures-${lockMonth}`, detail: `Figures of ${monthName(lockMonth)} locked by ${who} with profile ${model.profile.name}: ${model.people.length} people, ${formatHours(model.totals.utilized)}h total actual ÷ ${formatHours(model.totals.available)}h = ${formatPercent(model.totals.utilization)}` })
     return draft
   })
   const unlockFigures = (lockMonth: string, why: string) => store.update((draft) => {
@@ -92,7 +93,7 @@ export function DashboardPage({ month, azure, store, my, views, navigate, canSet
     if (!list.length || list[list.length - 1].unlockedOn) return draft
     const now = new Date().toISOString()
     draft.capacitySettings = normalizeCapacitySettings({ ...current, figureLocks: { ...current.figureLocks, [lockMonth]: [...list.slice(0, -1), { ...list[list.length - 1], unlockedOn: now, unlockedBy: who, unlockReason: why }] } })
-    draft.audits.unshift({ id: crypto.randomUUID(), timestamp: now, actor: 'u-owner', action: 'Update', entity: 'CapacitySettings', entityId: `figures-${lockMonth}`, detail: `Figures of ${monthName(lockMonth)} unlocked by ${who}: ${why}`.slice(0, 2000) })
+    draft.audits.unshift({ id: crypto.randomUUID(), timestamp: now, actor: auditActor(), action: 'Update', entity: 'CapacitySettings', entityId: `figures-${lockMonth}`, detail: `Figures of ${monthName(lockMonth)} unlocked by ${who}: ${why}`.slice(0, 2000) })
     return draft
   })
   // CAP-36: the Standard Hours breakup is kept with the capacity settings (planning data, shared in Git).

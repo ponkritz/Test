@@ -64,3 +64,13 @@ export function setWindchillGuard(allowed: boolean) { windchillAllowed = allowed
 export const mayImportWindchill = () => windchillAllowed
 export const windchillBlockedText = 'Not saved: only people with “Import Windchill exports” can import an export or change how it is read. Nothing was changed.'
 export function assertCanImportWindchill() { if (!windchillAllowed) throw new Error(windchillBlockedText) }
+
+// CON-269: the shared Feature setup, Epic setup and role starter views are written only with the right of their page, never
+// in View as; useAccess sets the rights, fail closed until a policy is loaded.
+let maySetup: (action: Action) => boolean = () => false
+export function setSharedSetupRights(may: ((action: Action) => boolean) | null) { maySetup = may ?? (() => false) }
+export const sharedSetupBlockedText = (what: string) => `Not saved: your role may not change ${what}. Nothing was changed in Git.`
+function assertAny(actions: Action[], what: string) { if (!actions.some((action) => maySetup(action))) throw new Error(sharedSetupBlockedText(what)) }
+export const assertCanWriteFeatureSetup = () => assertAny(['setup.feature'], 'the shared Feature setup')
+export const assertCanWriteEpicSetup = () => assertAny(['setup.epic', 'setup.values'], 'the Epic setup')
+export const assertCanWriteRoleStarters = () => assertAny(['storage.shared'], 'the starter views of the roles')

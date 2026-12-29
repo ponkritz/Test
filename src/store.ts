@@ -1,3 +1,4 @@
+import { auditActor } from './auditActor.ts'
 import { useEffect, useRef, useState } from 'react'
 import type { AppState, AuditEvent } from './domain'
 import { seedState } from './seed'
@@ -73,7 +74,7 @@ export function useAppStore() {
   function reset() {
     if (viewingAs()) { refused(); return }
     const next = structuredClone(seedState)
-    next.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Reset', entity: 'Planning data', entityId: 'all', detail: 'Planning data reset to the synthetic MVP data in this browser' })
+    next.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Reset', entity: 'Planning data', entityId: 'all', detail: 'Planning data reset to the synthetic MVP data in this browser' })
     setState(next)
   }
 

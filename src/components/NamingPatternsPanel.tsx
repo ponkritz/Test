@@ -1,3 +1,4 @@
+import { auditActor } from '../auditActor'
 import { useState, useSyncExternalStore } from 'react'
 import { myPatternsFor, myPatternsVersion, personalPatternStreams, setMyNamingPatterns, subscribeMyPatterns } from '../myNamingPatterns'
 import { allStreams, streamsVersion, subscribeStreams, streamLabel } from '../streams'
@@ -36,7 +37,7 @@ export function NamingPatternsPanel({ store, canManage, mode = 'shared' }: { sto
       const patterns = { ...(settings.namingPatterns ?? {}) }
       if (next) patterns[stream] = next.map((row) => ({ label: row.label.trim(), pattern: row.pattern.trim() })); else delete patterns[stream]
       state.releaseSourceSettings = { ...settings, ...(Object.keys(patterns).length ? { namingPatterns: patterns } : { namingPatterns: undefined }) }
-      state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: 'u-owner', action: 'Update', entity: 'ReleaseSourceSettings', entityId: `naming:${stream}`, detail: next ? `${stream} naming patterns: ${next.map((row) => row.pattern).join(' · ') || 'none'}` : `${stream} naming patterns reset to the built-in ones` })
+      state.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Update', entity: 'ReleaseSourceSettings', entityId: `naming:${stream}`, detail: next ? `${stream} naming patterns: ${next.map((row) => row.pattern).join(' · ') || 'none'}` : `${stream} naming patterns reset to the built-in ones` })
       return state
     })
     setDraft(null)
