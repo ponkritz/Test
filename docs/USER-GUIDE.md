@@ -642,7 +642,7 @@ So you see where a piece of work belongs, while **My Tasks [Board]** shows only 
 **Sprint check** tidies up your work between Sprints.
 
 - **Find current Sprint:** works out today's PI and Sprint from the team's iteration dates.
-- **Move to current PI + Sprint:** lists your User Stories still in a past Sprint and moves them after you confirm. **Stories without a Sprint** (only a PI) are listed too; tick the ones to move.
+- **Move to current PI + Sprint:** lists your User Stories still in a past Sprint and moves them after you confirm. **Stories without a Sprint** (only a PI) are listed too; tick the ones to move. For another person, nothing is ticked for you.
 - **State checks:** Features and User Stories whose state does not match their children.
 - **Time Writing items:** never counted as work here; open ones without a Sprint can be moved to the current one.
 

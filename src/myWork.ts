@@ -1,7 +1,8 @@
 import { isOpenState } from './workStates.ts'
 import { utcToday } from './businessTime.ts'
 import type { AzureWorkItem } from './domain'
-import { isTimeWritingItem, isTimeWritingStory, isTrainingWork, planMonthStory, timeWritingMonth, timeWritingStoryIds } from './azureInsights.ts'
+import { isTimeWritingItem, isTimeWritingStory, planMonthStory, timeWritingMonth, timeWritingStoryIds } from './azureInsights.ts'
+import { absenceKindBy, defaultBucketRules, isTrainingWorkBy, rulesOf, type BucketRules } from './bucketRules.ts'
 import { defaultCapacitySettings, personKey, sharedTimeOf, type CapacitySettings } from './capacity.ts'
 
 // "Me" is matched by Azure email (Assigned To unique name) when known, otherwise by display name.
@@ -54,17 +55,17 @@ export function underEpic(items: AzureWorkItem[], epicId: number | undefined) {
   return (item: AzureWorkItem) => epicId != null && chainOf(item).some((entry) => entry.workItemType === 'Epic' && entry.id === epicId)
 }
 // ATM-34: what counts as training under the Team Holidays and Training Epic — a User Story, Task or Bug that is training
-// by the Time Writing rule (CAP-32, isTrainingWork: "training" in its title or its User Story's, or a Training / NPRA tag
+// by the Time Writing rule (CAP-32, CAP-46: a training word in its title or its User Story's, or a Training / NPRA tag
 // on one of them; the Feature's and the Epic's titles and tags are not read). `chain` is what sits above the item.
 type TrainingItem = Pick<AzureWorkItem, 'title' | 'workItemType' | 'tags'>
 const trainingTypes: readonly string[] = ['User Story', 'Task', 'Bug']
-export const isAbsenceTraining = (item: TrainingItem, chain: TrainingItem[] = []) => trainingTypes.includes(item.workItemType) && isTrainingWork(item, chain)
+export const isAbsenceTraining = (item: TrainingItem, chain: TrainingItem[] = [], rules: BucketRules = defaultBucketRules) => trainingTypes.includes(item.workItemType) && isTrainingWorkBy(rules, item, chain)
 
 // Pending (not finished) items assigned to me, excluding absence, grouped by type and ordered Feature → Story → Bug → Task, oldest first.
 // ATM-34: with `training` (My Tasks [Board]) the person's training under the absence Epic is kept — their training User
 // Stories, Tasks and Bugs (isAbsenceTraining), and their own Feature under the Epic while one of those rows sits under
 // it. Leave, and a Feature holding no pending training of theirs, stay out. Kept rows carry `absence: true`.
-export interface PendingOptions { training?: boolean }
+export interface PendingOptions { training?: boolean; rules?: BucketRules }
 export interface PendingRow { item: AzureWorkItem; feature?: AzureWorkItem; epic?: AzureWorkItem; absence?: true }
 export function myPendingWork(items: AzureWorkItem[], me: Me, absenceEpicId?: number, options: PendingOptions = {}): PendingRow[] {
   const chainOf = ancestry(items)
@@ -76,7 +77,7 @@ export function myPendingWork(items: AzureWorkItem[], me: Me, absenceEpicId?: nu
     if (!options.training) return null
     row.absence = true
     if (item.workItemType === 'Feature') return row
-    if (!isAbsenceTraining(item, chain)) return null
+    if (!isAbsenceTraining(item, chain, options.rules)) return null
     for (const entry of chain) trainingAbove.add(entry.id)
     return row
   }).filter((row): row is PendingRow => row != null && !(row.absence && row.item.workItemType === 'Feature' && !trainingAbove.has(row.item.id)))
@@ -103,21 +104,19 @@ export interface MonthTaskCandidate { feature: AzureWorkItem; storyTitle: string
 // "<Name> | <Type> | Time Writing". A story's type is read from its title ("training" or a Training / NPRA tag: CAP-32).
 export const absenceStoryTypes = ['PTO', 'Training', 'Sick Leave', 'Unplanned Leave'] as const
 export type AbsenceStoryType = typeof absenceStoryTypes[number]
-export function absenceStoryType(story: Pick<AzureWorkItem, 'title' | 'workItemType' | 'tags'>): AbsenceStoryType | undefined {
-  if (isTrainingWork(story)) return 'Training'
-  const title = story.title.toLowerCase()
-  if (/\bunplanned\b|\bemergency\b/.test(title)) return 'Unplanned Leave'
-  if (/\bsick\b|\bmedical\b/.test(title)) return 'Sick Leave'
-  if (/\bpto\b|\bvacation\b|\bannual leave\b|\bplanned leave\b/.test(title)) return 'PTO'
-  return undefined
+// CAP-46 (KB-42): by the Bucket rules, as the capacity figures; undefined when no word says which.
+export function absenceStoryType(story: Pick<AzureWorkItem, 'title' | 'workItemType' | 'tags'>, rules: BucketRules = defaultBucketRules): AbsenceStoryType | undefined {
+  if (isTrainingWorkBy(rules, story)) return 'Training'
+  const kind = absenceKindBy(rules, [story.title])
+  return kind === 'Other absence' ? undefined : kind
 }
 export const absenceStoryTitle = (name: string, type: AbsenceStoryType) => `${name.trim()} | ${type} | Time Writing`
 // ACT-30: what a leave or training row of Time Writing is — the type of its User Story (else of the Task itself): PTO,
 // Sick Leave, Unplanned Leave or Training; "Leave" only when neither title says which. `detail` is the User Story's own
 // title when it says more than the standard "<Name> | <Type> | Time Writing" (a named training, for example).
-export function absenceRowLabel(story: Pick<AzureWorkItem, 'title' | 'workItemType' | 'tags'> | undefined, task?: Pick<AzureWorkItem, 'title' | 'workItemType' | 'tags'>, training = false): { label: AbsenceStoryType | 'Leave'; detail?: string } {
+export function absenceRowLabel(story: Pick<AzureWorkItem, 'title' | 'workItemType' | 'tags'> | undefined, task?: Pick<AzureWorkItem, 'title' | 'workItemType' | 'tags'>, training = false, rules: BucketRules = defaultBucketRules): { label: AbsenceStoryType | 'Leave'; detail?: string } {
   // A row counted as training (CAP-32: a training word or tag on the Task or its story) always reads Training, as its colour does.
-  const label = training ? 'Training' : (story && absenceStoryType(story)) ?? (task && absenceStoryType(task)) ?? 'Leave'
+  const label = training ? 'Training' : (story && absenceStoryType(story, rules)) ?? (task && absenceStoryType(task, rules)) ?? 'Leave'
   const title = story?.title.trim() ?? ''
   // Standard: "<Name> <sep> [<Type> <sep>] Time Writing" with the separators Time Writing stories use (|, -, _).
   const sep = String.raw`(?:\s*\|\s*|\s[-_]\s*)`
@@ -138,7 +137,7 @@ export function mentions(description: string | undefined, me: Me) {
 // ACT-31 (KB-242): the shared-time rule (CAP-10, CAP-11) of an item or of anything above it — a holiday or common
 // activity Feature or Epic (mapped, or a "Public Holidays - <Region>" Feature under the absence Epic), the item itself
 // included. Such an item belongs to everyone in its scope, never to the person it is assigned to.
-export type SharedTimeSettings = Partial<Pick<CapacitySettings, 'sharedTime' | 'absenceEpicId'>>
+export type SharedTimeSettings = Partial<Pick<CapacitySettings, 'sharedTime' | 'absenceEpicId' | 'bucketRules'>>
 // ACT-33: work rows first, then the absence rows, each part keeping the order it had (the sort) — the export of
 // Your activities follows the section split of the screen.
 // ACT-33: the "Leave and holidays" block of Time Writing holds the leave and public holiday
@@ -157,7 +156,7 @@ export function sharedTimeAbove(item: AzureWorkItem, chain: AzureWorkItem[], set
 // booked there would be taken off everyone's capacity as a holiday.
 export function leaveTaskCandidates(items: AzureWorkItem[], me: Me, monthLabel: string, absenceEpicId?: number, settings: SharedTimeSettings = {}): MonthTaskCandidate[] {
   if (absenceEpicId == null) return []
-  const chainOf = ancestry(items)
+  const chainOf = ancestry(items), rules = rulesOf(settings)
   const underEpic = (item: AzureWorkItem) => chainOf(item).some((entry) => entry.workItemType === 'Epic' && entry.id === absenceEpicId)
   const shared = (item: AzureWorkItem) => Boolean(sharedTimeAbove(item, chainOf(item), { ...settings, absenceEpicId }))
   const featureIds = new Set<number>()
@@ -176,8 +175,8 @@ export function leaveTaskCandidates(items: AzureWorkItem[], me: Me, monthLabel: 
     const live = items.filter((story) => story.parentId === feature.id && story.workItemType === 'User Story' && isMine(story, me) && story.state.trim().toLowerCase() !== 'removed')
     // A Feature named after one type (an older layout: "Ana Costa - PTO", "Training") is offered only that type, and a
     // story under it without a type of its own is of that type.
-    const own = absenceStoryType({ ...feature, workItemType: 'User Story' })
-    const kindOf = (story: AzureWorkItem) => absenceStoryType(story) ?? own
+    const own = absenceStoryType({ ...feature, workItemType: 'User Story' }, rules)
+    const kindOf = (story: AzureWorkItem) => absenceStoryType(story, rules) ?? own
     for (const story of live.filter(isPending).sort((a, b) => a.title.localeCompare(b.title))) {
       const has = items.some((task) => task.parentId === story.id && task.workItemType === 'Task' && task.state.trim().toLowerCase() !== 'removed' && isMine(task, me) && timeWritingMonth(task.title) === month)
       const kind = kindOf(story)

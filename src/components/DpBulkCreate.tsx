@@ -10,7 +10,8 @@ import { useDpStream } from '../useStreamEpics'
 import { streamLabel } from '../streams'
 import { dpCreateLines, dpStorySprints, storySprintText, withStorySprints } from '../dpCreatePlan'
 import type { BoardHit } from '../dpBoardMatch'
-import { createFeatureWithMonthTasks, utcMonthLabel, popupIterationPairs, sprintRecheck, readAzureIterations, withFeatureDoD, HierarchyCreationError, type AzureIteration, type IterationPair } from '../azureDevOps'
+import { createFeatureWithMonthTasks, utcMonthLabel, popupIterationPairs, sprintRecheck, readAzureIterations, withFeatureDoD, type AzureIteration, type IterationPair } from '../azureDevOps'
+import { bulkCreateResult } from '../bulkCreateResult'
 import { runInBackground } from '../backgroundJobs'
 import { adhocAfterLock } from '../planningLock'
 import { Modal, Notice } from './ui'
@@ -78,7 +79,7 @@ export function DpBulkCreate({ rows, azure, featureSetup, featureMatch, onClose 
       progress('Checking the PI / Sprint…')
       const changed = await sprintRecheck(config, token, pair.sprint.path)
       if (changed) return { text: changed, failed: true }
-      const done: string[] = [], failed: string[] = []
+      const outcome = bulkCreateResult(ready.length)
       for (const [index, line] of ready.entries()) {
         progress(`${index + 1} of ${ready.length}: ${line.title}…`)
         const owner = ownerOf(line)
@@ -88,13 +89,13 @@ export function DpBulkCreate({ rows, azure, featureSetup, featureMatch, onClose 
           // DPF-16: the Time Writing months chosen (current month only, or Start to Target), each Task ad-hoc after its lock.
           const bundle = await createFeatureWithMonthTasks(config, token, feature, { stories: withStorySprints(line.set!.stories, line.sprints), reviewStory: false, ...(setup?.timeWritingStory ? { timeWritingStory: setup.timeWritingStory } : {}), task: { ...(setup?.task ?? { title: '{month} | {feature}', description: '', assignedTo: '', areaPath: '', iterationPath: '' }), assignedTo: owner } }, line.months, adhocAfterLock)
           azure.featureCreated([epic, ...bundle.items])
-          done.push(`#${bundle.feature.id} ${line.title} → ${owner}${line.months.length > 1 ? ` (${line.months.length} month Tasks)` : ''}${line.warned.length ? ` (empty: ${line.warned.join(', ')})` : ''}`)
+          outcome.created(`#${bundle.feature.id} ${line.title} → ${owner}${line.months.length > 1 ? ` (${line.months.length} month Tasks)` : ''}${line.warned.length ? ` (empty: ${line.warned.join(', ')})` : ''}`)
         } catch (failure) {
-          if (failure instanceof HierarchyCreationError && failure.createdItems.length) azure.featureCreated([epic, ...failure.createdItems])
-          failed.push(`${line.title}: ${failure instanceof Error ? failure.message : 'failed'}`)
+          const made = outcome.failure(line.title, failure)
+          if (made.length) azure.featureCreated([epic, ...made])
         }
       }
-      return { text: `${done.length} of ${ready.length} Features created${done.length ? `: ${done.join('; ')}` : ''}.${failed.length ? ` Not created: ${failed.join('; ')}` : ''}`, failed: failed.length > 0 }
+      return outcome.result()
     })
     if (!started) { setRunning(bulkRunning); return }
     onClose()

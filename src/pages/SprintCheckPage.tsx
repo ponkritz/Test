@@ -68,7 +68,11 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
   const toMove = (target ? moveCandidates(azure.items, my.me, target, iterations, absenceEpicId, undefined, moveStates) : []).toSorted((a, b) => a.item.id - b.item.id)
   const clearPicks = () => { setSkipMove(new Set()); setPickMove(new Set()) }
   const undated = (target ? undatedCandidates(azure.items, my.me, iterations, absenceEpicId, moveStates) : []).toSorted((a, b) => a.item.id - b.item.id)
-  const chosen = [...toMove.filter(({ item }) => !skipMove.has(item.id)), ...undated.filter(({ item }) => pickMove.has(item.id))]
+  // ATM-35: another person's stories (chosen with Person) are never ticked for you, and the question names them.
+  const self = !my.chosenName || Boolean(my.me.email) || !azure.creatorEmail.trim()
+  const ticked = (id: number) => self ? !skipMove.has(id) : pickMove.has(id)
+  const tick = (id: number, on: boolean) => { const [set, add] = self ? [setSkipMove, !on] as const : [setPickMove, on] as const; set((current) => { const next = new Set(current); if (add) next.add(id); else next.delete(id); return next }) }
+  const chosen = [...toMove.filter(({ item }) => ticked(item.id)), ...undated.filter(({ item }) => pickMove.has(item.id))]
   // State checks over the shown person's Features and User Stories (see stateChecks).
   const checks = my.known ? stateChecks(azure.items, my.me, absenceEpicId) : []
   const checkText: Record<StateCheck['kind'], (check: StateCheck) => string> = {
@@ -147,7 +151,7 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
   async function moveAll() {
     if (blocked || !config || !target) return
     const rows = chosen
-    if (!rows.length || !(await askConfirm({ eyebrow: 'AZURE DEVOPS WRITE', title: `Move ${rows.length} item${rows.length === 1 ? '' : 's'}?`, body: `${rows.length === 1 ? '1 item moves' : `${rows.length} items move`} to ${shortPath(target)} in Azure DevOps.`, action: `Move ${rows.length} item${rows.length === 1 ? '' : 's'}` }))) return
+    if (!rows.length || !(await askConfirm({ eyebrow: 'AZURE DEVOPS WRITE', title: `Move ${rows.length} item${rows.length === 1 ? '' : 's'}${self ? '' : ` of ${my.me.name}`}?`, body: `${self ? '' : `These are ${my.me.name}’s User Stories, not yours. `}${rows.length === 1 ? '1 item moves' : `${rows.length} items move`} to ${shortPath(target)} in Azure DevOps.`, action: `Move ${rows.length} item${rows.length === 1 ? '' : 's'}` }))) return
     // A background job: the page stays usable; the top bar shows progress and the result.
     const started = runInBackground('bulk:move', `Move ${rows.length} item${rows.length === 1 ? '' : 's'} to ${shortPath(target)}`, async (progress) => {
       // NAV-59: the Sprint chosen is checked again right before the first write.
@@ -184,7 +188,7 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
                 : <>
                   <div className="view-switch" role="group" aria-label="States to move"><span>States</span><div className="segmented">{([['new', 'New'], ['active', 'Active'], ['both', 'Both']] as const).map(([value, text]) => <button key={value} type="button" aria-pressed={moveStates === value} onClick={() => { setMoveStates(value); clearPicks() }}>{text}</button>)}</div></div>
                   <label>Target<select value={target} onChange={(event) => { setTarget(event.target.value); clearPicks() }}>{pairs.map((pair) => <option key={pair.sprint.path} value={pair.sprint.path}>{pair.pi.name} › {pair.sprint.name} ({pair.sprint.attributes?.startDate?.slice(0, 10)} – {pair.sprint.attributes?.finishDate?.slice(0, 10)}){betweenSuffix(pair)}</option>)}</select></label>
-                  {toMove.length ? <ul className="pick-list">{toMove.map(({ item }) => <li key={item.id}><label className="check"><input type="checkbox" checked={!skipMove.has(item.id)} onChange={(event) => setSkipMove((current) => { const next = new Set(current); if (event.target.checked) next.delete(item.id); else next.add(item.id); return next })} /><Pill>{item.workItemType}</Pill><ItemLink item={item} /> {item.title}<small>{shortPath(item.iterationPath)}</small></label></li>)}</ul> : <p className="muted">None of your pending items is in a past Sprint.</p>}
+                  {toMove.length ? <ul className="pick-list">{toMove.map(({ item }) => <li key={item.id}><label className="check"><input type="checkbox" checked={ticked(item.id)} onChange={(event) => tick(item.id, event.target.checked)} /><Pill>{item.workItemType}</Pill><ItemLink item={item} /> {item.title}<small>{shortPath(item.iterationPath)}</small></label></li>)}</ul> : <p className="muted">None of your pending items is in a past Sprint.</p>}
                   {undated.length > 0 && <><p><strong>Without a Sprint</strong> (only a PI). Tick the ones to move:</p><ul className="pick-list" aria-label="User Stories without a Sprint">{undated.map(({ item }) => <li key={item.id}><label className="check"><input type="checkbox" checked={pickMove.has(item.id)} onChange={(event) => setPickMove((current) => { const next = new Set(current); if (event.target.checked) next.add(item.id); else next.delete(item.id); return next })} /><Pill>{item.workItemType}</Pill><ItemLink item={item} /> {item.title}<small>{shortPath(item.iterationPath)}</small></label></li>)}</ul></>}
                   <div className="button-row"><WriteBlocked reason={moveWhy} /><button type="button" className="primary" title={moveWhy || undefined} disabled={Boolean(blocked) || Boolean(moveWhy) || moving || !chosen.length} onClick={() => void moveAll()}>{moving ? 'Moving…' : ((count) => `Move ${count} item${count === 1 ? '' : 's'}`)(chosen.length)}</button></div>
                 </>}

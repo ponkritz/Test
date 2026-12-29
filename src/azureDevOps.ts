@@ -8,7 +8,8 @@ export type { EditLockRules } from './workItemEdit.ts'
 
 export * from './azureClient.ts'
 export * from './azureRead.ts'
-import { conflictMessage, featureFieldsProblem, isAssignee, requestAzure, staleMessage, storyFieldsProblem, validHours, type AzureConfig, type AzureRequest, type AzureTransport, type FeatureInput, type StoryFields } from './azureClient.ts'
+import { isFinishedState } from './workStates.ts'
+import { collectionUrl, conflictMessage, featureFieldsProblem, isAssignee, requestAzure, staleMessage, storyFieldsProblem, validHours, type AzureConfig, type AzureRequest, type AzureTransport, type FeatureInput, type StoryFields } from './azureClient.ts'
 import { todaysIterationPairs, writableSprint, betweenSuffix, identityName, literal, mapAzureWorkItem, mergeAzureWorkItems, readAzureIterations, type AzureIteration, type RawItem } from './azureRead.ts'
 import { isGoneState, isOpenState } from './workStates.ts'
 import { dayText } from './dpMilestoneSprints.ts'
@@ -307,11 +308,11 @@ export async function sprintRecheck(config: AzureConfig, pat: string, sprintPath
   const { ok, now } = writableSprint(await readAzureIterations(config, pat, transport), sprintPath, undefined, date)
   return ok ? '' : `Nothing was written: ${sprintPath} is no longer today’s or a future Sprint (${now ? `the Sprint now in use is ${now.pi.name} › ${now.sprint.name}${betweenSuffix(now)}` : 'no Sprint is in use now'}). Open it again and review it.`
 }
-// A Sprint found is kept for 10 minutes per connection and day (a month Task per month reads the iterations once), the
+// A Sprint found is kept for 10 minutes per server, project, team and day (a month Task per month reads the iterations once), the
 // last ended Sprint with its note (NAV-59); the project root is not kept.
 const placeCache = new WeakMap<AzureTransport, Map<string, TimeWritingPlace & { at: number }>>()
 export async function timeWritingPlace(config: AzureConfig, pat: string, transport: AzureTransport = requestAzure, date = new Date()): Promise<TimeWritingPlace> {
-  const key = `${config.organization}/${config.project}/${utcToday(date)}`.toLowerCase()
+  const key = `${collectionUrl(config)}/${config.project}/${config.team ?? ''}/${utcToday(date)}`.toLowerCase()
   const cached = placeCache.get(transport)?.get(key)
   if (cached && Date.now() - cached.at < 10 * 60_000) return { path: cached.path, ...(cached.note ? { note: cached.note } : {}) }
   try {
@@ -365,7 +366,7 @@ export async function ensureMonthTask(config: AzureConfig, pat: string, featureI
     // no Assigned To is given the person. Another person's story is never reassigned (ATM-23).
     if (!story.assignedToEmail) { story = await assignStory(config, pat, story.id, email, transport); storyAssigned = true }
   } else { story = await createChildItem(config, pat, feature, 'User Story', storyTitle, place.path, email, transport); storyCreated = true }
-  const task = await newMonthTask(config, pat, story, taskTitle, place.path, email, transport, adhoc || planLockedFor(monthLabel, rules), { originalEstimate: defaultHours, completedWork }, monthLabel, rules)
+  const task = await withStory(storyCreated || storyAssigned ? story : undefined, () => newMonthTask(config, pat, story, taskTitle, place.path, email, transport, adhoc || planLockedFor(monthLabel, rules), { originalEstimate: defaultHours, completedWork }, monthLabel, rules))
   return { status: 'created', task, story, storyCreated, storyAssigned, ...(place.note ? { iterationNote: place.note } : {}) }
 }
 
@@ -596,7 +597,7 @@ export async function ensureAbsenceStoryMonthTask(config: AzureConfig, pat: stri
   if (refused) throw new Error(refused)
   const place = await timeWritingPlace(config, pat, transport)
   const story = await createChildItem(config, pat, feature, 'User Story', storyTitle.trim(), place.path, email, transport)
-  const task = await newMonthTask(config, pat, story, `${monthLabel} | ${storyTitle.trim()}`, place.path, email, transport, adhoc || planLockedFor(monthLabel, rules), hours, monthLabel, rules)
+  const task = await withStory(story, () => newMonthTask(config, pat, story, `${monthLabel} | ${storyTitle.trim()}`, place.path, email, transport, adhoc || planLockedFor(monthLabel, rules), hours, monthLabel, rules))
   return { status: 'created', task, story, storyCreated: true, ...(place.note ? { iterationNote: place.note } : {}) }
 }
 
@@ -620,6 +621,15 @@ async function newMonthTask(config: AzureConfig, pat: string, story: AzureWorkIt
   // ACT-43: the Task exists even when its hours then fail — the error carries it, so a page can keep the typed hours on its row.
   try { return await updateAzureTimeWritingEffort(config, pat, task.id, hours.originalEstimate, hours.completedWork, false, transport, rules) }
   catch (failure) { throw new HierarchyCreationError(failure instanceof Error ? failure.message : 'The hours could not be saved.', [task]) }
+}
+
+// BKL-28: a story made just before its month Task failed is named by the error too, so no page loses it.
+async function withStory(story: AzureWorkItem | undefined, make: () => Promise<AzureWorkItem>) {
+  try { return await make() }
+  catch (failure) {
+    if (!story) throw failure
+    throw new HierarchyCreationError(failure instanceof Error ? failure.message : 'The month Task could not be added.', [story, ...(failure instanceof HierarchyCreationError ? failure.createdItems : [])])
+  }
 }
 
 // hours (MON-26, Tasks only): Original Estimate and Completed Work written in the create request and verified on the read-back.
@@ -685,11 +695,13 @@ export async function completeFeatureFromSetup(config: AzureConfig, pat: string,
     // BKL-28: the Time Writing story and the month Task by the one rule of every page; only the setup's default hours.
     const month = await ensureMonthTask(config, pat, feature.id, owner, monthLabel, transport, adhoc, setup.task.originalEstimate)
     items.push(month.story)
-    const task = month.task
+    // The month Task found without any hours (its default could not be written when it was made) gets the default now.
+    const { originalEstimate } = setup.task, bare = month.status === 'exists' && month.task.originalEstimate == null && month.task.completedWork == null
+    const task = bare && originalEstimate != null && !adhoc && !planLockedFor(monthLabel, appLockRules) && !isFinishedState(month.task.state) ? await updateAzureTimeWritingEffort(config, pat, month.task.id, originalEstimate, undefined, false, transport) : month.task
     items.push(task)
     return { feature, items, ...(month.iterationNote ? { iterationNote: month.iterationNote } : {}) }
   } catch (failure) {
-    throw new HierarchyCreationError(failure instanceof Error ? failure.message : 'Unable to complete the Feature children.', items)
+    throw new HierarchyCreationError(failure instanceof Error ? failure.message : 'Unable to complete the Feature children.', failure instanceof HierarchyCreationError ? mergeAzureWorkItems(items, failure.createdItems) : items)
   }
 }
 

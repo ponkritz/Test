@@ -182,7 +182,8 @@ export function personalSetupPath(email: string) {
 }
 export interface FeatureSetups { shared: FeatureSetupFile | null; personal: FeatureSetupFile | null }
 // BKL-28: the only Time Writing setting of an Epic setup — the default Original Estimate of a new month Task.
-export function setupHours(setups: FeatureSetups | null | undefined, epicId: number | undefined): number | undefined { return chooseSetup(setups, epicId).setup?.task.originalEstimate }
+// Never under the Team Holidays and Training Epic (absenceEpicId): leave nobody typed would lower the capacity (ACT-03).
+export function setupHours(setups: FeatureSetups | null | undefined, epicId: number | undefined, absenceEpicId?: number): number | undefined { return epicId != null && epicId === absenceEpicId ? undefined : chooseSetup(setups, epicId).setup?.task.originalEstimate }
 export type SetupSource = 'personal' | 'shared' | 'defaults'
 // The setup used for an Epic: my own first, else the shared one; preferShared skips mine when a shared one exists.
 // CON-95: an Epic with a setup (mine or shared) gets each inheritable field from the nearest layer that sets it —

@@ -17,6 +17,7 @@ import { DataTable, type DataColumn } from '../components/DataTable'
 import { useWriteBlock } from '../useCan'
 import { absenceRuleText, capacityParts, capacityText, personMonths, totals } from '../dashboard'
 import type { AzureWorkItem } from '../domain'
+import { rulesOf } from '../bucketRules'
 import { setupHours, type FeatureSetups } from '../featureSetup'
 import { formatDate, formatHours, monthName } from '../format'
 import { endOfUtcDay, utcToday } from '../businessTime'
@@ -68,7 +69,7 @@ const adhocTask = (task: AzureWorkItem) => task.tags.split(';').some((tag) => ta
 
 // scope: the month and person shown, as the app names them (ACT-48). The app mounts the page anew for each scope, so
 // nothing typed carries over, and a running save holds its rows only in the scope it was started for.
-export function MyActivitiesPage({ azure, store, my, month, scope, assign, featureSetup, onOpen }: { azure: AzureWorkspace; store: PageProps['store']; my: MyWork; month: string; scope: string; assign?: { me: string; canChoose: boolean }; featureSetup?: FeatureSetups | null; onOpen: (page: 'mywork' | 'bulk') => void }) {
+export function MyActivitiesPage({ azure, store, my, month, scope, assign, featureSetup, settingsWait = '', onOpen }: { settingsWait?: string; azure: AzureWorkspace; store: PageProps['store']; my: MyWork; month: string; scope: string; assign?: { me: string; canChoose: boolean }; featureSetup?: FeatureSetups | null; onOpen: (page: 'mywork' | 'bulk') => void }) {
   // SET-32: ⚙ Settings for this page (page actions, last), for the people who may change one of its settings.
   const settingsGear = usePageSettingsGear()
   // SET-46: the item ⚙ of a tile / panel whose figure a shared setting drives (null without the right, SET-53).
@@ -117,21 +118,21 @@ export function MyActivitiesPage({ azure, store, my, month, scope, assign, featu
   const savingWhy = saving ? 'A save is running: what you change now is kept and saved with the next Save.' : ''
   const label = monthName(month)
   const locks = capacityContext(store.state)
-  const absenceEpicId = locks.absenceEpicId
+  const absenceEpicId = locks.absenceEpicId, rules = rulesOf(locks)
   const planLocked = isPlanningLocked(locks, month, now), actualLocked = isActualsLocked(locks, month, now)
   // ACT-14: the person whose activities are shown — me, or someone chosen at the top right. Work added for someone
   // else is assigned to them, and only by people allowed to create work for others (as in Bulk actions).
   const self = !my.chosenName || Boolean(my.me.email) || !(assign?.me || azure.creatorEmail).trim()
   const otherEmail = self ? '' : assignablePeople(azure.items).find((person) => person.name === my.me.name)?.email ?? ''
   const assignee = (self ? assign?.me || azure.creatorEmail : assign?.canChoose ? otherEmail : '').trim().toLowerCase()
-  const blocked = azure.isSample ? 'Synthetic sample data is loaded: nothing is saved to Azure DevOps.' : !azure.config || !azure.pat.trim() ? 'Connect the Time Writing connection (with its PAT) to save to Azure DevOps.' : !self && !assign?.canChoose ? `You are viewing ${my.me.name}'s activities: saving for another person needs the right to create work for others.` : !self && !assignee ? `No work email is known for ${my.me.name}, so nothing can be assigned to them.` : !assignee ? 'Read your work email from your token (My settings) so new tasks are assigned to you.' : ''
+  const blocked = azure.isSample ? 'Synthetic sample data is loaded: nothing is saved to Azure DevOps.' : settingsWait ? settingsWait : !azure.config || !azure.pat.trim() ? 'Connect the Time Writing connection (with its PAT) to save to Azure DevOps.' : !self && !assign?.canChoose ? `You are viewing ${my.me.name}'s activities: saving for another person needs the right to create work for others.` : !self && !assignee ? `No work email is known for ${my.me.name}, so nothing can be assigned to them.` : !assignee ? 'Read your work email from your token (My settings) so new tasks are assigned to you.' : ''
 
   // The parent chain of an item, nearest first.
   const byId = new Map(azure.items.map((item) => [item.id, item]))
   const chainOf = (item: AzureWorkItem) => { const chain: AzureWorkItem[] = []; for (let next = item.parentId == null ? undefined : byId.get(item.parentId); next && chain.length < 6; next = next.parentId == null ? undefined : byId.get(next.parentId)) chain.push(next); return chain }
   const featureOf = (item: AzureWorkItem) => item.workItemType === 'Feature' ? item : chainOf(item).find((entry) => entry.workItemType === 'Feature')
   const epicOf = (item: AzureWorkItem) => item.workItemType === 'Epic' ? item : chainOf(item).find((entry) => entry.workItemType === 'Epic')
-  const kindOf = (item: AzureWorkItem): Row['kind'] => epicOf(item)?.id !== absenceEpicId ? 'work' : [item, ...chainOf(item)].some((entry) => entry.workItemType === 'User Story' && absenceStoryType(entry) === 'Training') || absenceStoryType(item) === 'Training' ? 'training' : 'leave'
+  const kindOf = (item: AzureWorkItem): Row['kind'] => epicOf(item)?.id !== absenceEpicId ? 'work' : [item, ...chainOf(item)].some((entry) => entry.workItemType === 'User Story' && absenceStoryType(entry, rules) === 'Training') || absenceStoryType(item, rules) === 'Training' ? 'training' : 'leave'
 
   // This month's tasks of mine, then the Features still without one (work ticked, leave and training not).
   const mine = my.known ? azure.items.filter((item) => item.workItemType === 'Task' && item.state.trim().toLowerCase() !== 'removed' && isMine(item, my.me) && timeWritingMonth(item.title) === month) : []
@@ -143,7 +144,7 @@ export function MyActivitiesPage({ azure, store, my, month, scope, assign, featu
   const holidayOf = (task: AzureWorkItem) => { const rule = sharedTimeAbove(task, chainOf(task), locks); return rule?.kind === 'holiday' ? rule.scope : undefined }
   const existing: Row[] = mine.map((task): Row => {
     const { feature, story } = monthTaskLinks(azure.items, task), holiday = holidayOf(task), kind = holiday ? 'leave' : kindOf(task)
-    const absence = holiday ? { label: 'Public holiday', detail: `For ${holiday === 'everyone' ? 'everyone' : `everyone in ${holiday}`}: not one of your holidays (another region), so its hours are not changed here` } : kind === 'work' ? undefined : absenceRowLabel(story, task, kind === 'training')
+    const absence = holiday ? { label: 'Public holiday', detail: `For ${holiday === 'everyone' ? 'everyone' : `everyone in ${holiday}`}: not one of your holidays (another region), so its hours are not changed here` } : kind === 'work' ? undefined : absenceRowLabel(story, task, kind === 'training', rules)
     return { key: `task:${task.id}`, title: feature?.title ?? task.title, stream: epicOf(task)?.title ?? 'No stream', kind, task, link: feature ?? task, ...(story ? { story } : {}), ...(absence ? { absence } : {}), ...(holiday ? { holiday } : {}) }
   }).sort(byFeature)
   const work = my.known ? monthTaskCandidates(azure.items, my.me, label, absenceEpicId, locks) : []
@@ -303,9 +304,9 @@ export function MyActivitiesPage({ azure, store, my, month, scope, assign, featu
             // BKL-28: the Epic setup's default hours on a new Task, unless planned hours are typed. MON-26: also after the
             // planning lock — the new Task is tagged ad-hoc and its hours go in the create request itself (one write).
             const effort = effortOf(edits[row.key] ?? {})
-            const plan = effort.plan ?? setupHours(featureSetup, epicOf(candidate.feature)?.id)
+            const plan = effort.plan ?? (candidate.leave ? undefined : setupHours(featureSetup, epicOf(candidate.feature)?.id, absenceEpicId))
             const result = candidate.story ? await ensureStoryMonthTask(config, pat, candidate.story.id, assignee, label, undefined, planLocked, plan, undefined, effort.actual)
-              : candidate.leave && candidate.kind ? await ensureAbsenceStoryMonthTask(config, pat, candidate.feature.id, candidate.kind, candidate.storyTitle, absenceStoryType, assignee, label, undefined, planLocked, undefined, { originalEstimate: effort.plan, completedWork: effort.actual })
+              : candidate.leave && candidate.kind ? await ensureAbsenceStoryMonthTask(config, pat, candidate.feature.id, candidate.kind, candidate.storyTitle, (story) => absenceStoryType(story, rules), assignee, label, undefined, planLocked, undefined, { originalEstimate: effort.plan, completedWork: effort.actual })
               : await ensureMonthTask(config, pat, candidate.feature.id, assignee, label, undefined, planLocked, plan, undefined, effort.actual)
             // The Task exists from here on: it counts as added also when its hours are then not written.
             taskId = result.task.id; created += 1
@@ -476,7 +477,7 @@ export function MyActivitiesPage({ azure, store, my, month, scope, assign, featu
         progress('Adding the month task…')
         const effort = effortOf(entry)
         // MON-26: a new Task gets its hours (typed, else the setup's default) when it is created, also after the planning lock.
-        const result = await ensureMonthTask(config, pat, feature.id, assignee, label, undefined, planLocked, effort.plan ?? setupHours(featureSetup, epicOf(feature)?.id), undefined, effort.actual)
+        const result = await ensureMonthTask(config, pat, feature.id, assignee, label, undefined, planLocked, effort.plan ?? setupHours(featureSetup, epicOf(feature)?.id, absenceEpicId), undefined, effort.actual)
         if (result.status === 'exists' && (effort.plan != null || effort.actual != null)) await updateAzureTimeWritingEffort(config, pat, result.task.id, effort.plan, effort.actual, false, undefined, undefined, existingTask?.id === result.task.id ? existingTask : unseenHours)
         setNewHours({}); setFeatureId('')
         await azure.refresh()

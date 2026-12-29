@@ -242,7 +242,7 @@ test('ACT-48: MyActivitiesPage is keyed by the month and the person, so each cha
   assert.doesNotMatch(head, /\blet \w+\s*(:[^=\n]+)?=\s*(\{|new (Map|Set))/, 'no module-level store of typed values')
   for (const name of ['hours', 'ticked', 'newHours', 'closing']) assert.doesNotMatch(page, new RegExp(`(localStorage|sessionStorage)\\.setItem\\([^\\n]*\\b${name}\\b`), `${name} is not stored`)
   // The scope reaches the save's lock, so a running save holds its rows only where it was started.
-  assert.match(page, /export function MyActivitiesPage\(\{ azure, store, my, month, scope, assign, featureSetup, onOpen \}/)
+  assert.match(page, /export function MyActivitiesPage\(\{ azure, store, my, month, scope, assign, featureSetup, settingsWait = '', onOpen \}/)
   assert.match(page, /const rowSave = rowSaveFor\(useSyncExternalStore\(subscribeRowSave, rowSaveSnapshot\), scope\)/)
   assert.equal(count(page, 'beginRowSave('), 3)
   for (const call of page.match(/beginRowSave\([^\n]*/g)) assert.match(call, /^beginRowSave\([^\n]*?, scope\)/, call)

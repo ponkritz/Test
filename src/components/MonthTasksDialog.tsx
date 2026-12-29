@@ -3,12 +3,13 @@ import { useMemo, useState } from 'react'
 import type { AzureWorkItem } from '../domain'
 import type { AzureConfig } from '../azureDevOps'
 import { utcMonthLabel } from '../azureDevOps'
+import { isTimeWritingStory } from '../azureInsights'
 import { setupHours, type FeatureSetups } from '../featureSetup'
 import { isFutureMonth, monthKeyOfLabel, monthLabelOfKey } from '../featureMonths'
 import { existingMonthNotice, existingMonthTasks, overrideConfirmText, startMonthTasksJob, storyTargetOf } from '../monthTaskAction'
 import { useStoryHoursStore } from '../useStoryHours'
 import { assignablePeople, featureOf } from '../myWork'
-import { adhocAfterLock } from '../planningLock'
+import { absenceEpicNow, adhocAfterLock } from '../planningLock'
 import { isAdhocTask } from '../workItemEdit'
 import { Modal, Notice, WriteBlocked } from './ui'
 import { PersonPicker } from './PersonPicker'
@@ -33,7 +34,10 @@ export function MonthTasksDialog({ item, items, config, pat, me, canChoose = fal
   const write = useWriteBlock(), hoursReason = write.why('work.hours')
   const feature = featureOf(items, item)
   // BKL-56: on a Feature that tracks hours per User Story, a User Story row holds its own month Tasks.
-  const storyHours = useStoryHoursStore()?.file
+  // Until it is known which Features do (first use, another repository), nothing is added for a User Story: the Task
+  // could land under the wrong story.
+  const storyHoursStore = useStoryHoursStore(), storyHours = storyHoursStore?.file
+  const waiting = item.workItemType === 'User Story' && !isTimeWritingStory(item) ? storyHoursStore?.unknown ?? '' : ''
   const story = storyTargetOf(items, item, storyHours)
   const holderTitle = story?.title ?? feature?.title
   const people = useMemo(() => assignablePeople(items), [items])
@@ -46,7 +50,7 @@ export function MonthTasksDialog({ item, items, config, pat, me, canChoose = fal
     const byId = new Map(items.map((entry) => [entry.id, entry]))
     let epic: AzureWorkItem | undefined = feature
     for (let guard = 0; epic && epic.workItemType !== 'Epic' && guard < 6; guard += 1) epic = epic.parentId == null ? undefined : byId.get(epic.parentId)
-    return setupHours(featureSetup, epic?.id)
+    return setupHours(featureSetup, epic?.id, absenceEpicNow())
   }, [items, feature, featureSetup])
   // The assignee's month Tasks already under this Feature (any story), by month.
   const mine = useMemo(() => existingMonthTasks(items, feature, assignee, story), [items, feature, assignee, story])
@@ -100,9 +104,10 @@ export function MonthTasksDialog({ item, items, config, pat, me, canChoose = fal
       </table>
       <div className="button-row"><button type="button" className="ghost" onClick={addMonth}>＋ Add month</button></div>
       {duplicate && <Notice tone="warning">{monthLabelOfKey(duplicate)} is listed twice.</Notice>}
+      {waiting && <Notice tone="info">{waiting}</Notice>}
       {error && <div className="notice error" role="alert">{error}</div>}
       <div className="modal-actions"><button type="button" className="ghost" onClick={onClose}>Cancel</button>
-        <button type="button" className="primary" disabled={Boolean(duplicate) || !assignee} onClick={() => void save()}>{`Add ${rows.length} month${rows.length === 1 ? '' : 's'}`}</button></div>
+        <button type="button" className="primary" disabled={Boolean(duplicate) || !assignee || Boolean(waiting)} onClick={() => void save()}>{`Add ${rows.length} month${rows.length === 1 ? '' : 's'}`}</button></div>
     </div>
   </Modal>
 }

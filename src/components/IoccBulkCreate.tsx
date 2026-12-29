@@ -12,7 +12,8 @@ import { useBulkEpic } from '../useStreamEpics'
 import { bulkEpicOn, bulkJobKey, bulkRunning, presetSprint, refuseExisting } from '../bulkCreate'
 import { ioccPlan } from '../dpBulk'
 import type { BoardHit } from '../dpBoardMatch'
-import { createFeatureFromSetup, utcMonthLabel, popupIterationPairs, sprintRecheck, readAzureIterations, withFeatureDoD, HierarchyCreationError, type IterationPair } from '../azureDevOps'
+import { createFeatureFromSetup, utcMonthLabel, popupIterationPairs, sprintRecheck, readAzureIterations, withFeatureDoD, type IterationPair } from '../azureDevOps'
+import { bulkCreateResult } from '../bulkCreateResult'
 import { runInBackground } from '../backgroundJobs'
 import { adhocAfterLock } from '../planningLock'
 import { Modal, Notice } from './ui'
@@ -68,7 +69,7 @@ export function IoccBulkCreate({ stream, releases, azure, featureSetup, featureT
       progress('Checking the PI / Sprint…')
       const changed = await sprintRecheck(config, token, pair.sprint.path)
       if (changed) return { text: changed, failed: true }
-      const done: string[] = [], failed: string[] = []
+      const outcome = bulkCreateResult(ready.length)
       for (const [index, line] of ready.entries()) {
         progress(`${index + 1} of ${ready.length}: ${line.title}…`)
         const owner = ownerOf(line)
@@ -77,13 +78,13 @@ export function IoccBulkCreate({ stream, releases, azure, featureSetup, featureT
           const feature = { parentId: epic.id, title: line.title, description: withFeatureDoD(line.set!.featureDoD, '', undefined, line.fieldLines), acceptanceCriteria: '', areaPath: epic.areaPath, iterationPath: pair.pi.path, storyIterationPath: pair.sprint.path, assignedTo: owner }
           const bundle = await createFeatureFromSetup(config, token, feature, { stories: line.set!.stories, reviewStory: false, ...(setup?.timeWritingStory ? { timeWritingStory: setup.timeWritingStory } : {}), task: { ...(setup?.task ?? { title: '{month} | {feature}', description: '', assignedTo: '', areaPath: '', iterationPath: '' }), assignedTo: owner } }, month, undefined, adhoc)
           azure.featureCreated([epic, ...bundle.items])
-          done.push(`#${bundle.feature.id} ${line.title} → ${owner}${line.warned.length ? ` (empty: ${line.warned.join(', ')})` : ''}`)
+          outcome.created(`#${bundle.feature.id} ${line.title} → ${owner}${line.warned.length ? ` (empty: ${line.warned.join(', ')})` : ''}`)
         } catch (failure) {
-          if (failure instanceof HierarchyCreationError && failure.createdItems.length) azure.featureCreated([epic, ...failure.createdItems])
-          failed.push(`${line.title}: ${failure instanceof Error ? failure.message : 'failed'}`)
+          const made = outcome.failure(line.title, failure)
+          if (made.length) azure.featureCreated([epic, ...made])
         }
       }
-      return { text: `${done.length} of ${ready.length} Features created${done.length ? `: ${done.join('; ')}` : ''}.${failed.length ? ` Not created: ${failed.join('; ')}` : ''}`, failed: failed.length > 0 }
+      return outcome.result()
     })
     if (!started) { setRunning(bulkRunning); return }
     onClose()

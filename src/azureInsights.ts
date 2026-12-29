@@ -32,8 +32,6 @@ export function timeWritingMonth(title: string): string | undefined {
 // and tags are not read.
 export const trainingTag = /^(trainings?|npra)\b/i
 export const hasTrainingTag = (item: { tags?: string }) => (item.tags ?? '').split(';').some((tag) => trainingTag.test(tag.trim()))
-type TrainingEntry = { title: string; workItemType: string; tags?: string }
-export const isTrainingWork = (item: TrainingEntry, chain: TrainingEntry[] = []) => [item, ...chain].some((entry) => entry.workItemType !== 'Epic' && entry.workItemType !== 'Feature' && (/\btrainings?\b/i.test(entry.title) || hasTrainingTag(entry)))
 export const isTimeWritingStory = (item: { workItemType: string; title: string }) => item.workItemType === 'User Story' && /\btime[\s_-]*writ(?:ing|ting)\b/i.test(item.title)
 // Time Writing is recognised from the Task, not from its story: a Task whose title starts or ends with a month and year counts
 // for that month wherever it sits, and its Feature and Epic come from the parent chain. Story titles are free text.

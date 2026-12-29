@@ -104,8 +104,14 @@ export async function closeChosen(config: AzureConfig, pat: string, selection: R
   const markUp = (id: number) => { for (let parent = selection.parentOf.get(id); parent != null && !bad.has(parent); parent = selection.parentOf.get(parent)) bad.add(parent) }
   for (const [index, item] of selection.removals.entries()) {
     progress?.(`Removing later month ${index + 1} of ${selection.removals.length}…`)
-    try { const zeroed = await zero(config, pat, item.id, item); removed.push(await write(config, pat, item.id, { state: 'Removed' }, undefined, zeroed)) }
-    catch (failure) { failed.push(`#${item.id}: ${failure instanceof Error ? failure.message : 'update failed'}`); markUp(item.id) }
+    let zeroed: AzureWorkItem | undefined
+    try { zeroed = await zero(config, pat, item.id, item); removed.push(await write(config, pat, item.id, { state: 'Removed' }, undefined, zeroed)) }
+    catch (failure) {
+      const why = failure instanceof Error ? failure.message : 'update failed'
+      // Two writes: the message says what the first one already changed.
+      failed.push(zeroed ? `#${item.id}: its Original Estimate is now 0 h${item.originalEstimate ? ` (${item.originalEstimate} h before)` : ''}, but it is still open and not Removed: ${why}` : `#${item.id}: ${why}`)
+      markUp(item.id)
+    }
   }
   // BKL-58: the hours typed in the pop-up first; a Task whose hours could not be saved stays open (and its parents).
   const items = new Map(selection.items.map((item) => [item.id, item]))
