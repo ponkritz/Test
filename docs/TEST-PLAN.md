@@ -112,43 +112,36 @@ Cases marked **UAT** are also run in acceptance testing.
 
 ### 6.1 Navigation and layout
 
-**TC-NAV-01 Sidebar groups and order** — Req NAV-01…04, NAV-07 — **UAT**
+**TC-NAV-01 Menu groups and order** — Req NAV-17 — **UAT** — E2E `shell.e2e.mjs` ("TC-NAV-01 / TC-NAV-17: the sidebar shows the groups in order, with Documentation under Data & governance")
 - Pre: TD-01 loaded.
 - Steps:
   1. Open the app.
-  2. Read the sidebar top to bottom.
+  2. Read the menu from top to bottom.
 - Expected:
-  - The groups read "Overview", "My Work", "Azure DevOps", "Data & governance", in that order.
-  - "My Work" holds "My Tasks [Board]", "Bulk actions", then "Monthly Time Writing".
-  - "Data & governance" holds "Settings", "Documentation".
-  - No "Work items", "Feature milestones" or "Migration" entry exists.
-  - Azure DevOps views are separate entries, with no tab row on their pages.
+  - Home is first and Admin is last.
+  - The groups between them stand in the order of NAV-17.
+  - Data & governance holds Backlog Health and Documentation.
 
-**TC-NAV-02 Azure DevOps group follows the views** — Req NAV-05, NAV-06, CON-10…12
+**TC-NAV-02 Views in the menu** — Req NAV-05, CON-10…12
 - Pre: Clean profile.
 - Steps:
-  1. With no connection and no data, open the app.
-  2. Add a time-tracking connection with Show in menu off.
-  3. Add a backlog-view connection "Digital Platform" with Show in menu on.
-  4. Set its View name to "DP view".
+  1. Add a read-only connection "My view" with Show in menu on.
+  2. Set its View name to "Second view".
+  3. Switch Show in menu off.
 - Expected:
-  - Step 1: "Azure DevOps" lists "QMS-0025".
-  - Step 2: the group is hidden (no views).
-  - Step 3: it lists "Digital Platform" only.
-  - Step 4: it lists "DP view".
+  - Step 1: "My view" is a page of its own under Other views.
+  - Step 2: the menu shows "Second view".
+  - Step 3: the page is not in the menu.
 
-**TC-NAV-03 Header content and month picker** — Req NAV-08…11, NAV-35
+**TC-NAV-03 Header and month field** — Req NAV-08…11, NAV-35 — E2E `shell.e2e.mjs` ("TC-NAV-03: the header shows the page title with its description, and the month picker only where a month applies")
 - Pre: TD-01 loaded.
 - Steps:
-  1. Visit every page.
-  2. Note the header items.
-  3. On Overview, type `2026-13` and then `2026-09` in the month picker.
+  1. Open every page of the menu.
+  2. On Pulse Check, choose another month.
 - Expected:
-  - The header shows only the title, the Team/Individual switch (Overview and Monthly only), the data chip with ↻, the month picker (Overview, Monthly and Settings only; not Documentation) and the theme toggle.
-  - Hovering the title shows the page description.
-  - No page repeats a header inside its content.
-  - `2026-13` is not accepted. `2026-09` updates the page.
-  - On first load the month is the current UTC month (NAV-51).
+  - The header shows the title, the search, the data status, the theme and the profile. It shows no month field.
+  - The title shows the description of the page as its tooltip.
+  - The month field starts with the current month in UTC (NAV-51), and the page follows the chosen month.
 
 **TC-NAV-04 Notices once, below the header** — Req NAV-13, FET-12…14
 - Pre: Clean profile.
@@ -508,7 +501,7 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-NAV-20 Pulse Check: Release Details and Last month** — Req NAV-20 — L1 `release-overview.test.mjs` (only the given Release Details views, each shown even when not fetched; a release source outside Release Details left out), `pulse-check.test.mjs` (previous month across the year; releases compared per stream; Features and User Stories opened and closed per Epic, absence and Removed left out, narrowed to a person); browser check on sample data: the tabs Releases and Last month; Last month shows the utilization metrics, Releases vs the selected month, Work closed and opened, the Overview month panels and the gaps for the previous month. **UAT**
 
-**TC-NAV-17 Menu groups and collapsing** — Req NAV-17, NAV-18, OV-10 — L1 `format.test.mjs` (Data Insights holds Overview, Pulse Check, PI Review; My Work order Time Writing, My Tasks [Board], Sprint check, My PI Review, the Time Writing backlog — NAV-53); browser check on sample data: the menu shows the five headings; Pulse Check shows the month's releases (Overview keeps This month and Trends); collapsing My Work and Release Details hides them and stays so after a reload; at 900 px width every page is still reachable. **UAT**
+**TC-NAV-17 Menu groups and collapsing** — Req NAV-17, OV-10 — L1 `format.test.mjs` (Data Insights holds Overview, Pulse Check, PI Review; My Work order Time Writing, My Tasks [Board], Sprint check, My PI Review, the Time Writing backlog — NAV-53); browser check on sample data: the menu shows the five headings; Pulse Check shows the month's releases (Overview keeps This month and Trends); collapsing My Work and Release Details hides them and stays so after a reload; at 900 px width every page is still reachable. **UAT**
 
 **TC-CON-23 Feature setup per Epic** — Req CON-52, CON-53 — L1 `azure-devops.test.mjs` (placeholders, plain text, unknown braces kept, missing values; the file is parsed and written clean; a Feature from its Epic setup gets the chosen stories, the Time Writing story and the Task with title, Original Estimate, Area Path, Iteration Path and assignee; completing again creates nothing; a placeholder the title cannot fill stops it); browser check with GitHub and Azure DevOps mocked: Settings → Feature setup, add “US 1 ({service})” and “US 4”, Original Estimate 6: the preview shows “US 1 (Service)” and Save to Git writes feature-setup.json. ＋ Feature under that Epic with “CP | Care Pathways | v3.1” lists “US 1 (Care Pathways)” and “US 4” ticked, the Task “October 2026 | CP | Care Pathways | v3.1” with 6 h, and no PU / Full Release choice. **UAT**
 
@@ -7213,9 +7206,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 
 | Requirement | Test cases |
 |---|---|
-| NAV-01…04 | TC-NAV-01 |
-| NAV-05, NAV-06 | TC-NAV-02 |
-| NAV-07 | TC-NAV-01 |
+| NAV-05 | TC-NAV-02 |
 | NAV-08…11, NAV-35 | TC-NAV-03 |
 | NAV-13 | TC-NAV-04 |
 | NAV-14, NAV-15 | TC-NAV-05 |
