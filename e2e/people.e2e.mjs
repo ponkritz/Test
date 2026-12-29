@@ -108,12 +108,14 @@ test('TC-CAP-31: a person is edited in the drawer — region and app access role
   await panel.getByRole('button', { name: 'Close', exact: true }).click()
   // No Git bar: nothing waits for Save to Git.
   assert.equal(await page.locator('.people-panel .git-bar').count(), 0)
-  // Mark as left…: Left on and, ticked by default, their app access removed (one more save of access.json).
+  // Mark as left…: Left on, and their app access removed once its box is ticked (not ticked by default).
   const omar = await openPerson(page, 'Omar Haddad')
   await omar.getByRole('button', { name: 'Mark as left…' }).click()
   const form = page.getByRole('form', { name: 'Mark Omar Haddad as left' })
   await form.getByLabel('Left the team on').fill('2026-11-20')
-  assert.equal(await form.getByRole('checkbox', { name: /Also remove their app access \(Team Member\)/ }).isChecked(), true)
+  const revoke = form.getByRole('checkbox', { name: /Also remove their app access \(Team Member\)/ })
+  assert.equal(await revoke.isChecked(), false, 'not ticked by default')
+  await revoke.check()
   await form.getByRole('button', { name: 'Mark as left' }).click()
   await form.waitFor({ state: 'detached' })
   await omar.locator('.od-row-facts', { hasText: /Status\s*Left on/ }).waitFor()

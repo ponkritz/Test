@@ -117,7 +117,7 @@ export const pageSettingRows: Record<SettingsPage, { id: SettingId; where: strin
     row('bucketRules', 'Which hours count as absence, training or NPRA'), row('sharedTime', 'Holidays taken off the capacity'), row('absenceEpic', 'My open work: work under it is left out'),
   ],
   teamcapacity: [
-    row('deductions', 'The tile and column Standard deductions (h)'), row('hoursPerDay', 'Full capacity (h)'), row('sharedTime', 'Holidays (h)'), row('bucketRules', 'PTO (h): which Tasks are PTO'),
+    row('deductions', 'The tile and column Standard deductions (h)'), row('hoursPerDay', 'Full capacity (h)'), row('sharedTime', 'Holidays (h)'), row('bucketRules', 'Leave (h): which Tasks are PTO, sick or unplanned leave'),
     row('capacityRoles', 'Who is left out of the capacity'), row('absenceEpic', 'Leave under it counts as PTO'),
     row('bands', 'Plan status, Actual status, the utilization colours, Planning not completed and Actuals not completed (the Actual work tile)'),
     // CAP-89: the tabs over a period.

@@ -11,7 +11,7 @@ import { combinedComments, type StoredComment } from './piReviewStore.ts'
 import { isMine, piName, type Me } from './myWork.ts'
 import { formatDate } from './format.ts'
 import type { PiFormSetup } from './piReviewSetup.ts'
-import type { WorkItemComment } from './azureDevOps.ts'
+import { newestShown, type WorkItemComment } from './azureDevOps.ts'
 import type { AzureWorkItem } from './domain'
 import { pageMemory } from './pageMemory.ts'
 
@@ -24,7 +24,7 @@ export function reviewStatusOf(entry: Discussion | undefined, name: string | und
   if (entry?.state === 'error') return { state: 'error', error: entry.error }
   const comments = combinedComments(entry, stored)
   if (!comments) return { state: entry?.state === 'loading' ? 'loading' : 'unread' }
-  const newest = [...comments].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
+  const newest = newestShown(comments)
   const mine = myReviewOf(newest, name, setup, period.pi) ?? myReviewOf(newest, name, setup)
   if (!mine) return { state: 'none' }
   const count = reviewCountOf({ reviewedPi: mine.split.reviewedPi }, period)

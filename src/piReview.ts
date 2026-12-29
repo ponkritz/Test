@@ -5,7 +5,7 @@
 import { currentIterationPairs, type AzureIteration } from './azureRead.ts'
 import { laterPi, piName, piPathOf } from './myWork.ts'
 import type { AzureWorkItem } from './domain'
-import type { WorkItemComment } from './azureDevOps.ts'
+import { newestShown, type WorkItemComment } from './azureDevOps.ts'
 import type { PiFormSetup } from './piReviewSetup.ts'
 import { commentText } from './workItemEdit.ts'
 
@@ -216,12 +216,7 @@ export const latestStoryReviewFor = (comments: WorkItemComment[], pi: string) =>
 
 // PIR-07: the latest comment of a Discussion — the newest by its date and time (an unreadable date counts as oldest; at
 // the same time the higher comment ID), whoever wrote it.
-export function latestComment(comments: WorkItemComment[]): WorkItemComment | undefined {
-  const time = (comment: WorkItemComment) => { const value = Date.parse(comment.date); return Number.isFinite(value) ? value : -Infinity }
-  let newest: WorkItemComment | undefined
-  for (const comment of comments) if (!newest || time(comment) > time(newest) || (time(comment) === time(newest) && comment.id > newest.id)) newest = comment
-  return newest
-}
+export const latestComment = (comments: readonly WorkItemComment[]): WorkItemComment | undefined => newestShown(comments)[0]
 
 // PIR-08: a review comment split by its headings — Struggles, Learnings and Move to next PI, or one of their synonyms
 // (headingWords). A heading counts only

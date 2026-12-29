@@ -14,7 +14,7 @@ import { EmptyState, Metric, Modal, MetricPair, Metrics, Notice, Page, TablePane
 import { Util } from '../components/Util'
 import type { Bands } from '../dashboard'
 import { actualTint, adhocCell, teamCapacityColumns } from '../teamCapacityColumns'
-import { countedFromText, share, utilOf, type TeamCapacityRow } from '../teamCapacityColumnSpecs'
+import { countedFromText, monthOpenText, share, utilOf, type TeamCapacityRow } from '../teamCapacityColumnSpecs'
 import { recordJob } from '../backgroundJobs'
 import { formatDate, formatHours, monthName, formatInteger } from '../format'
 import { linkProfile } from '../people'
@@ -56,7 +56,7 @@ const membersKey = '@main'
 const tabKey = 'demand-planning-team-capacity-tab-v1'
 const readTab = () => { try { return pageMemory.getItem(tabKey) ?? firstTab[0] } catch { return firstTab[0] } }
 const hours = (value: number | undefined) => value == null ? '—' : formatHours(value)
-const kindLabel: Record<TeamCapacityTask['kind'], string> = { work: 'Work', pto: 'PTO', holiday: 'Holiday', shared: 'Common activity', other: 'Other (NPRA, training)' }
+const kindLabel: Record<TeamCapacityTask['kind'], string> = { work: 'Work', pto: 'PTO', leave: 'Other leave', holiday: 'Holiday', shared: 'Common activity', other: 'Other (NPRA, training)' }
 type Row = TeamCapacityRow
 const datesText = (entry: { joinedOn?: string; leftOn?: string }) => [entry.joinedOn && `from ${formatDate(entry.joinedOn)}`, entry.leftOn && `left on ${formatDate(entry.leftOn)}`].filter(Boolean).join(', ')
 export function TeamCapacityPage({ setMonth, canPickProfile = false, azure, store, month, git, team, historyCutoff, views, me = '', overviewTab }: Props) {
@@ -122,7 +122,7 @@ export function TeamCapacityPage({ setMonth, canPickProfile = false, azure, stor
   // The figures of the Total / team row and (CAP-80) of a group row: the hour sums, the utilizations recomputed from them
   // (sum of planned or actual ÷ sum of available, in the cells' colours); Status and the text columns stay empty.
   const figures = (sums: CapacitySums) => ({
-    gross: sums.grossHours, pto: sums.ptoHours, holiday: sums.holidayHours, deductions: sums.sharedHours,
+    gross: sums.grossHours, pto: sums.ptoHours, leave: sums.leaveHours, holiday: sums.holidayHours, deductions: sums.sharedHours,
     available: sums.capacityHours, planned: sums.plannedHours, planUtil: utilCell(sums.plannedHours, sums.capacityHours),
     gap: sums.remainingHours, actual: sums.actualHours, actualUtil: utilCell(sums.actualHours, sums.capacityHours),
     actualFree: sums.capacityHours - sums.actualHours,
@@ -197,7 +197,7 @@ export function TeamCapacityPage({ setMonth, canPickProfile = false, azure, stor
     {nothingCounted ? nothing : <>
     <Metrics people={model.rows.length}>
       <Metric label="Full capacity (h)" setting={gear('fullCapacity')} value={hours(totals.grossHours)} />
-      <Metric label="PTO (h)" setting={gear('pto')} value={hours(totals.ptoHours)} hint="Actual when recorded, otherwise planned" />
+      <Metric label="Leave (h)" setting={gear('pto')} value={hours(totals.ptoHours + totals.leaveHours)} hint={`PTO ${hours(totals.ptoHours)} · other leave ${hours(totals.leaveHours)}`} />
       <Metric label="Holidays (h)" setting={gear('holidays')} value={hours(totals.holidayHours)} />
       <Metric label="Standard deductions (h)" setting={gear('deductions')} value={hours(totals.sharedHours)} />
       <Metric label="Available (h)" value={hours(totals.capacityHours)} />
@@ -206,7 +206,7 @@ export function TeamCapacityPage({ setMonth, canPickProfile = false, azure, stor
       <Metric label="Ad-hoc plan (h)" value={adhocCell(adhocHoursText(teamAdhoc.plannedHours))} hint={model.history ? 'Historical hours carry no ad-hoc mark' : adhocShareHint(teamAdhoc.planShare, 'planned work')} />
       {/* CAP-83: the tile tinted by the team's actual side; CAP-82's threshold is behind its ⚙ (with the bands). */}
       <Metric label="Actual work (h)" setting={gear('actual')} value={hours(totals.actualHours)} band={actualTint(model.teamActualsNotCompleted, totals.actualHours, totals.capacityHours, true, bands)}
-        hint={<>{model.teamActualsNotCompleted ? 'Actuals not completed · ' : ''}<Util value={utilOf(totals.actualHours, totals.capacityHours)} bands={bands} /></>} />
+        hint={<>{model.teamActualsNotCompleted ? 'Actuals not completed · ' : ''}{model.monthOpen ? `${monthOpenText} · ` : ''}<Util value={utilOf(totals.actualHours, totals.capacityHours)} bands={bands} /></>} />
       <Metric label="Ad-hoc actual (h)" value={adhocCell(adhocHoursText(teamAdhoc.actualHours))} hint={model.history ? 'Historical hours carry no ad-hoc mark' : adhocShareHint(teamAdhoc.actualShare, 'actual work')} />
       {/* CAP-83, CAP-85: one tile, two counts — Planning not completed | Actuals not completed (CAP-82, only in its window). */}
       <MetricPair label="Not completed (people)" parts={[
@@ -214,7 +214,7 @@ export function TeamCapacityPage({ setMonth, canPickProfile = false, azure, stor
         { label: 'Actuals', value: check.open ? String(model.actualsNotCompleted) : '—', note: check.open ? `Actuals not completed: ${model.actualsNotCompleted} of ${totals.people} people — actual work below ${model.actualsBelow}% of planned work (checked until ${formatDate(check.until)})` : `Actuals not completed is checked from ${formatDate(check.from)} until ${formatDate(check.until)}` },
       ]} />
     </Metrics>
-    <TablePanel title="Team workload" count={`${model.rows.length} of ${model.options.people.length} people`} info={`${periodInfo}Everyone in the team, with Tasks in the month or added in People, if their role counts and they are employed in the month. PTO uses completed work when recorded, else the original estimate. The Stream filter narrows work hours, not capacity. Planning not completed: planned work is below the set share of the available hours.${historyInfo}`}>
+    <TablePanel title="Team workload" count={`${model.rows.length} of ${model.options.people.length} people`} info={`${periodInfo}Everyone in the team, with Tasks in the month or added in People, if their role counts and they are employed in the month. Leave of every kind uses completed work when recorded, else the original estimate. The Stream filter narrows work hours, not capacity. Planning not completed: planned work is below the set share of the available hours.${historyInfo}`}>
       {model.unmatchedProfiles.length > 0 && <Notice tone="warning" className="team-capacity-unmatched">
         <p>Dates saved for names with no work in Azure DevOps: {model.unmatchedProfiles.map(entry => `${entry.name} (${datesText(entry)})`).join(', ')}. They count for no one. Link each name with Same person as…</p>
         <WriteBlocked reason={blocked} />
@@ -229,7 +229,7 @@ export function TeamCapacityPage({ setMonth, canPickProfile = false, azure, stor
         columnsExtra={formulas.columnsExtra}
         groupFilter filterByColumn={false} defaultGroupBy={['role', 'region']} groupTotals={rows => ({ ...figures(capacitySums(rows)), ...adhocValues(adhocOf(adhocSums(rows))) })}
         totals={{ label: 'Total / team', values: { ...figures(totals), ...adhocValues(teamAdhoc) }, exportValues: { ...adhocExport(teamAdhoc),
-        gross: totals.grossHours, pto: totals.ptoHours, holiday: totals.holidayHours, deductions: totals.sharedHours,
+        gross: totals.grossHours, pto: totals.ptoHours, leave: totals.leaveHours, holiday: totals.holidayHours, deductions: totals.sharedHours,
         available: totals.capacityHours, planned: totals.plannedHours, planUtil: share(totals.plannedHours, totals.capacityHours),
         gap: totals.remainingHours, actual: totals.actualHours, actualUtil: share(totals.actualHours, totals.capacityHours),
         actualFree: totals.capacityHours - totals.actualHours,

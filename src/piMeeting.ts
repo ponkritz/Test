@@ -20,6 +20,7 @@ import { piText } from './piReviewPost.ts'
 import { piName } from './myWork.ts'
 import { formatDate, formatDateTime, formatShortDate, formatInteger, formatNumber } from './format.ts'
 import { shownDateOf } from './azureDevOps.ts'
+import { closedOn } from './closedOn.ts'
 import type { AzureWorkItem } from './domain'
 import { assigneeOf, comparePeople, displayName, epicWithId, hasTag, lines, plural, text, unassigned, unknown as unknownName } from './piMeetingText.ts'
 import { cellOf, clampClass, columnGap, columns, columnWidth, contentWidth, fixed, flowSlides, gap, headLine, maxClamp, padBottom, padTop, padX, paragraph, pointList, pointsOf, rowLine, section, sectionOf, slideHeight, slideWidth, table, tileHeight, tiles, titleAttr, titleCut, titleFont, titleLineHeight, titleLines, widthStyle, wrapLines, type Block, type Cell } from './piMeetingLayout.ts'
@@ -133,7 +134,7 @@ export function meetingFeatures(rows: readonly { item: AzureWorkItem; epic?: Azu
   return rows.map(({ item, epic, movedTo, wasIn }) => {
     const texts = featureTexts(item)
     const onHold = hasTag(item.tags, 'on hold')
-    const base = { ...(texts.description ? { description: texts.description } : {}), ...(texts.dod ? { dod: texts.dod } : {}), ...(onHold ? { onHold } : {}), id: item.id, title: item.title, epic: epic ? epic.title || `#${epic.id}` : '', ...(epic ? { epicId: epic.id } : {}), assignedTo: item.assignedTo, state: item.state, ...(item.closedDate ? { closedDate: item.closedDate } : {}), ...(item.createdDate ? { createdDate: item.createdDate } : {}), ...(isAdhocTask(item.tags ?? '') ? { adhoc: true } : {}), ...(movedTo ? { movedTo, wasIn: [...(wasIn ?? [])] } : {}) }
+    const base = { ...(texts.description ? { description: texts.description } : {}), ...(texts.dod ? { dod: texts.dod } : {}), ...(onHold ? { onHold } : {}), id: item.id, title: item.title, epic: epic ? epic.title || `#${epic.id}` : '', ...(epic ? { epicId: epic.id } : {}), assignedTo: item.assignedTo, state: item.state, ...(closedOn(item) ? { closedDate: closedOn(item) } : {}), ...(item.createdDate ? { createdDate: item.createdDate } : {}), ...(isAdhocTask(item.tags ?? '') ? { adhoc: true } : {}), ...(movedTo ? { movedTo, wasIn: [...(wasIn ?? [])] } : {}) }
     const entry = discussionOf(item.key)
     if (entry?.state === 'error') return { ...base, status: 'error', error: entry.error }
     if (entry?.state !== 'done') return { ...base, status: 'unread' }

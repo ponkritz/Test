@@ -23,6 +23,7 @@ import type { AzureWorkItem } from './domain'
 import { samePiName } from './piNumber.ts'
 import { inSpan, piMonths, piSpanOf, spanDays, type PiSpan } from './piSpan.ts'
 import { formatInteger } from './format.ts'
+import { isFinishedState } from './workStates.ts'
 
 // The Feature as the executive slides need it (a subset of MeetingFeature, piMeeting.ts). PIR-91, PIR-92: movedTo — the
 // later PI the Feature was moved to in Azure DevOps ("PI 27.1"), wasIn — the PIs its Iteration Path was in (its history).
@@ -64,9 +65,10 @@ const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep
 export const monthLabel = (month: string) => `${monthNames[Number(month.slice(5, 7)) - 1] ?? month.slice(5, 7)} ${month.slice(0, 4)}`
 
 // ---- the Features: closed, carried forward, ad-hoc ----
-export const isClosedState = (state: string) => ['closed', 'done'].includes(lower(state))
+// Finished: Closed, Resolved, Completed or Done — the one list of every page (workStates.ts).
+export const isClosedState = isFinishedState
 const closedOrRemoved = (state: string) => isClosedState(state) || lower(state) === 'removed'
-// PIR-51: Closed in the PI — state Closed or Done AND the Closed Date inside the PI's dates.
+// PIR-51: Closed in the PI — a finished state AND the day it was closed (closedOn) inside the PI's dates.
 export const closedInPi = (feature: Pick<ExecFeature, 'state' | 'closedDate'>, span: Pick<PiSpan, 'start' | 'end'> | undefined) => Boolean(span && isClosedState(feature.state) && inSpan(span, feature.closedDate))
 // PIR-51: Carried forward — the latest review headed for the PI says Move to next PI = Yes. PIR-94: or the Feature was
 // moved to a later PI in Azure DevOps (the move itself is the evidence); a Feature with both counts once.
@@ -119,7 +121,7 @@ export function carryStreak(discussion: Discussion | undefined, setup: PiFormSet
 // assignedTo — its Assigned To's display name ('' or missing: none, or only an e-mail; a meeting built before PIR-207
 // has none: "—").
 export interface RepeatStreak { id: number; title: string; epic: string; epicId?: number; movedTo?: string; pis: string[]; assignedTo?: string }
-// PIR-206: a Feature of the PI that is long-running by the rule of PIR-85 (not Closed / Done / Removed; Created Date + the
+// PIR-206: a Feature of the PI that is long-running by the rule of PIR-85 (not finished, not Removed; Created Date + the
 // months of its Epic, else the default, before the build day) — every Feature of the PI, whatever stream its Epic is in.
 export interface LongInPi { id: number; title: string; epic: string; epicId?: number; movedTo?: string; assignedTo?: string; state: string; created: string; days: number; months: number; threshold: number }
 // PIR-206: a row of the Repeat carry-overs slide — the streak (its PIs; [] when it is below N), the long-running facts
@@ -372,7 +374,7 @@ export function piReleaseList(inputs: readonly ReleaseInput[], span: Pick<PiSpan
 // PIR-207: assignedTo — the Feature's Assigned To, display name only ('' or missing: "—").
 export interface LongRunning { id: number; title: string; epic: string; epicId?: number; assignedTo?: string; state: string; created: string; streams: string[]; days: number; months: number; years: number; pis: number | null; threshold: number; move: string }
 export interface LongRunningFigures { rows: LongRunning[]; byStream: { stream: string; count: number; why: string }[]; piDays: number | null; why: string }
-// Features under the Epics of the ticked streams, not Closed / Done (nor Removed), not New (PIR-254: nothing New in the
+// Features under the Epics of the ticked streams, not finished (nor Removed), not New (PIR-254: nothing New in the
 // deck), whose Created Date plus N calendar months is before the build day (PIR-85; N months per Epic, else the default
 // 6; exactly N months is not yet). Age from the Created Date to the build day, in months (30.44 days), years (365.25
 // days) and PIs (the meeting PI's length in days; "—" when the PI's dates are not known — which Features run long does not depend on them). Oldest first.

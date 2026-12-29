@@ -94,7 +94,7 @@ test('TC-CAP-37: Team Capacity filters reconcile Task hours and show each member
   const total = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Total / team', exact: true }) })
   const net = gross - 10
   assert.deepEqual(await total.getByRole('cell').allTextContents(), [
-    'Total / team', '', '', '', String(gross), '0', '0', '10', String(net), '50', utilText(50 / net * 100),
+    'Total / team', '', '', '', String(gross), '0', '0', '0', '10', String(net), '50', utilText(50 / net * 100),
     String(net - 50), '', '0', '0.0%', '27', utilText(27 / net * 100), String(net - 27), '', '0', '0.0%',
   ], 'CAP-86: no ad-hoc Task — Ad-hoc plan / actual 0 h, 0.0 % of the planned and actual work')
   const reset = () => filters.getByRole('button', { name: 'Reset filters' }).click()
@@ -507,7 +507,7 @@ test('TC-CAP-51: Team workload groups by Region with subtotals that add up to th
       return { group: row.classList.contains('data-table-group'), total: row.classList.contains('matrix-total'), cells }
     })
   })
-  const hourColumns = ['Full capacity (h)', 'PTO (h)', 'Holiday (h)', 'Standard deductions (h)', 'Available (h)', 'Planned work (h)', 'Free / gap (h)', 'Actual work (h)', 'Actual free (h)']
+  const hourColumns = ['Full capacity (h)', 'PTO (h)', 'Other leave (h)', 'Holiday (h)', 'Standard deductions (h)', 'Available (h)', 'Planned work (h)', 'Free / gap (h)', 'Actual work (h)', 'Actual free (h)']
   const check = (rows) => {
     const groups = [], total = rows.find((row) => row.total)
     for (const row of rows.filter((entry) => !entry.total)) if (row.group) groups.push({ row, members: [] }); else groups.at(-1).members.push(row)
@@ -575,7 +575,7 @@ test('TC-CAP-53: Actuals not completed in its window — the pill, the amber act
   await page.clock.setFixedTime(new Date(Date.UTC(year, 3, 20, 12)))
   await openTeamMembers(page)
   await chooseMonth(page, `${year}-04`)
-  await rowOf(sam).getByRole('cell', { name: 'Capacity', exact: true }).waitFor()
+  await rowOf(sam).getByRole('cell', { name: 'Capacity month not finished', exact: true }).waitFor()
   await page.getByRole('group', { name: new RegExp(`^Not completed \\(people\\): Actuals, — \\(Actuals not completed is checked from April 24, ${year} until May 4, ${year}\\)$`) }).waitFor()
   assert.equal(await table.getByText('Actuals not completed', { exact: true }).count(), 0)
   // In the window (28 April): Sam is flagged — pill, amber block of his three actual-hours cells and his Actual status; Ada (75 %) is not.
@@ -614,7 +614,7 @@ test('TC-CAP-53: Actuals not completed in its window — the pill, the amber act
   assert.equal(tint.own, tint.amber, 'the Actual work tile in the amber tint')
   // 30 %: nobody is behind any more.
   await setThreshold(30)
-  await rowOf(sam).getByRole('cell', { name: 'Capacity', exact: true }).waitFor()
+  await rowOf(sam).getByRole('cell', { name: 'Capacity month not finished', exact: true }).waitFor()
   await notUpdated(page, 'Actuals', 0)
   assert.equal(await actualTile.getAttribute('data-band'), 'spare')
   // The split tile is the size of its row neighbours at 1280 and 1920 px, and fits at 390 px.

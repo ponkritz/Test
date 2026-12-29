@@ -433,14 +433,14 @@ export function personValues(meeting: Meeting, section: PersonSection): Values {
   return { AssignedTo: name, GroupName: name, GroupShort: '', InThePI: inPi, Created: created, Closed: closed, CarriedForward: carried, ReviewedOffline: meeting.everyFeature ? '' : clean(reviewedOfflineText(section.features)) }
 }
 const point = (list: string[]) => list.join('\n')
-// PIR-197: the expected status at PI closure, the first that applies — Done (Closed), On Hold (a
+// PIR-197: the expected status at PI closure, the first that applies — Done (a finished state), On Hold (a
 // whole tag "On Hold" or "[On-Hold]" in the title, any letter case), Not completed (open and Move to next PI = Yes in
 // the review, or moved to a later PI in Azure DevOps); otherwise empty.
 export function expectedStatusAtPiClosure(feature: Pick<MeetingFeature, 'state' | 'title' | 'onHold' | 'movedTo' | 'review'>): string {
   const state = feature.state.trim().toLowerCase()
-  if (state === 'closed') return 'Done'
+  if (isClosedState(state)) return 'Done'
   if (feature.onHold || /\[on-hold\]/i.test(feature.title)) return 'On Hold'
-  if (state && state !== 'removed' && !isClosedState(state) && (feature.review?.moveValue === 'Yes' || feature.movedTo)) return 'Not completed'
+  if (state && state !== 'removed' && (feature.review?.moveValue === 'Yes' || feature.movedTo)) return 'Not completed'
   return ''
 }
 // PIR-113: a Feature's values — its review's Learnings and Struggles, then each member's Story review under the

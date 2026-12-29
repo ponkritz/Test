@@ -1703,7 +1703,7 @@ On **Team members**:
 **Plan status and Actual status.** Each member has two status columns:
 
 - **Plan status** — **Planning not completed**, **Overloaded**, **Balanced**, **Capacity** or **No capacity**, from the planned work against the available hours.
-- **Actual status** — **Actuals not completed**, **Overloaded**, **Balanced**, **Capacity** or **No capacity**, from the actual work against the available hours.
+- **Actual status** — **Actuals not completed**, **Overloaded**, **Balanced**, **Capacity** or **No capacity**, from the actual work against the available hours. Until the month ends it says **month not finished** beside it: the hours booked so far are compared with the whole month.
 
 The **Status** filter offers both, for example **Plan: Planning not completed** or **Actual: Overloaded**; Group by and Export offer both too.
 
@@ -1711,7 +1711,7 @@ The **Status** filter offers both, for example **Plan: Planning not completed** 
 
 **Actual hours highlighted.** The **Actual work (h)**, **Actual utilization (%)** and **Actual free (h)** cells are tinted by their band (red or green), and amber when actuals are not completed. The **Actual work (h)** tile is tinted the same way for the team.
 
-Example: 20 weekdays at 8 h is 160 h. Less 8 h regional holiday and 16 h standard deductions, 136 h are left. An 8 h PTO plan lowers it to 128 h. In **Admin → Capacity & time → Capacity**, **Edit…** on **Standard deductions** sets the monthly hours for travel, breaks and meetings.
+Example: 20 weekdays at 8 h is 160 h. Less 8 h regional holiday and 16 h standard deductions, 136 h are left. An 8 h PTO plan lowers it to 128 h. Sick, unplanned and other leave lower it in the same way (column **Other leave (h)**). In **Admin → Capacity & time → Capacity**, **Edit…** on **Standard deductions** sets the monthly hours for travel, breaks and meetings.
 
 **Counted from** shows the day each member's capacity starts. When a joiner's date is saved under another name, Team Capacity warns "Dates saved for names with no work in Azure DevOps: …". Choose **Same person as…**, pick the person's Azure DevOps name and **Link to {name}**. You need *Edit people*.
 

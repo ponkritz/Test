@@ -1076,7 +1076,7 @@ test('TC-MYD-19, TC-MYD-20, TC-MYD-21: My hours — the Team Capacity columns wi
   await table.locator('tbody tr').first().waitFor()
   const headsOf = async (scope) => (await scope.locator('thead th').evaluateAll((list) => list.map((cell) => cell.textContent))).map((head) => head.replace(/\s*[ⓘ▾▴]\s*/g, '').trim())
   const heads = await headsOf(table)
-  assert.deepEqual(heads, ['Month', 'Role', 'Region', 'Counted from', 'Full capacity (h)', 'PTO (h)', 'Holiday (h)', 'Standard deductions (h)', 'Available (h)', 'Planned work (h)', 'Plan utilization (%)', 'Free / gap (h)', 'Plan status', 'Ad-hoc plan (h)', 'Ad-hoc plan (%)', 'Actual work (h)', 'Actual utilization (%)', 'Actual free (h)', 'Actual status', 'Ad-hoc actual (h)', 'Ad-hoc actual (%)'])
+  assert.deepEqual(heads, ['Month', 'Role', 'Region', 'Counted from', 'Full capacity (h)', 'PTO (h)', 'Other leave (h)', 'Holiday (h)', 'Standard deductions (h)', 'Available (h)', 'Planned work (h)', 'Plan utilization (%)', 'Free / gap (h)', 'Plan status', 'Ad-hoc plan (h)', 'Ad-hoc plan (%)', 'Actual work (h)', 'Actual utilization (%)', 'Actual free (h)', 'Actual status', 'Ad-hoc actual (h)', 'Ad-hoc actual (%)'])
   assert.equal(await table.locator('tbody tr').count(), 7, 'the header month and the six before it')
   const cellsOf = async (row, names) => Object.fromEntries((await row.locator('td').allInnerTexts()).map((cell, index) => [names[index], cell.trim()]))
   const first = table.locator('tbody tr').first()

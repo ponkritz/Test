@@ -874,9 +874,12 @@ export async function readWorkItemForEdit(config: AzureConfig, pat: string, work
 // updated (PIR-38) — its modifiedDate when it was edited.
 export interface WorkItemComment { id: number; text: string; author: string; date: string; authorEmail?: string; edited?: boolean; updated?: string }
 // PIR-38: the date a review shows — when it was last updated (its
-// modifiedDate after an edit, Edit review… or a bulk replace), else when it was written. Which review counts for a PI
-// still goes by the date it was written.
+// modifiedDate after an edit, Edit review… or a bulk replace), else when it was written. The same date decides which
+// review is the latest (newestShown, PIR-07).
 export const shownDateOf = (comment: Pick<WorkItemComment, 'date' | 'updated'>) => comment.updated || comment.date
+// PIR-07: the one order of the reviews — the newest shown date first (an edited review by its edit), then the higher ID.
+const shownTime = (comment: Pick<WorkItemComment, 'date' | 'updated'>) => { const value = Date.parse(shownDateOf(comment)); return Number.isFinite(value) ? value : -Infinity }
+export const newestShown = <T extends Pick<WorkItemComment, 'id' | 'date' | 'updated'>>(comments: readonly T[]): T[] => [...comments].sort((a, b) => { const x = shownTime(a), y = shownTime(b); return x === y ? b.id - a.id : y > x ? 1 : -1 })
 const emailOf = (value: unknown) => { const name = value && typeof value === 'object' && 'uniqueName' in value ? String((value as { uniqueName: unknown }).uniqueName ?? '').trim().toLowerCase() : ''; return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(name) ? name : '' }
 // BKL-20, PIR-05: the whole Discussion, newest first, as plain text (commentText): every page, following the
 // continuationToken Azure DevOps returns (DSK-11), up to `limit` comments (1,000); deleted comments are left out.

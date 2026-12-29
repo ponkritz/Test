@@ -310,22 +310,22 @@ function PersonDrawer({ entry, position, onStep, onClose, names, outside, defaul
 }
 
 // CAP-59: Mark as left… (on a date, default today, saved as Left on) or Not part of the team (removed from every
-// figure, restorable), with "Also remove their app access" (ticked; needs Manage access) — one commit (PAL-04); a failed
+// figure, restorable), with "Also remove their app access" (not ticked; needs Manage access) — one commit (PAL-04); a failed
 // save keeps the pop-up open with the reason.
 function RemoveDialog({ kind, entry, accessReason, onClose, onConfirm }: { kind: 'left' | 'not-team'; entry: PersonEntry; accessReason: string; onClose: () => void; onConfirm: (leftOn: string, revoke: boolean) => Promise<void> }) {
   const [leftOn, setLeftOn] = useState(utcToday())
   const hasAccess = entry.roles.length > 0
-  const [revoke, setRevoke] = useState(hasAccess && !accessReason)
+  const [revoke, setRevoke] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const tooEarly = kind === 'left' && Boolean(entry.profile.joinedOn) && leftOn < entry.profile.joinedOn!
   return <Modal eyebrow="PEOPLE & ROLES · PERSON" title={kind === 'left' ? `Mark ${entry.name} as left` : `${entry.name}: not part of the team`} onClose={onClose}>
-    <form aria-label={kind === 'left' ? `Mark ${entry.name} as left` : `${entry.name} not part of the team`} onSubmit={(event) => { event.preventDefault(); if (busy || (kind === 'left' && (!leftOn || tooEarly))) return; setBusy(true); setError(''); void onConfirm(leftOn, revoke).catch((failure: unknown) => setError(notSaved(failure))).finally(() => setBusy(false)) }}>
+    <form aria-label={kind === 'left' ? `Mark ${entry.name} as left` : `${entry.name} not part of the team`} onSubmit={(event) => { event.preventDefault(); if (busy || (kind === 'left' && (!leftOn || tooEarly))) return; setBusy(true); setError(''); void onConfirm(leftOn, revoke && !accessReason).catch((failure: unknown) => setError(notSaved(failure))).finally(() => setBusy(false)) }}>
       {kind === 'left' && <RequiredLegend />}
       {kind === 'left' ? <label><span className="field-label">Left the team on<RequiredMark /></span><input type="date" aria-label="Left the team on" required value={leftOn} min={entry.profile.joinedOn} onChange={(event) => setLeftOn(event.target.value)} /><small>Counted up to that day (a day worked); earlier months stay as they are.</small></label>
         : <p>{entry.name} is left out of every figure, every month — capacity, utilization, Pulse Check, Team Capacity. Restore brings them back.</p>}
       {tooEarly && <Notice tone="error">Left on cannot be before Time tracking started ({formatDate(entry.profile.joinedOn!)}).</Notice>}
-      {hasAccess && <label className="check"><input type="checkbox" checked={revoke} disabled={Boolean(accessReason)} onChange={(event) => setRevoke(event.target.checked)} />Also remove their app access ({entry.roles.join(', ')})</label>}
+      {hasAccess && <label className="check"><input type="checkbox" checked={revoke && !accessReason} disabled={Boolean(accessReason)} onChange={(event) => setRevoke(event.target.checked)} />Also remove their app access ({entry.roles.join(', ')})</label>}
       {hasAccess && <WriteBlocked reason={accessReason} />}
       <small className="muted">Saved to Git at once, in one commit with its change log entries.</small>
       {error && <Notice tone="error">{error}</Notice>}

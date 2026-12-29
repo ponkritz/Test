@@ -855,7 +855,7 @@ OVR-01 to OVR-08 are [retired](RETIRED-REQUIREMENTS.md): OV-11 to OV-14 replaced
 | CAP-62 | **Reporting lines** — Admin shall show who reports to whom, and name circular lines. | T | S | UC-14 |
 | CAP-63 | **Leave and holidays come off the capacity when planned** — The app shall take leave and holidays off the capacity with their actual hours, or their planned hours when none are recorded. | T | M | UC-09, UC-04 |
 | CAP-64 | **Planned and Actual without absence** — The planned and actual hours shown against capacity shall not include absence. | T | M | UC-04, UC-09 |
-| CAP-65 | **Team Capacity** — Team Capacity shall show for each member the available, planned and actual hours and the utilization. | T | M | UC-09 |
+| CAP-65 | **Team Capacity** — Team Capacity shall show for each member the available hours after all leave, the planned and actual hours and the utilization. | T | M | UC-09 |
 | CAP-66 | **Team Capacity tiles, filters and member detail** — Team Capacity shall show the team's totals as tiles, a row per member, and the Tasks of one chosen member. | T | M | UC-09 |
 | CAP-67 | **Standard deductions per person per month** — The app shall let a manager set monthly hours for travel, breaks and meetings that come off the capacity. | T | M | UC-09 |
 | CAP-68 | **A person's profile found despite another spelling** — The app shall find a profile despite another case, other spaces or another name with the same email, and never guess between two. | T | M | UC-09 |
@@ -874,7 +874,7 @@ OVR-01 to OVR-08 are [retired](RETIRED-REQUIREMENTS.md): OV-11 to OV-14 replaced
 | CAP-81 | **Status on the Utilization bands** — The status of a member shall follow the utilization bands set in Admin. | T | M | UC-09 |
 | CAP-82 | **Actuals not completed** — In the last 7 days of a month and until it closes, the app shall mark a person whose actual hours are below the set share (default 50 %) of their plan. | T | M | UC-09 |
 | CAP-83 | **Colours of the actual hours** — Team workload shall colour a member's actual hours by their status. | T | S | UC-09 |
-| CAP-84 | **Plan status and Actual status** — Team workload shall show a plan status and an actual status for each member, and filter by both. | T | M | UC-09 |
+| CAP-84 | **Plan status and Actual status** — Team workload shall show a plan status and an actual status for each member, filter by both, and mark a month that is not finished. | T | M | UC-09 |
 | CAP-85 | **Tile Not completed** — Team Capacity shall count the people whose planning or actuals are not completed. | T | M | UC-09 |
 | CAP-86 | **Ad-hoc plan and actual on Team Capacity** — Team Capacity shall show the planned and actual ad-hoc hours and their share. | T | M | UC-09 |
 | CAP-87 | **The tabs of Team Capacity** — Team Capacity shall have the tabs Overview, Team members, Workload, Streams, Plan quality and Utilization. | T | M | UC-09 |
@@ -1962,7 +1962,7 @@ The options are one implementation for the Insights tab of the table pages (OND-
 | PIR-88 | **The teams in the deck** — When teams are set up, the app shall name the team of each Feature in the meeting. | T | M | UC-40 |
 | PIR-89 | **Setting up the teams** — The app shall let a person with the setup right add, change, order and remove teams. | T | M | UC-40 |
 | PIR-90 | **Teams read tolerantly** — The app shall leave out a team it cannot read, name it in a note and still load the other settings. | T | M | UC-40 |
-| PIR-91 | **Features moved to a later PI count in the PI they were in** — The app shall count a Feature in each PI that its Iteration Path was in before it moved to a later PI. | T | M | UC-40 |
+| PIR-91 | **Features moved to a later PI count in the PI they were in** — The app shall count a Feature in each PI that it was in while that PI ran, before it moved to a later PI. | T | M | UC-40 |
 | PIR-92 | **"Moved to PI X"** — The app shall label a moved Feature with the PI it moved to. | T | M | UC-40 |
 | PIR-93 | **Reading the history** — The app shall read the change history of candidate Features read only, 3 at a time, and say how many it could not check. | T | M | UC-40 |
 | PIR-94 | **A moved Feature is carried forward** — The app shall count a Feature moved to a later PI once as carried forward. | T | M | UC-40 |

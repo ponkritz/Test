@@ -176,7 +176,7 @@ export function executiveSlides(meeting: Meeting): Slide[] {
   for (const feature of meeting.features.filter(carriedForward)) { const pi = carriedTo(feature); next.set(pi, (next.get(pi) ?? 0) + 1) }
   const nextText = [...next].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([pi, count]) => `${count} to ${pi}`).join(', ')
   const why = !exec ? noData : exec.span ? '' : exec.spanWhy
-  const head = tiles([{ label: 'Features in the PI', value: number(meeting.features.length) }, { label: 'Closed in the PI', value: closedTotal == null ? '—' : number(closedTotal), detail: closedTotal == null ? why : 'Closed / Done with the Closed Date in the PI' }, { label: 'Carried forward', value: number(sum((line) => line.carried)), detail: nextText || 'Move to next PI = Yes: none' }, { label: 'Ad-hoc Features covered', value: number(sum((line) => line.adhoc)), detail: 'tagged ad-hoc' }])
+  const head = tiles([{ label: 'Features in the PI', value: number(meeting.features.length) }, { label: 'Closed in the PI', value: closedTotal == null ? '—' : number(closedTotal), detail: closedTotal == null ? why : 'Finished with the Closed Date in the PI' }, { label: 'Carried forward', value: number(sum((line) => line.carried)), detail: nextText || 'Move to next PI = Yes: none' }, { label: 'Ad-hoc Features covered', value: number(sum((line) => line.adhoc)), detail: 'tagged ad-hoc' }])
   if (!list.length) return single('executive', 'EXECUTIVE SUMMARY', 'Executive summary', [head, ...(why ? [missingBlock(`Closed in the PI: ${why}`)] : []), paragraph('muted', 'No Features in the PI.')])
   const chart = { label: 'Features per Epic: closed in the PI, carried forward, other', axis: 'Number of Features', rows: list.map((line) => { const closed = line.closed ?? 0, carried = line.group.features.filter((feature) => carriedForward(feature) && !(line.closed != null && closedInPi(feature, exec?.span))).length; return { label: line.group.name, parts: [closed, carried, Math.max(0, line.features - closed - carried)], total: `${line.features}` } }), series: [{ name: 'Closed in the PI', colour: chartColours.closed }, { name: 'Carried forward', colour: chartColours.carried }, { name: 'Other', colour: chartColours.other }] }
   const po = showsOwners(meeting)
@@ -240,7 +240,7 @@ export function repeatSlides(meeting: Meeting): Slide[] {
   if (!exec) return single('repeat', 'RISK', 'Repeat carry-overs', [missingBlock(noData)])
   const min = repeatCarryPisOf(meeting.settings), inRow = `${min} or more PIs in a row`
   const rows = repeatRows(exec, meeting.settings)
-  const rule = `carried forward (Move to next PI = Yes, or moved to a later PI in Azure DevOps) in ${inRow}, or long-running (not Closed / Done and created more than N months ago, N per Epic, set in PI setup)${meeting.settings?.repeatEpics?.length ? ', for the Epics chosen' : ''}`
+  const rule = `carried forward (Move to next PI = Yes, or moved to a later PI in Azure DevOps) in ${inRow}, or long-running (not finished and created more than N months ago, N per Epic, set in PI setup)${meeting.settings?.repeatEpics?.length ? ', for the Epics chosen' : ''}`
   const left = leftOutNote(exec, meeting.settings)
   if (!rows.length) return single('repeat', 'RISK', 'Repeat carry-overs', [exec.streakWhy && !exec.longInPi ? missingBlock(exec.streakWhy) : paragraph('', `None: no Feature of the PI was carried forward in ${inRow}, and none is long-running.${exec.streakWhy ? ` ${exec.streakWhy}` : ''}`), ...left])
   const listed = (row: typeof rows[number]) => row.carried && row.long ? 'Both' : row.carried ? 'Carry-overs' : 'Long-running'
@@ -263,7 +263,7 @@ export function leftOutNote(exec: MeetingExec, settings: MeetingSettings | undef
 // ---- PIR-98: Features per group ----
 // The four numbers of a group (the Features per group slide and each group's divider): In the PI — every Feature of the
 // group in the PI, moved ones included (PIR-94); Created during the PI — the Created Date within the PI's dates; Closed —
-// Closed / Done with the Closed Date within the PI (the executive summary's rule, PIR-51); Carried forward — moved to a
+// Finished with the Closed Date within the PI (the executive summary's rule, PIR-51); Carried forward — moved to a
 // later PI OR Move to next PI = Yes, counted once (PIR-94). Created and Closed are null without the PI's dates.
 export interface GroupCounts { inPi: number; created: number | null; closed: number | null; carried: number }
 export const groupCounts = (features: readonly MeetingFeature[], span: { start: string; end: string } | undefined): GroupCounts => ({
@@ -280,7 +280,7 @@ export function groupTiles(meeting: Meeting, features: readonly MeetingFeature[]
   return [
     { label: 'In the PI', value: number(counts.inPi), detail: moved ? `${moved} moved to a later PI` : `Features of ${whose}` },
     { label: 'Created during the PI', value: counts.created == null ? '—' : number(counts.created), detail: counts.created == null ? why : 'Created Date in the PI' },
-    { label: 'Closed', value: counts.closed == null ? '—' : number(counts.closed), detail: counts.closed == null ? why : 'Closed / Done, Closed Date in the PI' },
+    { label: 'Closed', value: counts.closed == null ? '—' : number(counts.closed), detail: counts.closed == null ? why : 'Finished, Closed Date in the PI' },
     { label: 'Carried forward', value: number(counts.carried), detail: 'moved, or Move to next PI = Yes' },
   ]
 }
@@ -479,7 +479,7 @@ export function longRunningSlides(meeting: Meeting): Slide[] {
   const figures = exec.long
   if (figures.why) return single('long-running', 'LONG-RUNNING', 'Long-running Features', [missingBlock(figures.why)])
   const counts = sortable('Long-running Features by stream', [{ label: 'Stream', width: 70 }, { label: 'Long-running', width: 30, num: true }], figures.byStream.map((entry) => [cellOf(streamLabel(entry.stream)), entry.why ? html(`— <small class="muted">${text(entry.why)}</small>`, `— ${entry.why}`, -1) : cellOf(entry.count)]))
-  const head = note(`Not Closed / Done and created more than N months ago (N per Epic, set in PI setup). Age from the Created Date to the build, in months · years · PIs (${figures.piDays ? `one PI = ${figures.piDays} days, the length of ${meeting.pi}` : `PIs —: the dates of ${meeting.pi} are not known`}).`)
+  const head = note(`Not finished and created more than N months ago (N per Epic, set in PI setup). Age from the Created Date to the build, in months · years · PIs (${figures.piDays ? `one PI = ${figures.piDays} days, the length of ${meeting.pi}` : `PIs —: the dates of ${meeting.pi} are not known`}).`)
   if (!figures.rows.length) return single('long-running', 'LONG-RUNNING', 'Long-running Features', [counts, head, paragraph('', 'None: no open Feature of these streams is older than its limit.')])
   // PIR-207: the Assigned To (always shown) instead of the Product Owner.
   return single('long-running', `LONG-RUNNING · ${plural(figures.rows.length, 'FEATURE')}`, 'Long-running Features', [counts, head, sortable('Long-running Features, oldest first', [{ label: 'ID', width: 7, num: true }, { label: 'Title', width: 19 }, { label: 'Epic', width: 11 }, assignedColumn, { label: 'State', width: 8 }, { label: 'Created', width: 10 }, { label: 'Age (months · years · PIs)', width: 12, num: true }, { label: 'Limit', width: 9, num: true }, { label: 'Move to next PI', width: 12 }],

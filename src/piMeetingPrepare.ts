@@ -14,7 +14,7 @@ import { meetingReleaseInputs, meetingStreamEpics } from './piMeetingSources.ts'
 import { piName } from './myWork.ts'
 import { meetingOwners, streamOwners } from './epicOwners.ts'
 import { readDiscussionInto } from './piReviewPost.ts'
-import { historyOf, movedCandidates, movedFeatures, movedReadNote, readHistories, type HistoryRead, type MovedFeature } from './piMeetingMoved.ts'
+import { historyOf, movedCandidates, movedEarlyNote, movedFeatures, movedReadNote, readHistories, type HistoryRead, type MovedFeature, type MovedResult } from './piMeetingMoved.ts'
 import { exportStamp } from './printExport.ts'
 import { hasThemes, maxRiskSlideFields, meetingFeatures, meetingFileName, meetingPi, type Meeting, type MeetingRisk, type MeetingRiskField } from './piMeeting.ts'
 import { inScope, scopedKinds, type MeetingScope } from './piMeetingArrange.ts'
@@ -88,7 +88,7 @@ export const movedUnread = (lists: readonly { candidates: readonly AzureWorkItem
 // PIR-93: read the histories of the candidates (GETs only, a few at a time, once per page load: readHistories skips the
 // ones in memory) and find the moved Features of each PI; note: the job result's sentence on the candidates not checked
 // (how many and one of the fixed reasons — never the error's own text). onProgress: (done, total) of the reads.
-export async function readMovedFeatures(lists: readonly { pi: string; candidates: readonly AzureWorkItem[] }[], { config, pat, readBlocked, read }: { config: AzureConfig | null; pat: string; readBlocked: string; read?: HistoryRead }, onProgress?: (done: number, total: number) => void): Promise<{ moved: { moved: MovedFeature[]; unread: number }[]; note: string }> {
+export async function readMovedFeatures(lists: readonly { pi: string; candidates: readonly AzureWorkItem[] }[], { config, pat, readBlocked, iterations, read }: { config: AzureConfig | null; pat: string; readBlocked: string; iterations?: readonly AzureIteration[] | null; read?: HistoryRead }, onProgress?: (done: number, total: number) => void): Promise<{ moved: { moved: MovedFeature[]; unread: number }[]; note: string }> {
   const toCheck = [...new Map(lists.flatMap((list) => list.candidates).map((item) => [item.id, item])).values()]
   // read: only the unit tests give one (a fake of the GET); the app always reads through requestAzure with the config.
   const historyRead: HistoryRead | null = config ? read ?? ((operation, extra) => requestAzure({ ...config, pat, operation, ...extra })) : null
@@ -98,11 +98,13 @@ export async function readMovedFeatures(lists: readonly { pi: string; candidates
     const result = await readHistories(toCheck, historyRead, { rateWait: rateLimitWait, onProgress })
     historyWhy = result.stopped === 'access' ? 'access to the history was refused' : result.stopped === 'rate-limit' ? 'Azure DevOps asked to slow down' : 'the history could not be read'
   }
-  return movedResult(lists, historyWhy)
+  return movedResult(lists, historyWhy, iterations)
 }
 // The moved Features of each PI from the histories in memory, and the sentence on the candidates not known (why: the reason).
-export function movedResult(lists: readonly { pi: string; candidates: readonly AzureWorkItem[] }[], why: string): { moved: { moved: MovedFeature[]; unread: number }[]; note: string } {
-  return { moved: lists.map((list) => movedFeatures(list.candidates, list.pi)), note: movedReadNote(movedUnread(lists).length, why) }
+// iterations: the PIs' dates — a Feature that left a PI before it started is not counted in it, and the sentence says how many.
+export function movedResult(lists: readonly { pi: string; candidates: readonly AzureWorkItem[] }[], why: string, iterations?: readonly AzureIteration[] | null): { moved: MovedResult[]; note: string } {
+  const moved = lists.map((list) => movedFeatures(list.candidates, list.pi, { iterations }))
+  return { moved, note: movedReadNote(movedUnread(lists).length, why) + movedEarlyNote(new Set(moved.flatMap((entry) => entry.early)).size) }
 }
 // PIR-91: the rows with the moved Features added (their Epic as the page finds it), by ID — the rows the deck counts.
 export function withMoved(base: readonly MeetingRow[], moved: readonly MovedFeature[], context?: MeetingContext): MeetingRow[] {
@@ -133,8 +135,8 @@ export function prepareMeeting({ pi, rows, setup, start, config, pat, readBlocke
   return { at, file: meetingFileName(name, at), prepare: async (progress: (text: string) => void): Promise<{ meeting: Meeting; readNote: string }> => {
     // PIR-93: the histories first (GETs only, a few at a time, once per page load); a candidate not read is left out.
     // PIR-238: the same step as the confirmation before the build — what it read is not read again.
-    const read = await readMovedFeatures([{ pi, candidates: movedOf.here }, ...(previousPath ? [{ pi: previousPath, candidates: movedOf.before }] : [])], { config, pat, readBlocked }, (done, total) => progress(`Reading history · ${done} of ${total}`))
-    const [here, before = { moved: [], unread: 0 }] = read.moved, historyNote = read.note
+    const read = await readMovedFeatures([{ pi, candidates: movedOf.here }, ...(previousPath ? [{ pi: previousPath, candidates: movedOf.before }] : [])], { config, pat, readBlocked, iterations: ctx?.iterations }, (done, total) => progress(`Reading history · ${done} of ${total}`))
+    const [here, before = { moved: [], unread: 0, early: [] }] = read.moved, historyNote = read.note
     const own = withMoved(snapshot, here.moved, ctx), earlier = withMoved(previousRows, before.moved, ctx)
     // DSC-13: the meeting's own Features checked first, then taken from the store (a Feature it covers is not read again).
     const store = storeOf ? await storeOf().catch(() => undefined) : undefined

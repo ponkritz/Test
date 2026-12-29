@@ -9,7 +9,7 @@ import { daysUntil, meetingDateOf, myReviewFeatures } from './piReviewReminder.t
 import { shownFrom, type PiCutoff } from './piReviewStart.ts'
 import { piName, piPathOf, type Me } from './myWork.ts'
 import { plural } from './format.ts'
-import { updateAzureWorkItem, readAzureWorkItems, type AzureConfig, type AzureTransport, type SeenItem } from './azureDevOps.ts'
+import { newestShown, updateAzureWorkItem, readAzureWorkItems, type AzureConfig, type AzureTransport, type SeenItem } from './azureDevOps.ts'
 import type { Discussion } from './piReview.ts'
 import type { PiFormSetup } from './piReviewSetup.ts'
 import type { AzureWorkItem } from './domain'
@@ -77,7 +77,7 @@ export function moveCandidatesOf({ items, pi, me, absenceEpicId, name, setup, op
     if (entry?.state === 'error') continue
     const comments = combinedComments(entry, storedOf?.(feature))
     if (!comments) { known = false; continue }
-    const newest = [...comments].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
+    const newest = newestShown(comments)
     const mine = myReviewOf(newest, name, setup, pi)
     if (!mine || mine.split.moveValue !== 'Yes' || !mine.split.movePi) continue
     const toPi = piText(mine.split.movePi)

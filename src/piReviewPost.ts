@@ -8,7 +8,7 @@ import { writeBlockedReason, type Action } from './access.ts'
 import { isMine, piName, piPathOf, type Me } from './myWork.ts'
 import { formatDate, formatInteger } from './format.ts'
 import { commentText } from './workItemEdit.ts'
-import { readDiscussion } from './azureDevOps.ts'
+import { newestShown, readDiscussion } from './azureDevOps.ts'
 import { commentsFrom, discussionsFrom, headingText, isReviewFor, piPlaceholder, reviewFooter, reviewHeadingIn, reviewHeadingOf, reviewSplit, samePiNumber, setDiscussion, tidyReviewText, type ReviewSplit } from './piReview.ts'
 import { builtInFormSetup, fieldOf, setupProblems, type PiFormField, type PiFormSetup } from './piReviewSetup.ts'
 import type { AzureWorkItem } from './domain'
@@ -427,7 +427,7 @@ export function isOwnComment(comment: Pick<WorkItemComment, 'author' | 'authorEm
 // starts from" only, as read) for the chosen PI. PIR-49: a review is a comment headed "Feature Review for PI 26.4", and
 // it is for the PI its heading names (`counts`); undefined when the viewer has none for that PI (Review… posts a new one).
 export function editTargetOf(comments: readonly WorkItemComment[], me: { email?: string; name?: string }, counts: (review: { date: string; reviewedPi?: string }) => boolean, setup?: PiFormSetup): { comment: WorkItemComment; split: ReviewSplit } | undefined {
-  const newest = [...comments].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)
+  const newest = newestShown(comments)
   for (const comment of newest) {
     if (!isOwnComment(comment, me)) continue
     const heading = reviewHeadingIn(comment.text)

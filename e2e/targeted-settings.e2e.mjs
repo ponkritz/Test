@@ -406,7 +406,7 @@ test('TC-SET-36: the item ⚙s of Team Capacity open the setting behind each til
   await holidays.getByRole('button', { name: '＋ Map an Epic or Feature…', exact: true }).waitFor()
   assert.equal(await holidays.getByText('Bucket rules', { exact: true }).count(), 0)
   await closeSetting(page, holidays, 'Change Holidays and common activities')
-  const rules = await openSetting(page, change(tile(page, 'PTO (h)'), 'Hour classification'), 'Hour classification', 'Team Capacity')
+  const rules = await openSetting(page, change(tile(page, 'Leave (h)'), 'Hour classification'), 'Hour classification', 'Team Capacity')
   await rules.getByRole('button', { name: 'Edit bucket rules', exact: true }).waitFor()
   assert.deepEqual(await rules.locator('.page-settings-body .panel-heading h2').evaluateAll((list) => list.map((heading) => heading.childNodes[0].textContent.trim())), ['Bucket rules'], 'the bucket rules, without the holidays list')
   assert.equal(await rules.getByRole('button', { name: '＋ Map an Epic or Feature…', exact: true }).count(), 0)
@@ -485,7 +485,7 @@ test('TC-SET-38: Settings for My dashboard and Team Capacity list their settings
     ],
     'Team Capacity': [
       ['Standard deductions', deductions, 'The tile and column Standard deductions (h)'], ['Funded hours per day', '8 h', 'Full capacity (h)'], ['Holidays and common activities', '0 entries', 'Holidays (h)'],
-      ['Hour classification', 'Built-in words and tags', 'PTO (h): which Tasks are PTO'], ['Capacity roles', 'Built-in', 'Who is left out of the capacity'], ['Team Holidays and Training Epic', '#37778', 'Leave under it counts as PTO'],
+      ['Hour classification', 'Built-in words and tags', 'Leave (h): which Tasks are PTO, sick or unplanned leave'], ['Capacity roles', 'Built-in', 'Who is left out of the capacity'], ['Team Holidays and Training Epic', '#37778', 'Leave under it counts as PTO'],
       ['Utilization bands', bands, 'Plan status, Actual status, the utilization colours, Planning not completed and Actuals not completed (the Actual work tile)'],
       // CAP-89: the settings of Team Capacity's tiles and tabs.
       ['Calculation profiles', 'Default: v3 — Current with standard deductions', 'The Utilization tab’s profile and formula'],
