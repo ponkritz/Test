@@ -368,7 +368,7 @@ export function AzureConnections({ azure, store, git, onOpenBoard, canManage = f
   }
   const lastFetch = (profile: AzureConnectionProfileSummary) => {
     if (profile.role === 'time-tracking') return profile.id === activeConnectionProfileId && azure.saved.length ? `${azure.saved.length} saved work items` : ''
-    const source = viewSource(store.state, profile.id, profile.role, profile.query, azure.connectionProfiles.filter((entry) => entry.role === 'release-source').length)
+    const source = viewSource(store.state, profile, azure.connectionProfiles.filter((entry) => entry.role === 'release-source').length)
     return source ? `${source.items.length} ${profile.role === 'release-source' ? 'documents' : 'work items'} · ${formatDateTime(source.fetchedAt)}` : ''
   }
   const statusTone = (profile: AzureConnectionProfileSummary): [Tone, string] => {

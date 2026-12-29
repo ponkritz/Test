@@ -2807,7 +2807,7 @@ The team's shared design is the Admin page **Design defaults** (after Pages & re
 
 1. Open **Admin → Data & history → Backup and restore**.
 2. Choose **Export current JSON backup** and keep the file.
-3. To restore, choose the file, tick the box and choose **Restore this backup**. Capacity values in the file that are not valid are named first, with the value used instead.
+3. To restore, choose the file, tick the box and choose **Restore this backup**. Capacity values in the file that are not valid are named first, with the value used instead. The shared parts that differ are named too: the next **Save to Git** gives them to everyone.
 
 ### Save view for everyone (tables)
 
@@ -2822,6 +2822,8 @@ Find the group, then your problem. To get here fast, open your profile (your ini
 **"Could not fetch from Azure DevOps" or a 401 / 403 error.** Your PAT is missing, wrong, expired or lacks a scope. Get started opens by itself with the reason: paste a new PAT for that server in **My settings → Connections** and press **Fetch now**. The Time Writing PAT needs Work Items (Read & Write) and Project and Team (Read).
 
 **New or changed items from Azure DevOps are not shown.** Press **↻ Refresh** in the top bar. It fetches every connection again; the chip next to it says how old the data is.
+
+**A connection shows no data after I changed it.** Its old rows came from the old project or query, so they are no longer shown. Press **↻ Refresh** to read the new ones. *CON-271*
 
 **A stream shows — instead of a number.** The stream is not set up, not fetched or not imported yet; the reason is written next to it. Refresh or import it. A 0 always means: no release in that month.
 
@@ -2872,6 +2874,10 @@ Find the group, then your problem. To get here fast, open your profile (your ini
 **A row has gone from an On-Demand table.** Clear the filters first (**Clear column filters**). Then tick **Show hidden rows**: a hidden row can be shown again.
 
 ### Desktop app and your data
+
+**"The saved data is damaged" at the start.** Choose **Download the damaged data** and keep the file. Then choose **Start with empty data**: Git storage loads the team data again, and **↻ Refresh** reads Azure DevOps. The damaged data stays in this browser. *STO-11*
+
+**"This page could not be drawn."** The rest of the app still works. Choose **Try again**, or open another page. If it fails again, press **↻ Refresh** in the top bar. *NFR-14*
 
 **Windows warns about the installer.** The installer is not code-signed: choose **More info → Run anyway**. On macOS, right-click the app and choose **Open** the first time.
 

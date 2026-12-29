@@ -105,7 +105,7 @@ function withModels(stream: ReleaseStream, state: ModelState, month: string, day
 // One view's releases in the month, read with its stream's rule (streams.ts; others use the general path rule).
 // days (QV-81): only the documents approved (else changed) on a day of the range.
 function streamOf(state: Pick<AppState, 'azureSources' | 'releaseSource'> & Partial<Pick<AppState, 'releaseSourceSettings'>>, profile: AzureConnectionProfileSummary, releaseConnections: number, month: string, timeZone?: string, rule: ReleaseRule = 'path', patterns: NamingPattern[] = [], area?: string[], days?: DayRange): ReleaseStream {
-  const source = viewSource(state, profile.id, profile.role, profile.query, releaseConnections)
+  const source = viewSource(state, profile, releaseConnections)
   const inMonth = (source?.items ?? []).filter((item) => viewMonthOf(item, timeZone) === month && inDays(viewDateOf(item), days))
   const label = (found: { group?: string; name: string; release: string }) => `${[found.name, found.release].filter(Boolean).join(' ')}${found.group ? ` (${found.group})` : ''}`
   const releases = releaseRegister(inMonth, [], { rule, patterns, area }).map(({ group, name, release, documents, approvalDate }) => ({ ...(group ? { type: group } : {}), name, release, documents, ...(approvalDate ? { approvalDate } : {}) }))
@@ -118,7 +118,7 @@ function streamOf(state: Pick<AppState, 'azureSources' | 'releaseSource'> & Part
 // DP from its own query: Completed Releases = DT (DDT) Done in the month, Supported Releases = DT, SFV, PRD and RPE
 // Done in the month (dpMilestones); the milestones counted are listed as its titles.
 function dpStream(state: Pick<AppState, 'azureSources' | 'releaseSource'> & Partial<Pick<AppState, 'releaseSourceSettings'>>, profile: AzureConnectionProfileSummary, releaseConnections: number, month: string, timeZone?: string, days?: DayRange): ReleaseStream {
-  const source = viewSource(state, profile.id, profile.role, profile.query, releaseConnections)
+  const source = viewSource(state, profile, releaseConnections)
   const counts = dpMonthCounts(source?.items ?? [], month, timeZone, days)
   const supportedByKey = new Map(counts.supported.map((entry) => [entry.key, entry]))
   const dpDetail = (entry: SupportedRelease): ReleaseDetail => ({ id: entry.item.id, url: entry.item.url, state: entry.item.state, date: entry.date, noDocuments: true, details: (supportedByKey.get(entry.key) ?? entry).milestones.map((done) => ({ text: `${dpMilestoneLabel(done.milestone)} Done`, date: done.date })) })
@@ -133,7 +133,7 @@ function dpStream(state: Pick<AppState, 'azureSources' | 'releaseSource'> & Part
 // once; the signed documents are its titles.
 // name, area: a custom stream "Like IOCC" (STR-03) — its own naming patterns and the Area Path segment after its name.
 function ioccStream(state: Pick<AppState, 'azureSources' | 'releaseSource'> & Partial<Pick<AppState, 'releaseSourceSettings'>>, profile: AzureConnectionProfileSummary, releaseConnections: number, month: string, timeZone?: string, name = 'IOCC', area?: string[], days?: DayRange): ReleaseStream {
-  const source = viewSource(state, profile.id, profile.role, profile.query, releaseConnections)
+  const source = viewSource(state, profile, releaseConnections)
   const counts = ioccMonthCounts(source?.items ?? [], month, timeZone, streamPatterns(state.releaseSourceSettings, name), area, days)
   const label = (entry: { group: string; name: string; release: string }) => `${[entry.name, entry.release].filter(Boolean).join(' ')}${entry.group ? ` (${entry.group})` : ''}`
   const ioccDetail = (entry: (typeof counts.supported)[number]): ReleaseDetail => ({ type: entry.group, date: entry.date, documents: entry.documents.length, details: entry.documents.map((signed) => ({ text: `${ioccDocumentNames[signed.document]} signed`, date: signed.date })) })
@@ -163,9 +163,9 @@ export function cpReportFor(state: Pick<AppState, 'azureSources' | 'releaseSourc
   if (!tree) return undefined
   const others = profilesForStream(stream, profiles).filter((profile) => profile.id !== tree.id)
   const releaseConnections = profiles.filter((profile) => profile.role === 'release-source').length
-  const source = viewSource(state, tree.id, tree.role, tree.query, releaseConnections)
+  const source = viewSource(state, tree, releaseConnections)
   // Names: the other CP connection whose rows carry Content (the CP_Releases query), else one with a Release field.
-  const candidates = others.flatMap((profile) => { const found = viewSource(state, profile.id, profile.role, profile.query, releaseConnections); return found && found !== source ? [{ profile, found, field: fieldReader('columns' in found ? found.columns : undefined) }] : [] })
+  const candidates = others.flatMap((profile) => { const found = viewSource(state, profile, releaseConnections); return found && found !== source ? [{ profile, found, field: fieldReader('columns' in found ? found.columns : undefined) }] : [] })
   const withField = (name: string) => candidates.map((entry) => ({ ...entry, count: entry.found.items.filter((item) => entry.field(item, name)).length })).filter((entry) => entry.count > 0).sort((a, b) => b.count - a.count)[0]
   const chosen = withField('Content') ?? withField('Release')
   const enrichment = chosen?.found, enrichmentName = chosen ? chosen.profile.viewName || chosen.profile.reason : undefined
@@ -198,8 +198,8 @@ export function toolReportFor(state: Pick<AppState, 'azureSources' | 'releaseSou
   const queries = toolQueries(stream, profiles)
   if (!queries.tools || !queries.documents) return undefined
   const releaseConnections = profiles.filter((profile) => profile.role === 'release-source').length
-  const tools = viewSource(state, queries.tools.id, queries.tools.role, queries.tools.query, releaseConnections)
-  const documents = viewSource(state, queries.documents.id, queries.documents.role, queries.documents.query, releaseConnections)
+  const tools = viewSource(state, queries.tools, releaseConnections)
+  const documents = viewSource(state, queries.documents, releaseConnections)
   const settings = normalizeReleaseSourceSettings(state.releaseSourceSettings).toolValidations
   const patterns = streamPatterns(state.releaseSourceSettings, stream.name)
   const toolItems = tools?.items ?? noDocuments, documentItems = documents?.items ?? noDocuments
@@ -370,7 +370,7 @@ export function releaseStreams(state: Pick<AppState, 'azureSources' | 'releaseSo
   const streams: ReleaseStream[] = []
   for (const profile of profiles) {
     if (profile.role === 'time-tracking' || (only && !only.includes(profile.id))) continue
-    const source = viewSource(state, profile.id, profile.role, profile.query, releaseConnections)
+    const source = viewSource(state, profile, releaseConnections)
     if (!only && (!source || !source.items.some((item) => releaseOf(item)))) continue
     { const stream = streamOfProfile(profile); streams.push(streamOf(state, profile, releaseConnections, month, timeZone, stream?.rule, [], streamArea(stream))) }
   }

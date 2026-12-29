@@ -165,6 +165,12 @@ Detail for CON-xx requirements goes here.
 
 **Rights checked where the file is written** (CON-266, CON-267; `src/accessSave.ts`). `resetViews` and `writeViews` call `assertCanManageStreams` before the first write: the reset marker alone already removes the connections on every computer. `useAccess` sets `setWindchillGuard`; it is closed until the roles are loaded and in View as. `importExport`, `importView`, `setSetup`, `pushWindchill`, `pushWindchillAnalysis` and `deleteWindchillExport` check it. `pushWindchill` without the right saves nothing and leaves a note on the page.
 
+**Rows of a connection** (CON-271; `fetchedAs` in `viewSources.ts`). Organization and project are compared without capitals; the query without capitals and extra spaces; without a query, the team of `Team backlog: <team>`. An empty query of the connection is not compared. A record without these fields counts as before.
+
+**Tags in commit messages** (GIT-74; `gitStorage.ts`, `gitSaveQueue.ts`). `stampMessage` and `signMessage` take typed tags out and add their own at the end; `stampOf` and `saverOf` read the last one. `withoutTags` cleans the description of Save to Git.
+
+**Own views** (GIT-77; `personalViewSave.ts`). The changes not yet in Git are kept as functions. On a conflict they run again on the file read anew, three tries at most. Another email empties them.
+
 **Roles kept in the browser** (CON-101; `accessCache.ts`). `demand-planning-access-v1` holds the last roles file and `demand-planning-access-scope-v1` its repository, branch and file. A copy kept by an earlier version has no repository: it applies only while Git storage is not connected.
 
 **Allowed Windchill hosts** (CON-268; `electron/windchill-hosts.cjs`). The connection test, the search and the sign-in window all pass `windchillHostGate` before Windows single sign-on is enabled for the host. The dialog belongs to the main process; the default is **Not now**. Allowed hosts are kept in `windchill-hosts.json` in the app's own folder; an unreadable file allows none. Requests at the same time share one question.
@@ -621,6 +627,10 @@ A **separate private GitHub repository** (My settings → Connections (Git stora
 *README section: Large browser datasets and storage recovery*
 
 Full app data now uses **IndexedDB**, not the small synchronous localStorage snapshot. PATs, connection configuration and column preferences remain separate small browser settings. On first use of this version, an empty IndexedDB imports the previously saved `demand-planning-mvp-v1` snapshot; the old copy is retained, not deleted. Once IndexedDB contains data it takes precedence, so an older legacy snapshot cannot overwrite a newer database. A database read failure or malformed backup blocks startup rather than replacing saved data with demo records. No initial seed is saved before hydration completes.
+
+**Damaged saved data** (STO-11; `browserState.ts`). `loadBrowserState` throws `DamagedStateError` with the raw record when it is not JSON or `validateBackup` refuses it; every other failure is a read that failed. **Start with empty data** first writes the raw record to the key `unreadable-<time>` of the same store, then starts with the seed state.
+
+**A page that fails** (NFR-14; `ErrorBoundary` with `page` around `AppPages`). `resetKey` is the key of the page, so another page starts afresh. A stale build error is handled as before (UPD-10).
 
 Autosaves are debounced and serialized; a save is confirmed only on IndexedDB transaction completion. Failed/aborted saves retain the previous committed data, show a persistent warning, offer direct JSON backup and retry controls, and warn on closing with pending saves. Browser privacy policy, disk limits, eviction and clearing site data can still affect persistence. This is browser-local storage, **not** a multi-user central database or a guarantee of unlimited space.
 

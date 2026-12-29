@@ -160,7 +160,7 @@ function ReadOnlyView({ id, name, role, azure, store, month, setMonth, gitNote, 
   // Every connection's fetch is stored on its own (by connection ID).
   const status = azure.connectionStatus[id]
   const profile = loadAzureConnectionProfile(id)
-  const source = viewSource(store.state, id, role, profile?.query, listAzureConnectionProfiles().filter((entry) => entry.role === 'release-source').length)
+  const source = viewSource(store.state, { ...profile, id, role }, listAzureConnectionProfiles().filter((entry) => entry.role === 'release-source').length)
   // A default stream (DP, CP, IOCC, …) reads its releases with its own rule; DP and IOCC match Features fuzzily.
   const stream = profile ? streamOfProfile({ viewName: profile.viewName, reason: profile.reason, role }) : undefined
   const threshold = normalizeReleaseSourceSettings(store.state.releaseSourceSettings).matchThreshold ?? defaultMatchThreshold

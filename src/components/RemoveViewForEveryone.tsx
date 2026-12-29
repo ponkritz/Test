@@ -33,7 +33,8 @@ export function RemoveViewForEveryone({ view, mode, git, azure, consequence, onC
       azure.removeConnection(view.id)
       // CON-124: one of the Tool Owner's own Other views also leaves their file in Git.
       if (isOtherView(view) && otherViewsPath(azure.creatorEmail)) await git.saveOwnOtherViews(azure.creatorEmail, [view.id], `Remove Other view for everyone: ${name}`).catch(() => undefined)
-      onDone({ tone: 'success', text: `“${name}” ${mode === 'delete' ? 'deleted' : 'removed'} for everyone: it is no longer in the shared setup in Git, and every browser and desktop app removes it at its next start. Backup: ${result.backup}.${mode === 'delete' ? ` ${result.deleted.length ? `Deleted in Git: ${result.deleted.join(', ')}.` : 'It had no data files in Git.'}` : ''} Restore it in Admin → Streams → Removed connections.` })
+      const left = result.unfinished.length ? ` Not finished in Git: ${result.unfinished.join('; ')}. The view stays removed; correct the file in GitHub.` : ''
+      onDone({ tone: left ? 'warning' : 'success', text: `“${name}” ${mode === 'delete' ? 'deleted' : 'removed'} for everyone: it is no longer in the shared setup in Git, and every browser and desktop app removes it at its next start. Backup: ${result.backup}.${mode === 'delete' ? ` ${result.deleted.length ? `Deleted in Git: ${result.deleted.join(', ')}.` : 'It had no data files in Git.'}` : ''} Restore it in Admin → Streams → Removed connections.${left}` })
     } catch (failure) {
       setError(`Not ${mode === 'delete' ? 'deleted' : 'removed'} for everyone: ${failure instanceof Error ? failure.message : String(failure)} Nothing was removed here; try again.`)
       setBusy(false)

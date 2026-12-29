@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 
 // A person list you can type into: clicking shows the whole list (with "me" first), typing narrows it, and a click,
-// Enter or the arrow keys pick a name. Empty value = me. disabled: shown but not changeable (the caller shows why).
+// Enter or the arrow keys pick a name. Enter never submits the form around it while the list is open. Empty value = me. disabled: shown but not changeable (the caller shows why).
 // required (UIS §3): aria-required, for a field whose label carries the red *.
 export function PersonPicker({ value, people, onChange, meLabel, label, disabled = false, title, required = false }: { value: string; people: string[]; onChange: (name: string) => void; meLabel: string; label: string; disabled?: boolean; title?: string; required?: boolean }) {
   const listId = useId()
@@ -15,7 +15,7 @@ export function PersonPicker({ value, people, onChange, meLabel, label, disabled
   function keyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'ArrowDown') { event.preventDefault(); if (!open) setOpen(true); else show(active + 1) }
     else if (event.key === 'ArrowUp') { event.preventDefault(); show(active - 1) }
-    else if (event.key === 'Enter' && open && options.length) { event.preventDefault(); choose(options[active]) }
+    else if (event.key === 'Enter' && open) { event.preventDefault(); if (options.length) choose(options[active]) }
     else if (event.key === 'Escape') { setOpen(false); setQuery('') }
   }
   return <span className="person-picker">

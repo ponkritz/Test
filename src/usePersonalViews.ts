@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { GitConflictError } from './gitStorage'
+import { useEffect, useRef, useState } from 'react'
+import { applyEdits, savePersonalViews, type ViewEdit } from './personalViewSave'
 import type { Role } from './access'
 import { parseRoleHome, roleHomeKey, rolePins, ownCardsKey, parseOwnCards, type RoleHome } from './roleHome'
 import { emptyViews, menuIsOwn, parseViews, withDefaultEntries, personalViewsPath, serializeViews, viewsDefaultsPath, withDefaults, type MenuLayout, type PersonalViews, type SectionLayout } from './personalViews'
@@ -28,7 +28,15 @@ export function usePersonalViews(git: GitStorage, myEmail: string, roles: readon
   const { connected, readOnly, readPersonalViews, readViewsDefaults } = git
   // GIT-18: newer views saved elsewhere are read again quietly (reload), unless a change here is still waiting to be saved.
   const [reads, setReads] = useState(0)
-  useEffect(() => { setMine(read(cacheKey(email))); sha.current = null }, [email])
+  // The changes made here that are not in Git yet, and whose they are (GIT-77): another person's views start afresh, so
+  // nothing of the person before (View as) is written into their file.
+  const edits = useRef<ViewEdit[]>([])
+  const person = useRef(email)
+  useEffect(() => {
+    const own = read(cacheKey(email))
+    setMine(own); latest.current = own; sha.current = null; edits.current = []; person.current = email
+    if (timer.current) { clearTimeout(timer.current); timer.current = null }
+  }, [email])
   useEffect(() => {
     if (!connected) return
     let active = true
@@ -40,28 +48,37 @@ export function usePersonalViews(git: GitStorage, myEmail: string, roles: readon
         const own = await readPersonalViews(email)
         if (!active) return
         sha.current = own.sha
-        if (own.text != null) { const parsed = parseViews(own.text); setMine(parsed); latest.current = parsed; write(cacheKey(email), parsed) }
+        if (own.text != null) { const parsed = applyEdits(parseViews(own.text), edits.current); setMine(parsed); latest.current = parsed; write(cacheKey(email), parsed) }
       } catch (failure) { if (active) setNote(`Your views were not read from Git: ${failure instanceof Error ? failure.message : String(failure)}`) }
     })()
     return () => { active = false }
   }, [connected, email, readPersonalViews, readViewsDefaults, reads])
 
-  const pushToGit = useCallback(async () => {
-    if (!connected || readOnly || !email) return
-    const text = serializeViews(latest.current)
+  const pushToGit = async () => {
+    const made = edits.current
+    if (!connected || readOnly || !email || !made.length) return
+    edits.current = []
     try {
-      const saved = await git.writePersonalViews(email, text, sha.current, `My views (${email})`)
+      const saved = await savePersonalViews(latest.current, made, sha.current, { read: () => git.readPersonalViews(email), write: (text, version) => git.writePersonalViews(email, text, version, `My views (${email})`) })
+      if (person.current !== email) return
       sha.current = saved.sha; setNote('')
+      // What someone changed on another computer meanwhile, with the changes made here since this save started.
+      const next = applyEdits(saved.views, edits.current)
+      latest.current = next; setMine(next); write(cacheKey(email), next)
     } catch (failure) {
-      if (failure instanceof GitConflictError) { try { const fresh = await git.readPersonalViews(email); sha.current = fresh.sha; const saved = await git.writePersonalViews(email, text, sha.current, `My views (${email})`); sha.current = saved.sha; setNote(''); return } catch { /* reported below */ } }
+      if (person.current !== email) return
+      edits.current = [...made, ...edits.current]
       setNote(`Your views are kept in this browser; saving them to Git failed: ${failure instanceof Error ? failure.message : String(failure)}`)
     }
-  }, [connected, readOnly, email, git])
-  const change = (edit: (views: PersonalViews) => PersonalViews) => {
+  }
+  const push = useRef(pushToGit)
+  useEffect(() => { push.current = pushToGit })
+  const change = (edit: ViewEdit) => {
     const next = edit(latest.current)
     latest.current = next; setMine(next); write(cacheKey(email), next)
+    edits.current = [...edits.current, edit]
     if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => { timer.current = null; void pushToGit() }, 1500)
+    timer.current = setTimeout(() => { timer.current = null; void push.current() }, 1500)
   }
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
 

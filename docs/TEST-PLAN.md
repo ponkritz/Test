@@ -543,6 +543,8 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-PERF-05 Hostile input from the security scan** — Req NFR-13, CON-69, STO-07, OND-103 — L1 `security-scan.test.mjs` ("CON-69: a formula after a semicolon, a tab or a line break inside a CSV value is made text too (TC-PERF-05)", "NFR-13: a chain of formula columns is checked once per column, and a cycle is still refused (TC-PERF-05)", "NFR-13: very long rich text, comments and names are read quickly (TC-PERF-05)", "NFR-13: the text read stays the same (TC-PERF-05)", "STO-07: a backup whose release data holds a javascript: link is refused (TC-PERF-05)", "OND-103: the Excel template holds the rows only with the export right (TC-PERF-05)").
 
+**TC-NFR-01 A page that cannot be drawn** — Req NFR-14 — E2E `damaged-data-and-git-errors.e2e.mjs` ("TC-NFR-01: a page that cannot be drawn leaves the menu in place, offers a backup, and another page opens"). Expected: The menu stays, a backup can be saved, and Home opens.
+
 **TC-CSP-01 Content-Security-Policy on the built page** — Req NFR-09 — L1 `csp.test.mjs` ("NFR-09: the built page carries a Content-Security-Policy — scripts from the app only, no plugins, no foreign forms (TC-CSP-01)"); E2E `shell.e2e.mjs` ("TC-NAV-01 / TC-NAV-17 …": the meta is on the built page) and every E2E scenario runs under it (a blocked script fails the page); browser check: every menu page with the sample, a CSV export and Documentation open with no "Refused to …" console message; desktop app: opens and fetches with the policy.
 
 **TC-INS-01 Credentials storage** — Req CON-18, STO-09, NFR-05, NFR-07
@@ -598,6 +600,10 @@ Cases marked **UAT** are also run in acceptance testing.
 **TC-CON-177 The shared setup files are guarded in Git storage** — Req CON-269 — L1 `admin-access-rows.test.mjs` ("TC-CON-177: the shared Feature setup, Epic setup and role starter views are refused without the right, before any request"). Expected: Without the right nothing is sent.
 
 **TC-CON-178 A recorded change names the person** — Req CON-270 — L1 `admin-access-rows.test.mjs` ("TC-CON-178: a recorded change names the signed-in person"). Expected: No entry has a fixed name.
+
+**TC-CON-179 A connection changed after its fetch** — Req CON-271 — L1 `git-and-start.test.mjs` ("TC-CON-179: rows fetched from another project, or with another query or team, are not shown as the data of a changed connection"). Expected: The old rows are not shown as the data of the changed connection.
+
+**TC-CON-180 A step of Remove for everyone fails** — Req CON-109 — L1 `git-and-start.test.mjs` ("TC-CON-180: when a later step of Remove for everyone fails, the view is removed and the step is named"). Expected: The view is removed for everyone, and the message names the file that was not finished.
 
 **TC-CON-111 "Also save a copy to Git" for Download HTML in Conduct** — Req CON-151, PIR-188, PIR-47 — L1 `pi-meeting-arrange.test.mjs` ("CON-151 (D5): Download HTML in Conduct asks before the Git copy — \"Also save a copy to Git\", ticked by default, off and disabled with the reason where the copy cannot be saved (TC-CON-111)"): the box applies to Download HTML only, not to Download .pptx; the copy is written only when ticked; E2E `pi-meeting-arrange.e2e.mjs` (TC-PIR-187: ticked by default, that download keeps one copy in Git; unticked, the next download saves none and the page says "No copy saved to Git (“Also save a copy to Git” was not ticked).") ; browser check: in View as or without Git storage the box is unticked and disabled, with the reason next to it.
 
@@ -736,6 +742,8 @@ Cases marked **UAT** are also run in acceptance testing.
 **TC-FET-15 The connections not fetched are named; a failed fetch shows Failed** — Req FET-26, FET-27 — L1 `app-frame.test.mjs` ("FET-25: the result of a fetch is a Background jobs entry, not a notice above every page; partly done counts as failed (TC-FET-12)"). Expected: 11 of 13 with two names says "Not fetched: Pedestal, CP — see Admin → Streams for the reason."; without names "… for the 2 that failed."; Admin → Streams gives a fetch that failed and loaded the data saved to Git the Status Failed (danger), checked before Fetched.
 
 **TC-FET-16 On-premises streams at start** — Req FET-29 — L1 `servers-and-git-history.test.mjs` ("FET-29: at start only on-premises streams with a PAT and data older than an hour are fetched, by server (TC-FET-16)", "FET-29: a server that does not answer is no failure; a refused fetch is, by name (TC-FET-16)"); E2E `servers-and-git-history.e2e.mjs` ("TC-FET-16: at start the on-premises streams are fetched in the web app; a server not reached is named and is no failure"). Expected: one of two servers answers; Background jobs says "1 of 1 connection fetched and saved. Not reached: … (VPN?)" and the job is Done.
+
+**TC-FET-17 Start on the Time Writing connection** — Req FET-30 — L1 `git-and-start.test.mjs` ("TC-FET-17: the app starts on the Time Writing connection, never with the token of a view and an address that is not its own"). Expected: The PAT of a view is never used with another address.
 
 **TC-FET-08 Cloud fetch at start** — Req FET-20, CON-45 — browser check with Azure DevOps mocked: with a cloud Time Writing connection and an on-prem connection, opening the app sends the cloud fetch once (on-prem streams: TC-FET-16); a rejected PAT shows the usual error and keeps the saved data. Settings shows one tab at a time, the shared tabs only with "manage shared settings", and reopens on the last tab; "Fetch work items from Azure DevOps →" opens the Azure DevOps tab. Live check needed: the QMS-0025 data refreshes after Force Update. **UAT**
 
@@ -1814,6 +1822,16 @@ Every save of People and access is such a queued, merged save too: one commit of
 - Steps: ⋯ → Remove this export…; a newer version of both is saved to Git; the browser's clock moves on 61 seconds (the E2E uses `page.clock`; a stream page checks Git at most once a minute, GIT-62); open Admin → Streams; restart.
 - Expected: the removed export stays out of the menu and its file is not read again, also not at start. After Admin → Streams the background job "Windchill exports from Git" says "Loaded: wc-supplier-docs", without the removed export. After the restart the file of Supplier Docs is read and it is in the menu. (KB-372, KB-374)
 
+**TC-GIT-69 Tags typed into a description** — Req GIT-74 — L1 `git-and-start.test.mjs` ("TC-GIT-69: a save time or a name typed into the description of a save never counts as the app’s own"). Expected: The commit has only the save time and the name of the app.
+
+**TC-GIT-70 A token that is not remembered** — Req GIT-02, GIT-75 — L1 `git-and-start.test.mjs` ("TC-GIT-70: Remember token off removes the token kept before; a connection that does not work keeps the form and its token"). Expected: The token kept before is gone; a failed connection does not close the form.
+
+**TC-GIT-71 Views changed on two computers** — Req GIT-77 — L1 `git-and-start.test.mjs` ("TC-GIT-71: views changed on two computers are joined; the whole older file is never written over the newer one"). Expected: Both changes are kept, and another person starts afresh.
+
+**TC-GIT-72 A Git connection that does not work** — Req GIT-02, GIT-75 — E2E `damaged-data-and-git-errors.e2e.mjs` ("TC-GIT-72: a Git connection that does not work keeps the form open with its token and the reason; the next try connects"). Expected: The form keeps the token and shows the reason; the next try connects.
+
+**TC-GIT-73 A Save to Git that is refused** — Req GIT-76 — E2E `damaged-data-and-git-errors.e2e.mjs` ("TC-GIT-73: a Save to Git that is refused keeps the changes and their description, and Save to Git tries again"). Expected: The change and its description stay, and the second try saves them.
+
 **TC-GIT-22 A save answered with HTTP 500 is saved by its second try; twice a 500 keeps the change, Retry saves it** — Req GIT-27, OND-28 — E2E `pivot-table.e2e.mjs` ("TC-GIT-22: a save GitHub answers with HTTP 500 is tried once more by itself and saved; twice a 500: the change is kept with a plain message, and Retry saves it"); browser check: with the network switched off, adding a chart shows "GitHub could not be reached (network, VPN or proxy) … (Browser: Failed to fetch)" with Discard and Retry; back online, Retry saves it.
 
 **TC-GIT-23 The Tool Owner deletes qe-mapping.json from Git after Download a copy** — Req GIT-28 — **UAT** — L1 `retired-data.test.mjs` ("GIT-28: only the retired files can be deleted this way; the notice, the copy and the commit name them (TC-GIT-23)", "GIT-28: Delete it from Git is blocked without Git, in View as, with the synthetic sample, with a read-only token, for anyone but the Tool Owner and before Download a copy (TC-GIT-23)", "GIT-28: the file is deleted in one commit at the version downloaded; a file changed since is not deleted (TC-GIT-23)"), `git-watch.test.mjs` ("GIT-18: each shared file is shown on the pages that use it; …": qe-mapping.json raises no notice); E2E `remove-qe-mapping.e2e.mjs` ("TC-GIT-23: the Tool Owner downloads a copy of qe-mapping.json, then deletes it from Git in one commit; the notice is gone", with a mocked GitHub):
@@ -2143,6 +2161,12 @@ Stored keys, {GroupName} / {GroupShort}, General / Misc and test names keep the 
 
 **TC-STO-05 Backup and restore in Admin** — Req STO-06, STO-07, STO-08, STO-10 — E2E `documents-and-data.e2e.mjs` (the scenario of TC-STO-04): Admin → Data & history → Backup and restore.
 - Expected: the JSON downloads as `demand-planning-backup-YYYY-MM-DD.json`; another file is refused; **Restore this backup** works only after the tick.
+
+**TC-STO-06 Damaged saved data is told apart** — Req STO-11 — L1 `git-and-start.test.mjs` ("TC-STO-06: damaged saved data is told apart from a read that failed; it can be downloaded and is kept when starting with empty data"). Expected: Damaged data can be downloaded and kept; a read that failed can be tried again.
+
+**TC-STO-07 Start with empty data after damage** — Req STO-11 — E2E `damaged-data-and-git-errors.e2e.mjs` ("TC-STO-07: damaged saved data can be downloaded, and the app starts with empty data while the damaged data is kept"). Expected: The file holds the damaged data, the app starts, and the damaged data is still in the browser.
+
+**TC-STO-08 Restore names the shared data** — Req STO-12 — E2E `damaged-data-and-git-errors.e2e.mjs` ("TC-STO-08: before a backup is restored, the shared parts it changes are named, with what Save to Git does then"). Expected: The notice names the capacity settings and what Save to Git does.
 
 ### 6.15 Web update
 
@@ -2538,6 +2562,8 @@ browser check: the forms in light and dark mode at 1440 and 390 px.
 **TC-UI-80 Pop-up buttons stay in view** — Req UI-96 — E2E `ui-gaps.e2e.mjs` ("TC-UI-80: Cancel and Add page stay in view while the form scrolls").
 
 **TC-UI-81 Text is readable in light and dark** — Req UI-98, NAV-58 — L1 `ui-gaps.test.mjs` ("UI-98: text colours reach 4.5 : 1 on every surface, light and dark (TC-UI-81)", "NAV-58: white text on the record buttons reaches 4.5 : 1 (TC-UI-81)"); E2E `ui-gaps.e2e.mjs` ("TC-UI-81: the backlog table is dark in dark mode").
+
+**TC-UI-82 Enter in a person list** — Req UI-99 — L1 `git-and-start.test.mjs` ("TC-UI-82: Enter in an open person list never submits the form around it, also when nobody matches"). Expected: The form is not sent.
 
 **TC-UI-60 One Column options on every table** — Req UI-76, UI-08, UI-20, BKL-47 — **UAT** (UC-08, UC-14) — L1 `column-options.test.mjs` ("UI-76: the board's saved column list and a DataTable view open unchanged in Column options and come back the same (TC-UI-60)", "UI-76: DataTable and the QMS-0025 board use the one Column options pop-up; no Columns panel or second pop-up is left (TC-UI-60)", "UI-76: UI-STANDARDS §5 and the tables skill name Column options as the one building block (TC-UI-60)"; columns that no longer exist are dropped and new ones come last); E2E `column-options.e2e.mjs` ("TC-UI-60: the QMS-0025 board and the People list open the same Column options pop-up; a column hidden or shown there is kept after a reload").
 - Pre: the synthetic sample, the Tool Owner's rights.
@@ -7345,6 +7371,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | FET-26 | TC-FET-15 |
 | FET-27 | TC-FET-15 |
 | FET-29 | TC-FET-16 |
+| FET-30 | TC-FET-17 |
 | TWN-01…06 | TC-TWN-01 |
 | TWN-07, TWN-08 | TC-TWN-02 |
 | TWN-09 | TC-TWN-03 |
@@ -7594,7 +7621,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CAP-131 | TC-CAP-84 |
 | GIT-01 | TC-GIT-01 |
 | GIT-03, GIT-04, GIT-08 | TC-GIT-02, TC-GIT-05 |
-| GIT-02…04, GIT-06, GIT-08, GIT-12 | TC-GIT-02 |
+| GIT-02…04, GIT-06, GIT-08, GIT-12 | TC-GIT-02, TC-GIT-70, TC-GIT-72 |
 | GIT-13 | TC-GIT-06, TC-GIT-17 |
 | GIT-14 | TC-GIT-07, TC-GIT-38 |
 | GIT-16 | TC-GIT-09 |
@@ -7623,6 +7650,8 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | STO-03 | TC-STO-02 |
 | STO-04, STO-05 | TC-STO-03 |
 | STO-06, STO-10 | TC-STO-05 |
+| STO-11 | TC-STO-06, TC-STO-07 |
+| STO-12 | TC-STO-08 |
 | STO-07, STO-08 | TC-STO-04, TC-PERF-05 |
 | STO-09 | TC-INS-01 |
 | UPD-01 | TC-UPD-01 |
@@ -7734,6 +7763,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UI-96 | TC-UI-80 |
 | UI-97 | TC-UI-79 |
 | UI-98 | TC-UI-81 |
+| UI-99 | TC-UI-82 |
 | UI-82 | TC-UI-66 |
 | UI-83 | TC-UI-67 |
 | CI-01…04 | TC-INS-04, TC-CI-01 |
@@ -8091,7 +8121,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CON-106 | TC-PGB-06 |
 | CON-107 | TC-DSH-13 |
 | CON-108 | TC-CON-67 |
-| CON-109 | TC-CON-68 |
+| CON-109 | TC-CON-68, TC-CON-180 |
 | CON-110 | TC-CON-68, TC-CON-69 |
 | CON-111 | TC-CON-68, TC-CON-69 |
 | CON-112 | TC-CON-68 |
@@ -8636,6 +8666,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CON-268 | TC-CON-174 |
 | CON-269 | TC-CON-177 |
 | CON-270 | TC-CON-178 |
+| CON-271 | TC-CON-179 |
 | GIT-29 | TC-GIT-24 |
 | GIT-30 | TC-GIT-25, TC-CON-79 |
 | GIT-31 | TC-GIT-26 |
@@ -8665,6 +8696,10 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | GIT-71 | TC-GIT-66 |
 | GIT-72 | TC-GIT-67 |
 | GIT-73 | TC-GIT-68 |
+| GIT-74 | TC-GIT-69 |
+| GIT-75 | TC-GIT-70, TC-GIT-72 |
+| GIT-76 | TC-GIT-73 |
+| GIT-77 | TC-GIT-71 |
 | SET-20 | TC-SET-10, TC-CON-79 |
 | SET-21 | TC-SET-11 |
 | SET-22 | TC-SET-11 |
@@ -8724,6 +8759,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | NFR-11 | TC-PERF-03 |
 | NFR-12 | TC-PERF-04 |
 | NFR-13 | TC-PERF-05 |
+| NFR-14 | TC-NFR-01 |
 | NFR-07 | TC-INS-01 |
 | IF-01, IF-03, IF-04 | TC-INS-04 |
 | IF-02 | TC-DSK-02, TC-PIR-16, TC-PIR-35 |
@@ -9043,19 +9079,19 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 
 | Use case | Test cases |
 |---|---|
-| UC-01 | TC-UI-76…81, TC-NAV-69, TC-NAV-67, TC-CON-168, TC-NAV-68, TC-CON-166, TC-CON-167, TC-NAV-66, TC-NAV-01…06, TC-NAV-33, TC-NAV-37, TC-UI-01, TC-UI-02, TC-UI-03, TC-CON-36, TC-CON-38, TC-NAV-38, TC-NAV-39, TC-NAV-40, TC-NAV-41, TC-NAV-42, TC-NAV-45, TC-NAV-46, TC-NAV-47, TC-NAV-48, TC-UI-09, TC-UI-10, TC-UI-11, TC-UI-12, TC-NAV-50, TC-SET-08, TC-NAV-51, TC-NAV-52, TC-NAV-53, TC-NAV-54, TC-NAV-56, TC-NAV-57, TC-UI-37, TC-UI-38, TC-NAV-65, TC-UI-68, TC-NAV-76 |
+| UC-01 | TC-UI-76…82, TC-FET-17, TC-NAV-69, TC-NAV-67, TC-CON-168, TC-NAV-68, TC-CON-166, TC-CON-167, TC-NAV-66, TC-NAV-01…06, TC-NAV-33, TC-NAV-37, TC-UI-01, TC-UI-02, TC-UI-03, TC-CON-36, TC-CON-38, TC-NAV-38, TC-NAV-39, TC-NAV-40, TC-NAV-41, TC-NAV-42, TC-NAV-45, TC-NAV-46, TC-NAV-47, TC-NAV-48, TC-UI-09, TC-UI-10, TC-UI-11, TC-UI-12, TC-NAV-50, TC-SET-08, TC-NAV-51, TC-NAV-52, TC-NAV-53, TC-NAV-54, TC-NAV-56, TC-NAV-57, TC-UI-37, TC-UI-38, TC-NAV-65, TC-UI-68, TC-NAV-76 |
 | UC-02 | TC-STR-47, TC-CON-165, TC-STR-18, TC-STR-19, TC-STR-21, TC-STR-22, TC-STR-23, TC-STR-24, TC-STR-25, TC-STR-26, TC-STR-27, TC-STR-28, TC-STR-32, TC-STR-33, TC-STR-34, TC-STR-35, TC-STR-36, TC-STR-37, TC-STR-38, TC-STR-39, TC-CON-01…07, TC-CON-160, TC-CON-162, TC-CON-17…19, TC-CON-44, TC-CON-28, TC-NAV-02, TC-NAV-34, TC-QV-14, TC-QV-16, TC-QV-23, TC-CON-46, TC-QV-25, TC-CON-47, TC-QV-38, TC-QV-39, TC-QV-40, TC-FET-11, TC-FET-13, TC-FET-14, TC-STR-02, TC-STR-03, TC-CON-75, TC-CON-76, TC-CON-77, TC-CON-78, TC-CON-79, TC-CON-80, TC-CON-100, TC-CON-101, TC-CON-103, TC-STR-12…14, TC-STR-16, TC-CON-128, TC-CON-124…127, TC-STR-42…46 |
 | UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09, TC-FET-12, TC-FET-15, TC-FET-16 |
 | UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-MON-11, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-31, TC-BKL-33, TC-NAV-51, TC-SPD-07, TC-SPD-08, TC-MON-12, TC-MON-13, TC-MON-14, TC-BKL-55 |
 | UC-05 | TC-FET-11, TC-FET-13, TC-FET-14, TC-SMP-05 |
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-ATM-28, TC-ATM-29, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-BKL-31, TC-BKL-32, TC-SPD-07, TC-SPD-08, TC-NAV-59 |
 | UC-07 | TC-BKL-01…09, TC-BKL-57, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-BKL-51, TC-UI-35, TC-SET-37, TC-MON-12, TC-BKL-52, TC-BKL-53, TC-BKL-54, TC-BKL-55, TC-BKL-56, TC-NAV-59 |
-| UC-08 | TC-QV-119, TC-CON-169, TC-QV-118, TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55, TC-QV-56, TC-STR-11…16, TC-QV-86…90, TC-QV-94, TC-CON-124, TC-CON-126, TC-TVL-64, TC-TVL-66, TC-NAV-64, TC-UI-56, TC-UI-58, TC-UI-67, TC-UI-61, TC-UI-60 |
+| UC-08 | TC-QV-119, TC-CON-179, TC-CON-180, TC-CON-169, TC-QV-118, TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55, TC-QV-56, TC-STR-11…16, TC-QV-86…90, TC-QV-94, TC-CON-124, TC-CON-126, TC-TVL-64, TC-TVL-66, TC-NAV-64, TC-UI-56, TC-UI-58, TC-UI-67, TC-UI-61, TC-UI-60 |
 | UC-09 | TC-OV-11…15, TC-CAP-82, TC-CAP-83, TC-CAP-84, TC-CAP-85, TC-CAP-86, TC-CAP-87, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32, TC-UI-33, TC-CAP-54, TC-CAP-55, TC-UI-34, TC-CAP-56, TC-CAP-57, TC-UI-66 |
 | UC-10 | TC-OV-11 (Months, Streams) |
-| UC-12 | TC-GIT-62, TC-GIT-63, TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44, TC-GIT-45, TC-GIT-47, TC-PERF-04, TC-GIT-65, TC-CON-171, TC-GIT-66, TC-GIT-67, TC-GIT-68 |
+| UC-12 | TC-GIT-62, TC-GIT-69…73, TC-GIT-63, TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44, TC-GIT-45, TC-GIT-47, TC-PERF-04, TC-GIT-65, TC-CON-171, TC-GIT-66, TC-GIT-67, TC-GIT-68 |
 | UC-14 | TC-CAP-80, TC-SET-46, TC-SET-47, TC-SET-50, TC-SET-01, TC-SET-03…06, TC-SET-41, TC-CAP-02, TC-CAP-03, TC-NAV-34, TC-CAP-07, TC-CAP-09, TC-CAP-30, TC-CAP-31, TC-CAP-32, TC-CAP-33, TC-CAP-34, TC-UI-15…17, TC-UI-41, TC-UI-42, TC-UI-45, TC-UI-46, TC-UI-47…55, TC-UI-20, TC-SET-09, TC-SET-10, TC-SET-11, TC-SET-12, TC-SET-13, TC-SET-14, TC-SET-15, TC-SET-16, TC-SET-17…20 (retired), TC-SET-21…24, TC-SET-27, TC-SET-28, TC-SET-26, TC-SET-31…40, TC-SET-42, TC-SET-43, TC-SPD-04, TC-UI-64, TC-UI-65, TC-UI-60 |
-| UC-15 | TC-STO-01…05 |
+| UC-15 | TC-STO-01…08, TC-NFR-01 |
 | UC-16 | TC-UPD-01, TC-UPD-02, TC-UPD-03 |
 | UC-17 | TC-DSK-01…06, TC-INS-02, TC-CON-174 |
 | UC-18 | TC-SMP-01, TC-ATM-06, TC-GIT-04, TC-SMP-02, TC-SMP-03, TC-SMP-04 |

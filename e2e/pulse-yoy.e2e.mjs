@@ -18,7 +18,7 @@ after(async () => { await app.stop() })
 
 const base = { state: 'Approved', assignedTo: '', iterationPath: 'DHP', tags: '', organization: 'o', project: 'p', syncedAt: '' }
 const item = (id, workItemType, title, extra = {}) => ({ ...base, key: `o/p/${id}`, id, workItemType, title, areaPath: 'DHP', url: `https://tfs.example.invalid/DHP/_workitems/edit/${id}`, ...extra })
-const source = (connectionId, items) => ({ connectionId, name: connectionId, role: 'reference', organization: 'o', project: 'p', query: 'q', fetchedAt: '2026-11-20T08:00:00Z', items })
+const source = (connectionId, items) => ({ connectionId, name: connectionId, role: 'reference', organization: '', project: '', query: '', fetchedAt: '2026-11-20T08:00:00Z', items })
 const done = (milestone, date) => ({ [`Custom.${milestone}Date`]: `${date}T00:00:00Z`, [`Custom.${milestone}Status`]: 'Done' })
 const dp = (id, name, release, ddt) => item(id, 'Release', `${name} ${release}`, { state: 'Closed', areaPath: `DHP\\${name}`, fields: { PsName: name, Release: release, ...done('DDT', ddt) } })
 const tool = (id, name, title, approvalDate) => item(id, 'Document', title, { areaPath: `DHP\\Tool Validations\\${name}`, approvalDate })

@@ -64,6 +64,7 @@ export function loadGitConfig(storage: Pick<Storage, 'getItem'> = localStorage):
 export function saveGitConfig(config: GitConfig, storage: Pick<Storage, 'setItem'> = localStorage) { storage.setItem(configKey, JSON.stringify(config)) }
 export function loadGitToken(storage: Pick<Storage, 'getItem'> = localStorage) { try { return storage.getItem(tokenKey) ?? '' } catch { return '' } }
 export function saveGitToken(token: string, storage: Pick<Storage, 'setItem'> = localStorage) { storage.setItem(tokenKey, token) }
+export function removeGitToken(storage: Pick<Storage, 'removeItem'> = localStorage) { storage.removeItem(tokenKey) }
 export function forgetGitStorage(storage: Pick<Storage, 'removeItem'> = localStorage) { storage.removeItem(tokenKey); storage.removeItem(configKey) }
 
 // Capacity settings are written once they exist (an older file without them loads and keeps this browser's).
@@ -259,10 +260,14 @@ export function saverTag(saver: Saver): string {
   if (name && email && name.toLowerCase() !== email) return `[by ${name} <${email}>]`
   return email || name ? `[by ${email || name}]` : ''
 }
-const saverPattern = /\[by ([^\]<>]*?)\s*(?:<([^<>\]\s]+)>)?\]/
+const saverTags = /\[by ([^\]<>]*?)\s*(?:<([^<>\]\s]+)>)?\]/g
+// The save time and saver tags the app adds, taken out of a text a person typed (GIT-74).
+export const withoutTags = (text: string) => text.replace(/\s*\[(?:saved|by) [^\]]*\]/g, '').trim()
+const withoutSaver = (message: string) => message.replace(/ ?\[by [^\]\n]*\]/g, '')
 // The app user named in a commit message, or null for a commit made outside the app.
 export function saverOf(message: string): Saver | null {
-  const found = saverPattern.exec(message)
+  // GIT-22 (M02-019): the last tag is the app's own; one typed into the description never counts.
+  const found = [...message.matchAll(saverTags)].at(-1)
   if (!found) return null
   const first = cleanName(found[1]), email = cleanEmail(found[2]) || cleanEmail(first)
   const name = cleanEmail(first) ? '' : first
@@ -273,7 +278,7 @@ let currentSaver = ''
 let currentSaverInfo: Saver = {}
 export function setCommitSaver(saver: Saver) { currentSaver = saverTag(saver); currentSaverInfo = { ...(cleanName(saver.name) ? { name: cleanName(saver.name) } : {}), ...(cleanEmail(saver.email) ? { email: cleanEmail(saver.email) } : {}) } }
 export const commitSaver = (): Saver => ({ ...currentSaverInfo })
-export const signMessage = (message: string, tag = currentSaver) => !tag || saverPattern.test(message) ? message : `${message.trim()} ${tag}`
+export const signMessage = (message: string, tag = currentSaver) => tag ? `${withoutSaver(message).trim()} ${tag}` : withoutSaver(message)
 
 export async function readTextAt(config: GitConfig, token: string, ref: string, fetchImpl: Fetch = gitFetch): Promise<string | null> {
   if (!/^[0-9a-f]{40}$/.test(ref)) throw new Error('Unknown version.')

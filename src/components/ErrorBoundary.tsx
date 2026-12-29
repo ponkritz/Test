@@ -1,9 +1,11 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { autoReloadAllowed, freshLoadUrl, isStaleBuildError } from '../appUpdate'
 
-// A render error in one view does not blank the whole app: the page shows what failed and a way back. Data stays
+// A render error that reaches the top does not leave a blank window: the app shows what failed and a way back. Data stays
 // where it is (IndexedDB, Git); reloading retries with the same data, so the message names the view to check.
-export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null; stuck: boolean }> {
+// NFR-14: page — the boundary of one page inside the app: the menu, the top bar and what is typed elsewhere stay; another
+// page (resetKey) starts afresh, and the app's data can be exported.
+export class ErrorBoundary extends Component<{ children: ReactNode; page?: boolean; resetKey?: string; onExport?: () => void; onHome?: () => void }, { error: Error | null; stuck: boolean }> {
   state = { error: null as Error | null, stuck: false }
   static getDerivedStateFromError(error: Error) { return { error } }
   componentDidCatch(error: Error, info: ErrorInfo) {
@@ -14,6 +16,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
     if (autoReloadAllowed()) window.location.assign(freshLoadUrl(window.location.href))
     else this.setState({ stuck: true })
   }
+  componentDidUpdate(before: { resetKey?: string }) { if (this.state.error && before.resetKey !== this.props.resetKey) this.setState({ error: null, stuck: false }) }
   render() {
     if (!this.state.error) return this.props.children
     // UPD-07: a newer version was published while this page was open — its code for this view is gone from the server.
@@ -23,6 +26,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
         {this.state.stuck && <p>It did not load: the server does not have it yet. <button type="button" className="text-button" onClick={() => window.location.assign(freshLoadUrl(window.location.href))}>Try again</button></p>}
       </div>
     </main>
+    if (this.props.page) return <div className="notice error" role="alert"><p><strong>This page could not be drawn.</strong> {this.state.error.message}</p>
+      <p>The rest of the app still works. Try again, or open another page. If it fails again, refresh the page's connection from Azure DevOps or load the data saved to Git.</p>
+      <div className="button-row"><button type="button" className="primary" onClick={() => this.setState({ error: null })}>Try again</button>{this.props.onHome && <button type="button" className="ghost" onClick={this.props.onHome}>Go to Home</button>}<button type="button" className="ghost" onClick={this.props.onExport}>Export JSON backup now</button></div>
+    </div>
     return <main className="content"><h1>I&amp;D Quality Demand Planning</h1>
       <div className="notice error" role="alert"><p><strong>This view could not be drawn.</strong> {this.state.error.message}</p>
         <p>Reload the app. If it fails again, refresh that connection from Azure DevOps or load the data saved to Git.</p>

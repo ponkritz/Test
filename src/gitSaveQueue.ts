@@ -14,11 +14,12 @@ type Json = Record<string, unknown>
 
 export const maxSaveTries = 3
 export const saveStamp = (date: Date = new Date()) => `${date.toISOString().slice(0, 19)}Z`
-const stampPattern = /\[saved (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\]/
+const stampPattern = /\[saved (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\]/g
 // The save time travels in the commit message, so the next save (on any computer) knows which of two changes is later.
-export const stampMessage = (message: string, at: string) => `${message.trim()} [saved ${at}]`
+export const stampMessage = (message: string, at: string) => `${message.replace(/ ?\[saved [^\]\n]*\]/g, '').trim()} [saved ${at}]`
 export function stampOf(message: string, date = ''): string | null {
-  const found = stampPattern.exec(message)
+  // GIT-74: the last stamp is the app's own.
+  const found = [...message.matchAll(stampPattern)].at(-1)
   if (found) return found[1]
   const parsed = Date.parse(date)
   return Number.isFinite(parsed) ? saveStamp(new Date(parsed)) : null

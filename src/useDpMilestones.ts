@@ -25,7 +25,7 @@ export function useDpMilestones(store: PageProps['store'], azure: AzureWorkspace
   const copy = isDp ? undefined : allStreams().find((entry) => entry.name === stream)
   const dpStream = isDp ? dpOnly : copy?.custom && readsLikeDp(copy) ? copy : undefined
   const dpProfile = dpStream && (isDp ? !dpStream.custom : dpStream.custom) ? profileForStream(dpStream, azure.connectionProfiles) : undefined
-  const dpData = dpProfile ? viewSource(store.state, dpProfile.id, dpProfile.role, dpProfile.query, releaseSources) : undefined
+  const dpData = dpProfile ? viewSource(store.state, dpProfile, releaseSources) : undefined
   const sharedReleaseSettings = useMemo(() => normalizeReleaseSourceSettings(store.state.releaseSourceSettings), [store.state.releaseSourceSettings])
   const copyEpics = isDp ? undefined : dpStream?.epics
   const dpEpics = useMemo(() => isDp ? streamEpics(store.state.releaseSourceSettings, dpStream?.name ?? 'DP') : copyEpics ?? noEpics, [isDp, store.state.releaseSourceSettings, dpStream, copyEpics])

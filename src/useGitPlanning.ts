@@ -2,7 +2,7 @@
    useGitStorage's own (one hook split into parts): the linter cannot see that and reports what it did not in one hook. */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { useAppStore } from './store'
-import { applyPlanningData, forgetGitStorage, GitConflictError, gitRequestCount, historyUrl, loadGitConfig, loadGitToken, parsePlanning, planningData, saveGitConfig, saveGitToken, serializePlanning, validateGitConfig, type GitConfig } from './gitStorage'
+import { applyPlanningData, forgetGitStorage, GitConflictError, gitRequestCount, historyUrl, loadGitConfig, loadGitToken, parsePlanning, planningData, saveGitConfig, removeGitToken, saveGitToken, serializePlanning, validateGitConfig, withoutTags, type GitConfig } from './gitStorage'
 import { maySavePart } from './accessSave'
 import { replacedText, type ReplacedValue } from './capacity'
 import { blobSha, changedParts, emptyBase, keepAllowed, partLabels, readPlanning, setupFolderName, setupFolderOf, unsavedParts, writePlanning, type PlanningBase } from './planningSplit'
@@ -93,19 +93,23 @@ export function useGitPlanning({ store, isSample, config, token, setConfig, setT
     void Promise.all([mark.loaded, read]).then(([loaded, { at, durationMs, requests, longestFreezeMs }]) => { if (loaded) saveGitRead({ at, durationMs, requests, longestFreezeMs }) })
   }
 
-  async function connect(input: Partial<Record<keyof GitConfig, unknown>>, nextToken: string, remember: boolean) {
+  // GIT-02, GIT-75: true once the planning data was read with it. remember: true keeps the token in this browser, false
+  // also removes one kept before; left out, the kept one stays as it is.
+  async function connect(input: Partial<Record<keyof GitConfig, unknown>>, nextToken: string, remember?: boolean): Promise<boolean> {
     let target: GitConfig
-    try { target = validateGitConfig(input) } catch (error) { setStatus('error'); setMessage(error instanceof Error ? error.message : String(error)); return }
+    try { target = validateGitConfig(input) } catch (error) { setStatus('error'); setMessage(error instanceof Error ? error.message : String(error)); return false }
     const key = nextToken.trim() || token
-    if (!key) { setStatus('error'); setMessage('Enter a GitHub token with Contents: Read and write on the data repository.'); return }
-    try { saveGitConfig(target); if (remember) saveGitToken(key) } catch { /* storage unavailable: keep for this session only */ }
+    if (!key) { setStatus('error'); setMessage('Enter a GitHub token with Contents: Read and write on the data repository.'); return false }
+    try { saveGitConfig(target); if (remember) saveGitToken(key); else if (remember === false) removeGitToken() } catch { /* storage unavailable: keep for this session only */ }
     setConfig(target); setToken(key)
-    await load(target, key)
+    return (await load(target, key)) === true
   }
 
-  async function save(commitMessage: string) {
-    if (!config || !token) return
-    if (isSample) { setStatus('error'); setMessage('Synthetic sample data is loaded. Saving to Git is disabled so sample mappings never reach the shared file.'); return }
+  // GIT-76: true once saved, so the description typed is kept when it was not.
+  async function save(typed: string): Promise<boolean> {
+    const commitMessage = withoutTags(typed)
+    if (!config || !token) return false
+    if (isSample) { setStatus('error'); setMessage('Synthetic sample data is loaded. Saving to Git is disabled so sample mappings never reach the shared file.'); return false }
     setStatus('saving'); setMessage('Saving to Git…')
     try {
       // GIT-69: the parts the person has no right to change are left out, and named.
@@ -132,8 +136,10 @@ export function useGitPlanning({ store, isSample, config, token, setConfig, setT
       setSynced(serializePlanning(data)); setCommitUrl(result?.commitUrl ?? historyUrl({ ...config, path: folder })); setStatus('synced')
       setMessage(result ? `Saved to ${config.owner}/${config.repo} · ${result.written.length === 1 ? `${folder}/${result.written[0]}.json` : `${result.written.length} files in ${folder}/`}.${left}` : left ? `Nothing was saved to Git.${left}` : `Nothing to save: ${setupFolderName}/ in Git already has these changes.`)
       if (left) recordJob('git:parts-left-out', 'Save to Git', { text: `${result ? 'Saved.' : 'Nothing was saved.'}${left}` })
+      return true
     } catch (error) {
       setStatus(error instanceof GitConflictError ? 'conflict' : 'error'); setMessage(error instanceof Error ? error.message : String(error))
+      return false
     }
   }
 

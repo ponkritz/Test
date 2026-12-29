@@ -10,7 +10,7 @@ import type { SettingsTab } from '../settingsTabs'
 // NAV-38: a token is entered right here and saved as its Settings page saves it (in this browser only, never in Git).
 // CON-259: the work email is never typed: saving the Time Writing token reads and saves it in the same step.
 export interface SaveNote { tone: 'ok' | 'warning' | 'error'; text: string }
-export interface SetupInputs { connectGit: (token: string) => Promise<void>; saveToken: (key: string, token: string) => Promise<SaveNote>; detectEmail: () => Promise<SaveNote>; gitMessage?: string }
+export interface SetupInputs { connectGit: (token: string) => Promise<boolean>; saveToken: (key: string, token: string) => Promise<SaveNote>; detectEmail: () => Promise<SaveNote>; gitMessage?: string }
 const noteClass = { ok: 'muted', warning: 'warning-text', error: 'negative' } as const
 function StepInput({ step, disabled, inputs }: { step: SetupStep; disabled: boolean; inputs: SetupInputs }) {
   const [value, setValue] = useState('')
@@ -28,7 +28,7 @@ function StepInput({ step, disabled, inputs }: { step: SetupStep; disabled: bool
     event.preventDefault()
     const clean = value.trim()
     if (!clean) return
-    if (await run(async () => { if (step.askOrganization) { const key = cloudKey(organization); if (!key) throw new Error('Enter the organization: the name after dev.azure.com/.'); return inputs.saveToken(key, clean) } if (!git) return inputs.saveToken(step.connection!.key, clean); await inputs.connectGit(clean); return { tone: 'ok', text: 'Connecting… the step turns Done when the shared setup is loaded.' } })) setValue('')
+    if (await run(async () => { if (step.askOrganization) { const key = cloudKey(organization); if (!key) throw new Error('Enter the organization: the name after dev.azure.com/.'); return inputs.saveToken(key, clean) } if (!git) return inputs.saveToken(step.connection!.key, clean); if (!(await inputs.connectGit(clean))) return { tone: 'error', text: 'Not connected. The token is still in the field.' }; return { tone: 'ok', text: 'Connecting… the step turns Done when the shared setup is loaded.' } })) setValue('')
   }
   return <form className="setup-input" onSubmit={(event) => void submit(event)}>
     {step.askOrganization && <label className="setup-organization"><span className="sr-only">Organization</span><input type="text" autoComplete="off" value={organization} placeholder="Organization: the name after dev.azure.com/" disabled={disabled || busy} onChange={(event) => setOrganization(event.target.value)} /></label>}

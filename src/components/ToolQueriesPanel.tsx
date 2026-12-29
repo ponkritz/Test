@@ -18,7 +18,7 @@ export function ToolQueriesPanel({ store, profiles, canManage }: { store: PagePr
   const mine = profilesForStream(stream, profiles)
   const queries = toolQueries(stream, profiles, settings.documentsQuery)
   const releaseConnections = profiles.filter((profile) => profile.role === 'release-source').length
-  const dataOf = (profile: AzureConnectionProfileSummary | undefined) => profile ? viewSource(store.state, profile.id, profile.role, profile.query, releaseConnections) : undefined
+  const dataOf = (profile: AzureConnectionProfileSummary | undefined) => profile ? viewSource(store.state, profile, releaseConnections) : undefined
   const tools = dataOf(queries.tools)
   const field = settings.completionField ?? defaultCompletionField
   const options = completionFieldOptions(tools && 'columns' in tools ? tools.columns : undefined, tools?.items)

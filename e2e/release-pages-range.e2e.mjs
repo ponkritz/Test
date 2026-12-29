@@ -26,7 +26,7 @@ const cpItems = [
 // DoseNav 2.1 — DT 5 Oct; Cora 3.0 — DT 20 Oct; Vista 1.0 — DT 10 Nov.
 const state = {
   ...seedState,
-  azureSources: [{ connectionId: 'cp', name: 'cp', role: 'reference', organization: 'o', project: 'p', query: 'q', fetchedAt: '2026-11-20T08:00:00Z', columns: [{ ref: 'Custom.DocType', name: 'Type' }, ...slotColumns], items: cpItems },{ connectionId: 'dp', name: 'dp', role: 'reference', organization: 'o', project: 'p', query: 'q', fetchedAt: '2026-11-20T08:00:00Z', items: [dp(1, 'DoseNav', '2.1', done('DDT', '2026-10-05')), dp(2, 'Cora', '3.0', done('DDT', '2026-10-20')), dp(3, 'Vista', '1.0', done('DDT', '2026-11-10'))] }],
+  azureSources: [{ connectionId: 'cp', name: 'cp', role: 'reference', organization: '', project: '', query: '', fetchedAt: '2026-11-20T08:00:00Z', columns: [{ ref: 'Custom.DocType', name: 'Type' }, ...slotColumns], items: cpItems },{ connectionId: 'dp', name: 'dp', role: 'reference', organization: '', project: '', query: '', fetchedAt: '2026-11-20T08:00:00Z', items: [dp(1, 'DoseNav', '2.1', done('DDT', '2026-10-05')), dp(2, 'Cora', '3.0', done('DDT', '2026-10-20')), dp(3, 'Vista', '1.0', done('DDT', '2026-11-10'))] }],
 }
 // PI 2026.4 runs 29 Sep – 8 Dec 2026: its months are October and November (15 Sep and 15 Dec are outside it).
 const span = (from, to) => ({ startDate: `${from}T00:00:00Z`, finishDate: `${to}T00:00:00Z` })

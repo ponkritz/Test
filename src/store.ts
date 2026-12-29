@@ -5,7 +5,7 @@ import { seedState } from './seed'
 import { applyUpdate, changesPlanning } from './storeUpdate'
 import { viewingAs } from './viewAs'
 import { recordJob } from './backgroundJobs'
-import { loadBrowserState, indexedStateRepository, createStateWriter, validateBackup } from './browserState'
+import { loadBrowserState, indexedStateRepository, createStateWriter, validateBackup, DamagedStateError, keepDamaged, rawText } from './browserState'
 import { formatTime } from './format.ts'
 
 // The app data is kept in this browser (IndexedDB). What the team shares lives in the Git data repository (Git storage).
@@ -13,6 +13,8 @@ export function useAppStore() {
   const [state, setState] = useState<AppState>(() => structuredClone(seedState))
   const [ready, setReady] = useState(false)
   const [loadError, setLoadError] = useState('')
+  // STO-11: the saved data as it is, when it is damaged.
+  const [damaged, setDamaged] = useState<{ raw: unknown } | null>(null)
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [saveAttempt, setSaveAttempt] = useState(0)
   const [cache, setCache] = useState<{ status: 'loading' | 'saving' | 'saved' | 'error'; message: string }>({ status: 'loading', message: 'Opening browser database…' })
@@ -25,7 +27,7 @@ export function useAppStore() {
       if (!active) return
       setState(loaded.state); setReady(true); setLoadError('')
       setCache({ status: 'saved', message: loaded.source === 'migrated' ? 'Existing saved data migrated to IndexedDB. The old localStorage copy was retained.' : 'Browser database loaded.' })
-    }).catch((error: unknown) => { if (active) setLoadError(`Saved data could not be loaded. Nothing was overwritten. ${friendlyError(error)}`) })
+    }).catch((error: unknown) => { if (!active) return; setDamaged(error instanceof DamagedStateError ? { raw: error.raw } : null); setLoadError(`Saved data could not be loaded. Nothing was overwritten. ${friendlyError(error)}`) })
     return () => { active = false }
   }, [loadAttempt])
 
@@ -83,7 +85,14 @@ export function useAppStore() {
     setState(structuredClone(validateBackup(value)))
   }
 
-  return { state, setState, update, addAudit, reset, ready, loadError, cache, retryLoad: () => { setLoadError(''); setLoadAttempt((value) => value + 1) }, retrySave: () => setSaveAttempt((value) => value + 1), restoreBackup, hasPendingSave: () => pendingSave.current }
+  async function startEmpty() {
+    if (!damaged) return
+    try { await keepDamaged(indexedStateRepository(), damaged.raw) } catch (error) { setLoadError(`Not started: the damaged data could not be kept in this browser. ${friendlyError(error)}`); return }
+    setState(structuredClone(seedState)); setDamaged(null); setLoadError(''); setReady(true)
+    setCache({ status: 'saved', message: 'Started with empty data. The damaged data is kept in this browser.' })
+  }
+
+  return { damaged: damaged ? { text: () => rawText(damaged.raw) } : null, startEmpty, state, setState, update, addAudit, reset, ready, loadError, cache, retryLoad: () => { setLoadError(''); setLoadAttempt((value) => value + 1) }, retrySave: () => setSaveAttempt((value) => value + 1), restoreBackup, hasPendingSave: () => pendingSave.current }
 }
 
 // CON-265: the reason, as a failed entry of Background jobs.

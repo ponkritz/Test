@@ -25,7 +25,6 @@ export function StreamsUpdatePrompt({ git, failed, onRun, onContinue }: { git: G
         <h3>Git storage connection</h3>
         {git.config && <p className="muted">Now: {git.config.owner}/{git.config.repo} · branch {git.config.branch} · {git.config.path}{git.connected ? '' : ' · no token'}</p>}
         <GitConnectionForm git={git} onDone={() => setSaved('Saved: the connection is updated. Press Retry to load everything with it.')} />
-        {git.message && git.status === 'error' && <Notice tone="error">{git.message}</Notice>}
         {saved && <Notice tone="success">{saved}</Notice>}
       </section>}
       <div className="modal-actions">

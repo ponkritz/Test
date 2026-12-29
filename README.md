@@ -883,7 +883,7 @@ App data is kept in **IndexedDB**. PATs, connection settings and column choices 
 
 The app saves automatically. When a save fails, it keeps the last good data, shows a warning and offers a JSON backup.
 
-If an old version shows a storage-full warning, first export a JSON backup with the button of the warning, then restore it in the new version (Admin → Data & history → Backup and restore). IDs: STO-10.
+If an old version shows a storage-full warning, first export a JSON backup with the button of the warning, then restore it in the new version (Admin → Data & history → Backup and restore). When the saved data itself is damaged, the app offers to download it and to start with empty data; the damaged data stays in the browser. IDs: STO-10, STO-11.
 
 `pnpm test:azure` runs the Azure and storage tests, including a 14,000-item backlog.
 

@@ -18,7 +18,7 @@ after(async () => { await app.stop() })
 const base = { state: 'Approved', assignedTo: '', iterationPath: 'DHP', tags: '', organization: 'o', project: 'p', syncedAt: '' }
 const doc = (id, title, approvalDate) => ({ ...base, key: `o/p/${id}`, id, workItemType: 'Document', title, areaPath: 'DHP\\Content', url: `https://tfs.example.invalid/DHP/_workitems/edit/${id}`, approvalDate })
 // Content in October 2026: Label Set ABC v4, and Remote Diagnostics 1.6 — also a release of the uploaded file.
-const state = { ...seedState, azureSources: [{ connectionId: 'ct', name: 'ct', role: 'reference', organization: 'o', project: 'p', query: 'q', fetchedAt: '2026-11-20T08:00:00Z', items: [doc(1, 'Label Set ABC v4', '2026-10-08T10:00:00Z'), doc(2, 'Remote Diagnostics 1.6', '2026-10-09T10:00:00Z')] }] }
+const state = { ...seedState, azureSources: [{ connectionId: 'ct', name: 'ct', role: 'reference', organization: '', project: '', query: '', fetchedAt: '2026-11-20T08:00:00Z', items: [doc(1, 'Label Set ABC v4', '2026-10-08T10:00:00Z'), doc(2, 'Remote Diagnostics 1.6', '2026-10-09T10:00:00Z')] }] }
 const profiles = [{ id: 'ct', url: 'https://tfs.example.invalid/tfs/DHP/Project/_queries/query/ct', reason: 'Content', token: 'x'.repeat(52), role: 'reference', baseUrl: 'https://tfs.example.invalid/tfs/DHP' }]
 const panelOf = (page, title) => page.locator('.panel').filter({ has: page.locator('h2', { hasText: title }) }).first()
 const completedIn = async (page) => Number((await text(panelOf(page, /^Counted releases · October 2026/).locator('.record-count'))).match(/(\d+) completed/)?.[1] ?? NaN)

@@ -174,7 +174,7 @@ export function connectionDatasets(input: ConnectionInput, wanted: (key: string)
   return connectionSources(input.profiles, input.toolSetting).map((source): ConnectionEntry => {
     if (source.area && !input.sees(source.area)) return { dataset: blocked(source.key, source.name, source.kind, notAvailableForRole) }
     if (source.group === 'mine' && input.viewingAs) return { dataset: blocked(source.key, source.name, source.kind, 'Not shown while viewing as someone else: a My view is its owner’s own.') }
-    const data = viewSource(input.state, source.profile.id, source.profile.role, source.profile.query, releaseCount)
+    const data = viewSource(input.state, source.profile, releaseCount)
     if (!data) return { dataset: blocked(source.key, source.name, source.kind, `Not fetched yet: fetch ${source.name} from Azure DevOps (↻ Refresh on the top bar) to see this.`), load: 'azure' }
     const columns = 'columns' in data && data.columns?.length ? data.columns : queryLayout(source.profile.query || data.query).columns.map((ref) => ({ ref, name: columnName(ref) }))
     const items = wanted(source.key) ? data.items.slice(0, maxQueryRows + 1).map((item): QueryItem => ({ id: item.id, url: item.url, values: Object.fromEntries(columns.map((column) => [column.ref, cellValue(item, column.ref) as QueryValue])) })) : []

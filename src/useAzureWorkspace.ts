@@ -24,7 +24,6 @@ import { gitRequestCount } from './gitStorage'
 // A made-up project, so the synthetic sample can be loaded before any connection is set up; the team's own connections
 // come from the presets in Git storage (connection-presets.json), never from the source code.
 const defaultUrl = 'https://dev.azure.com/example-org/Example/_backlogs/backlog/Example%20Team/Epics'
-const defaultConfig = parseAzureProjectUrl(defaultUrl)
 // A saved connection as an Azure config: its project URL read against its own base URL (cloud or on-prem collection).
 export function connectionConfig(profile: Pick<AzureConnectionProfile, 'url' | 'baseUrl' | 'apiVersion'>): AzureConfig {
   return { ...parseAzureProjectUrl(profile.url, profile.baseUrl), ...(profile.apiVersion ? { apiVersion: profile.apiVersion } : {}) }
@@ -58,21 +57,24 @@ export type FetchListener = (profile: AzureConnectionProfileSummary, source: Non
 // null when Git has nothing for the view.
 export interface GitDataSource { available: (id: string) => boolean; load: (id: string) => Promise<{ text: string; items: number } | null> }
 export function useAzureWorkspace(store: PageProps['store'], onFetched?: { current: FetchListener | undefined }, gitData?: { current: GitDataSource | undefined }) {
-  const [projectUrl, setProjectUrl] = useState(defaultUrl)
+  // FET-30 (M01-027): the app starts on the Time Writing connection with its own address and PAT; without one, on the
+  // made-up project without any PAT — never on the PAT of a view with an address that is not its own.
+  const [first] = useState(() => { const found = listAzureConnectionProfiles().find((profile) => profile.role === 'time-tracking'); return found ? loadAzureConnectionProfile(found.id) : null })
+  const [projectUrl, setProjectUrl] = useState(first?.url ?? defaultUrl)
   const [team, setTeam] = useState('Example Team')
   const [connectionProfiles, setConnectionProfiles] = useState<AzureConnectionProfileSummary[]>(() => listAzureConnectionProfiles())
-  const [activeConnectionProfileId, setActiveConnectionProfileId] = useState(() => listAzureConnectionProfiles()[0]?.id ?? '')
-  const [pat, setPat] = useState(() => { const first = listAzureConnectionProfiles()[0]?.id; return first ? loadAzureConnectionProfile(first)?.token ?? '' : loadAzurePat(defaultConfig) })
+  const [activeConnectionProfileId, setActiveConnectionProfileId] = useState(first?.id ?? '')
+  const [pat, setPat] = useState(first?.token ?? '')
   // Your work email is a setting of its own (CON-82), never taken from whichever connection happens to be first.
   const [creatorEmail, setWorkEmailState] = useState(() => initialWorkEmail())
   const setCreatorEmail = (email: string) => { const value = saveWorkEmail(email); setWorkEmailState(value); return value }
-  const [role, setRole] = useState<AzureConnectionRole>(() => listAzureConnectionProfiles()[0]?.role ?? 'time-tracking')
+  const [role, setRole] = useState<AzureConnectionRole>('time-tracking')
   const [connectionStatus, setConnectionStatus] = useState<Record<string, ConnectionStatus>>({})
   // The last status of each connection, readable at once after a fetch (QV-63: the Release page's ↻ and Load from Git
   // turn it into their Background jobs entry).
   const lastStatus = useRef<Record<string, ConnectionStatus>>({})
   const statusFor = (id: string, status: ConnectionStatus) => { lastStatus.current = { ...lastStatus.current, [id]: status }; setConnectionStatus((current) => ({ ...current, [id]: status })) }
-  const [server, setServer] = useState<Pick<AzureConfig, 'baseUrl' | 'apiVersion'>>(() => { const first = listAzureConnectionProfiles()[0]; return first ? { baseUrl: first.baseUrl, apiVersion: first.apiVersion } : {} })
+  const [server, setServer] = useState<Pick<AzureConfig, 'baseUrl' | 'apiVersion'>>(first ? { baseUrl: first.baseUrl, apiVersion: first.apiVersion } : {})
   const [busy, setBusy] = useState(false)
   const fetching = useRef(false)
   const [lastRefreshed, setLastRefreshed] = useState('')

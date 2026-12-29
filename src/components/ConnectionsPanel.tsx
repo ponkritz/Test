@@ -90,7 +90,7 @@ export function ConnectionsPanel({ store, git, profiles, viewingAs, servers, not
     const next: SetupConnection[] = editing.index < 0 ? [...shared, sent] : shared.map((row, index) => index === editing.index ? sent : row)
     write(next, `${editing.row.name.trim()} ${editing.index < 0 ? 'added' : 'changed'}`); setEditing(null)
   }
-  const saveGit = async (token: string) => { if (!(await confirmReplace(git.dirty))) return false; await git.connect({ ...defaultGitRepository, ...config }, token, true); return true }
+  const saveGit = async (token: string) => { if (!(await confirmReplace(git.dirty))) return false; return git.connect({ ...defaultGitRepository, ...config }, token, true) }
   const change = (part: Partial<SetupConnection>) => setEditing((now) => now && { ...now, row: { ...now.row, ...part } })
   const at = (row: SetupRow) => shared.findIndex((entry) => entry.key === row.key)
   const orderWhy = blocked || (reordered ? 'Clear the sort of the table to change the order.' : '')

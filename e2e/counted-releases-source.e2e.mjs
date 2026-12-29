@@ -17,7 +17,7 @@ const year = new Date().getUTCFullYear()
 const january = `${year}-01`
 const base = { state: 'Approved', assignedTo: '', iterationPath: 'DHP', tags: '', organization: 'o', project: 'p', syncedAt: '' }
 const item = (id, workItemType, title, extra = {}) => ({ ...base, key: `o/p/${id}`, id, workItemType, title, areaPath: 'DHP', url: `https://tfs.example.invalid/DHP/_workitems/edit/${id}`, ...extra })
-const source = (connectionId, items) => ({ connectionId, name: connectionId, role: 'reference', organization: 'o', project: 'p', query: 'q', fetchedAt: `${january}-28T08:00:00Z`, items })
+const source = (connectionId, items) => ({ connectionId, name: connectionId, role: 'reference', organization: '', project: '', query: '', fetchedAt: `${january}-28T08:00:00Z`, items })
 const dp = (id, name, release, fields) => item(id, 'Release', `${name} ${release}`, { state: 'Active', areaPath: `DHP\\${name}`, fields: { PsName: name, Release: release, ...fields } })
 const done = (milestone, day) => ({ [`Custom.${milestone}Date`]: `${january}-${day}T00:00:00Z`, [`Custom.${milestone}Status`]: 'Done' })
 const iocc = (id, title, day) => item(id, 'Document', title, { areaPath: 'DHP\\IOCC\\Core', approvalDate: `${january}-${day}T10:00:00Z` })
