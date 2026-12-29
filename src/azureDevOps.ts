@@ -1,6 +1,6 @@
 import type { AzureWorkItem } from './domain'
 import { utcMonthLabel, utcToday } from './businessTime.ts'
-import { featureDoD, fillTitle, missingValues, reviewStoryTitle, titleValues, fieldPlaceholders, type TitleField } from './featureSetup.ts'
+import { fillTitle, missingValues, reviewStoryTitle, titleValues, fieldPlaceholders, type TitleField } from './featureSetup.ts'
 import { isTimeWritingStory, planMonthStory, timeWritingMonth } from './azureInsights.ts'
 import { actualsLockedMessage, commentText, editLocks, editProblem, editableText, isAdhocTask, monthHoursLock, withAdhocTag, type EditLockRules, type WorkItemEdit } from './workItemEdit.ts'
 import { appLockRules } from './planningLock.ts'
@@ -15,7 +15,6 @@ import { isGoneState, isOpenState } from './workStates.ts'
 import { dayText } from './dpMilestoneSprints.ts'
 // The Feature DoD (Definition of Done) is mandatory. It opens the Feature's Description as "Feature DoD: …", where
 // Backlog Health looks for it; these are the defaults per release classification.
-export { featureDoD }
 // BKL-51: the field is labelled "Acceptance Criteria (Feature DoD)"; the Description keeps "Feature DoD: …" (read back by
 // splitDoD, hasFeatureDoD and Backlog Health), so Features written before and after the rename read the same.
 export const missingDoDMessage = 'Enter the Acceptance Criteria (Feature DoD): a Feature is not created without it.'

@@ -41,10 +41,6 @@ export const defaultTask: TaskTemplate = { title: '{month} | {feature}', descrip
 // form (the current Sprint), whatever the Epic's setup; an existing one with the title is reused.
 export const reviewStoryTitle = (featureTitle: string) => `Review of Deliverables - ${featureTitle.trim()}`
 export const defaultTimeWritingStory: TimeWritingStoryTemplate = { title: '{feature} - Time Writing', description: '', assignedTo: '', areaPath: '', iterationPath: '' }
-// The default Feature DoD per release classification (also used by the built-in PU / Full Release creation).
-export function featureDoD(kind: 'PU' | 'Release') {
-  return kind === 'PU' ? 'DT finished. This is a PU release.' : 'IQOQ finished and Checklist uploaded into the Feature.'
-}
 export const emptySetup = (epicId: number, epicTitle = ''): EpicSetup => ({ epicId, epicTitle, featureDoD: '', stories: [], timeWritingStory: { ...defaultTimeWritingStory }, task: { ...defaultTask } })
 
 export const maxTitleFields = 5
@@ -241,13 +237,6 @@ export function publishSetup(shared: FeatureSetupFile | null, entry: EpicSetup):
   return { schema: 1, kind: 'feature-setup', epics: [...epics, structuredClone(entry)].sort((a, b) => a.epicId - b.epicId), ...(shared?.defaults ? { defaults: shared.defaults } : {}) }
 }
 
-// The built-in milestone stories (used when an Epic has no setup) as an editable setup: PU = SFV, DT, IQOQ; Full
-// Release = PRD, SFV, DT, IQOQ, titled "{milestone} : Review of Deliverables ({service} {version})" — the same titles
-// the built-in creation gives — with the default Time Writing story and Task.
-export const builtinMilestones = { PU: ['SFV', 'DT', 'IQOQ'], Release: ['PRD', 'SFV', 'DT', 'IQOQ'] } as const
-export function builtinSetup(epicId: number, epicTitle: string, kind: keyof typeof builtinMilestones): EpicSetup {
-  return { ...emptySetup(epicId, epicTitle), featureDoD: featureDoD(kind), stories: builtinMilestones[kind].map((milestone) => ({ title: `${milestone} : Review of Deliverables ({service} {version})`, description: '' })) }
-}
 // Copy one Epic's setup to another Epic in the same file (replacing what the target had).
 export function copySetup(file: FeatureSetupFile, fromEpicId: number, toEpicId: number, toEpicTitle = ''): FeatureSetupFile {
   const source = setupFor(file, fromEpicId)
@@ -271,15 +260,7 @@ export const removeSetup = (file: FeatureSetupFile, epicId: number): FeatureSetu
 export function setupsMissingDoD(draft: FeatureSetupFile, saved: FeatureSetupFile | null): number[] {
   return draft.epics.filter((entry) => !(entry.inherits ?? []).includes('featureDoD') && !(entry.featureDoD ?? '').trim() && JSON.stringify(entry) !== JSON.stringify(setupFor(saved, entry.epicId) ?? null)).map((entry) => entry.epicId).sort((a, b) => a - b)
 }
-// The default Feature DoD for a setup that has none: Full Release when it has a PRD story (only Full Releases do),
-// else PU. Only a pre-fill — it is reviewed and saved by the user.
-export const defaultDoDFor = (entry: Pick<EpicSetup, 'stories'>) => featureDoD(entry.stories.some((story) => /\bPRD\b/i.test(story.title)) ? 'Release' : 'PU')
 export const missingDoD = (entry: Pick<EpicSetup, 'featureDoD' | 'inherits'>) => !(entry.inherits ?? []).includes('featureDoD') && !(entry.featureDoD ?? '').trim()
-export function fillMissingDoD(file: FeatureSetupFile): { file: FeatureSetupFile; filled: number[] } {
-  const filled = file.epics.filter(missingDoD).map((entry) => entry.epicId)
-  if (!filled.length) return { file, filled }
-  return { file: { ...file, epics: file.epics.map((entry) => missingDoD(entry) ? { ...structuredClone(entry), featureDoD: defaultDoDFor(entry) } : entry) }, filled }
-}
 
 // STT-02: stories linked to a User Story template take its current title and description; a removed template leaves
 // the copy saved with the story.
