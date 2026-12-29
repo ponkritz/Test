@@ -1,8 +1,9 @@
 import {
-  absenceKind, actualsNotUpdatedBelowOf, planningNotCompletedBelowOf, capacityModel, defaultTeamCapacityDeductions, employedDays, inScope, isNpraTask, datesKeyOf, personKey, profileKeyOf, profileOf,
+  absenceKind, actualsNotUpdatedBelowOf, planningNotCompletedBelowOf, capacityModel, defaultTeamCapacityDeductions, employedDays, inScope, isNpraTask, onePerPerson, datesKeyOf, personKey, profileKeyOf, profileOf,
   regions, resourceRoles, roleExclusion, sharedTimeOf,
   type CapacitySettings, type Region, type ResourceRole,
 } from './capacity.ts'
+import { itemIndex, parentsOf } from './itemChain.ts'
 import { isTrainingWorkBy, rulesOf } from './bucketRules.ts'
 import { utcToday } from './businessTime.ts'
 import { actualsLockDate, actualsLocked, type LockSettings } from './planningLock.ts'
@@ -73,20 +74,6 @@ export interface TeamCapacityTask {
 const recordedHours = (value: number | undefined) => value != null && Number.isFinite(value) && value >= 0 ? value : undefined
 const matches = <T>(values: readonly T[] | undefined, value: T | undefined) => !values?.length || (value !== undefined && values.includes(value))
 
-function taskChain(task: AzureWorkItem, byId: ReadonlyMap<number, AzureWorkItem>) {
-  const chain: AzureWorkItem[] = []
-  const seen = new Set([task.id])
-  let parentId = task.parentId
-  while (parentId != null && !seen.has(parentId)) {
-    const parent = byId.get(parentId)
-    if (!parent) break
-    chain.push(parent)
-    seen.add(parent.id)
-    parentId = parent.parentId
-  }
-  return chain
-}
-
 // CAP-69: the day a person's capacity is counted from — their own Time tracking started (found by CAP-68, and the name it
 // is saved under when that is not the Azure DevOps name), else the default Time tracking started, else none.
 export type CountedFromSource = 'own' | 'default' | 'none'
@@ -123,10 +110,11 @@ export function taskSums(tasks: readonly Pick<TeamCapacityTask, 'originalEstimat
   return { originalEstimate: sum('originalEstimate'), completedWork: sum('completedWork') }
 }
 
-export function teamCapacity({ items, month, settings, people = [], now = new Date() }: TeamCapacityInput, filter: TeamCapacityFilter = {}) {
+export function teamCapacity({ items: source, month, settings, people = [], now = new Date() }: TeamCapacityInput, filter: TeamCapacityFilter = {}) {
+  const items = onePerPerson([...source], settings) // one row per person, however Azure DevOps spells them
   const check = actualsWindow(month, settings, now), actualsBelow = actualsNotUpdatedBelowOf(settings), planBelow = planningNotCompletedBelowOf(settings)
   // This view calculates the selected month's capacity from source data, independently of frozen utilization figures.
-  const base = capacityModel([...items], month, { ...settings, figureLocks: undefined })
+  const base = capacityModel(items, month, { ...settings, figureLocks: undefined })
   const profiles = settings.profiles ?? {}
   const rules = rulesOf(settings)
   const deductions = settings.teamCapacityDeductions ?? defaultTeamCapacityDeductions
@@ -178,9 +166,9 @@ export function teamCapacity({ items, month, settings, people = [], now = new Da
   const keepsStream = (key: string) => matches(filter.streams, key)
   const taskGroups = new Map(roster.map((person) => [person.name, [] as TeamCapacityTask[]]))
   const active = new Map(items.filter((entry) => entry.state.trim().toLowerCase() !== 'removed').map((entry) => [entry.key, entry]))
-  const byId = new Map([...active.values()].map((entry) => [entry.id, entry]))
+  const index = itemIndex(active.values())
   for (const task of base.monthlyTasks) {
-    const chain = taskChain(task, byId)
+    const chain = parentsOf(task, index)
     const story = chain.find((entry) => entry.workItemType === 'User Story')
     const feature = chain.find((entry) => entry.workItemType === 'Feature')
     const epic = chain.find((entry) => entry.workItemType === 'Epic')

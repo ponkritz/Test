@@ -70,7 +70,7 @@ export function evaluateFormula(text: string, values: Partial<Record<FormulaFigu
       const args = [compare()]
       while (peek()?.value === ',') { pos++; args.push(compare()) }
       take(')')
-      if (name === 'IF') { if (args.length !== 3) throw new Error('IF needs 3 parts: IF(test, then, else).'); return args[0] ? args[1] : args[2] }
+      if (name === 'IF') { if (args.length !== 3) throw new Error('IF needs 3 parts: IF(test, then, else).'); return args[0] == null ? null : args[0] ? args[1] : args[2] }
       if (name === 'ROUND') { if (args.length !== 2) throw new Error('ROUND needs 2 parts: ROUND(number, digits).'); const factor = 10 ** (args[1] ?? 0); return args[0] == null ? null : Math.round(args[0] * factor) / factor }
       if (args.length < 2) throw new Error(`${name} needs at least 2 parts.`)
       if (args.some((arg) => arg == null)) return null

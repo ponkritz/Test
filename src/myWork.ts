@@ -2,7 +2,7 @@ import { isOpenState } from './workStates.ts'
 import { utcToday } from './businessTime.ts'
 import type { AzureWorkItem } from './domain'
 import { isTimeWritingItem, isTimeWritingStory, isTrainingWork, planMonthStory, timeWritingMonth, timeWritingStoryIds } from './azureInsights.ts'
-import { defaultCapacitySettings, sharedTimeOf, type CapacitySettings } from './capacity.ts'
+import { defaultCapacitySettings, personKey, sharedTimeOf, type CapacitySettings } from './capacity.ts'
 
 // "Me" is matched by Azure email (Assigned To unique name) when known, otherwise by display name.
 export interface Me { email?: string; name?: string }
@@ -454,6 +454,9 @@ export function myNames(items: Pick<AzureWorkItem, 'assignedTo' | 'assignedToEma
   const email = me.email?.trim().toLowerCase()
   const names = new Set<string>(me.name?.trim() ? [me.name.trim()] : [])
   if (email) for (const item of items) if (item.assignedTo && item.assignedToEmail?.trim().toLowerCase() === email) names.add(item.assignedTo)
+  // CAP-71: capacity shows one person under one spelling: every spelling apart from letter case and spaces is theirs too.
+  const keys = new Set([...names].map(personKey))
+  for (const item of items) if (item.assignedTo && !names.has(item.assignedTo) && keys.has(personKey(item.assignedTo))) names.add(item.assignedTo)
   return [...names]
 }
 

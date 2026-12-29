@@ -26,7 +26,7 @@ export function CalculationProfilesPanel({ settings, canEdit, onSave, onSaveTerm
           <button type="button" className="text-button" onClick={() => copy(profile)}>Copy</button>
           <button type="button" className="text-button" onClick={() => setNaming({ id: profile.id, name: profile.name, terms: termsOf(settings, profile.id) })}>Names</button>
           <button type="button" className="text-button" onClick={() => setDraft({ ...profile, treatment: { ...profile.treatment }, plannedSource: { ...profile.plannedSource }, excludedGroups: [...profile.excludedGroups] })}>Edit</button>
-          {profile.edited && <button type="button" className="text-button" onClick={async () => { if (await askConfirm({ eyebrow: 'SETTINGS · CALCULATION PROFILES', title: 'Reset this profile to the built-in one?', body: `“${profile.name}” is reset to the built-in profile. Its changes are removed; locked months keep their figures.`, action: 'Reset profile', danger: true })) save(custom.filter((entry) => entry.id !== profile.id), current.id, `Calculation profile ${profile.name} reset to the built-in one`) }}>Reset to built-in</button>}
+          {profile.edited && <button type="button" className="text-button" onClick={async () => { if (await askConfirm({ eyebrow: 'SETTINGS · CALCULATION PROFILES', title: 'Reset this profile to the built-in one?', body: `“${profile.name}” is reset to the built-in profile. Its changes are removed. Locked months keep their figures on the Utilization tab and Pulse Check; Team Capacity’s Team members tab is always calculated again.`, action: 'Reset profile', danger: true })) save(custom.filter((entry) => entry.id !== profile.id), current.id, `Calculation profile ${profile.name} reset to the built-in one`) }}>Reset to built-in</button>}
           {!profile.builtIn && profile.id !== current.id && <button type="button" className="text-button" onClick={async () => { if (await askConfirm({ eyebrow: 'SETTINGS · CALCULATION PROFILES', title: 'Delete this profile?', body: `The calculation profile “${profile.name}” is deleted.`, action: 'Delete profile', danger: true })) save(custom.filter((entry) => entry.id !== profile.id), current.id, `Calculation profile ${profile.name} deleted`) }}>Delete</button>}
         </>}</td>
       </tr>)}
@@ -123,7 +123,7 @@ function ProfileEditor({ draft, settings, onChange, onCancel, onSave }: { draft:
 }
 
 // CAP-44: an Admin views a page with another calculation profile. Only that page, only for them; nothing is saved and
-// everyone else keeps the default. Locked months keep their locked figures whatever profile is viewed.
+// everyone else keeps the default. Months with locked figures (CAP-43) keep them whatever profile is viewed; the Team members tab is always calculated.
 interface ProfileChoice { settings: CapacitySettings; value: string; onChange: (id: string) => void }
 export function ProfileSelect({ settings, value, onChange }: ProfileChoice) {
   const current = defaultProfile(settings), profiles = allProfiles(settings)
@@ -134,7 +134,7 @@ export function ProfileSelect({ settings, value, onChange }: ProfileChoice) {
 }
 export function ProfileNote({ settings, value }: Pick<ProfileChoice, 'settings' | 'value'>) {
   const current = defaultProfile(settings), chosen = allProfiles(settings).find((profile) => profile.id === value)
-  return chosen && chosen.id !== current.id ? <p className="warning-text" role="note">Viewing with “{chosen.name}”: only on this page and only for you. Everyone else sees “{current.name}”. Locked months keep their locked figures.</p> : null
+  return chosen && chosen.id !== current.id ? <p className="warning-text" role="note">Viewing with “{chosen.name}”: only on this page and only for you. Everyone else sees “{current.name}”. Locked months keep their locked figures (not on the Team members tab, which is always calculated).</p> : null
 }
 export function ProfilePicker(props: ProfileChoice) {
   return <div className="profile-picker" role="group" aria-label="Calculation profile"><ProfileSelect {...props} /><ProfileNote {...props} /></div>

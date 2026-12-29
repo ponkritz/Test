@@ -5,7 +5,8 @@
 // booking them, so a person must not add them again as their own leave. Pure: no DOM, Git or network.
 import type { AzureWorkItem } from './domain'
 import { timeWritingMonth } from './azureInsights.ts'
-import { inScope, profileOf, sharedTimeOf, type CapacitySettings, type Region, type SharedTimeScope } from './capacity.ts'
+import { itemIndex, parentsOf } from './itemChain.ts'
+import { holidayHours, inScope, profileOf, sharedTimeOf, type CapacitySettings, type Region, type SharedTimeScope } from './capacity.ts'
 
 export interface HolidayEntry { id: number; name: string; hours: number; scope: SharedTimeScope; url: string; holder: string; plan?: number; actual?: number }
 export interface PersonHolidays { region?: Region; holidays: HolidayEntry[]; hours: number; others: number }
@@ -17,18 +18,17 @@ export const holidayName = (title: string) => title.replace(/^\s*[A-Za-z]+ \d{4}
 // their region, by name; others — the holidays of the month in other regions (not counted for them). Without a region only
 // the holidays for everyone apply.
 export function holidaysFor(items: readonly AzureWorkItem[], month: string, settings: CapacitySettings, names: readonly string[]): PersonHolidays {
-  const byId = new Map(items.map((item) => [item.id, item]))
-  const chainOf = (task: AzureWorkItem) => { const chain: AzureWorkItem[] = []; let at = task.parentId == null ? undefined : byId.get(task.parentId); for (let guard = 0; at && guard < 8; guard += 1) { chain.push(at); at = at.parentId == null ? undefined : byId.get(at.parentId) } return chain }
+  const index = itemIndex(items)
   const region = names.map((name) => profileOf(name, settings)?.region).find(Boolean)
   const holidays: HolidayEntry[] = []
   let others = 0
   for (const task of items) {
     if (task.workItemType !== 'Task' || task.state.trim().toLowerCase() === 'removed' || timeWritingMonth(task.title) !== month) continue
-    const chain = chainOf(task), rule = sharedTimeOf(task, chain, settings)
+    const chain = parentsOf(task, index), rule = sharedTimeOf(task, chain, settings)
     if (rule?.kind !== 'holiday') continue
     if (!inScope(rule.scope, region)) { others += 1; continue }
-    // CAP-60: a holiday counts its Completed Work, else its Original Estimate, else one working day.
-    const hours = (task.completedWork ?? 0) || (task.originalEstimate ?? 0) || settings.hoursPerDay
+    // CAP-11: a holiday counts its Completed Work (0 too), else its Original Estimate, else one working day.
+    const hours = holidayHours(task, settings.hoursPerDay)
     holidays.push({ id: task.id, name: holidayName(task.title), hours, scope: rule.scope, url: task.url, holder: rule.label || rule.source.title, ...(task.originalEstimate != null ? { plan: task.originalEstimate } : {}), ...(task.completedWork != null ? { actual: task.completedWork } : {}) })
   }
   holidays.sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id)

@@ -1674,6 +1674,12 @@ browser check: group the one-member Time Writing table by Type: each group row s
   2. Choose April in Month. Expected: the page counts April.
   3. Choose Period: Date range. Expected: From and To replace Month, still on one line.
 
+**TC-CAP-85 One person, one month of capacity** — Req CAP-71, CAP-11 — L1 `capacity-one-person.test.mjs` ("CAP-71: two spellings of one person (spaces, letter case, the same work e-mail) count their month once") ; L1 `capacity-one-person.test.mjs` ("CAP-11: an item of another organization with the same number is never read as the parent"). Expected: one row and one month of Funded Hours; two people stay two; no hours under another organization's Epic.
+
+**TC-CAP-86 Locked figures come back whole** — Req CAP-43, DSH-16 — L1 `capacity-one-person.test.mjs` ("CAP-43: locked figures keep every field when read back (standard deductions, formula figures, ad-hoc hours)") ; L1 `capacity-one-person.test.mjs` ("DSH-16, CAP-43: a locked month never gives a negative line; its hours stay the locked ones"). Expected: the saved record equals the figures locked; no negative hours.
+
+**TC-CAP-87 Zero, blank and missing** — Req CAP-11, CAP-63, CAP-73, CAP-55, OV-14 — L1 `capacity-one-person.test.mjs` ("CAP-11, CAP-63: a holiday with 0 h recorded or planned counts 0 h; one working day only when nothing is entered") ; L1 `capacity-one-person.test.mjs` ("CAP-55: IF with a missing test gives blank, not the else part") ; L1 `capacity-one-person.test.mjs` ("OV-14: a month without figures breaks a run of overloaded months"). Expected: 0 h stays 0 h; a blank test gives a blank; January, March and April are not three months in a row.
+
 **TC-CAP-61 Team Capacity over a period adds up its months** — Req CAP-92, CAP-91 — L1 `team-capacity-period.test.mjs` ("CAP-92: a range of whole months is the sum of its months, per person, in the total and in the tiles"; "CAP-92: utilization and the statuses are worked out again from the sums, and the status filters apply after the sums"; "CAP-92: whole months only — a month only partly in a Date range is left out, not pro-rated (TC-CAP-61)"; "CAP-92: a Date range without a whole month counts nothing and says so (TC-CAP-61)"; "CAP-92: a PI counts its whole months, the same as their sum"; "CAP-91: Selected month stays as before — one whole month is that month exactly"; "CAP-92: Actuals not completed over a period — a person flagged in a month of the period whose check is open")
 - Pre: synthetic items with Tasks in October, November and December; a joiner from 16 November.
 - Expected: 1 Oct – 30 Nov: each person's figures and the totals equal October + November. 1 Oct – 15 Nov: October exactly (joiner not listed, only October's Tasks), and the line names the month counted and the days left out. 1–15 Nov: nothing counted, and the page says so. A PI over October–December counts the three months. One whole month equals that month exactly.
@@ -7459,11 +7465,11 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | QV-38 | TC-CON-42, TC-UI-61 |
 | OV-11 | TC-OV-11 |
 | OV-12 | TC-OV-12 |
-| OV-14 | TC-OV-14 |
+| OV-14 | TC-OV-14, TC-CAP-87 |
 | OV-15 | TC-OV-15 |
 | OV-16 | TC-OV-15 |
 | OVR-09, CAP-01…09 | TC-CAP-01 |
-| CAP-04, CAP-05, CAP-10…12 | TC-CAP-02 |
+| CAP-04, CAP-05, CAP-10…12 | TC-CAP-02, TC-CAP-85, TC-CAP-87 |
 | CAP-13 | TC-CAP-03 |
 | CAP-14 | TC-CAP-04 |
 | CAP-15 | TC-CAP-05, TC-CAP-31, TC-PAL-04 |
@@ -7479,7 +7485,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CAP-40 | TC-CAP-15 |
 | CAP-41 | TC-CAP-16 |
 | CAP-42 | TC-CAP-16 |
-| CAP-43 | TC-CAP-17 |
+| CAP-43 | TC-CAP-17, TC-CAP-86 |
 | CAP-44 | TC-CAP-18 |
 | CAP-45 | TC-CAP-19 |
 | CAP-46 | TC-CAP-20 |
@@ -7489,7 +7495,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CAP-52 | TC-CAP-24 |
 | CAP-53 | TC-CAP-25 |
 | CAP-54 | TC-CAP-26 |
-| CAP-55 | TC-CAP-27 |
+| CAP-55 | TC-CAP-27, TC-CAP-87 |
 | CAP-56 | TC-CAP-28 |
 | CAP-57 | TC-CAP-22, TC-CAP-29 |
 | CAP-58 | TC-CAP-30 |
@@ -7497,7 +7503,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CAP-60 | TC-CAP-32, TC-UI-27, TC-PAL-04 |
 | CAP-61 | TC-CAP-33 |
 | CAP-62 | TC-CAP-34, TC-SET-26 |
-| CAP-63 | TC-CAP-35, TC-CAP-36 |
+| CAP-63 | TC-CAP-35, TC-CAP-36, TC-CAP-87 |
 | CAP-64 | TC-CAP-35, TC-ACT-23 |
 | CAP-65 | TC-CAP-36, TC-CAP-37, TC-CAP-60 |
 | CAP-66 | TC-CAP-37, TC-CAP-50, TC-CAP-60 |
@@ -7505,9 +7511,9 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CAP-68 | TC-CAP-37, TC-CAP-38, TC-CAP-40, TC-CAP-41 |
 | CAP-69 | TC-CAP-37, TC-CAP-39 |
 | CAP-70 | TC-CAP-37, TC-CAP-39, TC-PAL-04 |
-| CAP-71 | TC-CAP-37, TC-CAP-42 |
+| CAP-71 | TC-CAP-37, TC-CAP-42, TC-CAP-85 |
 | CAP-72 | TC-CAP-37, TC-CAP-42 |
-| CAP-73 | TC-CAP-43, TC-CAP-46 |
+| CAP-73 | TC-CAP-43, TC-CAP-46, TC-CAP-87 |
 | CAP-74 | TC-CAP-44 |
 | CAP-75 | TC-CAP-45, TC-CAP-16, TC-CAP-25 |
 | CAP-76 | TC-CAP-46, TC-ACT-30 |
@@ -8115,7 +8121,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | DSH-13 | TC-DSH-12, TC-CHT-15, TC-CHT-21, TC-DSH-15 |
 | DSH-14 | TC-DSH-14 |
 | DSH-15 | TC-DSH-15, TC-DSH-18 |
-| DSH-16 | TC-DSH-16, TC-OND-144 |
+| DSH-16 | TC-DSH-16, TC-OND-144, TC-CAP-86 |
 | DSH-17 | TC-DSH-17, TC-DSH-23 |
 | DSH-18 | TC-DSH-18, TC-DSH-19 |
 | DSH-19 | TC-DSH-19, TC-DSH-21, TC-DSH-22, TC-DSH-23 |
@@ -8993,7 +8999,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-ATM-28, TC-ATM-29, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-BKL-31, TC-BKL-32, TC-SPD-07, TC-SPD-08, TC-NAV-59 |
 | UC-07 | TC-BKL-01…09, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-CON-35, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-BKL-51, TC-UI-35, TC-SET-37, TC-MON-12, TC-BKL-52, TC-BKL-53, TC-BKL-54, TC-BKL-55, TC-BKL-56, TC-NAV-59 |
 | UC-08 | TC-QV-119, TC-CON-169, TC-QV-118, TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55, TC-QV-56, TC-STR-11…16, TC-QV-86…90, TC-QV-94, TC-CON-124, TC-CON-126, TC-TVL-64, TC-TVL-66, TC-NAV-64, TC-UI-56, TC-UI-58, TC-UI-67, TC-UI-61, TC-UI-60 |
-| UC-09 | TC-OV-11…15, TC-CAP-82, TC-CAP-83, TC-CAP-84, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32, TC-UI-33, TC-CAP-54, TC-CAP-55, TC-UI-34, TC-CAP-56, TC-CAP-57, TC-UI-66 |
+| UC-09 | TC-OV-11…15, TC-CAP-82, TC-CAP-83, TC-CAP-84, TC-CAP-85, TC-CAP-86, TC-CAP-87, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32, TC-UI-33, TC-CAP-54, TC-CAP-55, TC-UI-34, TC-CAP-56, TC-CAP-57, TC-UI-66 |
 | UC-10 | TC-OV-11 (Months, Streams) |
 | UC-12 | TC-GIT-62, TC-GIT-63, TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44, TC-GIT-45, TC-GIT-47, TC-PERF-04, TC-GIT-65, TC-CON-171, TC-GIT-66, TC-GIT-67, TC-GIT-68 |
 | UC-14 | TC-CAP-80, TC-SET-46, TC-SET-47, TC-SET-50, TC-SET-01, TC-SET-03…06, TC-SET-41, TC-CAP-02, TC-CAP-03, TC-NAV-34, TC-CAP-07, TC-CAP-09, TC-CAP-30, TC-CAP-31, TC-CAP-32, TC-CAP-33, TC-CAP-34, TC-UI-15…17, TC-UI-41, TC-UI-42, TC-UI-45, TC-UI-46, TC-UI-47…55, TC-UI-20, TC-SET-09, TC-SET-10, TC-SET-11, TC-SET-12, TC-SET-13, TC-SET-14, TC-SET-15, TC-SET-16, TC-SET-17…20 (retired), TC-SET-21…24, TC-SET-27, TC-SET-28, TC-SET-26, TC-SET-31…40, TC-SET-42, TC-SET-43, TC-SPD-04, TC-UI-64, TC-UI-65, TC-UI-60 |

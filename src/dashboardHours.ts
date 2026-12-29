@@ -1,7 +1,9 @@
 import type { AzureWorkItem } from './domain'
 import { isMonthTask, timeWritingMonth } from './azureInsights.ts'
+import { itemIndex, parentsOf } from './itemChain.ts'
+import { activeFigureLock } from './calculationProfiles.ts'
 import { rulesOf } from './bucketRules.ts'
-import { defaultCapacitySettings, isNpraTask, personKey, profileKeyOf, regions, resourceRoles, sharedTimeOf, type CapacitySettings } from './capacity.ts'
+import { defaultCapacitySettings, isNpraTask, onePerPerson, personKey, profileKeyOf, regions, resourceRoles, sharedTimeOf, type CapacitySettings } from './capacity.ts'
 import { personMonths } from './dashboard.ts'
 import { datasetPage, hoursSource, hoursSourceName, missingDataset, type Dataset } from './dashboardPages.ts'
 import type { OnDemandColumn, OnDemandRow } from './onDemand.ts'
@@ -43,16 +45,15 @@ export function hoursLines(items: AzureWorkItem[], months: string[], today: stri
   if (!rows.length) return []
   // The month Tasks of project work (as capacity.ts counts them: not removed, not shared time, not under the absence
   // Epic, not NPRA or training) per month, person, stream and Feature.
-  const live = items.filter((item) => item.state.trim().toLowerCase() !== 'removed')
-  const byId = new Map(live.map((item) => [item.id, item]))
-  const chainOf = (item: AzureWorkItem) => { const chain: AzureWorkItem[] = []; const seen = new Set([item.id]); let current = item.parentId == null ? undefined : byId.get(item.parentId); while (current && !seen.has(current.id)) { chain.push(current); seen.add(current.id); current = current.parentId == null ? undefined : byId.get(current.parentId) } return chain }
+  const live = onePerPerson(items, settings).filter((item) => item.state.trim().toLowerCase() !== 'removed')
+  const index = itemIndex(live)
   const wanted = new Set(months), rules = rulesOf(settings)
   const features = new Map<string, Map<string, { planned: number; booked: number }>>()
   for (const task of live) {
     if (!isMonthTask(task)) continue
     const month = timeWritingMonth(task.title)
     if (!month || !wanted.has(month)) continue
-    const chain = chainOf(task)
+    const chain = parentsOf(task, index)
     const epic = chain.find((item) => item.workItemType === 'Epic'), feature = chain.find((item) => item.workItemType === 'Feature')
     if ((task.id < 0 && task.organization === 'history' && sharedGroup.test(task.tags)) || sharedTimeOf(task, chain, settings) || epic?.id === settings.absenceEpicId || isNpraTask(task, chain, rules)) continue
     const person = task.assignedTo || feature?.assignedTo || 'Unassigned'
@@ -69,14 +70,13 @@ export function hoursLines(items: AzureWorkItem[], months: string[], today: stri
     let streamPlanned = 0, streamBooked = 0
     for (const stream of row.streams) {
       streamPlanned += stream.plan; streamBooked += stream.actual
-      let planned = 0, booked = 0
-      for (const [feature, entry] of [...(features.get(`${row.month}|${row.person}|${stream.key}`) ?? new Map<string, { planned: number; booked: number }>())].sort((a, b) => a[0].localeCompare(b[0]))) {
-        if (feature === noFeature) continue
-        planned += entry.planned; booked += entry.booked
-        lines.push({ ...base, stream: stream.title, feature, planned: round(entry.planned), booked: round(entry.booked) })
-      }
-      // What Team Capacity counts on the stream beyond its Features' Tasks (and a figure lock's difference) — on no Feature.
-      const restPlanned = round(stream.plan - planned), restBooked = round(stream.actual - booked)
+      const split = [...(features.get(`${row.month}|${row.person}|${stream.key}`) ?? new Map<string, { planned: number; booked: number }>())].filter(([feature]) => feature !== noFeature).sort((a, b) => a[0].localeCompare(b[0]))
+      // What Team Capacity counts on the stream beyond its Features' Tasks — on no Feature.
+      const restPlanned = round(stream.plan - split.reduce((sum, [, entry]) => sum + entry.planned, 0)), restBooked = round(stream.actual - split.reduce((sum, [, entry]) => sum + entry.booked, 0))
+      // CAP-43: a month locked with other figures than its Tasks have now has no split per Feature: its locked hours are
+      // on no Feature (never a negative line).
+      if ((restPlanned || restBooked) && (activeFigureLock(settings, row.month) || restPlanned < 0 || restBooked < 0)) { lines.push({ ...base, stream: stream.title, feature: noFeature, planned: stream.plan, booked: stream.actual }); continue }
+      for (const [feature, entry] of split) lines.push({ ...base, stream: stream.title, feature, planned: round(entry.planned), booked: round(entry.booked) })
       if (restPlanned || restBooked) lines.push({ ...base, stream: stream.title, feature: noFeature, planned: restPlanned, booked: restBooked })
     }
     const otherPlanned = round(row.plan - streamPlanned), otherBooked = round(row.actual - streamBooked)

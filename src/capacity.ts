@@ -1,4 +1,5 @@
 import type { AzureWorkItem } from './domain'
+import { itemIndex, parentsOf, type ItemIndex } from './itemChain.ts'
 import { isMonthTask, timeWritingMonth, workingDays } from './azureInsights.ts'
 import { isMine, type Me } from './myWork.ts'
 import { isAdhocTagged, isImportedRow } from './adhocFigures.ts'
@@ -403,17 +404,43 @@ export function loadStatus(utilization: number | null, settings: CapacitySetting
 }
 
 const hours = (value: number | undefined) => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0
+// CAP-11, CAP-63: a holiday's hours — its Completed Work if recorded (0 too), else its Original Estimate, else one working day.
+export const holidayHours = (task: Pick<AzureWorkItem, 'completedWork' | 'originalEstimate'>, hoursPerDay: number) => hours(task.completedWork ?? task.originalEstimate ?? hoursPerDay)
 const percent = (numerator: number, denominator: number) => denominator > 0 ? Math.round(numerator / denominator * 10000) / 100 : null
+
+// CAP-68, CAP-71: every spelling of one person's Assigned To (letter case and spaces, the same work e-mail or the same
+// profile) read as one name, so their month counts once: the name of a profile, else the spelling on most Tasks. The
+// same list back when nobody has two spellings.
+export function onePerPerson(items: AzureWorkItem[], settings: Pick<CapacitySettings, 'profiles' | 'azureEmails'>): AzureWorkItem[] {
+  const count = new Map<string, number>(), emails = new Map<string, string>()
+  for (const item of items) {
+    if (!item.assignedTo) continue
+    count.set(item.assignedTo, (count.get(item.assignedTo) ?? 0) + (item.workItemType === 'Task' ? 1 : 0))
+    if (item.assignedToEmail) emails.set(item.assignedTo, item.assignedToEmail.trim().toLowerCase())
+  }
+  const groups = new Map<string, Set<string>>() // a key of the person → every spelling with that key
+  for (const name of count.keys()) {
+    if (name === 'Unassigned') continue
+    const profile = profileKeyOf(name, settings), email = emails.get(name) || settings.azureEmails?.[name]?.trim().toLowerCase()
+    let group = new Set([name])
+    const keys = [`name:${personKey(name)}`, ...(email ? [`email:${email}`] : []), ...(profile !== undefined ? [`profile:${profile}`] : [])]
+    for (const key of keys) { const found = groups.get(key); if (found && found !== group) { for (const entry of group) found.add(entry); for (const [other, set] of groups) if (set === group) groups.set(other, found); group = found } }
+    for (const key of keys) groups.set(key, group)
+  }
+  const shown = new Map<string, string>()
+  for (const group of new Set(groups.values())) {
+    if (group.size < 2) continue
+    const order = [...group].sort((a, b) => Number(settings.profiles?.[b] !== undefined) - Number(settings.profiles?.[a] !== undefined) || count.get(b)! - count.get(a)! || a.localeCompare(b))
+    for (const name of order.slice(1)) shown.set(name, order[0])
+  }
+  return shown.size ? items.map((item) => { const name = shown.get(item.assignedTo); return name === undefined ? item : { ...item, assignedTo: name } }) : items
+}
 
 export function capacityModel(source: AzureWorkItem[], month: string, settings: CapacitySettings = defaultCapacitySettings) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new Error('Choose a valid month.')
-  const items = [...new Map(source.filter(item => item.state.trim().toLowerCase() !== 'removed').map(item => [item.key, item])).values()]
-  const byId = new Map(items.map(item => [item.id, item]))
-  const ancestors = (item: AzureWorkItem) => {
-    const chain: AzureWorkItem[] = []; const seen = new Set<number>([item.id]); let current = item.parentId == null ? undefined : byId.get(item.parentId)
-    while (current && !seen.has(current.id)) { chain.push(current); seen.add(current.id); current = current.parentId == null ? undefined : byId.get(current.parentId) }
-    return chain
-  }
+  const items = onePerPerson([...new Map(source.filter(item => item.state.trim().toLowerCase() !== 'removed').map(item => [item.key, item])).values()], settings)
+  const index = itemIndex(items)
+  const ancestors = (item: AzureWorkItem) => parentsOf(item, index)
   const monthlyTasks = items.filter(item => isMonthTask(item) && timeWritingMonth(item.title) === month)
   const funded = workingDays(month) * settings.hoursPerDay
   const rules = rulesOf(settings)
@@ -458,7 +485,7 @@ export function capacityModel(source: AzureWorkItem[], month: string, settings: 
       const entry = shared.get(rule.id) ?? { ...rule, hours: 0, actual: 0, tasks: 0 }
       // CAP-60: a holiday is deducted by its actual if recorded, else planned (Completed Work, else Original Estimate,
       // else one working day); a common activity keeps its plan first (its hours are the planned utilized hours).
-      entry.hours += rule.kind === 'holiday' ? hours(task.completedWork) || hours(task.originalEstimate) || settings.hoursPerDay : hours(task.originalEstimate) || hours(task.completedWork) || settings.hoursPerDay; entry.actual += hours(task.completedWork); entry.tasks += 1
+      entry.hours += rule.kind === 'holiday' ? holidayHours(task, settings.hoursPerDay) : hours(task.originalEstimate) || hours(task.completedWork) || settings.hoursPerDay; entry.actual += hours(task.completedWork); entry.tasks += 1
       shared.set(rule.id, entry); continue
     }
     const name = task.assignedTo || feature?.assignedTo || 'Unassigned'
@@ -595,13 +622,9 @@ export interface ProblemSet { feature: ProblemItem[]; epic: ProblemItem[]; total
 export function problemBreakdown(source: AzureWorkItem[], months: string[], settings: CapacitySettings = defaultCapacitySettings) {
   const monthSet = new Set(months)
   const items = [...new Map(source.filter((item) => item.state.trim().toLowerCase() !== 'removed').map((item) => [item.key, item])).values()]
-  const byId = new Map(items.map((item) => [item.id, item]))
+  const index = itemIndex(items)
   const tasks = items.filter((item) => isMonthTask(item) && monthSet.has(timeWritingMonth(item.title) ?? ''))
-  const chainOf = (item: AzureWorkItem) => {
-    const chain: AzureWorkItem[] = []; const seen = new Set<number>([item.id]); let current = item.parentId == null ? undefined : byId.get(item.parentId)
-    while (current && !seen.has(current.id)) { chain.push(current); seen.add(current.id); current = current.parentId == null ? undefined : byId.get(current.parentId) }
-    return chain
-  }
+  const chainOf = (item: AzureWorkItem) => parentsOf(item, index)
   type Bucket = { feature: Map<string, ProblemItem>; epic: Map<string, ProblemItem>; total: number; tasks: number }
   const bucket = (): Bucket => ({ feature: new Map(), epic: new Map(), total: 0, tasks: 0 })
   const overrun = bucket(), adhoc = bucket()
@@ -648,16 +671,13 @@ export function azureResources(source: AzureWorkItem[], month: string, settings:
 // One person's slice of the backlog for the Individual Overview: every Epic, Feature and Story stays (for hierarchy),
 // but only Tasks assigned to that person, plus shared-time Tasks (holidays, common activities), which apply by scope.
 // Scope of a shared-time Task (a holiday or common activity, see sharedTimeOf); undefined for any other item.
-function holidayRegionOf(task: AzureWorkItem, byId: Map<number, AzureWorkItem>, settings: CapacitySettings) {
-  const chain: AzureWorkItem[] = []; const seen = new Set<number>([task.id])
-  let current = task.parentId == null ? undefined : byId.get(task.parentId)
-  while (current && !seen.has(current.id)) { chain.push(current); seen.add(current.id); current = current.parentId == null ? undefined : byId.get(current.parentId) }
-  return sharedTimeOf(task, chain, settings)?.scope
+function holidayRegionOf(task: AzureWorkItem, index: ItemIndex, settings: CapacitySettings) {
+  return sharedTimeOf(task, parentsOf(task, index), settings)?.scope
 }
 
 export function itemsForPerson(source: AzureWorkItem[], person: Me, settings: CapacitySettings = defaultCapacitySettings) {
-  const byId = new Map(source.map((item) => [item.id, item]))
-  return source.filter((item) => item.workItemType !== 'Task' || isMine(item, person) || holidayRegionOf(item, byId, settings) != null)
+  const index = itemIndex(source)
+  return source.filter((item) => item.workItemType !== 'Task' || isMine(item, person) || holidayRegionOf(item, index, settings) != null)
 }
 
 // The team narrowed to a region and to roles (none chosen = all): the Tasks of people whose profile (Settings →
@@ -673,11 +693,11 @@ export function inTeam(name: string, filter: TeamFilter, settings: CapacitySetti
 }
 export function itemsForTeam(source: AzureWorkItem[], filter: TeamFilter, settings: CapacitySettings = defaultCapacitySettings) {
   if (!teamFiltered(filter)) return source
-  const byId = new Map(source.map((item) => [item.id, item]))
+  const index = itemIndex(source)
   const matches = (name: string) => inTeam(name, filter, settings)
   return source.filter((item) => {
     if (item.workItemType !== 'Task') return true
-    const holiday = holidayRegionOf(item, byId, settings)
+    const holiday = holidayRegionOf(item, index, settings)
     return holiday != null ? holiday === 'everyone' || !filter.region || holiday === filter.region : matches(item.assignedTo)
   })
 }
