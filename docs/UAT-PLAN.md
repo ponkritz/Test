@@ -9,7 +9,7 @@
 
 ## UAT sequence (eleven days)
 
-The scenarios are the test cases marked **UAT** in [TEST-PLAN.md](TEST-PLAN.md). The repeatable ones are also automated in the end-to-end suite (`pnpm test:e2e`, SOFTWARE-COMPONENTS.md §1.10), which runs in CI on every change; the UAT days below are performed by the named users on the released build, scripted for the high-process-risk features (writes to Azure DevOps, credentials) and exploratory for the rest, as DEVELOPMENT-PROCESS.md §6 describes.
+The scenarios are the test cases marked **UAT** in [TEST-PLAN.md](TEST-PLAN.md). The repeatable ones are also automated in the end-to-end suite (`pnpm test:e2e`, SOFTWARE-COMPONENTS.md §1.10), which runs in CI. The named users perform the UAT days below on the released build. The features with a high process risk (writes to Azure DevOps, credentials) are scripted; the rest is exploratory (DEVELOPMENT-PROCESS.md §6).
 
 | Day | Focus | Test cases |
 |---|---|---|
