@@ -996,7 +996,7 @@ So every page looks alike; the page margins, for example, are in Admin → Desig
 
 These are the two ways to share a page with someone who does not have the app.
 
-- **PDF:** Export PDF… prints the chosen charts of an Insights tab or a dashboard.
+- **PDF:** Export PDF… prints the chosen charts of an Insights tab or a dashboard. A long table goes on over the next pages.
 - **Interactive HTML:** one file that opens in any browser, offline, with filters and tables.
 - **What is in it:** only the rows that pass your filters; anyone who gets the file can read them.
 - **Hours:** published as totals without names, unless you choose otherwise.

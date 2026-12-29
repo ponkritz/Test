@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { recordJob, runInBackground } from '../backgroundJobs'
 import type { ChartSize } from '../chartSize'
 import { defaultPdfOptions, desktopPdfRequest, exportStamp, footerText, pageRule, paperSizes, pdfFileName, printableWidth, supportsPageNumbers, type PdfOptions } from '../printExport'
+import { PrintAllContext } from '../printAll'
 import { Modal, Notice } from './ui'
 
 // OND-68…OND-73 Export PDF… of the Insights tab or an On-Demand Dashboard (UI-STANDARDS §4: a pop-up, then the result
@@ -98,7 +99,16 @@ function PrintView({ pageName, eyebrow, stamp, footer, filtersLine, sample, item
       const boxes = [...(sheet.current?.querySelectorAll<HTMLElement>('[data-print-item]') ?? [])]
       const drawn = boxes.every((box) => box.querySelector('svg, table, .empty-state, .notice, .metric, .od-kpi, .narrative'))
       const widths = boxes.map((box) => box.querySelector('svg')?.getAttribute('width') ?? '').join(',')
-      stable = drawn && widths === last ? stable + 1 : 0
+      // OND-70: a table wider than its place gets the full width of the sheet, then is made smaller until every column fits.
+      for (const table of sheet.current?.querySelectorAll<HTMLElement>('.print-chart table') ?? []) {
+        const place = table.parentElement?.getBoundingClientRect().width ?? 0, wide = table.getBoundingClientRect().width
+        const chart = table.closest<HTMLElement>('.print-chart')
+        if (!chart || !place || wide <= place + 1) continue
+        stable = -1
+        if (!chart.classList.contains('print-w-full')) chart.classList.add('print-w-full')
+        else table.style.zoom = String(Math.max(0.3, Number(table.style.zoom || 1) * place / wide * 0.98))
+      }
+      stable = drawn && stable >= 0 && widths === last ? stable + 1 : 0
       last = widths
       tries += 1
       if ((stable >= 2 || tries > 100) && !done.current) { done.current = true; window.clearInterval(timer); latest.current() }
@@ -107,7 +117,7 @@ function PrintView({ pageName, eyebrow, stamp, footer, filtersLine, sample, item
   }, [])
   const cards = items.filter((item) => item.card), charts = items.filter((item) => !item.card)
   const width = printableWidth(options.paper, options.orientation)
-  return createPortal(<div className={`print-root${pageNumbers || desktop ? ' print-numbered' : ''}`} role="dialog" aria-modal="true" aria-label={`Print view of ${pageName}`}>
+  return createPortal(<PrintAllContext.Provider value><div className={`print-root${pageNumbers || desktop ? ' print-numbered' : ''}`} role="dialog" aria-modal="true" aria-label={`Print view of ${pageName}`}>
     <style>{pageRule(options, footer, { pageNumbers, desktop })}</style>
     <div className="print-toolbar">
       <span><strong>Print view</strong> · {pageName} · {options.paper} {options.orientation} · {items.length} chart{items.length === 1 ? '' : 's'}</span>
@@ -125,5 +135,5 @@ function PrintView({ pageName, eyebrow, stamp, footer, filtersLine, sample, item
       <div className="print-grid">{charts.map((item) => <div key={item.id} className={`print-chart print-w-${nearestWidth(item.size.w)}`} data-print-item={item.id}>{item.render(options.filters)}</div>)}</div>
       <footer className="print-footer"><span>{footer}</span>{(pageNumbers || desktop) && <span className="print-footer-pages">Page n of m</span>}</footer>
     </div>
-  </div>, document.body)
+  </div></PrintAllContext.Provider>, document.body)
 }

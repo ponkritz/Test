@@ -60,9 +60,15 @@ export async function buildPageHtml(data: PublishedFile) {
 
 // ---- the schedules of this computer (localStorage), shared by the pages and the scheduler ----
 const listeners = new Set<() => void>()
-let snapshot: Record<string, PublishSchedule> | null = null
+// Read again whenever the stored text changed, so another tab's change (a schedule removed, a run counted) is seen before
+// every check and never written back over. unsaved: storage refused the last write, so this visit's copy counts.
+let snapshot: Record<string, PublishSchedule> = {}, storedText: string | null | undefined, unsaved = false
 export function readSchedules(): Record<string, PublishSchedule> {
-  if (!snapshot) { try { snapshot = parseSchedules(localStorage.getItem(scheduleKey)) } catch { snapshot = {} } }
+  if (unsaved) return snapshot
+  try {
+    const text = localStorage.getItem(scheduleKey)
+    if (text !== storedText) { storedText = text; snapshot = parseSchedules(text) }
+  } catch { /* storage cannot be read: what this visit knows */ }
   return snapshot
 }
 export function writeSchedule(pageId: string, change: (current: PublishSchedule | undefined) => PublishSchedule | undefined) {
@@ -70,10 +76,16 @@ export function writeSchedule(pageId: string, change: (current: PublishSchedule 
   const value = change(next[pageId])
   if (value) next[pageId] = value; else delete next[pageId]
   snapshot = next
-  try { localStorage.setItem(scheduleKey, JSON.stringify(next)) } catch { /* this visit only */ }
+  const text = JSON.stringify(next)
+  try { localStorage.setItem(scheduleKey, text); storedText = text; unsaved = false } catch { unsaved = true /* this visit only */ }
   for (const listener of listeners) listener()
 }
-const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
+const otherTab = (event: StorageEvent) => { if (event.key === scheduleKey || event.key === null) for (const listener of listeners) listener() }
+const subscribe = (listener: () => void) => {
+  if (!listeners.size) window.addEventListener('storage', otherTab)
+  listeners.add(listener)
+  return () => { listeners.delete(listener); if (!listeners.size) window.removeEventListener('storage', otherTab) }
+}
 export const useSchedules = () => useSyncExternalStore(subscribe, readSchedules, readSchedules)
 
 // OND-76, OND-94: one publish of a page as a Background job; interactive — from the person's click (the browser may ask
@@ -112,7 +124,7 @@ export const isReportSchedule = (id: string) => id.startsWith('report--')
 // OND-78, OND-79, OND-96: the scheduler — at the start and every minute while the app is open, each due page of this
 // computer is published with the filters saved with its schedule (a run missed while the app was closed runs now,
 // once). allowed(id): the person may still publish it; dashboardOf(id): the dashboard as in Git (else as last read here).
-export interface SchedulerInput { store: OnDemandStore; views?: PersonalViewsStore; publishedBy: string; kindOf: (id: string) => string; allowed: (id: string) => string; dashboardOf: (id: string) => Promise<Dashboard | null>; hours?: HoursOf; ready?: boolean }
+export interface SchedulerInput { store: OnDemandStore; views?: PersonalViewsStore; publishedBy: string; kindOf: (id: string) => string; allowed: (id: string) => string; dashboardOf: (id: string) => Promise<Dashboard | null>; hours?: HoursOf; ready: boolean }
 // One check of the schedules: each due page is published (usePublishScheduler.ts calls it at the start and every minute).
 export function publishDue({ store: current, views: personal, publishedBy: name, kindOf: kind, allowed: reason, dashboardOf: readDashboard, hours: hoursOf }: SchedulerInput) {
   const now = new Date()

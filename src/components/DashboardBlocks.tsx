@@ -1,4 +1,5 @@
 import { useContext, useId, useState, type ReactNode } from 'react'
+import { PrintAllContext } from '../printAll'
 import { ExportNoteContext } from '../exportNote'
 import { pairFactory, type ChartSize, type SizeSource } from '../chartSize'
 import { ChartPanel } from './ChartSize'
@@ -121,7 +122,8 @@ function SlideFields({ draft, topics, onChange }: { draft: DashboardBlock; topic
 
 // DSH-06: the summary table — largest first, the first 10 rows with Show all, the shared table's Export (every row).
 function SummaryTable({ block, narrowed }: { block: DashboardBlock; narrowed: Narrowed }) {
-  const [all, setAll] = useState(false)
+  const printing = useContext(PrintAllContext)
+  const [all, setAll] = useState(printing)
   const [currency, setCurrency] = useState('')
   const data = blockData(narrowed.page, block, currency)
   const rows = summaryRows(data)
@@ -142,7 +144,7 @@ function SummaryTable({ block, narrowed }: { block: DashboardBlock; narrowed: Na
     <DataTable id={`dashboard-block:${block.id}`} groupFilter={false} columns={columns} rows={rows} rowKey={(row) => row.key} exportName={block.title} limit={all ? Infinity : tableLimit}
       status={`${Math.min(rows.length, all ? rows.length : tableLimit)} of ${rows.length} row${rows.length === 1 ? '' : 's'}`}
       totals={{ label: 'Total', values: { ...Object.fromEntries(split ? data.seriesTotals.map((value, at) => [`dsh-s${at}`, show(value)]) : []), 'dsh-total': show(data.total) }, exportValues: summaryExportTotals(data, split) }} />
-    {(more > 0 || all) && <button type="button" className="text-button" onClick={() => setAll(!all)}>{all ? 'Show the first 10' : `Show all (+${more} more)`}</button>}
+    {!printing && (more > 0 || all) && <button type="button" className="text-button" onClick={() => setAll(!all)}>{all ? 'Show the first 10' : `Show all (+${more} more)`}</button>}
     {data.rows.multi && block.measure !== 'average' && <p className="muted od-pivot-note">A row with several values of a Multi-select counts in each of them; the totals take each row once.</p>}
   </>
 }

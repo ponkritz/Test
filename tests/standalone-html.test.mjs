@@ -6,7 +6,8 @@ import { mkdtempSync, readFileSync, existsSync, rmSync, promises as fs } from 'n
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildStandaloneHtml, embedJson, escapeHtml, inlineScript, inlineStyle, publishCsp, publishFileName, sha256Base64 } from '../src/standaloneHtml.ts'
-import { cutDashboard, cutLine, cutTablePage, dashboardRows, dataElementId, publishedRow, readCut, readPublished, sourcePage } from '../src/publishData.ts'
+import { narrativeFacts } from '../src/narratives.ts'
+import { compareSourcePage, cutDashboard, cutLine, cutTablePage, dashboardRows, dataElementId, publishedRow, readCut, readPublished, sourcePage } from '../src/publishData.ts'
 import { pageDataset } from '../src/dashboardPages.ts'
 import { resolveFilterSetup } from '../src/insightFilters.ts'
 import { narrowViewerTable, offeredValues, viewerMonths, yearsIn } from '../src/standalone/viewerFilterRules.ts'
@@ -227,4 +228,27 @@ test('OND-76: the desktop file — chosen in the save dialog, remembered per pag
     assert.equal(await cancel.choose('new-page', 'New.html'), null)
     assert.equal(await cancel.target('new-page'), null)
   } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('CHT-62, OND-91, OND-92: a published Narrative keeps the rows of the period before, only for its comparison (TC-OND-218)', () => {
+  const narrative = { id: 'n1', title: 'In words', type: 'narrative', category: 'c4', second: '', measure: 'count', value: '', filters: [], sort: 'value', narrative: { auto: ['total', 'change'], rules: [], period: 'c3', grain: 'quarter' } }
+  const target = { ...page, insights: [narrative] }
+  const q4 = { period: { years: [2026], quarters: ['2026-Q4'], months: [] }, fields: {} }
+  const file = cutOf(q4, 'table-insights', target)
+  const [source] = file.sources
+  assert.deepEqual(source.rows.map((row) => row.id), ['r3', 'r7'], 'the rows listed and counted: Q4 only')
+  // r4 is hidden, r5 (Q1), r6 (2025) and r8 (no date) are not in the quarter before.
+  assert.deepEqual(source.compare.map((row) => row.id), ['r1', 'r2'])
+  assert.deepEqual(Object.keys(source.compare[0].cells).sort(), ['c3', 'c4'], 'only the cells the Narrative and the filter row read')
+  assert.equal(file.meta.rows, 2)
+  assert.ok(file.meta.notes.includes('2 rows of the period before are in the file only for the comparisons in its narratives.'))
+  const facts = narrativeFacts(sourcePage(source), narrative, { compare: compareSourcePage(source) })
+  assert.deepEqual([facts.current.value, facts.previous.value, facts.previous.label], [2, 2, 'Q3 2026'])
+  // Without a Narrative with a period, or without a period chosen: nothing more in the file.
+  assert.ok(!('compare' in cutOf(q4).sources[0]))
+  assert.ok(!('compare' in cutOf({ period: { years: [], quarters: [], months: [] }, fields: {} }, 'table-insights', target).sources[0]))
+  // A dashboard's Narrative the same, within the publisher's filters.
+  const board = { ...dashboard, blocks: [block('b1', 'page:conq', 'narrative', 'c3', { category: 'c4', narrative: narrative.narrative })] }
+  const cut = cutDashboard({ name: 'Q', description: '', dashboard: board, pageOf: () => page, period: q4.period, choices: { f1: ['QRE'] }, publishedBy: 'Ana', now, at: 'now' })
+  assert.deepEqual([cut.sources[0].rows.map((row) => row.id), cut.sources[0].compare.map((row) => row.id)], [['r7'], ['r1', 'r2']])
 })

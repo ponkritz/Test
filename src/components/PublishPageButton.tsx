@@ -17,8 +17,9 @@ import { Modal, Notice, RequiredLegend, RequiredMark, WriteBlocked } from './ui'
 // it overwrites, the Schedule (PUB-18) and Cancel / Publish now, as a Background job (UI-STANDARDS §8). A due schedule
 // publishes while the page is drawn (PUB-19, useReportSchedule), with the filters on screen then (PUB-20).
 
-// viewingAs: View as is on (a due scheduled run waits, uncounted, PUB-19).
-export interface PublishPage { key: string; name: string; group: string; month?: string; publishedBy: string; reason: string; sample: boolean; viewingAs?: boolean }
+// viewingAs: View as is on (a due scheduled run waits, uncounted, PUB-19). loading: the page's data is still being read or
+// fetched (it waits too). data: when the data was fetched, for the file's header (PUB-11).
+export interface PublishPage { key: string; name: string; group: string; month?: string; publishedBy: string; reason: string; sample: boolean; viewingAs?: boolean; loading?: boolean; data?: string }
 export function PublishPageButton({ page }: { page: PublishPage }) {
   const button = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState<{ collected: CollectedPage; filters: PageFilter[]; parts: PublishParts | null } | null>(null)
@@ -55,7 +56,7 @@ function useReportSchedule(page: PublishPage, button: RefObject<HTMLButtonElemen
   useEffect(() => { latest.current = { page, paused } })
   const busy = useRef(false)
   useEffect(() => {
-    if (!active || paused || page.viewingAs) return
+    if (!active || paused || page.viewingAs || page.loading) return
     const root = button.current?.closest('section.content') ?? null
     let live = true, timerOnly = false
     const check = (fromTimer: boolean) => {
@@ -73,7 +74,7 @@ function useReportSchedule(page: PublishPage, button: RefObject<HTMLButtonElemen
         if (!still || !isDue(still, new Date())) return true
         writeSchedule(id, (entry) => entry && { ...entry, lastRun: now.toISOString() })
         const choices = schedule.people ?? safePeopleChoices
-        runPublish({ pageId: id, name: current.name, interactive: false, scheduled: true, prepare: (at) => cutReportPage(collected, { name: current.name, group: current.group, month: current.month, filters, publishedBy: current.publishedBy, now: at, at: exportStamp(at), choices, scheduled: true }) })
+        runPublish({ pageId: id, name: current.name, interactive: false, scheduled: true, prepare: (at) => cutReportPage(collected, { name: current.name, group: current.group, month: current.month, filters, publishedBy: current.publishedBy, now: at, at: exportStamp(at), choices, scheduled: true, data: current.data }) })
         return true
       }
       if (!parts) { go(own, filtersOf(root)); return }
@@ -92,7 +93,7 @@ function useReportSchedule(page: PublishPage, button: RefObject<HTMLButtonElemen
     check(true)
     const timer = window.setInterval(() => { timerOnly = false; check(true) }, 60_000)
     return () => { live = false; observer?.disconnect(); window.clearInterval(timer) }
-  }, [id, active, paused, button, page.reason, page.sample, page.viewingAs])
+  }, [id, active, paused, button, page.reason, page.sample, page.viewingAs, page.loading])
 }
 
 // PUB-19: the warning of a failed scheduled publish on the page (App passes it to Page, UI-STANDARDS §8).
@@ -128,7 +129,7 @@ function PublishReportDialog({ page, own, parts, filters: pageFilters, onClose }
   const [choice, setChoice] = useState<PeopleChoices>(() => rememberedPeopleChoices(page.key))
   const choose = (change: Partial<PeopleChoices>) => setChoice((current) => ({ ...current, ...change }))
   useEffect(() => { let live = true; void currentTarget(id).then((value) => { if (live) setTarget(value) }, () => { if (live) setTarget(null) }); return () => { live = false } }, [id])
-  const prepare = (now: Date) => cutReportPage(collected, { name: page.name, group: page.group, month: page.month, filters, publishedBy: page.publishedBy, now, at: exportStamp(now), choices: choice })
+  const prepare = (now: Date) => cutReportPage(collected, { name: page.name, group: page.group, month: page.month, filters, publishedBy: page.publishedBy, now, at: exportStamp(now), choices: choice, data: page.data })
   const [opened] = useState(() => new Date())
   // eslint-disable-next-line react-hooks/exhaustive-deps -- worked out again only when the choices or the tabs change
   const preview = useMemo(() => prepare(opened), [opened, choice.names, choice.hideSmall, collected, filters])

@@ -1,5 +1,6 @@
 import { FilterBar } from './FilterBar'
 import { useContext, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import { PrintAllContext } from '../printAll'
 import { useCan } from '../useCan'
 import { ExportNoteContext } from '../exportNote'
 import { csvCell } from '../csv'
@@ -154,7 +155,7 @@ export interface DataTableProps<T> {
 
 export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName, toolbar, actions, status, limit: ownLimit, defaultSort, sort: controlledSort, onSort, rowClassName, empty, footer, className = '', caption, expand, group, totals, subRows, onRowOpen, rowLabel, selection, groupFilter, filterByColumn = true, defaultGroupBy, oneLine = false, columnsExtra, groupTotals, shownRef, onShown, exportOrder, publishPeople }: DataTableProps<T>) {
   const defaults = useTableDefaults()
-  const limit = ownLimit ?? defaults.rowLimit
+  const limit = useContext(PrintAllContext) ? Infinity : ownLimit ?? defaults.rowLimit
   // UI-20…UI-23: the viewer's own view (this browser), else the view for everyone (shared views defaults in Git), else
   // the table's built-in one.
   const shared = useViewsForEveryone()

@@ -190,6 +190,13 @@ test('OND-143: a cell from 1 or 2 people is published as “fewer than 3 people�
   assert.ok(!JSON.stringify(both).includes('9.92'))
 })
 
+test('OND-143: Unassigned is not a person — 2 people and unassigned hours are still “fewer than 3 people” (TC-OND-144)', () => {
+  const lines = ['Ana Moss', 'Max Berg', 'Unassigned'].map((person) => ({ person, region: 'US', role: 'QE', stream: 'Gamma', feature: 'Gamma | Work | v1', month: '2026-09', planned: 2, booked: 1 }))
+  const dashboard = { ...smallBoard, blocks: [block('Planned', 'kpi', { value: 'tw-planned' })] }
+  assert.equal(smallCut(hoursDataset(lines), dashboard).sources[0].rows[0].cells['tw-planned'], hoursHidden)
+  assert.equal(smallCut(hoursDataset([...lines, { ...lines[0], person: 'Ola Dahl' }]), dashboard).sources[0].rows[0].cells['tw-planned'], '8', 'with a third person the total is shown, unassigned hours included')
+})
+
 test('OND-143: a cell from 3 or more people keeps its total, equal to the app’s (TC-OND-144)', () => {
   const file = smallCut()
   const app = hoursDataset(small)

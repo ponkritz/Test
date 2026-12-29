@@ -241,6 +241,15 @@ test('PUB-20: a scheduled report-page file says scheduled publish (TC-PUB-12)', 
   assert.equal(`Data published: ${data.meta.cut.join(' · ')}`, 'Data published: Period: December 2026')
   // The scheduled run (useReportSchedule) cuts the page with scheduled: true; Publish now does not.
   const dialog = source('components/PublishPageButton.tsx')
-  assert.match(dialog, /runPublish\(\{ pageId: id, name: current\.name, interactive: false, scheduled: true, prepare: \(at\) => cutReportPage\(collected, \{[^}]*choices, scheduled: true \}\) \}\)/)
-  assert.match(dialog, /const prepare = \(now: Date\) => cutReportPage\(collected, \{[^}]*choices: choice \}\)/)
+  assert.match(dialog, /runPublish\(\{ pageId: id, name: current\.name, interactive: false, scheduled: true, prepare: \(at\) => cutReportPage\(collected, \{[^}]*choices, scheduled: true, data: current\.data \}\) \}\)/)
+  assert.match(dialog, /const prepare = \(now: Date\) => cutReportPage\(collected, \{[^}]*choices: choice, data: page\.data \}\)/)
+})
+
+test('PUB-11, PUB-19: the file says when its data was fetched; a run waits while the data is loading (TC-PUB-14)', () => {
+  const said = 'Data fetched 24 Nov 2026, 14:32 CET.'
+  const options = { name: 'BRITE', group: 'Release Details', filters: [], publishedBy: 'Ana', now: new Date('2026-11-24T13:32:00Z'), at: 'now' }
+  assert.equal(cutReportPage({ tiles: [], tables: [] }, { ...options, data: said }).meta.notes[0], said)
+  assert.ok(!cutReportPage({ tiles: [], tables: [] }, options).meta.notes.some((note) => note.startsWith('Data fetched')))
+  assert.match(source('components/PublishPageButton.tsx'), /if \(!active \|\| paused \|\| page\.viewingAs \|\| page\.loading\) return/)
+  assert.match(source('usePublishScheduler.ts'), /if \(latest\.current\.ready\) run\.publishDue/)
 })

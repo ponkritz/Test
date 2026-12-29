@@ -3355,6 +3355,8 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 
 **TC-OND-59 Export PDF of an On-Demand Dashboard** — Req OND-68, OND-69, OND-70 — browser check: on a dashboard with two KPI tiles and blocks on two tabs, the page ⋯ → Export PDF… lists the tiles (KPI card) and each block with its tab; All exports every tile and block, whatever tab is open, with "Period: 2026 (whole year) · Category: Scrap." when filtered; a block over a page in Sample carries "Sample data" in the footer.
 
+**TC-OND-219 A long, wide table is printed whole** — Req OND-70 — E2E `pdf-export.e2e.mjs` ("TC-OND-219: a long, wide table is printed whole — every row and column, over as many pages as it needs"). A pivot table of 80 rows and 14 departments: the print view has 80 rows and the Total, no scroll box, and fits the width of the sheet.
+
 **TC-OND-61 The schedule's due times** — Req OND-78, OND-79 — L1 `standalone-html.test.mjs` ("OND-78, OND-79: the schedule — due times with a fake clock, a missed run once at the next start, read back strictly (TC-OND-61)"); browser check: a schedule Daily at a time two minutes ahead runs once at that time (Background jobs "Scheduled publish · CoNQ"), not again in the same day; with the app closed over that time it runs once at the next start.
 
 **TC-OND-62 Desktop: one file per page, chosen and overwritten** — Req OND-76 — L1 `standalone-html.test.mjs` ("OND-76: the desktop file — chosen in the save dialog, remembered per page, overwritten, never another path (TC-OND-62)"); browser check (desktop app on Windows): the first Publish now asks where to save "CoNQ.html" (Documents), the next ones overwrite it without asking; after the folder is renamed the publish fails with "The folder … is missing" and the page shows the warning for a scheduled run; `publish-targets.json` in the app's user data folder holds the path, and no Git file changes.
@@ -3366,6 +3368,8 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 **TC-OND-90 A table page publishes only the rows that pass the filter row** — Req OND-91, OND-93 — L1 `standalone-html.test.mjs` ("OND-91, OND-93: a table page publishes only the rows that pass the publisher’s filter row, never a hidden row, with the filters and counts in its header (TC-OND-90)"); browser check: on CoNQ with the filter row at Q3 and Department QRE the pop-up says "This file contains the {n} rows of CoNQ that pass your filters." with the {n} of the line under the filter row; after Reset filters (the current year) the number follows. On a Table page (no Insights) it is every row that is not hidden.
 
 **TC-OND-91 A dashboard publishes, per data source, only the rows a block counts** — Req OND-92 — L1 `standalone-html.test.mjs` ("OND-92: a dashboard publishes, for each table page a block reads, only the rows a block counts with the publisher’s period and filters (TC-OND-91)"); browser check: a dashboard with a block over a table page that is gone says in the pop-up and in the file "1 block over a table page that is no longer there is left out." (the Time Writing hours: TC-OND-144); the file's KPI tiles show the same numbers as the dashboard at publishing.
+
+**TC-OND-218 A published Narrative compares with the period before** — Req OND-91, OND-92, CHT-62 — L1 `standalone-html.test.mjs` ("CHT-62, OND-91, OND-92: a published Narrative keeps the rows of the period before, only for its comparison (TC-OND-218)"). Q4 published: the Q3 rows are in the file apart, with only the cells read, not listed and not counted; the header says how many.
 
 **TC-OND-92 The interactive file: escaped data block, CSP by hash, no address** — Req OND-94, OND-93 — L1 `standalone-html.test.mjs` ("OND-94: the file — the data block escaped, the viewer inline with its CSP hashes, no address, nothing but its own script and styles (TC-OND-92)"); browser check: a row with `</script><script>alert(1)</script>` in a Text column shows that text in the file's Rows tab and nothing runs; the developer tools show no request and no Content-Security-Policy report when the file is opened from a folder.
 
@@ -3441,7 +3445,7 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 - In View as, in Sample, with a read-only token, without Git storage, without "Set up On-Demand pages" and on a page of row files without a work email it is greyed out with the reason as tooltip (and the page's reason line for a missing permission).
 - A file of 14 columns opens the pop-up full size.
 
-**TC-OND-144 Time Writing hours published as totals without names, small groups withheld, sample refused** — Req OND-143, OND-92, OND-99, DSH-16 — L1 `publish-hours.test.mjs` ("OND-143: a Stream × Month block over the Time Writing hours is published as totals equal to the app’s where 3 or more people booked them; no team member’s name is anywhere in the file (TC-OND-144)", "OND-143: a Team member, Region or Role ticked by the publisher in the filter row leaves every block over the hours out (TC-OND-144)", "OND-143: a title or colour pin that names a team member is not published — the block left out, a Stream or Feature withheld; without the right nothing is published (TC-OND-144)", "OND-143: a cell from 1 or 2 people is published as “fewer than 3 people” and its hours appear nowhere in the file — two spellings of one person count once (TC-OND-144)", "OND-143: a cell from 3 or more people keeps its total, equal to the app’s (TC-OND-144)", "OND-143: a total that would reveal a withheld cell by subtraction is withheld too — a row, column or grand total, a sub-total, a tile or a share that includes it (TC-OND-144)", "OND-143: with the synthetic Azure DevOps sample loaded, the blocks over the Time Writing hours are not published; the pop-up and the file say why (TC-OND-144)"); E2E `publish-hours-totals.e2e.mjs` ("TC-OND-144: a dashboard over the Time Writing hours is published as totals that match the app where 3 or more people booked them; a stream of 1 person and every total including it read “fewer than 3 people”; the block by team member is left out and no person’s name or withheld hours are in the file", "TC-OND-144: with the synthetic sample loaded, the blocks over the Time Writing hours are not published by default — the pop-up and the file say so; TC-OND-145: ticked, they are published marked as sample data and the choice is remembered"); browser check (also on a 4x slower CPU) with live (or fake) Time Writing data: one stream has 3 or more people with booked hours this month, another 1 person. A dashboard over the hours has a Planned hours tile, one filtered to the first stream, a table Month × Stream, a bar chart by Stream and a table by Team member.
+**TC-OND-144 Time Writing hours published as totals without names, small groups withheld, sample refused** — Req OND-143, OND-92, OND-99, DSH-16 — L1 `publish-hours.test.mjs` ("OND-143: a Stream × Month block over the Time Writing hours is published as totals equal to the app’s where 3 or more people booked them; no team member’s name is anywhere in the file (TC-OND-144)", "OND-143: a Team member, Region or Role ticked by the publisher in the filter row leaves every block over the hours out (TC-OND-144)", "OND-143: a title or colour pin that names a team member is not published — the block left out, a Stream or Feature withheld; without the right nothing is published (TC-OND-144)", "OND-143: a cell from 1 or 2 people is published as “fewer than 3 people” and its hours appear nowhere in the file — two spellings of one person count once (TC-OND-144)", "OND-143: a cell from 3 or more people keeps its total, equal to the app’s (TC-OND-144)", "OND-143: a total that would reveal a withheld cell by subtraction is withheld too — a row, column or grand total, a sub-total, a tile or a share that includes it (TC-OND-144)", "OND-143: Unassigned is not a person — 2 people and unassigned hours are still “fewer than 3 people” (TC-OND-144)", "OND-143: with the synthetic Azure DevOps sample loaded, the blocks over the Time Writing hours are not published; the pop-up and the file say why (TC-OND-144)"); E2E `publish-hours-totals.e2e.mjs` ("TC-OND-144: a dashboard over the Time Writing hours is published as totals that match the app where 3 or more people booked them; a stream of 1 person and every total including it read “fewer than 3 people”; the block by team member is left out and no person’s name or withheld hours are in the file", "TC-OND-144: with the synthetic sample loaded, the blocks over the Time Writing hours are not published by default — the pop-up and the file say so; TC-OND-145: ticked, they are published marked as sample data and the choice is remembered"); browser check (also on a 4x slower CPU) with live (or fake) Time Writing data: one stream has 3 or more people with booked hours this month, another 1 person. A dashboard over the hours has a Planned hours tile, one filtered to the first stream, a table Month × Stream, a bar chart by Stream and a table by Team member.
 1. **Publish interactive HTML…** → the pop-up says "1 block over the Time Writing hours per team member is not published: it shows, filters or averages hours by team member, region or role.", "Time Writing hours are published as totals by stream, Feature and month, without names: …" and "A figure of the Time Writing hours from fewer than 3 people shows “fewer than 3 people” instead of the hours, and so does every total that includes one: those hours are not in this file."
 2. Open the file → the three notes in its header; the first stream's tile and cell with the app's figures; the one-person stream's cell, the table's Totals and the unfiltered tile read "fewer than 3 people"; the bar chart has no bar for that stream (not 0), its label and tooltip say so; no block by team member; the Rows tab has only Stream, Month, Planned hours and Booked hours, withheld in the same way, also in Export.
 3. Search the saved file → no person's name and none of the one-person stream's hours.
@@ -5756,6 +5760,8 @@ Browser check: Publish interactive HTML… on Team Capacity shows only the count
   - Step 7: "Last run {date, time}: Published Team Capacity (…) to Team Capacity.html (… KB)." (one full stop) with Daily chosen.
   - Step 8: under the toolbar "The scheduled publish of Team Capacity at {time} failed: Your role does not allow “Publish report pages as interactive HTML” … Remove schedule"; the button is disabled; Background jobs shows the failed entry; the file is unchanged. Remove schedule removes the warning and the schedule; no further run.
 
+**TC-PUB-14 A schedule waits for the data and follows other tabs** — Req PUB-11, PUB-19, OND-78, OND-79 — L1 `publish-report.test.mjs` ("PUB-11, PUB-19: the file says when its data was fetched; a run waits while the data is loading (TC-PUB-14)"); E2E `publish-report-schedule.e2e.mjs` ("TC-PUB-14: a due schedule waits for the fetch; a schedule removed in another tab stays removed").
+
 ### 6.37 Guided tour
 
 **TC-TOUR-01 The tour starts by itself on a first open, before Get started** — Req TOUR-01, TOUR-02, TOUR-08, TOUR-09 — **UAT** — L1 `guided-tour.test.mjs` ("TOUR-01, TOUR-08: the tour starts by itself only when the flag is not “seen”, Get started was not dismissed and no required setup step is done (TC-TOUR-01, TC-TOUR-05)"); E2E `guided-tour.e2e.mjs` ("TC-TOUR-01: a first open starts the tour before Get started; Get started opens when the tour ends; a reload does not start the tour again"); browser check in a new browser profile and in the desktop app on a new install.
@@ -7910,17 +7916,17 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | OND-67 | TC-OND-53, TC-OND-55 |
 | OND-68 | TC-OND-58, TC-OND-59 |
 | OND-69 | TC-OND-56, TC-OND-58, TC-OND-59 |
-| OND-70 | TC-OND-56, TC-OND-58, TC-OND-59 |
+| OND-70 | TC-OND-56, TC-OND-58, TC-OND-59, TC-OND-219 |
 | OND-71 | TC-OND-55, TC-OND-58 |
 | OND-72 | TC-OND-56, TC-OND-57, TC-OND-58 |
 | OND-73 | TC-OND-64, TC-OND-94, TC-OND-95, TC-PUB-06, TC-PUB-07 |
 | OND-75 | TC-OND-64 |
 | OND-76 | TC-OND-62, TC-OND-94 |
-| OND-78 | TC-OND-61, TC-OND-65, TC-OND-96, TC-PUB-10, TC-PUB-11, TC-PUB-13 |
-| OND-79 | TC-OND-61, TC-OND-65, TC-PUB-11 |
+| OND-78 | TC-OND-61, TC-OND-65, TC-OND-96, TC-PUB-10, TC-PUB-11, TC-PUB-13, TC-PUB-14 |
+| OND-79 | TC-OND-61, TC-OND-65, TC-PUB-11, TC-PUB-14 |
 | OND-90 | TC-OND-94, TC-PUB-05 |
-| OND-91 | TC-OND-90, TC-OND-94 |
-| OND-92 | TC-OND-91, TC-OND-95, TC-OND-144 |
+| OND-91 | TC-OND-90, TC-OND-94, TC-OND-218 |
+| OND-92 | TC-OND-91, TC-OND-95, TC-OND-144, TC-OND-218 |
 | OND-93 | TC-OND-90, TC-OND-92, TC-OND-94, TC-OND-95 |
 | OND-94 | TC-OND-92, TC-OND-94, TC-PUB-05 |
 | OND-95 | TC-OND-93, TC-OND-94, TC-OND-95 |
@@ -8172,7 +8178,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CHT-56 | TC-CHT-39, TC-CHT-42 |
 | CHT-60 | TC-CHT-50, TC-CHT-56, TC-CHT-57 |
 | CHT-61 | TC-CHT-50, TC-CHT-56 |
-| CHT-62 | TC-CHT-51 |
+| CHT-62 | TC-CHT-51, TC-OND-218 |
 | CHT-63 | TC-CHT-52, TC-CHT-56 |
 | CHT-64 | TC-CHT-53, TC-CHT-56 |
 | CHT-65 | TC-CHT-50, TC-CHT-55, TC-CHT-56, TC-CHT-57 |
@@ -8673,7 +8679,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | PUB-08 | TC-PUB-02, TC-PUB-03, TC-PUB-06, TC-PUB-09 |
 | PUB-09 | TC-PUB-02, TC-PUB-04 |
 | PUB-10 | TC-PUB-02, TC-PUB-03 |
-| PUB-11 | TC-PUB-05, TC-PUB-06, TC-PUB-07, TC-PUB-12 |
+| PUB-11 | TC-PUB-05, TC-PUB-06, TC-PUB-07, TC-PUB-12, TC-PUB-14 |
 | PUB-12 | TC-PUB-06, TC-PUB-08, TC-PUB-09, TC-PUB-13 |
 | PUB-13 | TC-PUB-04, TC-PUB-06, TC-PUB-11 |
 | PUB-14 | TC-PUB-04 |
@@ -8681,7 +8687,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | PUB-16 | TC-PUB-08 |
 | PUB-17 | TC-PUB-09, TC-PUB-13 |
 | PUB-18 | TC-PUB-09, TC-PUB-10, TC-PUB-13 |
-| PUB-19 | TC-PUB-11, TC-PUB-13 |
+| PUB-19 | TC-PUB-11, TC-PUB-13, TC-PUB-14 |
 | PUB-20 | TC-PUB-12, TC-PUB-13 |
 | TOUR-01 | TC-TOUR-01, TC-TOUR-05, TC-ACT-45 |
 | TOUR-02 | TC-TOUR-01, TC-TOUR-02 |

@@ -84,27 +84,30 @@ async function teamOverview(page) {
 }
 const hhmm = (at) => `${String(at.getUTCHours()).padStart(2, '0')}:${String(at.getUTCMinutes()).padStart(2, '0')}`
 
+// Git storage with only the roles file; git.publish false: the right taken away.
+const fakeGit = (git) => (route) => {
+  const request = route.request(), url = new URL(request.url())
+  const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
+  if (/^\/repos\/[^/]+\/[^/]+\/branches\/[^/]+$/.test(url.pathname)) return json({ name: 'main' }) // GIT-25: the branch can be read
+  if (url.pathname === '/repos/example/storage') return json({ permissions: { push: true } })
+  if (url.pathname === '/repos/example/storage/commits') return json([])
+  if (request.method() !== 'GET') return json({ message: 'Invalid request' }, 422)
+  const match = /^\/repos\/example\/storage\/contents\/(.*)$/.exec(url.pathname)
+  if (!match) return json({ message: 'Not Found' }, 404)
+  const path = decodeURIComponent(match[1]), sha = git.publish ? 'roles-1' : 'roles-2'
+  // GIT-15, GIT-23: the open-app check lists the root folder; a newer access.json is loaded quietly.
+  if (path === '') return json([{ type: 'file', name: 'access.json', path: 'access.json', sha }])
+  if (path === 'access.json') return json({ type: 'file', encoding: 'base64', content: Buffer.from(roles(git.publish)).toString('base64'), sha })
+  return json({ message: 'Not Found' }, 404)
+}
+
 test('TC-PUB-13: Schedule Team Capacity, published the next time it is opened', async () => {
   const git = { publish: true }
   const { page, context, errors } = await openPage(app, { init, initArg: { work: email, list: [connection] } })
   await context.route('https://dev.azure.com/**', fakeAzure)
   const failed = page.getByRole('dialog').filter({ hasText: 'Could not fetch from Azure DevOps' })
   await page.addLocatorHandler(failed, () => failed.getByRole('button', { name: 'Close', exact: true }).last().click())
-  await context.route('https://api.github.com/**', (route) => {
-    const request = route.request(), url = new URL(request.url())
-    const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
-    if (/^\/repos\/[^/]+\/[^/]+\/branches\/[^/]+$/.test(url.pathname)) return json({ name: 'main' }) // GIT-25: the branch can be read
-    if (url.pathname === '/repos/example/storage') return json({ permissions: { push: true } })
-    if (url.pathname === '/repos/example/storage/commits') return json([])
-    if (request.method() !== 'GET') return json({ message: 'Invalid request' }, 422)
-    const match = /^\/repos\/example\/storage\/contents\/(.*)$/.exec(url.pathname)
-    if (!match) return json({ message: 'Not Found' }, 404)
-    const path = decodeURIComponent(match[1]), sha = git.publish ? 'roles-1' : 'roles-2'
-    // GIT-15, GIT-23: the open-app check lists the root folder; a newer access.json is loaded quietly.
-    if (path === '') return json([{ type: 'file', name: 'access.json', path: 'access.json', sha }])
-    if (path === 'access.json') return json({ type: 'file', encoding: 'base64', content: Buffer.from(roles(git.publish)).toString('base64'), sha })
-    return json({ message: 'Not Found' }, 404)
-  })
+  await context.route('https://api.github.com/**', fakeGit(git))
   // The page's clock from the 15th of this month, 10:00 (so the synthetic month Tasks stay this month's).
   await page.clock.install({ time: new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 15, 10, 0)) })
   await page.reload()
@@ -233,6 +236,43 @@ test('TC-PUB-13: Schedule Team Capacity, published the next time it is opened', 
   assert.match(await text(warning), /^The scheduled publish of Team overview has stopped: its tabs are on Team Capacity now\./)
   await warning.getByRole('button', { name: 'Remove the old schedule', exact: true }).click()
   await warning.waitFor({ state: 'detached' })
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
+test('TC-PUB-14: a due schedule waits for the fetch; a schedule removed in another tab stays removed', async () => {
+  const { page, context, errors } = await openPage(app, { init, initArg: { work: email, list: [connection] } })
+  let open = () => {}, gate = Promise.resolve()
+  await context.route('https://dev.azure.com/**', async (route) => { await gate; return fakeAzure(route) })
+  await context.route('https://api.github.com/**', fakeGit({ publish: true }))
+  const id = reportTargetId('teamcapacity'), key = 'demand-planning-publish-schedule-v1'
+  const due = { mode: 'daily', day: 1, time: '00:00', setAt: new Date(Date.now() - 3 * 86_400_000).toISOString() }
+  // The data of a first visit is kept in this browser; at the next start the page shows it while the fetch still runs.
+  await page.reload()
+  await page.locator('.sidebar nav').waitFor()
+  await teamOverview(page)
+  const stored = () => page.evaluate(() => new Promise((resolve) => { const open = indexedDB.open('demand-planning-data-v1'); open.onsuccess = () => { const get = open.result.transaction('snapshots').objectStore('snapshots').get('current'); get.onsuccess = () => { resolve(JSON.stringify(get.result ?? '').includes('Ana Costa')); open.result.close() } } }))
+  while (!await stored()) await new Promise((resolve) => setTimeout(resolve, 50))
+  gate = new Promise((resolve) => { open = resolve })
+  await page.evaluate(([name, value]) => localStorage.setItem(name, value), [key, JSON.stringify({ [id]: due })])
+  await page.reload()
+  await page.locator('.sidebar nav').waitFor()
+  const entry = () => page.evaluate(([name, at]) => JSON.parse(localStorage.getItem(name) ?? '{}')[at] ?? null, [key, id])
+  await teamOverview(page)
+  await page.locator('.jobs-button').click()
+  const jobs = page.getByRole('dialog', { name: 'Background jobs' })
+  await jobs.getByText('Fetch Azure DevOps at start').waitFor()
+  assert.equal((await entry()).lastRun, undefined, 'the page shows tables but the fetch is still running: the run waits, uncounted')
+  // The fetch ends: the run is due, and counted (no file was chosen on this computer, so it says so).
+  open()
+  await page.locator('.publish-schedule-failed').waitFor()
+  assert.ok((await entry()).lastRun)
+  // Another tab removes the schedule: this one follows at once and does not write it back.
+  const other = await context.newPage()
+  await other.goto(page.url())
+  await other.evaluate((name) => localStorage.setItem(name, '{}'), key)
+  await page.locator('.publish-schedule-failed').waitFor({ state: 'detached' })
+  assert.equal(await entry(), null)
   assert.deepEqual(errors, [])
   await context.close()
 })

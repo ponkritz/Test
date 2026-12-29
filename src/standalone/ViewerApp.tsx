@@ -12,7 +12,7 @@ import { formatDateTime, formatNumber, machineNumbers } from '../format'
 import { chartCurrency, emptyChoice, resolveFilterSetup, type ViewerChoice } from '../insightFilters'
 import { cellSortValue, cellText, displayText, rowId, type Insight, type OnDemandColumn } from '../onDemand'
 import { filterText, insightRules, insightSubject, insightTypeLabel } from '../onDemandInsights'
-import { cutLine, dashboardFilterLabel, dashboardRows, hoursNamesNote, hoursSampleNote, sourcePage, type PublishedDashboard, type PublishedFile, type PublishedRow, type PublishedSource } from '../publishData'
+import { compareSourcePage, cutLine, dashboardFilterLabel, dashboardRows, hoursNamesNote, hoursSampleNote, sourcePage, type PublishedDashboard, type PublishedFile, type PublishedRow, type PublishedSource } from '../publishData'
 import { namesWarning, type PublishedReport, type PublishedTable, type ReportCell } from '../publishReport'
 import { DashboardFilterRow, TableFilterRow } from './ViewerFilters'
 import { emptyPeriod, narrowViewerTable, viewerMonths, yearsIn } from './viewerFilterRules'
@@ -62,6 +62,8 @@ function TableView({ data, source }: { data: PublishedFile; source: PublishedSou
   const [choice, setChoice] = useState<ViewerChoice>(emptyChoice)
   const narrowed = useMemo(() => narrowViewerTable(page, setup, choice, years, fallback), [page, setup, choice, years, fallback])
   const shown = narrowed.page
+  // CHT-62: a Narrative compares with the rows that pass the filters without the period, those of the period before included.
+  const compare = useMemo(() => { const all = compareSourcePage(source); return all ? narrowViewerTable(all, setup, { ...choice, period: emptyPeriod() }, years, fallback).page : narrowed.base }, [source, setup, choice, years, fallback, narrowed])
   const withRow = Boolean(setup.period || setup.fields.length)
   const ids = useMemo(() => new Set(shown.rows.map((row) => row.id)), [shown])
   const rows = useMemo(() => source.rows.filter((row) => ids.has(row.id)), [source, ids])
@@ -84,7 +86,7 @@ function TableView({ data, source }: { data: PublishedFile; source: PublishedSou
       {panels.map((insight) => {
         const currency = narrowed.active ? chartCurrency(insight, narrowed) : ''
         return <ChartPanel key={insight.id} id={insight.id} kind={kindOf(insight.type)} className="od-insight" size={sizeOf(insight.type, insight.options)} source="owner" title={insight.title} titleHidden={insight.options?.elements?.title === false} info={info(insight, currency)}>
-          <InsightView quiet page={shown} insight={insight} colors={page.colors} narrowed={rowFiltered} currency={currency} />
+          <InsightView quiet page={shown} insight={insight} colors={page.colors} narrowed={rowFiltered} currency={currency} compare={compare} />
         </ChartPanel>
       })}
     </ChartGrid>}
@@ -104,7 +106,14 @@ function DashboardView({ data, dashboard }: { data: PublishedFile; dashboard: Pu
   const [tabId, setTabId] = useState('')
   const [rowsOf, setRowsOf] = useState(datasets[0]?.key ?? '')
   const months = viewerMonths(period, years, fallback)
-  const narrow = (dataset: Dataset, block: DashboardBlock) => dataset.problem ? null : narrowRows(dataset, block, months, dashboard.filters, choices)
+  const narrow = (dataset: Dataset, block: DashboardBlock) => {
+    if (dataset.problem) return null
+    const narrowed = narrowRows(dataset, block, months, dashboard.filters, choices)
+    // CHT-62: a Narrative compares with the rows of the period before as well.
+    const from = block.type === 'narrative' ? data.sources.find((entry) => `page:${entry.id}` === dataset.key) : undefined
+    const all = from ? compareSourcePage(from) : null
+    return all ? { ...narrowed, base: narrowRows({ ...dataset, page: all }, { ...block, period: '' }, null, dashboard.filters, choices).page } : narrowed
+  }
   const tabs = dashboard.tabs
   const activeTab = tabs.find((tab) => tab.id === tabId) ?? tabs[0]
   const onTab = (block: DashboardBlock) => !tabs.length || (block.tab && tabs.some((tab) => tab.id === block.tab) ? block.tab : tabs[0].id) === activeTab?.id

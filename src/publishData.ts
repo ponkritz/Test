@@ -2,7 +2,8 @@ import { periodMonths, periodOf, type Period } from './dashboard.ts'
 import { hoursSource, hoursSourceName, isToolSource, narrowRows, pageDataset, pageSource, type Dashboard, type DashboardBlock, type Dataset, type ViewerFilter } from './dashboardPages.ts'
 import { fieldText, narrowInsightRows, periodText, readChoice, resolveFilterSetup, type ViewerChoice } from './insightFilters.ts'
 import { hiddenFigure, lastUpdate, pageLookups, withFormulaValues, chartPage, type ColorPins, type Insight, type InsightFilterSetup, type OnDemandColumn, type OnDemandPage, type OnDemandRow } from './onDemand.ts'
-import { noneLabel } from './onDemandInsights.ts'
+import { bucketsOf, noneLabel } from './onDemandInsights.ts'
+import { periodBefore } from './narratives.ts'
 import { localToday } from './onDemandFormula.ts'
 import { readReport, type PublishedReport } from './publishReport.ts'
 
@@ -19,8 +20,10 @@ export const dataElementId = 'dp-published'
 // A row as published: its id, key and number, when it was added and last changed, by whom (a name, never an address), and its cells — no
 // update log (old values), no hidden flag.
 export interface PublishedRow { id: string; key?: string; seq?: number; addedBy?: string; addedAt?: string; updatedBy?: string; updatedAt?: string; cells: OnDemandRow['cells'] }
+// compare (OND-91): the rows of the period before the cut that a Narrative compares with — only the cells it reads, never
+// listed or counted.
 // A table page as published: all — its rows that are not hidden; rows — those that pass the cut.
-export interface PublishedSource { id: string; name: string; description: string; keyPrefix: string; columns: OnDemandColumn[]; insights: Insight[]; insightFilters?: InsightFilterSetup; colors?: ColorPins; rows: PublishedRow[]; all: number }
+export interface PublishedSource { id: string; name: string; description: string; keyPrefix: string; columns: OnDemandColumn[]; insights: Insight[]; insightFilters?: InsightFilterSetup; colors?: ColorPins; rows: PublishedRow[]; all: number; compare?: PublishedRow[] }
 export interface PublishedDashboard { tabs: Dashboard['tabs']; filters: ViewerFilter[]; blocks: DashboardBlock[]; colors?: ColorPins }
 // by / at: "Published by {by} on {at}" (at in the publisher's time zone, OND-71); cut: the filters the data was cut
 // with, one entry each ("Found on: Q3 2026", "Department: QRE"), empty = every row; rows / all: rows in the file and
@@ -106,6 +109,27 @@ export function sourcePage(published: PublishedSource): OnDemandPage {
   return { schema: 1, kind: 'on-demand-page', id: published.id, name: published.name, description: published.description, keyPrefix: published.keyPrefix, columns: published.columns, insights: published.insights, ...(published.insightFilters ? { insightFilters: published.insightFilters } : {}), ...(published.colors ? { colors: published.colors } : {}),
     rows: published.rows.map((row) => ({ id: row.id, key: row.key, seq: row.seq, addedBy: row.addedBy, addedAt: row.addedAt, cells: row.cells })) }
 }
+// CHT-62: the published page with the rows a Narrative compares with; null when the file has none.
+export function compareSourcePage(published: PublishedSource): OnDemandPage | null {
+  return published.compare?.length ? sourcePage({ ...published, rows: [...published.rows, ...published.compare] }) : null
+}
+// The rows of the periods just before those kept, for the Narratives given (their own period column and grain): base —
+// the rows that pass the filters without the period; fields — the filter columns kept beside the Narrative's own.
+function compareRows(page: OnDemandPage, kept: OnDemandRow[], narratives: { insight: Pick<Insight, 'narrative'>; base?: OnDemandPage }[], fields: string[]): PublishedRow[] {
+  const inFile = new Set(kept.map((row) => row.id)), found = new Map<string, OnDemandRow>(), used = new Set(fields)
+  for (const { insight, base } of narratives) {
+    const column = page.columns.find((entry) => entry.id === insight.narrative?.period && entry.type === 'date')
+    if (!base || !column) continue
+    const grain = insight.narrative?.grain ?? 'month'
+    const keyOf = (row: OnDemandRow) => bucketsOf(column, row.cells[column.id], grain)[0]?.key ?? ''
+    const before = new Set([...new Set(kept.map(keyOf))].filter((key) => /^\d{4}/.test(key)).map((key) => periodBefore(key, grain).key))
+    const text = JSON.stringify(insight)
+    for (const entry of page.columns) if (text.includes(JSON.stringify(entry.id))) used.add(entry.id)
+    for (const row of base.rows) if (!inFile.has(row.id) && before.has(keyOf(row))) found.set(row.id, row)
+  }
+  return [...found.values()].map((row) => ({ id: row.id, cells: Object.fromEntries(Object.entries(row.cells).filter(([id]) => used.has(id))) }))
+}
+const compareNote = (count: number) => `${rowsText(count)} of the period before ${count === 1 ? 'is' : 'are'} in the file only for the comparisons in its narratives.`
 export const sampleRefusal = (name: string) => `Sample data is shown for ${name}: switch to Live to publish.`
 const rowsText = (count: number) => `${count} row${count === 1 ? '' : 's'}`
 
@@ -124,9 +148,11 @@ export function cutTablePage(page: OnDemandPage, { kind, choice, publishedBy, no
   ].filter(Boolean)
   const notes = narrowed.noDate && setup.period ? [`${rowsText(narrowed.noDate)} without a date in ${setup.period.name} left out by the period.`] : []
   const rows = narrowed.page.rows
+  const compare = charts ? compareRows(visible, rows, visible.insights.filter((insight) => insight.type === 'narrative').map((insight) => ({ insight, base: narrowed.base })), setup.fields.map((column) => column.id)) : []
+  if (compare.length) notes.push(compareNote(compare.length))
   return { schema: 1, kind: 'table', name: page.name, description: page.description, charts: charts && visible.insights.length > 0,
     meta: { by: publishedBy, at, atIso: now.toISOString(), cut, rows: rows.length, all: visible.rows.length, notes, ...(scheduled ? { scheduled } : {}) },
-    sources: [source(visible, rows, visible.rows.length, charts, localToday(now))] }
+    sources: [{ ...source(visible, rows, visible.rows.length, charts, localToday(now)), ...(compare.length ? { compare } : {}) }] }
 }
 
 // OND-92 The rows of one data source a dashboard counts: those that pass at least one block over it (its period
@@ -224,7 +250,8 @@ function cutHours(dashboard: Dashboard, dataset: Dataset | undefined, months: st
       const cells = Object.fromEntries(keys.map((column) => [column.id, scrub(String(row.cells[column.id] ?? ''))]))
       const key = JSON.stringify(keys.map((column) => cells[column.id]))
       const entry = groups.get(key) ?? { cells, sums: sums.map(() => 0), people: sums.map(() => new Set<string>()) }
-      const person = samePerson(String(row.cells['tw-person'] ?? ''))
+      // Unassigned is not a person (as in hoursNames): it never helps a total over the limit.
+      const who = String(row.cells['tw-person'] ?? '').trim(), person = who.toLowerCase() === 'unassigned' ? '' : samePerson(who)
       sums.forEach((column, at) => { const value = Number(row.cells[column.id]); if (Number.isFinite(value)) { entry.sums[at] += value; if (person && value !== 0) entry.people[at].add(person) } })
       groups.set(key, entry)
     }
@@ -279,7 +306,10 @@ export function cutDashboard({ name, description, dashboard, pageOf, period, cho
   const sources: PublishedSource[] = []
   for (const page of pages.values()) {
     const dataset = pageDataset(page)
-    sources.push(source(page, dashboardRows(pageBlocks, dataset, months, filters, kept), page.rows.length, false))
+    const rows = dashboardRows(pageBlocks, dataset, months, filters, kept)
+    const compare = compareRows(page, rows, pageBlocks.filter((block) => block.type === 'narrative' && block.source === dataset.key).map((block) => ({ insight: block as Pick<Insight, 'narrative'>, base: narrowRows(dataset, block, months, filters, kept).base })), filters.filter((filter) => filter.source === dataset.key).map((filter) => filter.column))
+    if (compare.length) notes.push(compareNote(compare.length))
+    sources.push({ ...source(page, rows, page.rows.length, false), ...(compare.length ? { compare } : {}) })
   }
   if (hoursCut.source) sources.push(hoursCut.source)
   const sourceOf = (key: string) => sources.find((entry) => pageSource(entry.id) === key)
