@@ -12,6 +12,7 @@ import { isMonthTask, timeWritingMonth } from './azureInsights.ts'
 // text as monthly-pack/<month>.json.
 import { defaultPackSetup, emptyNotes, monthlyPackNotesPath, monthlyPackSetupFile } from './monthlyPackBasics.ts'
 import { monthText } from './format.ts'
+import { currentStreamName, sameStream } from './streams.ts'
 export { defaultPackSetup, emptyNotes, monthlyPackNotesPath, monthlyPackSetupFile }
 export type KpiMetric = 'open' | 'closed-month' | 'closed-ytd' | 'percent-closed' | 'utilization-month' | 'utilization-ytd' | 'manual'
 export const kpiMetrics: Record<KpiMetric, string> = {
@@ -69,6 +70,9 @@ const text = (value: unknown, max: number) => (typeof value === 'string' ? value
 const idOf = (value: unknown, fallback: string) => (typeof value === 'string' && /^[a-z0-9-]{1,40}$/i.test(value) ? value : fallback)
 const ids = (value: unknown) => Array.isArray(value) ? [...new Set(value.filter((entry): entry is number => Number.isInteger(entry) && entry > 0))] : []
 const names = (value: unknown) => Array.isArray(value) ? [...new Set(value.filter((entry): entry is string => typeof entry === 'string' && entry.trim().length > 0).map((entry) => entry.trim()))] : []
+
+// Whether a line counts a stream, also when the line still holds an earlier name of it (STR-06).
+export const linesStream = (line: Pick<PackLine, 'streams'>, stream: string) => line.streams.some((name) => sameStream(currentStreamName(name), stream))
 
 export function parsePackSetup(input: string): MonthlyPackSetup {
   const value = JSON.parse(input) as Partial<MonthlyPackSetup>
@@ -177,10 +181,10 @@ function packBase(input: Omit<PackInputs, 'notes'>): PackBase {
   // under a line's Epics are found once, then counted per month.
   const closedFeatures = new Map(setup.lines.map((line) => [line.id, line.epicIds.length ? epicDescendants(items, line.epicIds).filter((item) => item.workItemType === 'Feature').map((item) => ({ item, closed: closedMonthOf(item, timeZone) })) : []]))
   const epicLine = (line: PackLine, at: string) => (closedFeatures.get(line.id) ?? []).filter((entry) => entry.closed === at).map((entry) => entry.item)
-  const supportedOf = (line: PackLine, at: string) => monthStreams(at).filter((stream) => line.streams.includes(stream.name)).reduce((sum, stream) => sum + stream.supported, 0) + epicLine(line, at).length
+  const supportedOf = (line: PackLine, at: string) => monthStreams(at).filter((stream) => linesStream(line, stream.name)).reduce((sum, stream) => sum + stream.supported, 0) + epicLine(line, at).length
   const thisYear = yearMonths(month), lastYear = yearMonths(sameMonthLastYear(month))
   const lines = setup.lines.map((line) => {
-    const releases = [...monthStreams(month).filter((stream) => line.streams.includes(stream.name)).flatMap((stream) => stream.releases), ...epicLine(line, month).map((item) => item.title)]
+    const releases = [...monthStreams(month).filter((stream) => linesStream(line, stream.name)).flatMap((stream) => stream.releases), ...epicLine(line, month).map((item) => item.title)]
     const ytd = thisYear.reduce((sum, at) => sum + supportedOf(line, at), 0), lastYtd = lastYear.reduce((sum, at) => sum + supportedOf(line, at), 0)
     return { id: line.id, label: line.label, releases, supported: supportedOf(line, month), ytd, lastYtd, change: change(ytd, lastYtd) }
   })

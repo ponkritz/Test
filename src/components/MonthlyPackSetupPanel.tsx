@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { AzureWorkItem } from '../domain'
 import type { GitStorage } from '../useGitStorage'
 import type { MonthlyPackStore } from '../useMonthlyPack'
-import { defaultCapabilitiesLabel, kpiMetrics, type KpiMetric, type KpiRow, type MonthlyPackSetup, type PackLine } from '../monthlyPack'
+import { defaultCapabilitiesLabel, kpiMetrics, linesStream, type KpiMetric, type KpiRow, type MonthlyPackSetup, type PackLine } from '../monthlyPack'
 import { allStreams, streamLabel } from '../streams'
 import { boardEpics } from '../epicChoices'
 import { EpicSelect, EpicsSelect } from './EpicPicker'
@@ -92,7 +92,7 @@ export function MonthlyPackSetupPanel({ pack, git, items }: { pack: MonthlyPackS
       <div className="azure-table"><table className="pack-setup"><thead><tr><th>Line</th><th>Streams</th><th>Epics (Features closed in the month)</th><th /></tr></thead><tbody>
         {draft.lines.map((line) => <tr key={line.id}>
           <td><input aria-label={`Line ${line.id} label`} value={line.label} maxLength={80} onChange={(event) => setLine(line.id, { label: event.target.value })} /></td>
-          <td>{streamNames.map((name) => <label key={name} className="check"><input type="checkbox" checked={line.streams.includes(name)} onChange={(event) => setLine(line.id, { streams: event.target.checked ? [...line.streams, name] : line.streams.filter((entry) => entry !== name) })} />{streamLabel(name)}</label>)}</td>
+          <td>{streamNames.map((name) => <label key={name} className="check"><input type="checkbox" checked={linesStream(line, name)} onChange={(event) => setLine(line.id, { streams: event.target.checked ? [...line.streams, name] : line.streams.filter((entry) => !linesStream({ streams: [entry] }, name)) })} />{streamLabel(name)}</label>)}</td>
           <td>
             <EpicsSelect label={`Epics of ${line.label}`} epics={epics} value={line.epicIds} emptyLabel="No Epic" onChange={(epicIds) => setLine(line.id, { epicIds })} />
           </td>

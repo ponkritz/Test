@@ -33,7 +33,7 @@ export function DpBulkCreate({ rows, azure, featureSetup, featureMatch, onClose 
   // (QV-59; 0: not set, Create is blocked), its setup, Release Classification (DPF-07, DPF-08) and
   // Epic setup fields (EPS-03), the dates (DPF-14, DPF-15) and the Time Writing months (DPF-16).
   const context = useDpCreateContext(featureSetup)
-  const { epicId: dpEpicId, setup, classes, dateColumns } = context
+  const { epicId: dpEpicId, fromAllEpics, setup, classes, dateColumns } = context
   const dpStream = useDpStream()
   // DPF-06: who each Feature is assigned to — the one person for all, or the one picked on its row.
   const [person, setPerson] = useState('')
@@ -107,7 +107,7 @@ export function DpBulkCreate({ rows, azure, featureSetup, featureMatch, onClose 
     <div className="dp-bulk">
       <AssignAll id="dp-bulk-people" person={person} email={email} people={people} onChange={setPerson} />
       <SprintPick pairs={pairs} value={choice} onPick={setChoice} />
-      <p className="muted">Under Epic #{dpEpicId}{epic ? ` “${epic.title}”` : ''}. Each Feature gets the DoD and User Stories of its {classes.label} (Admin → Feature setup → Epic {dpEpicId}), its Time Writing story and month Task, all assigned to that person. <strong>Start date</strong> from the {startLabel}, <strong>Target date</strong> from the {targetLabel}.</p>
+      <p className="muted">Under Epic #{dpEpicId}{epic ? ` “${epic.title}”` : ''}. Each Feature gets the DoD and User Stories of its {classes.label} (Admin → Feature setup → Epic {dpEpicId}{fromAllEpics ? '; this Epic has no setup of its own: All Epics is used' : ''}), its Time Writing story and month Task, all assigned to that person. <strong>Start date</strong> from the {startLabel}, <strong>Target date</strong> from the {targetLabel}.</p>
       <div className="dp-bulk-months">
         <label className="check"><input type="checkbox" checked={fromStart} onChange={(event) => setFromStart(event.target.checked)} aria-describedby="dp-bulk-months-help" />Create Time Writing month Tasks from the Start date to the Target date</label>
         <small id="dp-bulk-months-help" className="muted">{fromStart ? 'One Task per month from the Start date’s month to the Target date’s month; a month before this one cannot get a new Task, so such a row starts in the current month (see its Time Writing Tasks).' : `Not ticked: one Time Writing Task per Feature, for ${currentMonth}, as before.`} {ready.length > 0 && <strong>{taskTotal} Time Writing Task{taskTotal === 1 ? '' : 's'} in all.</strong>}</small>

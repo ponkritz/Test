@@ -292,11 +292,12 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
     if (reviewWhy) return
     const { at, file, prepare } = prepareAt(scoped), pi = name
     runInBackground(meetingJobKey, `${meetingName} · ${pi} · on screen`, async (progress) => {
-      const prepared = await prepare(progress), readNote = prepared.readNote
+      const prepared = await prepare(progress)
       // PIR-409: the preview — a slide per reviewed Feature and the Learnings and Struggles, without this PI's arrangement.
       const meeting = preview ? myPresentation(prepared.meeting) : prepared.meeting
       if (!preview) progress('Reading the slide arrangement…')
-      const saved = preview ? { arrangement: emptyArrangement(), savedBy: '', note: '', base: null, blocked: '' } : await readSaved(pi, true), { template } = await readTemplate(git, 'html')
+      const saved = preview ? { arrangement: emptyArrangement(), savedBy: '', note: '', base: null, blocked: '' } : await readSaved(pi, true), { template, templateNote } = await readTemplate(git, 'html')
+      const readNote = prepared.readNote + templateNote
       // PIR-255, PIR-257: the whole deck reads the team's actions; a scoped deck has none (LIM-576).
       const actions = scoped ? null : await readActions(filePi)
       if (!deckFor({ pi }, chosen.current)) return { text: `${meetingTitle(pi)} was built but not opened: ${chosen.current || 'another PI'} is chosen on the page now. Choose ${pi} and open the meeting again.`, failed: true }

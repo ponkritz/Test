@@ -49,6 +49,8 @@ export function useStreamEditor({ git, canManageStreams, isSample, taken = [], i
         : !git?.connected ? 'Connect Git storage (My settings → Connections): added streams are kept in the shared setup in Git.'
           : git.readOnly ? 'Your Git token is read-only: added streams are saved to the shared setup in Git.'
             : !store.loaded ? (store.error ? `${customStreamsFile} could not be read: ${store.error}` : `Reading ${customStreamsFile} from Git…`) : ''
+  // A save refused because the file changed in Git: read it again here; what was typed stays.
+  const reloadError = /Reload it/.test(error) && store ? <> <button type="button" className="text-button" disabled={busy} onClick={() => { setBusy(true); void store.reload().then(() => setError('')).finally(() => setBusy(false)) }}>↻ Reload added streams</button></> : null
   const open = (entry?: CustomStreamEntry) => { setError(''); setEditing(entry ? { name: entry.name, draft: draftOf(entry) } : { draft: blank }) }
   const option = editing ? ruleOptions.find((rule) => rule.key === editing.draft.rule) : undefined
   const setDraft = (patch: Partial<Draft>) => setEditing((current) => current ? { ...current, draft: { ...current.draft, ...patch } } : current)
@@ -138,7 +140,7 @@ export function useStreamEditor({ git, canManageStreams, isSample, taken = [], i
           {option?.epics && <label>Other Epic IDs<input aria-label="Other Epic IDs" value={editing.draft.otherEpics} onChange={(event) => setDraft({ otherEpics: event.target.value })} placeholder="e.g. 12345, 67890" /></label>}
           <label>Earlier names<input aria-label="Earlier names" value={editing.draft.aliases} onChange={(event) => setDraft({ aliases: event.target.value })} placeholder="e.g. Labelling, LBL" /></label>
         </details>
-        {error && <Notice tone="error">{error}</Notice>}
+        {error && <Notice tone="error">{error}{reloadError}</Notice>}
         <div className="modal-actions"><button type="button" className="ghost" disabled={busy} onClick={() => setEditing(null)}>Cancel</button><button className="primary" disabled={busy || Boolean(why)}>{busy ? 'Saving to Git…' : editing.name ? store?.sample ? 'Save' : 'Save to Git' : 'Add stream'}</button></div>
       </form>
     </Modal>}
@@ -156,7 +158,7 @@ export function useStreamEditor({ git, canManageStreams, isSample, taken = [], i
         </ul>
         <p className="muted">Not copied: earlier names, further sources and personal column choices. The two streams are independent from now on.</p>
         <Notice tone="warning">Both streams read the same data, so Pulse Check, the Monthly pack and the PI deck count these releases twice until you change the new stream's sources.</Notice>
-        {error && <Notice tone="error">{error}</Notice>}
+        {error && <Notice tone="error">{error}{reloadError}</Notice>}
         <div className="modal-actions"><button type="button" className="ghost" disabled={busy} onClick={() => setDuplicating(null)}>Cancel</button><button className="primary" disabled={busy || Boolean(why)}>{busy ? 'Saving to Git…' : 'Duplicate stream'}</button></div>
       </form>
     </Modal>}
@@ -164,7 +166,7 @@ export function useStreamEditor({ git, canManageStreams, isSample, taken = [], i
       <form onSubmit={(event) => { event.preventDefault(); void remove() }}>
         <p>Remove the stream <strong>{removing.name}</strong> for everyone? Its Release page leaves Release Details and its line leaves Pulse Check, the Dashboard and the Monthly pack setup.</p>
         <p>Its {ruleOptions.find((rule) => rule.key === removing.rule)?.source === 'windchill' ? 'Windchill export' : 'connection'} and the data fetched for it are <strong>kept</strong> (listed under Other views); adding the stream again with the same name brings its page back. {customStreamsFile} keeps its history in Git.</p>
-        {error && <Notice tone="error">{error}</Notice>}
+        {error && <Notice tone="error">{error}{reloadError}</Notice>}
         <div className="modal-actions"><button type="button" className="ghost" disabled={busy} onClick={() => setRemoving(null)}>Cancel</button><button className="danger-button" disabled={busy || Boolean(why)}>{busy ? 'Removing…' : `Remove stream ${removing.name}`}</button></div>
       </form>
     </Modal>}

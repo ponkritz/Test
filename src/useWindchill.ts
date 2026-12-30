@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadWindchillSettings, windchillServiceUrl } from './windchill'
-import { buildWindchillQuery, cleanSetup, loadWindchillViews, parseWindchillPage, setWindchillRemoved, windchillSearchUrl, saveWindchillViews, validateWindchillView, type WindchillLogic, type WindchillView } from './windchillViews'
+import { buildWindchillQuery, cleanSetup, loadWindchillViews, parseWindchillPage, setWindchillRemoved, windchillSearchUrl, saveWindchillViews, type WindchillLogic, type WindchillView } from './windchillViews'
 import type { WindchillSource } from './windchillSnapshots'
 import { queryWindchillInBrowser } from './windchillBrowser'
 import { bridgeKey, parseBridgeResults } from './windchillBridge'
@@ -25,12 +25,6 @@ export function useWindchill(store: PageProps['store'], git: GitStorage) {
   const desktop = Boolean(window.windchill?.query)
   const sources = store.state.windchillSources ?? []
 
-  function saveView(input: WindchillView) {
-    const view = validateWindchillView(input)
-    const next = [...views.filter((entry) => entry.id !== view.id), view]
-    saveWindchillViews(next); setViews(next)
-    return view
-  }
   function removeView(id: string) {
     setWindchillRemoved(id, true)
     const next = views.filter((entry) => entry.id !== id)
@@ -95,10 +89,11 @@ export function useWindchill(store: PageProps['store'], git: GitStorage) {
     if (git.connected) void git.pushWindchill(view, source)
   }
   // A Windchill export (CSV) under Release Details: a new export, or a newer file for an existing one. Throws when the
-  // file is not an export; returns the export's id.
-  function importExport(text: string, fileName: string, name: string, id?: string, setup?: { logic: WindchillLogic; projectLevel?: number }) {
+  // file is not an export; returns the export's id. nameNote: what to say about the name column — given by the caller,
+  // so that reading releases stays out of the start file.
+  function importExport(text: string, fileName: string, nameNote: (columns: string[]) => string, name: string, id?: string, setup?: { logic: WindchillLogic; projectLevel?: number }) {
     assertCanImportWindchill()
-    const { columns, rows } = parseWindchillExport(text)
+    const { columns, rows, wide } = parseWindchillExport(text)
     const existing = id ? views.find((entry) => entry.id === id) : undefined
     const title = name.trim() || existing?.name || fileName.replace(/\.[^.]+$/, '') || 'Windchill export'
     // A new export takes the chosen setup (Standard / ECP and its project folder, CON-87); a newer file keeps its export's.
@@ -106,7 +101,7 @@ export function useWindchill(store: PageProps['store'], git: GitStorage) {
     const next = [...views.filter((entry) => entry.id !== view.id), view]
     setWindchillRemoved(view.id, false)
     saveWindchillViews(next); setViews(next)
-    const message = `${rows.length} result${rows.length === 1 ? '' : 's'} imported from ${fileName}.`
+    const message = `${rows.length} result${rows.length === 1 ? '' : 's'} imported from ${fileName}.${wide ? ` ${wide} row${wide === 1 ? ' has' : 's have'} more values than the header has columns: the extra values are left out. Check these rows in the file.` : ''}${nameNote(columns)}`
     saveResults(view, `file:${fileName}`, rows, message)
     // A file that is not an export throws above; the caller records that (the import form also keeps it, §8).
     recordJob(`windchill:${view.id}`, `Import Windchill export · ${shownName(view)}`, { text: message })
@@ -181,6 +176,6 @@ export function useWindchill(store: PageProps['store'], git: GitStorage) {
     window.addEventListener('message', receive)
     return () => window.removeEventListener('message', receive)
   })
-  return { views, sources, status, desktop, fetchViaTab, importExport, setSetup, reload: () => setViews(loadWindchillViews()), saveView, removeView, fetchView, searchUrl, importView }
+  return { views, sources, status, desktop, fetchViaTab, importExport, setSetup, reload: () => setViews(loadWindchillViews()), removeView, fetchView, searchUrl, importView }
 }
 export type WindchillWorkspace = ReturnType<typeof useWindchill>

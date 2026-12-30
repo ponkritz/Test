@@ -2,7 +2,7 @@ import { Fragment, useState, type CSSProperties, type KeyboardEvent as ReactKeyb
 import { clampSplit, readSplit, splitByKey, splitDefault, splitMax, splitMin, writeSplit } from '../splitWidth'
 import type { AzureWorkItem } from '../domain'
 import { classificationOf, classRuleProblems, releaseParts, toggleClassRule, usualClassRules, type ClassRule, copyEpicFields, emptyEpicSetup, newStoryTemplateId, templatesFor, upsertStoryTemplate, type StoryTemplateItem, featureFromFields, fieldTypes, ifEmptyOptions, intoOptions, labelProblems, maxEpicFields, serializeEpicSetup, upsertEpicFields, type EpicField, type EpicFields, type EpicSetupFile, withoutEpicFields } from '../epicSetup'
-import { chooseSetup, classSetKey, emptySetup, fieldKey, inheritFields, maxStories, serializeFeatureSetup, setForClass, setupFor, type EpicSetup, type FeatureSetupFile, type InheritField, type SetupDefaults, type StoryTemplate } from '../featureSetup'
+import { chooseSetup, classSetKey, emptySetup, fieldKey, inheritFields, maxStories, serializeFeatureSetup, setForClass, setupFor, type EpicSetup, type FeatureSetupFile, type InheritField, type SetupDefaults, type StoryTemplate, setupsMissingDoD } from '../featureSetup'
 import { useCan } from '../useCan'
 import type { EpicSetupStore } from '../useEpicSetup'
 import type { FeatureSetup } from '../useFeatureSetup'
@@ -158,15 +158,17 @@ export function EpicFeatureEditor({ setup, epicSetup, git, items, initialEpicId 
     // EPS-13: a save would drop these fields with their type, list and rules.
     const labels = dirtyEpic ? (epicSetup.draft?.epics ?? []).flatMap((item) => { const names = labelProblems(item.fields); return names.length ? [`Epic #${item.epicId}: ${names.join(', ')}`] : [] }) : []
     if (labels.length) { setResult({ tone: 'error', text: `Not saved: each field needs its own label (not Feature or Month). ${labels.join('. ')}.` }); return }
-    const missingDoD = [...(dirtyShared ? sharedFile.epics : []), ...(dirtyPersonal ? personalFile.epics : [])].filter((item) => !(item.inherits ?? []).includes('featureDoD') && !item.featureDoD.trim())
-    if (missingDoD.length) { setResult({ tone: 'error', text: `Not saved: give Epic ${missingDoD.map((item) => `#${item.epicId}`).join(', ')} Acceptance Criteria (Feature DoD), or switch off “Customize for this Epic”.` }); return }
+    const missingDoD = [...(dirtyShared ? setupsMissingDoD(sharedFile, setup.shared) : []), ...(dirtyPersonal ? setupsMissingDoD(personalFile, setup.personal) : [])]
+    if (missingDoD.length) { setResult({ tone: 'error', text: `Not saved: give Epic ${missingDoD.map((id) => `#${id}`).join(', ')} Acceptance Criteria (Feature DoD), or switch off “Customize for this Epic”.` }); return }
     setBusy(true)
+    // Up to three files, one after the other: a later one that fails names what is saved already.
+    const saved: string[] = []
     try {
-      if (dirtyEpic) await epicSetup.save(epicSetup.draft!, `Update the Epic setup (${title})`)
-      if (dirtyShared) { await setup.saveShared(shared!, `Update the Feature setup (${title})`); setShared(null) }
+      if (dirtyEpic) { await epicSetup.save(epicSetup.draft!, `Update the Epic setup (${title})`); saved.push('the fields and templates') }
+      if (dirtyShared) { await setup.saveShared(shared!, `Update the Feature setup (${title})`); setShared(null); saved.push('the DoD, User Stories and Task') }
       if (dirtyPersonal) { await setup.savePersonal(personal!, `Update my Feature setup (${title})`); setPersonal(null) }
       setResult({ tone: 'success', text: 'Saved to Git.' })
-    } catch (failure) { setResult({ tone: 'error', text: failure instanceof Error ? failure.message : String(failure) }) }
+    } catch (failure) { setResult({ tone: 'error', text: `${saved.length ? `Saved to Git: ${saved.join(' and ')}. Not saved, still shown here: the rest — ` : ''}${failure instanceof Error ? failure.message : String(failure)}` }) }
     finally { setBusy(false) }
   }
   const discard = () => { setShared(null); setPersonal(null); epicSetup.setDraft(null); setResult(null) }

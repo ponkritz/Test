@@ -24,7 +24,7 @@ import { Modal, Notice } from './ui'
 // all assigned to the person chosen, in the PI / Sprint chosen; a background job.
 export function IoccBulkCreate({ stream, releases, azure, featureSetup, featureTitle, featureMatch, onClose }: { stream: string; releases: ReleaseEntry[]; azure: AzureWorkspace; featureSetup?: FeatureSetups | null; featureTitle: (release: ReleaseEntry) => string; featureMatch: (release: ReleaseEntry) => BoardHit | undefined; onClose: () => void }) {
   const epicId = useBulkEpic(stream).epicId ?? 0
-  const unlinked = epicId ? chooseSetup(featureSetup, epicId, true).setup : undefined
+  const chosen = epicId ? chooseSetup(featureSetup, epicId, true) : {}, unlinked = chosen.setup, fromAllEpics = chosen.source === 'defaults'
   const epicFile = useEpicSetupFile()
   // STT-02: stories linked to a User Story template take its current title and description.
   const setup = withLinkedStories(unlinked, epicFile?.storyTemplates)
@@ -95,7 +95,7 @@ export function IoccBulkCreate({ stream, releases, azure, featureSetup, featureT
     <div className="dp-bulk">
       <AssignAll id="iocc-bulk-people" person={person} email={email} people={people} onChange={setPerson} />
       <SprintPick pairs={pairs} value={choice} onPick={setChoice} />
-      <p className="muted">Under Epic #{epicId}{epic ? ` “${epic.title}”` : ''}: each Feature gets {setup ? <>the DoD and User Stories of the {classes.label} chosen on its row (Admin → Feature setup → Epic #{epicId}; a value without its own set uses the Epic’s default)</> : <>Digital Platform's built-in Release / PU sets (Epic #{epicId || '—'} has no Feature setup)</>}, its Time Writing story and month Task, all assigned to that person.</p>
+      <p className="muted">Under Epic #{epicId}{epic ? ` “${epic.title}”` : ''}: each Feature gets {setup ? <>the DoD and User Stories of the {classes.label} chosen on its row (Admin → Feature setup → Epic #{epicId}; a value without its own set uses the Epic’s default{fromAllEpics ? '; this Epic has no setup of its own: All Epics is used' : ''})</> : <>nothing yet: Epic #{epicId || '—'} has no Feature setup, so no release can be created (Admin → Feature setup)</>}, its Time Writing story and month Task, all assigned to that person.</p>
       <div className="azure-table modal-scroll"><table aria-label={`${streamLabel(stream)} releases to create`}>
         <thead><tr><th scope="col">Release name</th><th scope="col">Version</th>{classes.values.length > 0 && <th scope="col">{classes.label}</th>}<th scope="col">Feature title</th><th scope="col">User Stories</th><th scope="col">Assigned to</th><th scope="col">Result</th></tr></thead>
         <tbody>{plan.map((line) => <tr key={line.release.key} className={line.skip ? 'muted' : undefined}>

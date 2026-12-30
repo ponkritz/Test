@@ -766,7 +766,7 @@ label:has(> :is(input:not([type="radio"],[type="checkbox"]),select,textarea)[req
 kbd{font-size:11px;border:1px solid var(--accent-line);border-radius:4px;padding:0 4px}
 /* BKL-30: Continue at the end of a New Feature section */
 /* CON-97: Setup per Epic — one screen per Epic */
-.efe{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;padding-bottom:72px}
+.efe{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
 .efe-epics{flex:1 1 240px;max-width:320px;display:flex;flex-direction:column;gap:4px;background:var(--surface,#fff);border:1px solid var(--accent-line);border-radius:12px;padding:12px}
 .efe-epics label{display:flex;flex-direction:column;gap:4px;font-size:12px;padding:0 4px 8px}
 .efe-epic{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid transparent;background:transparent;color:inherit;text-align:left;cursor:pointer}
@@ -778,7 +778,7 @@ kbd{font-size:11px;border:1px solid var(--accent-line);border-radius:4px;padding
 .efe-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.efe-head h2{margin:0}
 .efe-switch{display:inline-flex;align-items:center;gap:10px;background:none;border:0;color:inherit;font:inherit;font-size:14px;min-height:44px;cursor:pointer;padding:0}
 .efe-switch:disabled{opacity:.55;cursor:not-allowed}
-.efe-track{width:40px;height:24px;border-radius:12px;background:#9aa1ad;position:relative;flex:none;display:inline-block}
+.efe-track{width:40px;height:24px;border-radius:12px;background:var(--field-border);position:relative;flex:none;display:inline-block}
 .efe-track[data-on=true]{background:var(--accent,#3730a3)}
 .efe-track span{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
 .efe-track[data-on=true] span{left:19px}
@@ -805,9 +805,9 @@ kbd{font-size:11px;border:1px solid var(--accent-line);border-radius:4px;padding
 .efe-add{align-self:flex-start}
 .efe-tabs{display:flex;gap:6px;flex-wrap:wrap}
 .efe-tabs button{min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--accent-line);background:transparent;color:inherit;cursor:pointer}
-.efe-tabs button[aria-selected=true]{background:var(--accent,#3730a3);color:#fff;border-color:transparent}
+.efe-tabs button[aria-selected=true]{background:var(--accent-soft);color:var(--accent-text);border-color:var(--accent-text);font-weight:600}
 .efe-copy-list{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0}
-.efe-savebar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;padding:10px 24px;background:var(--surface,#fff);border-top:1px solid var(--accent-line);box-shadow:0 -4px 16px rgba(20,20,40,.08)}
+.efe-savebar{position:sticky;bottom:0;z-index:14;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;padding:10px 24px;background:var(--surface,#fff);border-top:1px solid var(--accent-line);box-shadow:0 -4px 16px rgba(20,20,40,.08)}
 .efe-savebar span{flex:1 1 240px}
 /* BKL-31 / BKL-32: Start date, the months of the Time Writing Tasks, and the hours asked per month. */
 .nf-month-hours{border-collapse:collapse;width:100%;max-width:560px;font-size:13px}

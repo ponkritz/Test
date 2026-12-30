@@ -12,8 +12,9 @@ export function useDpCreateContext(featureSetup: FeatureSetups | null | undefine
   // STR-25: a copy of DP uses its own bulk creation Epic.
   const epicId = useBulkEpic(useDpStream()).epicId ?? 0
   const epicFile = useEpicSetupFile()
-  const setup = withLinkedStories(chooseSetup(featureSetup, epicId, true).setup, epicFile?.storyTemplates)
+  const chosen = chooseSetup(featureSetup, epicId, true)
+  const setup = withLinkedStories(chosen.setup, epicFile?.storyTemplates)
   const epicFields = epicFieldsFor(epicFile, epicId)
   const dateColumns = useDpBulkDates()
-  return { epicId, setup, classes: classificationOf(epicFile, epicId), ...(epicFields ? { epicFields } : {}), dateColumns }
+  return { epicId, ...(chosen.source === 'defaults' ? { fromAllEpics: true } : {}), setup, classes: classificationOf(epicFile, epicId), ...(epicFields ? { epicFields } : {}), dateColumns }
 }

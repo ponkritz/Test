@@ -237,7 +237,7 @@ const titleSlide = (meeting: Meeting): Slide[] => {
   const metaHtml = meta.length ? `<dl class="title-meta">${meta.map(([label, value]) => `<div><dt>${label}</dt><dd class="${clampClass(1)}"${titleAttr(value, wrapLines(value, contentWidth - 120, 18) > 1)}>${text(value)}</dd></div>`).join('')}</dl>\n` : ''
   return [{ kind: 'title', eyebrow: 'PI REVIEW', title: meetingSlideTitle(meeting), ...(page ? { titlePage: { org: titleField(meeting, 'orgName'), name: titleField(meeting, 'piTitle') } } : {}), body: `${subtitle ? clamped('lead subtitle', subtitle, 2, 20) : ''}${qms ? clamped('lead qms', qms, 2, 20) : ''}${metaHtml}${conducted ? clamped('lead conducted-by', conducted, 1, 20) : ''}
 ${clamped('', `A snapshot of the PI reviews at that moment: it does not update. Only the comments headed “Feature Review for ${meeting.pi}” and written on or after ${formatDate(meeting.start)} (when PI Review starts) count.`, 3, 15)}${meeting.uncheckedMoves ? clamped('warning', uncheckedText(meeting.uncheckedMoves), 2, 15) : ''}${unread ? clamped('warning', `${plural(unread, 'Discussion was', 'Discussions were')} not read when it was built: ${unread === 1 ? 'that Feature is' : 'those Features are'} listed as not reviewed.`, 2, 15) : ''}
-${clamped('muted', 'Keys: → or Space next, ← back, Home first, End last, O the slide overview. Print: one 16:9 slide a page.', 2, 15)}` }]
+${clamped('muted keys', 'Keys: → or Space next, ← back, Home first, End last, O the slide overview. Print: one 16:9 slide a page.', 2, 15)}` }]
 }
 // PIR-203: whether a kind is in this deck — in its kinds (a scoped Review only its own), not hidden in the setup unless
 // shown again for this PI in Conduct (a person's section for the sections per person), and not hidden there as a whole.

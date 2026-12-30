@@ -136,7 +136,9 @@ function cleanClassSets(input: unknown): Record<string, ReleaseTypeSetup> | unde
   }
   return Object.keys(sets).length ? sets : undefined
 }
-export function cleanSetup(input: Partial<Record<keyof EpicSetup, unknown>>): EpicSetup | null {
+export function cleanSetup(input: Partial<Record<keyof EpicSetup, unknown>> | null | undefined): EpicSetup | null {
+  // An entry that is no object (null) is skipped, not the whole file refused.
+  if (!input || typeof input !== 'object') return null
   const epicId = Number(input.epicId)
   if (!Number.isSafeInteger(epicId) || epicId < 1) return null
   const stories = cleanStories(input.stories)

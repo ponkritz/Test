@@ -18,7 +18,8 @@ import type { EpicSetup, StoryTemplate } from './featureSetup.ts'
 
 // The settings the plan reads (useDpCreateContext gives them): the DP bulk Epic and its setup (shared first, as bulk
 // has always used it), the Release Classification of its Epic setup and the date columns.
-export interface DpCreateContext { epicId: number; setup?: EpicSetup; classes: Classification; epicFields?: EpicFields; dateColumns: DpBulkDates }
+// fromAllEpics: the bulk Epic has no setup of its own, so All Epics is used (CON-97).
+export interface DpCreateContext { epicId: number; fromAllEpics?: boolean; setup?: EpicSetup; classes: Classification; epicFields?: EpicFields; dateColumns: DpBulkDates }
 
 // One line per DP row: the bulk plan (title, classification and its set, or why it is skipped), the Epic setup's fields (EPS-03), the dates and the Time Writing months.
 export function dpCreateLines(rows: AzureWorkItem[], context: DpCreateContext, options: { featureMatch: (row: AzureWorkItem) => BoardHit | undefined; classPicks?: Record<string, string>; fromStart: boolean; currentMonth: string }) {

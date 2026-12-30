@@ -201,6 +201,8 @@ test('TC-CON-39 / TC-CON-37 / TC-QV-27: a Windchill export lists its unique rele
   assert.match(csv, /Remote Diagnostics/)
   // CON-69: a cell that a spreadsheet would read as a formula is prefixed so that it stays text.
   await page.locator('input[type=file]').first().setInputFiles(fixture('windchill-formula.csv'))
+  // CON-108: the question names what is replaced.
+  await page.getByRole('dialog', { name: /^Replace the results of/ }).getByRole('button', { name: 'Replace results', exact: true }).click()
   await page.locator('.notice, .panel', { hasText: /windchill-formula/ }).first().waitFor().catch(() => {})
   // VIEW-01, QV-62: the imported rows are on the "Source data" tab, not below the releases.
   assert.equal(await page.getByLabel(/^Search (?!the app)/).count(), 0, 'the raw rows are not shown on the Releases tab')
@@ -377,6 +379,7 @@ test('TC-CON-55 / TC-QV-28: an ECP setup named "ECP - Type 2" reads projects fro
   assert.equal(await page.getByRole('menu').count(), 0, 'Escape closes the menu')
   // The setup can be changed on the export's page: the 2nd folder gives the parent folder instead.
   await releases.getByLabel('Project details at').selectOption('2')
+  await page.getByRole('dialog', { name: 'Change how this export is read?' }).getByRole('button', { name: 'Save', exact: true }).click()
   body = await text(releases)
   assert.match(body, /Programs/)
   assert.doesNotMatch(body, /Patient Monitor ▸/)
@@ -1021,6 +1024,7 @@ test('TC-QV-44: the result of an action on a Release page — a Windchill import
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('menu', { name: 'Service Platform' }).getByRole('menuitem', { name: 'Upload latest export…' }).click()
   await (await chooser).setFiles(fixture('windchill-export.csv'))
+  await page.getByRole('dialog', { name: /^Replace the results of/ }).getByRole('button', { name: 'Replace results', exact: true }).click()
   await jobs.click()
   await panel.locator('li.job-done', { hasText: 'Import Windchill export · Service Platform' }).nth(1).waitFor()
   await panel.getByRole('button', { name: 'Close', exact: true }).click()

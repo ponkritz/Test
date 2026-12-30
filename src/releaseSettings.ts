@@ -11,7 +11,7 @@ import type { AppState, AzureWorkItem } from './domain'
 
 
 
-import { labelOf, modelStream, sitStream } from './streams.ts'
+import { currentStreamName, labelOf, modelStream, sameStream, sitStream } from './streams.ts'
 
 
 // NFR-08: split from releaseSource.ts (which re-exports it) so that the first script does not carry the release register.
@@ -44,8 +44,14 @@ export function streamPatterns(settings: unknown, stream: string): NamingPattern
   if (!settings || typeof settings !== 'object') return patternsFor(undefined, stream)
   let byStream = patternCache.get(settings)
   if (!byStream) { byStream = new Map(); patternCache.set(settings, byStream) }
-  if (!byStream.has(stream)) byStream.set(stream, patternsFor(normalizeReleaseSourceSettings(settings).namingPatterns, stream))
-  return byStream.get(stream)!
+  const kept = byStream.get(stream)
+  if (kept) return kept
+  const saved = normalizeReleaseSourceSettings(settings).namingPatterns
+  // Saved under an earlier name or other letter case of the stream (STR-06): still its patterns.
+  const under = saved && !Object.hasOwn(saved, stream) ? Object.keys(saved).find((name) => sameStream(currentStreamName(name), stream)) : undefined
+  const patterns = patternsFor(saved, under ?? stream)
+  byStream.set(stream, patterns)
+  return patterns
 }
 // Earlier settings (stream segment, release pattern) are no longer used and are dropped.
 export function normalizeReleaseSourceSettings(value: unknown): ReleaseSourceSettings {

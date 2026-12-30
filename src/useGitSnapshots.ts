@@ -164,11 +164,13 @@ export function useGitSnapshots({ store, isSample, config, token, writeCheck, re
       const digest = await windchillDigest(source)
       let digests: Record<string, string> = {}
       try { digests = JSON.parse(localStorage.getItem(digestKey) ?? '{}') as Record<string, string> } catch { digests = {} }
-      if (digests[id] === digest) { note(id, 'info', 'Unchanged since the last save to Git.'); return }
+      // The digest is of one repository, branch and folder: another one gets its own copy.
+      const scoped = `${target.owner}/${target.repo}@${target.branch}:${target.path}`
+      if (digests[id] === `${scoped}#${digest}`) { note(id, 'info', 'Unchanged since the last save to Git.'); return }
       note(id, 'info', 'Saving to Git…')
       const sha = await fileSha(target, token)
       await writeTextFile(target, token, `${JSON.stringify(windchillSnapshotFile(view, source))}\n`, sha, `Windchill ${view.name}: ${source.rows.length} results fetched ${formatDateTime(source.fetchedAt)}`)
-      try { localStorage.setItem(digestKey, JSON.stringify({ ...digests, [id]: digest })) } catch { /* next fetch commits again */ }
+      try { localStorage.setItem(digestKey, JSON.stringify({ ...digests, [id]: `${scoped}#${digest}` })) } catch { /* next fetch commits again */ }
       note(id, 'success', `Saved to Git (${target.path}).`)
     } catch (error) { note(id, 'error', `Not saved to Git: ${error instanceof Error ? error.message : String(error)}`) }
   }

@@ -9,7 +9,7 @@ import { type Discussion, commentsFrom, discussionOf, epicOf, latestComment, mov
 import { longRunning, meetingExec, releaseStreamsOf, piMonths, piSpanOf, scrumMastersForMeeting, teamInputs, type ExecFeature } from './piMeetingData.ts'
 import { spanMonths } from './piSpan.ts'
 import { featureTeams, storiesToRead, storyReadNote, storyReviews } from './piMeetingTeam.ts'
-import { defaultMeetingSettings, leaveOutGeneral } from './piMeetingSettings.ts'
+import { defaultMeetingSettings, leaveOutGeneral, withCurrentStreams } from './piMeetingSettings.ts'
 import { meetingReleaseInputs, meetingStreamEpics } from './piMeetingSources.ts'
 import { piName } from './myWork.ts'
 import { meetingOwners, streamOwners } from './epicOwners.ts'
@@ -120,7 +120,7 @@ export function prepareMeeting({ pi, rows, setup, start, config, pat, readBlocke
   const snapshot = scoped ? rows.filter((row) => inScope(scope, row.item, row.epic?.id)) : [...rows], builtBy = viewer.env?.name?.trim() || 'Unknown'
   // PIR-51…PIR-57: the executive inputs at the click — the previous PI's Features, the long-running candidates (PIR-85:
   // by months, so also without the PI's dates).
-  const settings = setup.meeting ?? defaultMeetingSettings(), today = utcDay(at), ctx = context
+  const settings = withCurrentStreams(setup.meeting ?? defaultMeetingSettings()), today = utcDay(at), ctx = context
   const pis = ctx ? piOptions(ctx.iterations ?? [], ctx.items) : []
   const here = pis.findIndex((entry) => samePiName(entry, name))
   const previousPath = !scoped && here >= 0 ? pis[here + 1] : undefined

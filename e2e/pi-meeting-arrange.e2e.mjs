@@ -322,9 +322,12 @@ test('TC-PIR-247: the Scrum Master steps through the meeting on screen with the 
   await at(3)
   await page.keyboard.press('PageUp')
   await at(2)
-  // A key pressed on a control inside the stage (Next) is the control's, not a slide change.
+  // The keys also work from the buttons of the viewer.
   await dialog.getByRole('button', { name: 'Next', exact: true }).focus()
   await page.keyboard.press('End')
+  await at(total)
+  await page.keyboard.press('Home')
+  await page.keyboard.press('ArrowRight')
   await at(2)
 
   // Conduct: the Summary and Ken Ito's slide (his Learnings and Struggles, PIR-203) hidden and Rita Gomez's section —
