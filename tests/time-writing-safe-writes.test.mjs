@@ -102,7 +102,7 @@ test('ACT-03: no default hours for leave and training (TC-ACT-48)', () => {
   assert.equal(setupHours(setups, 900, 900), undefined, 'under the leave Epic nothing is planned that nobody typed')
   assert.equal(other, setupHours(setups, 5), 'another Epic keeps its default')
   const page = source('src/pages/MyActivitiesPage.tsx')
-  assert.match(page, /candidate\.leave \? undefined : setupHours\(/)
+  assert.match(page, /candidate\.leave \|\| edits\[row\.key\]\?\.planned !== undefined \? undefined : setupHours\(/)
   assert.doesNotMatch(page, /setupHours\(featureSetup, epicOf\(\w+(\.feature)?\)\?\.id\)/, 'every use names the leave Epic')
   for (const path of ['src/monthTaskAction.ts', 'src/components/MonthTasksDialog.tsx']) assert.match(source(path), /setupHours\(\w+, epic\?\.id, absenceEpicNow\(\)\)/)
 })
@@ -113,7 +113,7 @@ test('ACT-54: nothing is saved while the shared month locks and leave Epic are u
   assert.match(sharedSettingsWait({ connected: true, status: 'error' }, undefined), /could not be read/)
   assert.equal(sharedSettingsWait({ connected: true, status: 'error' }, { absenceEpicId: 900 }), '', 'the last copy of this browser counts')
   for (const status of ['synced', 'saving', 'empty']) assert.equal(sharedSettingsWait({ connected: true, status }, undefined), '')
-  assert.match(source('src/pages/MyActivitiesPage.tsx'), /const blocked = azure\.isSample \? '[^']*' : settingsWait \? settingsWait :/)
+  assert.match(source('src/pages/MyActivitiesPage.tsx'), /const blocked = [^\n]*? : azure\.isSample \? '[^']*' : settingsWait \? settingsWait :/)
   assert.match(source('src/AppPages.tsx'), /settingsWait=\{sharedSettingsWait\(git, store\.state\.capacitySettings\)\}/)
 })
 

@@ -43,6 +43,7 @@ export const teamCapacityActualStatuses = ['Actuals not completed', 'Overloaded'
 // date of Month locks, MON-07: by default the actuals lock day of the next month; locked early: closed), in UTC (NAV-51).
 // Before it the month is still being worked; after it the actuals can no longer be updated.
 export function actualsWindow(month: string, settings: LockSettings, now = new Date()) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return { from: '', until: '', open: false }
   const [year, index] = month.split('-').map(Number), last = new Date(Date.UTC(year, index, 0)).getUTCDate()
   const from = `${month}-${String(last - 6).padStart(2, '0')}`, until = actualsLockDate(settings, month)
   return { from, until, open: utcToday(now) >= from && !actualsLocked(settings, month, now) }
@@ -167,6 +168,8 @@ export function teamCapacity({ items: source, month, settings, people = [], now 
   // CAP-66: Stream is the one filter of the work hours — no Product owner filter (an old caller's
   // `owners` is not read).
   const keepsStream = (key: string) => matches(filter.streams, key)
+  // Per person: the work Tasks the Stream filter leaves out (the panel's “n of m tasks”).
+  const otherStreams = new Map<string, number>()
   const taskGroups = new Map(roster.map((person) => [person.name, [] as TeamCapacityTask[]]))
   const active = new Map(items.filter((entry) => entry.state.trim().toLowerCase() !== 'removed').map((entry) => [entry.key, entry]))
   const index = itemIndex(active.values())
@@ -194,7 +197,7 @@ export function teamCapacity({ items: source, month, settings, people = [], now 
     } else if (training || isNpraTask(task, chain, rules)) {
       kind = 'other'
     }
-    if (kind === 'work' && !keepsStream(epic?.key ?? 'unmapped')) continue
+    if (kind === 'work' && !keepsStream(epic?.key ?? 'unmapped')) { const person = task.assignedTo || feature?.assignedTo || 'Unassigned'; otherStreams.set(person, (otherStreams.get(person) ?? 0) + 1); continue }
     // CAP-79: an imported row's stand-in Epic or Feature (negative ID, HIS-05) has no ID to show; a real one keeps its ID.
     const realId = (entry?: AzureWorkItem) => entry && entry.id > 0 ? entry.id : undefined
     tasks.push({ id: task.id, key: task.key, title: task.title, url: historical ? '' : task.url, parentId: task.parentId,
@@ -234,7 +237,7 @@ export function teamCapacity({ items: source, month, settings, people = [], now 
     const actualsNotCompleted = actualsBehind(ownPlannedHours, ownActualHours, check.open, actualsBelow)
     const planStatus: TeamCapacityPlanStatus = capacityHours <= 0 ? 'No capacity' : planningNotCompleted ? 'Planning not completed' : bandStatus(planUtil, settings)
     const actualStatus: TeamCapacityActualStatus = capacityHours <= 0 ? 'No capacity' : actualsNotCompleted ? 'Actuals not completed' : bandStatus(actualUtil, settings)
-    return { ...person, monthOpen, grossHours, holidayHours, ptoHours, leaveHours, sharedHours, capacityHours, plannedHours, actualHours, adhocPlannedHours, adhocActualHours, remainingHours: capacityHours - plannedHours, ownPlannedHours, ownActualHours, planningNotCompleted, planStatus, actualStatus, tasks, history }
+    return { ...person, otherStreamTasks: otherStreams.get(person.name) ?? 0, monthOpen, grossHours, holidayHours, ptoHours, leaveHours, sharedHours, capacityHours, plannedHours, actualHours, adhocPlannedHours, adhocActualHours, remainingHours: capacityHours - plannedHours, ownPlannedHours, ownActualHours, planningNotCompleted, planStatus, actualStatus, tasks, history }
   }).filter((row) => matches(filter.planStatuses, row.planStatus) && matches(filter.actualStatuses, row.actualStatus))
   const totals = capacitySums(rows)
   return {
@@ -297,6 +300,7 @@ export function teamCapacityPeriod(input: Omit<TeamCapacityInput, 'month'>, slic
     const known = merged.get(row.name)
     const flagged = row.actualStatus === 'Actuals not completed'
     if (!known) { merged.set(row.name, { ...row, tasks: [...row.tasks], flagged }); continue }
+    known.otherStreamTasks += row.otherStreamTasks
     for (const key of summed) known[key] += row[key]
     known.employedDays += row.employedDays; known.tasks.push(...row.tasks); known.flagged ||= flagged; known.history ||= row.history; known.monthOpen ||= row.monthOpen
     // The latest month's region and role (People can change them between months).

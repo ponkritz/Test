@@ -159,7 +159,7 @@ export function TeamCapacityPage({ setMonth, canPickProfile = false, azure, stor
     { id: 'plan', label: 'Original estimate (h)', value: task => task.originalEstimate ?? '', align: 'right', groupable: false },
     { id: 'actual', label: 'Completed work (h)', value: task => task.completedWork ?? '', align: 'right', groupable: false },
   ]
-  if (!azure.items.length) return <Page actions={actions}>{tabsUi.notice}{withTabs(<EmptyState title="No work items yet." detail="Fetch the Time Writing data from Azure DevOps to see the team's capacity." />)}{tabsUi.dialogs}</Page>
+  if (!azure.items.length) return <Page actions={actions}>{tabsUi.notice}{withTabs(azure.busy ? <p className="muted" role="status">Reading the Time Writing data from Azure DevOps…</p> : <EmptyState title="No work items yet." detail="Fetch the Time Writing data from Azure DevOps to see the team's capacity." />)}{tabsUi.dialogs}</Page>
   const selected = filter.people?.length === 1 ? model.rows.find(row => row.name === filter.people?.[0]) : undefined
   const { totals } = model
   const teamAdhoc = adhocOf(model.adhocTotals)
@@ -237,7 +237,7 @@ export function TeamCapacityPage({ setMonth, canPickProfile = false, azure, stor
     </TablePanel>
     {/* PGB-39: the Insights over the rows above (with the table's filters). */}
     <BuiltinInsights page="teamcapacity" dataset={teamCapacityDataset(model.rows, periodName)} />
-    {selected && <TablePanel title={`${selected.name} · Time Writing`} detail={`Counted from ${countedFromText(selected)}`} count={`${selected.tasks.length} of ${selected.tasks.length} tasks`} info={`Original Estimate and Completed Work from the ${ranged ? `Tasks of ${periodName} (whole months only)` : `selected month's Tasks`}.${historicalUntil ? ` Before ${historicalUntil} these are imported Historical hours, without links.` : ''}`}>
+    {selected && <TablePanel title={`${selected.name} · Time Writing`} detail={`Counted from ${countedFromText(selected)}`} count={`${selected.tasks.length} of ${selected.tasks.length + selected.otherStreamTasks} tasks`} info={`Original Estimate and Completed Work from the ${ranged ? `Tasks of ${periodName} (whole months only)` : `selected month's Tasks`}.${historicalUntil ? ` Before ${historicalUntil} these are imported Historical hours, without links.` : ''}`}>
       <DataTable className="team-capacity-striped" id="team-capacity-person" columns={taskColumns} rows={selected.tasks} rowKey={task => task.key} exportName="Team member Time Writing" publishPeople={{ kind: 'one' }}
         groupFilter filterByColumn={false} groupTotals={tasks => { const sums = taskSums(tasks); return { plan: sums.originalEstimate ?? '', actual: sums.completedWork ?? '' } }} empty={`No Tasks in ${periodName}.`} />
     </TablePanel>}

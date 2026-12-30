@@ -215,14 +215,16 @@ export function RemoveTabDialog({ env, pages, tab, onClose }: { env: ToolValidat
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setBusy(true); setError('')
+    let removed = false
     try {
-      await env.store.save(removeTab(env.store.file, tab.pageId), `Tool Validations: remove the tab ${tab.name}${remove === 'delete' ? ' and delete its page' : ' (its page kept, hidden)'}`, `Tool Validations · remove the tab ${tab.name}`)
+      if (env.store.file.tabs.some((entry) => entry.pageId === tab.pageId)) await env.store.save(removeTab(env.store.file, tab.pageId), `Tool Validations: remove the tab ${tab.name}${remove === 'delete' ? ' and delete its page' : ' (its page kept, hidden)'}`, `Tool Validations · remove the tab ${tab.name}`)
+      removed = true
       const ids = pages.onDemand.pages.map((entry) => entry.id)
       if (remove === 'delete' && !deleting) {
         if (page) await pages.onDemand.remove(tab.pageId, `Pages & menu: delete the page ${tab.name} (a tab of Tool Validations)`)
-        const removed = dashboard ? await pages.git.removeDashboard(tab.pageId, `Pages & menu: remove the dashboard ${tab.name} (a tab of Tool Validations)`) : false
+        const blocksGone = dashboard ? await pages.git.removeDashboard(tab.pageId, `Pages & menu: remove the dashboard ${tab.name} (a tab of Tool Validations)`) : false
         if (pages.menu.layout.pages[tab.pageId]) await pages.menu.save(removePlacement(pages.menu.layout, tab.pageId), `Pages & menu: remove the page ${tab.name}`)
-        recordJob(`pages:${tab.pageId}`, `Delete page · ${tab.name}`, { text: `Deleted ${path}${removed ? ` and ${blocks}` : ''}; its history stays in GitHub.` })
+        recordJob(`pages:${tab.pageId}`, `Delete page · ${tab.name}`, { text: `Deleted ${path}${blocksGone ? ` and ${blocks}` : ''}; its history stays in GitHub.` })
       } else if (page) {
         // Kept, hidden; TVL-25: the co-owners the list wrote to the page are taken off (those added by hand stay).
         const hidden = isHidden(pages.menu.layout, tab.pageId) ? pages.menu.layout : setHidden(pages.menu.layout, tab.pageId, true, ids)
@@ -230,7 +232,10 @@ export function RemoveTabDialog({ env, pages, tab, onClose }: { env: ToolValidat
         if (serializeMenuLayout(next) !== serializeMenuLayout(pages.menu.layout)) await pages.menu.save(next, `Pages & menu: hide the page ${tab.name} (its tab removed from Tool Validations; the list's co-owners taken off it)`)
       }
       onClose()
-    } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); setBusy(false) }
+    } catch (failure) {
+      const reason = failure instanceof Error ? failure.message : String(failure)
+      setError(removed ? `The tab is removed, but its page could not be ${remove === 'delete' ? 'deleted' : 'hidden'}: ${reason} Try again here, or change the page in Admin → Pages & menu.` : reason); setBusy(false)
+    }
   }
   return <Modal title={`Remove the tab ${tab.name}`} eyebrow="TOOL VALIDATIONS · TABS" onClose={() => { if (!busy) onClose() }}>
     <form onSubmit={(event) => void submit(event)}>

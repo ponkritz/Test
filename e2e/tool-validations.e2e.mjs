@@ -186,7 +186,7 @@ test('TC-TVL-07: the Tool Owner maps the Tool Validations query — its tools la
   assert.equal(await page.getByRole('tabpanel').locator('.panel').count(), 1, 'only the expiry table on the Expiry list tab')
   assert.equal(await master.count(), 0, 'the master list is not on this tab')
   assert.deepEqual([await panelTitled(page, 'Sources').count(), await panelTitled(page, 'Team settings').count()], [0, 0], 'Sources and Team settings are on Setup')
-  assert.equal(await page.getByLabel('Days ahead').count(), 1, 'the window N on the Expiry list tab')
+  assert.equal(await page.getByLabel('Expiring in the next (days)').count(), 1, 'the window N on the Expiry list tab')
   // TVL-64: no tiles above the table — the counts are on the Status filter and in the panel's ⓘ; the window is on the table's line.
   assert.equal(await page.getByRole('tabpanel').locator('.metric-grid').count(), 0, 'no tiles on the Expiry list tab')
   assert.deepEqual(await statusCounts(expiry), ['All', 'Overdue (1)', 'Due soon (1)', 'No due date (1)'])
@@ -221,7 +221,7 @@ test('TC-TVL-07: the Tool Owner maps the Tool Validations query — its tools la
   assert.equal(await left(expiry.locator('.filter-bar-fold')), await left(expiry.locator('.panel-heading h2')), 'the fold button lines up with the title')
 
   // TVL-09: my own window — 10 days drops Minitab; Use the team default brings it back.
-  const window = page.getByLabel('Days ahead')
+  const window = page.getByLabel('Expiring in the next (days)')
   await window.fill('10')
   await expiry.getByRole('button', { name: 'Due soon (0)' }).waitFor()
   assert.equal((await rowsOf(expiry)).length, 2)
@@ -242,7 +242,7 @@ test('TC-TVL-07: the Tool Owner maps the Tool Validations query — its tools la
   await tabs.getByRole('tab', { name: 'Master list' }).click()
   await master.locator('tbody tr').first().waitFor()
   assert.equal(await page.getByRole('tabpanel').locator('.panel').count(), 1, 'only the master list on the Master list tab')
-  assert.deepEqual([await expiry.count(), await page.getByRole('tabpanel').locator('.metric-grid').count(), await page.getByLabel('Days ahead').count()], [0, 0, 0], 'no expiry table, no tiles, no window N on the Master list tab')
+  assert.deepEqual([await expiry.count(), await page.getByRole('tabpanel').locator('.metric-grid').count(), await page.getByLabel('Expiring in the next (days)').count()], [0, 0, 0], 'no expiry table, no tiles, no window N on the Master list tab')
   await lineUp(master)
 
   // TVL-14: the Tool List [TFS] tab — the query's rows, no Releases table, no expiry view.
@@ -250,7 +250,7 @@ test('TC-TVL-07: the Tool Owner maps the Tool Validations query — its tools la
   await panelTitled(page, 'Tool List \\[TFS\\]').locator('tbody tr').first().waitFor()
   assert.equal(await text(panelTitled(page, 'Tool List \\[TFS\\]').locator('.record-count').first()), '5 rows')
   assert.equal(await panelTitled(page, 'Releases').count(), 0, 'no Releases table')
-  assert.equal(await page.getByLabel('Days ahead').count(), 0)
+  assert.equal(await page.getByLabel('Expiring in the next (days)').count(), 0)
   await shot(page, 'tool-list-tfs')
   // TVL-53: Table (first) | Source — the Source sub tab has Edit mapping… and no Merge / Remove….
   const sub = viewSwitch(page)
@@ -279,7 +279,7 @@ test('TC-TVL-07: the Tool Owner maps the Tool Validations query — its tools la
   await tabs.getByRole('tab', { name: 'Setup' }).click()
   await panelTitled(page, 'Team settings').waitFor()
   assert.equal(await panelTitled(page, 'Sources').count(), 1, 'Sources on Setup')
-  assert.deepEqual([await panelTitled(page, 'Master list').count(), await page.getByLabel('Days ahead').count()], [0, 0])
+  assert.deepEqual([await panelTitled(page, 'Master list').count(), await page.getByLabel('Expiring in the next (days)').count()], [0, 0])
   assert.ok((await panelTitled(page, 'Sources').boundingBox()).y < (await panelTitled(page, 'Team settings').boundingBox()).y, 'Sources, then Team settings')
   await shot(page, 'setup')
   await panelTitled(page, 'Team settings').getByRole('button', { name: 'Edit…' }).click()
@@ -421,7 +421,7 @@ test('TC-TVL-06: a Team Member reads the master list and the expiry view — eve
   const tint = async (row) => /\btvl-hl-(\w+)/.exec((await row.getAttribute('class')) ?? '')?.[1] ?? ''
   assert.deepEqual([await tint(expiry.locator('tbody tr', { hasText: 'SAS' })), await tint(expiry.locator('tbody tr').filter({ has: page.getByRole('cell', { name: 'R', exact: true }) }))], ['red', 'amber'])
   // TVL-09: anyone keeps a window of their own.
-  await page.getByLabel('Days ahead').fill('20')
+  await page.getByLabel('Expiring in the next (days)').fill('20')
   await expiry.getByRole('button', { name: 'Due soon (1)' }).waitFor()
   assert.deepEqual((await rowsOf(expiry)).map((row) => /^(Overdue|Due soon) (\S+)/.exec(row)?.slice(1).join(' ')), ['Overdue SAS', 'Overdue LabVIEW', 'Due soon R'], 'R (due in about 10 days, default) stays; Excel Validator (40 days) drops')
   assert.equal(await page.getByRole('button', { name: 'Use the team default (45)' }).isDisabled(), false)
@@ -450,7 +450,7 @@ test('TC-TVL-06: a Team Member reads the master list and the expiry view — eve
   await master.getByRole('button', { name: 'Reset filters' }).click()
   assert.ok(await master.getByRole('button', { name: 'Edit', exact: true }).first().isDisabled())
   assert.ok(await master.getByRole('button', { name: 'Remove' }).first().isDisabled())
-  assert.deepEqual([await panelTitled(page, 'Sources').count(), await panelTitled(page, 'Team settings').count(), await panelTitled(page, 'Validation expiry').count(), await page.getByLabel('Days ahead').count()], [0, 0, 0, 0], 'only the master list on the Master list tab')
+  assert.deepEqual([await panelTitled(page, 'Sources').count(), await panelTitled(page, 'Team settings').count(), await panelTitled(page, 'Validation expiry').count(), await page.getByLabel('Expiring in the next (days)').count()], [0, 0, 0, 0], 'only the master list on the Master list tab')
   await shot(page, 'read-only')
   // TVL-11, TVL-14: Setup read only — Sources and Team settings shown, every button disabled with the reason.
   await tabs.getByRole('tab', { name: 'Setup' }).click()

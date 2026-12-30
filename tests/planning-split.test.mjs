@@ -209,7 +209,7 @@ test('TC-SET-50: capacity values read from Git that are not valid are named with
   const rows = (list) => list.map((entry) => [entry.label, entry.stored, entry.used])
   assert.deepEqual(rows(replacedCapacityValues(wrong)), expected)
   assert.deepEqual(replacedCapacityValues(state.capacitySettings), []); assert.deepEqual(replacedCapacityValues({}), [], 'a missing value is an older file, not a wrong one'); assert.deepEqual(replacedCapacityValues(undefined), [])
-  assert.deepEqual(rows(replacedCapacityValues({ hoursPerDay: '7.5', defaultJoinedOn: '2026-13-01', npraHoursPerMonth: null })), [['NPRA maximum (h)', 'null', '0'], ['Time tracking started', '2026-13-01', '2026-05-01']], 'a number kept as text is valid')
+  assert.deepEqual(rows(replacedCapacityValues({ hoursPerDay: '7.5', defaultJoinedOn: '2026-13-01', npraHoursPerMonth: null })), [['NPRA maximum (h)', 'null', '20'], ['Time tracking started', '2026-13-01', '2026-05-01']], 'a number kept as text is valid')
   assert.equal(replacedText(replacedCapacityValues({ hoursPerDay: 0 })), 'Funded hours per day: 0 is not valid, 8 is used')
   const parts = fakeGitHub({ files: { 'setup/capacity.json': JSON.stringify({ schema: 1, part: 'capacity', capacitySettings: wrong }) } })
   assert.deepEqual(rows((await readPlanning(config, 'token', parts.fetch)).replaced), expected)

@@ -20,7 +20,7 @@ export const emptyStoryHours = (): StoryHoursFile => ({ schema: 1, kind: storyHo
 const record = (value: unknown): Record<string, unknown> | null => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null
 const clean = (value: unknown, max: number) => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : ''
 const who = (value: unknown) => { const text = clean(value, 120); return !text ? 'unknown' : text.includes('@') ? 'someone' : text }
-const isoTime = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : new Date(0).toISOString()
+const isoTime = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : ''
 const featureKey = /^[1-9]\d{0,9}$/
 
 // The strict reader: anything that is not the file is refused as a whole with the reason (the setting in use stays as it

@@ -14,6 +14,7 @@ import { isAdhocTask } from '../workItemEdit'
 import { Modal, Notice, WriteBlocked } from './ui'
 import { PersonPicker } from './PersonPicker'
 import { askConfirm } from '../confirm'
+import { plainDecimal } from '../capacity'
 
 // BKL-34 "＋ Time Writing Task": the months to add a Time Writing Task for — the month in the header first — each with
 // its hours (Original Estimate; Completed Work for a month not in the future), "＋ Add month" for the next one, any month
@@ -27,7 +28,7 @@ const nextKey = (key: string) => { const [year, month] = key.split('-').map(Numb
 
 export function MonthTasksDialog({ item, items, config, pat, me, canChoose = false, month, featureSetup, onDone, onFailed, onClose }: { item: AzureWorkItem; items: AzureWorkItem[]; config: AzureConfig; pat: string; me: string; canChoose?: boolean; month?: string; featureSetup?: FeatureSetups | null; onDone: (text: string, changed: AzureWorkItem[]) => void; onFailed?: (text: string, changed: AzureWorkItem[]) => void; onClose: () => void }) {
   const todayLabel = utcMonthLabel()
-  const start = month && /^\d{4}-\d{2}$/.test(month) ? month : monthKeyOfLabel(todayLabel) ?? ''
+  const start = month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : monthKeyOfLabel(todayLabel) ?? ''
   const [rows, setRows] = useState<Row[]>([{ key: start, plan: '', done: '' }])
   const [error, setError] = useState('')
   // CON-102: the hours need "Enter planned and actual hours"; without it the Tasks can still be created, without hours.
@@ -61,10 +62,10 @@ export function MonthTasksDialog({ item, items, config, pat, me, canChoose = fal
 
   async function save() {
     if (!feature) { setError(`#${item.id} has no Feature above it to hold a Time Writing Task.`); return }
-    if (rows.some((row) => !/^\d{4}-\d{2}$/.test(row.key))) { setError('Choose a month for every row.'); return }
+    if (rows.some((row) => !/^\d{4}-(0[1-9]|1[0-2])$/.test(row.key))) { setError('Choose a month for every row.'); return }
     if (duplicate) { setError(`${monthLabelOfKey(duplicate)} is listed twice.`); return }
     if (!assignee) { setError('Choose who the Time Writing Tasks are assigned to.'); return }
-    const hours = (value: string, what: string) => { if (!value.trim()) return undefined; const number = Number(value); if (!Number.isFinite(number) || number < 0 || number > 1000000) throw new Error(`${what} must be a number from 0 to 1,000,000.`); return number }
+    const hours = (value: string, what: string) => { if (!value.trim()) return undefined; const number = plainDecimal(value); if (!Number.isFinite(number) || number < 0 || number > 1000000) throw new Error(`${what} must be a number from 0 to 1,000,000.`); return number }
     let entries
     // MON-26: an estimate typed before a month's existing Task was found locked is not sent (the field is disabled).
     const planOf = (row: Row) => { const task = mine.get(row.key); return task && (adhocAfterLock(monthLabelOfKey(row.key)) || isAdhocTask(task.tags)) ? '' : row.plan }

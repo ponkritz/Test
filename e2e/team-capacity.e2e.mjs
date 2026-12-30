@@ -450,7 +450,7 @@ test('TC-CAP-50: Team Capacity fits the window at 1280 and 1920 px, with even ti
     assert.equal(samPlan.color, await token('danger'), `${scheme}: over in the danger colour`)
     assert.equal(adaPlan.cls, 'util util-spare', `${scheme}: Ada's plan utilization is under the band`)
     assert.match(adaPlan.text, /^↓ \d+\.\d$/)
-    assert.equal(adaPlan.color, await token('viz-series-1'), `${scheme}: spare in the series blue`)
+    assert.equal(adaPlan.color, await token('link'), `${scheme}: spare in the readable blue`)
     const hint = await tone(tile(page, 'Planned work (h)').locator('small .util'))
     assert.match(hint.cls, /^util util-(over|balanced|spare)$/, 'the tile hint is a utilization in its band')
     assert.equal(hint.color, await token(hint.cls.endsWith('over') ? 'danger' : hint.cls.endsWith('spare') ? 'viz-series-1' : 'success'), `${scheme}: the tile hint keeps its band colour`)

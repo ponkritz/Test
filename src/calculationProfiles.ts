@@ -286,6 +286,16 @@ function normalizeFormulaFigures(raw: unknown): FormulaFigureSet | undefined {
   const side = (from: Record<string, unknown>) => Object.fromEntries(formulaFigures.map(([figure]) => [figure, num(from[figure])])) as FigureValues
   return { actual: side(sides.actual), planned: side(sides.planned) }
 }
+// The months whose active lock holds a figure that is there but is not a number (read as 0): named in Admin (SET-81).
+export function damagedLocks(value: unknown): { month: string; count: number }[] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return []
+  return Object.entries(value as Record<string, unknown>).flatMap(([month, list]) => {
+    const last = (Array.isArray(list) ? list.at(-1) : undefined) as { people?: unknown; unlockedOn?: unknown } | null | undefined
+    if (!last || last.unlockedOn || !Array.isArray(last.people)) return []
+    const count = last.people.reduce((sum: number, person: unknown) => sum + numberKeys.filter((key) => { const stored = (person as Record<string, unknown> | null)?.[key]; return stored !== undefined && (typeof stored !== 'number' || !Number.isFinite(stored)) }).length, 0)
+    return count ? [{ month, count }] : []
+  })
+}
 function normalizeLockedPerson(raw: unknown): LockedPerson | null {
   if (!raw || typeof raw !== 'object') return null
   const entry = raw as Record<string, unknown>

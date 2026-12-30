@@ -472,7 +472,7 @@ test('ACT-50: after Discard changes a row of the running save that fails keeps n
   assert.match(page, /const discardTyped = useCallback\(\(\) => \{ setHours\(\{\}\); setTicked\(\{\}\); setNewHours\(\{\}\); setClosing\(\{\}\); setCloseMode\(false\) \}, \[\]\)/)
   // The result: the job returns the text that names each failed row with its reason, and says that it failed …
   assert.match(saveAll, /const text = `\$\{created\} activit\$\{created === 1 \? 'y' : 'ies'\} added, \$\{saved\} updated for \$\{label\}\.\$\{notes\.map\(\(note\) => ` \$\{note\}`\)\.join\(''\)\}\$\{failed\.length \? ` \$\{failed\.length\} failed — \$\{failed\.join\(' · '\)\}` : ''\}`/)
-  assert.match(saveAll, /return \{ text, failed: failed\.length > 0 \}/)
+  assert.match(saveAll, /const problems = failed\.length \+ unconfirmed > 0[\s\S]*return \{ text, failed: problems \}/)
   assert.match(saveAll, /failed\.push\(`#\$\{task\.id\}: \$\{failure instanceof Error \? failure\.message : 'failed'\}`\)/)
   // … which does not depend on the page still being shown: the text is built from the job's own lists, not from state.
   const job = saveAll.slice(saveAll.indexOf("runInBackground('activities:save'"))

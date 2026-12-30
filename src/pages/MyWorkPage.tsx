@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { DataTable } from '../components/DataTable'
 import { MonthTasksDialog } from '../components/MonthTasksDialog'
 import { CloseItemsDialog } from '../components/CloseItemsDialog'
 import { closeChosen, closeTree, storyCloseRows, type CloseRow, type closeSelection } from '../closeList'
 type CloseSelection = ReturnType<typeof closeSelection>
 import { EmptyState, Metric, Metrics, Notice, Page, Pill, TablePanel, WriteBlocked, type Tone } from '../components/ui'
+import { monthName } from '../format'
 import { useWriteBlock } from '../useCan'
 import { utcMonthLabel, updateAzureWorkItem } from '../azureDevOps'
 import { capacityContext } from '../capacity'
@@ -34,6 +35,9 @@ export function MyWorkPage({ azure, store, my, month: headerMonth, onOpenActivit
   // SET-46: the item ⚙ of a tile / panel whose figure a shared setting drives (null without the right, SET-53).
   const gear = useSettingGear()
   const [busy, setBusy] = useState('')
+  // A closed row is gone, and the focus with it: after the job the focus goes to the search field of the list then.
+  const wasBusy = useRef(false)
+  useEffect(() => { if (wasBusy.current && !busy && document.activeElement === document.body) document.querySelector<HTMLInputElement>('.my-work-search input')?.focus(); wasBusy.current = Boolean(busy) }, [busy])
   // CON-102: every button that changes Azure DevOps is disabled when the viewer lacks its permission (one line says why).
   const write = useWriteBlock()
   const [log, setLog] = useState<Log[]>([])
@@ -56,7 +60,8 @@ export function MyWorkPage({ azure, store, my, month: headerMonth, onOpenActivit
   const meEmail = (assign?.me || azure.creatorEmail).trim().toLowerCase()
   const toggle = (key: string) => setExpanded((current) => current.includes(key) ? current.filter((entry) => entry !== key) : [...current, key])
   const { config, pat } = azure
-  const month = utcMonthLabel()
+  // The month chosen in the app: the tile, the Month Tasks pop-up and Time Writing show the same one.
+  const month = headerMonth ? monthName(headerMonth) : utcMonthLabel()
   const capacitySettings = capacityContext(store.state), absenceEpicId = capacitySettings.absenceEpicId
   // ATM-34: work under the Team Holidays and Training Epic — its Feature is the person's permanent container of leave
   // and training: no Close Feature, Complete children or ＋ Time Writing Task there, and a training User Story closes alone.
@@ -71,6 +76,7 @@ export function MyWorkPage({ azure, store, my, month: headerMonth, onOpenActivit
   const counts: Record<string, number> = bucketCounts(pending, storyIds)
   const candidates = my.known ? monthTaskCandidates(azure.items, my.me, month, absenceEpicId, capacitySettings) : []
   const missing = candidates.filter((row) => row.status === 'needs-task' || row.status === 'needs-story')
+  const covered = candidates.filter((row) => row.status === 'exists')
   const sharedMissing = missing.filter((row) => row.shared)
   const note = (entry: Log) => setLog((current) => [entry, ...current].slice(0, 8))
   const noteFollowUp = (result: FollowUpResult, apply: (closed: AzureWorkItem[]) => void) => {
@@ -106,7 +112,7 @@ export function MyWorkPage({ azure, store, my, month: headerMonth, onOpenActivit
       if (rows.length) { setCloseAsk({ item, rows }); return }
     }
     if (blocked || !config) return
-    if (!(await askConfirm({ eyebrow: 'AZURE DEVOPS WRITE', title: `${state === 'Active' ? 'Set' : 'Close'} #${item.id}${state === 'Active' ? ' to Active' : ''}?`, body: `${item.workItemType} #${item.id} “${item.title}”: its State is set to ${state} in Azure DevOps.`, action: state === 'Active' ? 'Set to Active' : `Close ${item.workItemType}` }))) return
+    if (!(await askConfirm({ eyebrow: 'AZURE DEVOPS WRITE', title: `${state === 'Active' ? 'Set' : 'Close'} #${item.id}${state === 'Active' ? ' to Active' : ''}?`, body: `${item.workItemType} #${item.id} “${item.title}”${my.me.email === my.self.me.email && my.me.name === my.self.me.name ? '' : `, assigned to ${my.me.name ?? my.me.email}`}: its State is set to ${state} in Azure DevOps.`, action: state === 'Active' ? 'Set to Active' : `Close ${item.workItemType}` }))) return
     setBusy(`state-${item.id}`)
     // SPD-09: when only this item was written (read back and merged above) nothing is fetched again. SPD-10: the whole
     // backlog is refreshed from Azure when a Feature was set to Active with it, related items were closed or a write failed.
@@ -134,7 +140,7 @@ export function MyWorkPage({ azure, store, my, month: headerMonth, onOpenActivit
           <Metric label="Pending work" value={pending.length} hint="New or active items assigned to you" />
           <Metric label="Features" value={counts.Feature ?? 0} hint={`${counts['User Story'] ?? 0} stories · ${counts[timeWritingBucket] ?? 0} Auto Time Writing US · ${counts.Bug ?? 0} bugs`} />
           <Metric label="Tasks" value={counts.Task ?? 0} hint="Including Time Writing tasks" />
-          <Metric label={`${month} tasks missing`} setting={gear('tasksMissing')} value={missing.length} hint={<>{candidates.length - missing.length} of {candidates.length} Features covered · <button type="button" className="text-button" onClick={onOpenActivities}>Time Writing →</button></>} tone={missing.length ? 'negative' : undefined} />
+          <Metric label={`${month} tasks missing`} setting={gear('tasksMissing')} value={missing.length} hint={<>{covered.length} of {candidates.length} Features covered · <button type="button" className="text-button" onClick={onOpenActivities}>Time Writing →</button></>} tone={missing.length ? 'negative' : undefined} />
         </Metrics>
         {sharedMissing.length > 0 && <Notice tone="info">You work on {sharedMissing.length} shared Feature{sharedMissing.length === 1 ? '' : 's'} owned by someone else without your {month} task: {sharedMissing.map((row) => `${row.feature.id} (owner ${row.shared!.owner})`).join(', ')}. <button type="button" className="text-button" onClick={onOpenActivities}>Add in Time Writing →</button></Notice>}
         {blocked && <Notice tone="warning">{blocked}</Notice>}
@@ -188,7 +194,7 @@ export function MyWorkPage({ azure, store, my, month: headerMonth, onOpenActivit
               ]} />
           })()}
         </TablePanel>
-        {closeAsk && <CloseItemsDialog title={`Close ${closeAsk.item.workItemType} #${closeAsk.item.id}`} intro={closeAsk.rows.length > 1 ? (closeAsk.item.workItemType === 'Feature' ? 'Everything still open under the Feature is listed.' : 'This is the last open User Story of its Feature: the Feature, its Time Writing story and Tasks are listed too.') + ' Tick what to close; children close first.' : 'Close this item in Azure DevOps?'} rows={closeAsk.rows} asked={closeAsk.item.id} blocked={blocked || undefined} onConfirm={(selection) => void closeSelected(closeAsk.item, selection)} onClose={() => setCloseAsk(null)} />}
+        {closeAsk && <CloseItemsDialog title={`Close ${closeAsk.item.workItemType} #${closeAsk.item.id}`} intro={`${my.me.email === my.self.me.email && my.me.name === my.self.me.name ? '' : `Assigned to ${my.me.name ?? my.me.email}, not you. `}${closeAsk.rows.length > 1 ? (closeAsk.item.workItemType === 'Feature' ? 'Everything still open under the Feature is listed.' : 'This is the last open User Story of its Feature: the Feature, its Time Writing story and Tasks are listed too.') + ' Tick what to close; children close first.' : 'Close this item in Azure DevOps?'}`} rows={closeAsk.rows} asked={closeAsk.item.id} blocked={blocked || undefined} onConfirm={(selection) => void closeSelected(closeAsk.item, selection)} onClose={() => setCloseAsk(null)} />}
         {monthFor && config && <MonthTasksDialog item={monthFor} items={azure.items} config={config} pat={pat} me={meEmail} canChoose={Boolean(assign?.canChoose)} month={headerMonth} featureSetup={featureSetup} onClose={() => setMonthFor(null)} onFailed={(text, changed) => { if (changed.length) azure.applyWorkItems(changed, 'Add Time Writing Task', text); setLog((current) => [{ tone: 'error', text }, ...current]) }} onDone={(text, changed) => { setMonthFor(null); azure.applyWorkItems(changed, 'Add Time Writing Task', text); setLog((current) => [{ tone: 'success', text }, ...current]) }} />}
         {editing && config && <WorkItemEditor item={editing} items={azure.items} config={config} savedPat={pat} me={meEmail} canChoose={Boolean(assign?.canChoose)} onSavePat={azure.rememberPat} onUpdated={azure.featureCreated} onClose={() => setEditing(null)}
           onDone={(text, _item, outcome) => { note({ tone: 'success', text }); if (fetchAfterSave(outcome)) void azure.refresh() }} onFailed={(text) => note({ tone: 'error', text })} />}

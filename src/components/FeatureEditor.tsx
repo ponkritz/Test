@@ -16,6 +16,8 @@ import { dpMilestoneOf, dpStorySprints, withStorySprints, type DpPrefill } from 
 import { useEpicSetupFile } from '../useEpicSetup'
 import { useMyStoryTemplates } from '../useMyStoryTemplates'
 import { StoryTemplatePick } from './StoryTemplatePick'
+import { askConfirm } from '../confirm'
+import { replaceQuestion, templateReplaces } from '../myStoryTemplates'
 import { onPremValues, useOnPremSources } from '../onPremValues'
 import { asTitleFields, epicFieldsFor, featureFromFields, listOf, offList } from '../epicSetup'
 import { chooseSetup, setForClass, withLinkedStories, emptySetup, fieldKey, fieldLines, fieldPlaceholders, fieldTitle, fieldsFromItems, fieldsFromTitle, fillTitle, missingValues, reviewStoryTitle, setupFor, titleValues, type FeatureSetups } from '../featureSetup'
@@ -83,6 +85,13 @@ export function FeatureEditor({ mode, items, config, savedPat = '', me, canChoos
   const [creating, setCreating] = useState(false)
   // BKL-25: a User Story of the person's own (title, description) created under the new Feature, in the Sprint chosen.
   const [ownStory, setOwnStory] = useState({ title: '', description: '', comment: '' })
+  // STT-07: a template replaces a typed title or description only after a question.
+  const [filledStory, setFilledStory] = useState<{ title: string; description: string } | null>(null)
+  async function pickOwnStory(story: { title: string; description: string }) {
+    const typed = templateReplaces(ownStory, filledStory)
+    if (typed && !(await askConfirm({ ...replaceQuestion(typed), eyebrow: 'NEW FEATURE' }))) return
+    setOwnStory((current) => ({ ...current, ...story })); setFilledStory(story)
+  }
   const submitting = useRef(false)
   const [error, setError] = useState('')
   const pairs = todaysIterationPairs(iterationChoices) // NAV-59: between Sprints, the last ended Sprint
@@ -282,7 +291,7 @@ export function FeatureEditor({ mode, items, config, savedPat = '', me, canChoos
   // BKL-49: collapsed until opened; the summary names the story once a title is typed.
   const ownStoryFold = <details className="nf-more nf-own-story-fold"><summary>Your own User Story {ownStory.title.trim() ? <small className="muted"> · {ownStory.title.trim()}</small> : null}</summary>
     <fieldset className="milestone-choices nf-own-story" disabled={creating} aria-label="Your own User Story">
-      <StoryTemplatePick shared={epicFile} mine={myTemplates.templates} epicId={epicId} featureTitle={title} onPick={(story) => setOwnStory((current) => ({ ...current, ...story }))} />
+      <StoryTemplatePick shared={epicFile} mine={myTemplates.templates} epicId={epicId} featureTitle={title} onPick={(story) => void pickOwnStory(story)} />
       <label>User Story title<input value={ownStory.title} maxLength={255} placeholder="Leave empty for none" onChange={(event) => setOwnStory((current) => ({ ...current, title: event.target.value }))} /></label>
       <label>User Story description<textarea value={ownStory.description} rows={2} placeholder="What needs to be done, and why" onChange={(event) => setOwnStory((current) => ({ ...current, description: event.target.value }))} /></label>
       <label>Comment <small className="muted">(added to its Discussion)</small><textarea value={ownStory.comment} rows={2} onChange={(event) => setOwnStory((current) => ({ ...current, comment: event.target.value }))} /></label>

@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { utcToday } from '../businessTime'
 import { formatDate, formatDateTime, monthName } from '../format'
 import { statusText, type ToolMonthStatus, type ToolStatusRow } from '../toolQueries'
-import { noDueStatus, sourceLabel, columnCell, columnsOf, notInList, rawValue, type ColumnDef, categoryLabel, azureLock, completionDated, dueFromText, cleanDays, daysLeftText, defaultValidityMonths, dueFromLabel, dueOf, editOf, editProblem, entryState, entryStateLabel, expiryRows, maxExpiryDays, mergeSummary, nameLocked, removeTool, saveTool, setTeam, statusLabel, openToolTab, toolTabDocuments, toolTabTools, toolTabExpiry, toolTabMaster, toolTabSetup, toolTabs, toolValidationsFile, customToolTabs, validityOf, bandFor, bandsOf, streamSourceId, type EntryState, type ExpiryRow, type ExpiryStatus, type ToolEdit, type ToolEntry } from '../toolValidations'
+import { monthsOf, noDueStatus, sourceLabel, columnCell, columnsOf, notInList, rawValue, type ColumnDef, categoryLabel, azureLock, completionDated, dueFromText, cleanDays, daysLeftText, defaultValidityMonths, dueFromLabel, dueOf, editOf, editProblem, entryState, entryStateLabel, expiryRows, maxExpiryDays, mergeSummary, nameLocked, removeTool, saveTool, setTeam, statusLabel, openToolTab, toolTabDocuments, toolTabTools, toolTabExpiry, toolTabMaster, toolTabSetup, toolTabs, toolValidationsFile, customToolTabs, validityOf, bandFor, bandsOf, streamSourceId, type EntryState, type ExpiryRow, type ExpiryStatus, type ToolEdit, type ToolEntry } from '../toolValidations'
 import { useToolValidationsEnv, type ToolValidationsEnv } from '../useToolValidations'
 import { DataTable, type DataColumn } from './DataTable'
 import { remembered, ResultTabs } from './ResultTabs'
@@ -111,7 +111,7 @@ function ToolExpiry({ env, status: monthStatus }: { env: ToolValidationsEnv; sta
   }
   const sameAsTeam = days === teamDays
   const windowField = <div className="tool-expiry-window">
-    <label className="inline-field">Expiring in the next<input type="number" aria-label="Days ahead" min={1} max={maxExpiryDays} step={1} value={typed} onChange={(event) => { setDraft(event.target.value); const next = cleanDays(event.target.value); if (next !== undefined) env.setPersonalDays(next === teamDays ? undefined : next) }} onBlur={() => setDraft(null)} />days</label>
+    <label className="inline-field">Expiring in the next<input type="number" aria-label="Expiring in the next (days)" min={1} max={maxExpiryDays} step={1} value={typed} onChange={(event) => { setDraft(event.target.value); const next = cleanDays(event.target.value); if (next !== undefined) env.setPersonalDays(next === teamDays ? undefined : next) }} onBlur={() => setDraft(null)} />days</label>
     <button type="button" className="ghost" disabled={env.personalDays === undefined} title={env.personalDays === undefined ? `You use the team default (${teamDays} days)` : `Back to the team default (${teamDays} days)`} onClick={() => { setDraft(null); env.setPersonalDays(undefined) }}>Use the team default ({teamDays})</button>
     <button type="button" className="ghost" disabled={Boolean(why) || saving || sameAsTeam || typedDays === undefined} title={why || (sameAsTeam ? `${days} days is the team default` : `Make ${days} days the team default for everyone (saved to Git)`)} onClick={() => void setDefault()}>{saving ? 'Saving to Git…' : `Set ${days} days as team default`}</button>
     {/* TVL-64: only a typing error or your own window is said here; the team default is on Use the team default (N). */}
@@ -122,6 +122,7 @@ function ToolExpiry({ env, status: monthStatus }: { env: ToolValidationsEnv; sta
   // TVL-64: no tiles above the table — the counts are on the Status filter and, with what each means, in the ⓘ.
   const dueBy = formatDate(new Date(Date.parse(`${today}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10))
   return <>
+    <StoreNotices env={env} />
     <TablePanel title="Validation expiry" count={`${rows.length} of ${all.length} tools`}
       info={<ul><li><strong>Overdue</strong>: {count('overdue')}. <strong>Due in the next {days} days</strong>: {count('due')}, by {dueBy}. <strong>No due date</strong>: {count('none')}. Filter them with Status.</li><li>Every tool that is <strong>overdue</strong>, <strong>due</strong> within the next {days} days or has <strong>no due date</strong>. Later ones are on the Master list tab.</li><li>The due date is the source’s own (or typed by hand); else the validation date plus the validity period, {defaultValidityMonths} months when none is given (“{defaultValidityMonths} (default)”). An Azure DevOps tool is validated on its <strong>completion date</strong>. Days are UTC.</li><li>The window is yours, on every computer. <strong>Use the team default</strong> goes back to {teamDays} days. The Tool Owner and co-owners set the default with <strong>Set … days as team default</strong>.</li><li>Rows are <strong>highlighted</strong> by how soon they are due, in the colours of the team's bands (Setup → Due date highlights), with the band named in the Due date cell.</li><li>Export writes the rows shown (Excel or CSV; a value that could be read as a formula is written as text).</li>{bands.length > 0 && <li><BandLegend bands={bands} /></li>}</ul>}>
       <DataTable id="tool-validations:expiry" className="tool-one-line" rows={rows} rowKey={(row) => row.entry.key} columns={columns} exportName="Tool validation expiry" defaultSort={{ id: 'days' }} rowClassName={(row) => bandClass(bandFor(bands, row.due, today))}
@@ -130,7 +131,7 @@ function ToolExpiry({ env, status: monthStatus }: { env: ToolValidationsEnv; sta
           <input className="search" type="search" aria-label="Search tools" placeholder="Search tool, version or notes" value={search} onChange={(event) => setSearch(event.target.value)} />
           <button type="button" className="ghost" disabled={status === 'overdue' && !search} onClick={reset}>Reset filters</button>
         </>}
-        empty={<EmptyState title={all.length ? (status === 'overdue' && !search ? 'No tool is overdue.' : 'No tools match the filters.') : file.tools.length ? `No tool is overdue, due within ${days} days or without a due date.` : 'The master list has no tools yet.'} detail={all.length ? (status === 'overdue' && !search ? 'Choose All, Due soon or No due date to see the others.' : 'Reset filters to see the overdue tools; choose All to see every tool listed here.') : file.tools.length ? 'Widen the window, or see every tool on the Master list tab.' : 'Fetch the sources of the tools (↻).'} />} />
+        empty={<EmptyState title={all.length ? (status === 'overdue' && !search ? 'No tool is overdue.' : 'No tools match the filters.') : file.tools.length ? `No tool is overdue, due within ${days} days or without a due date.` : env.store.reading ? 'The master list is being read.' : 'The master list has no tools yet.'} detail={all.length ? (status === 'overdue' && !search ? 'Choose All, Due soon or No due date to see the others.' : 'Reset filters to see the overdue tools; choose All to see every tool listed here.') : file.tools.length ? 'Widen the window, or see every tool on the Master list tab.' : 'Fetch the sources of the tools (↻).'} />} />
     </TablePanel>
   </>
 }
@@ -201,7 +202,7 @@ export function ToolMasterList({ status }: { status?: MonthStatus }) {
           <input className="search" type="search" aria-label="Search the master list" placeholder="Search every column" value={search} onChange={(event) => setSearch(event.target.value)} />
           <button type="button" className="ghost" disabled={shownFilter === 'all' && !search} onClick={() => { setFilter('all'); setSearch('') }}>Reset filters</button>
         </>}
-        empty={<EmptyState title={file.tools.length ? 'No tools match the filters.' : 'The master list has no tools yet.'} detail={file.tools.length ? 'Reset filters to see every tool.' : 'Fetch the Tool Validations query (↻) or merge a source (its tab, or Setup → Sources): tools come from the sources only.'} />} />
+        empty={<EmptyState title={file.tools.length ? 'No tools match the filters.' : env.store.reading ? 'The master list is being read.' : 'The master list has no tools yet.'} detail={file.tools.length ? 'Reset filters to see every tool.' : 'Fetch the Tool Validations query (↻) or merge a source (its tab, or Setup → Sources): tools come from the sources only.'} />} />
     </TablePanel>
     {dialog?.kind === 'tool' && <ToolDialog env={env} editing={dialog.editing} onClose={close} />}
     {dialog?.kind === 'notes' && <NotesDialog env={env} entry={dialog.entry} onClose={close} />}
@@ -222,7 +223,7 @@ function ToolDialog({ env, editing, onClose }: { env: ToolValidationsEnv; editin
     const name = form.name.trim()
     void run(saveTool(env.store.file, form, stampNow(), env.who, editing.key), `Tool Validations: change ${name}${form.version.trim() ? ` ${form.version.trim()}` : ''}`, `Tool Validations · change ${name}`)
   }
-  const preview = dueOf({ validationDate: form.validationDate || undefined, validityMonths: Number(form.validityMonths) || undefined, dueDate: form.dueDate || undefined, manual: form.dueDate ? ['dueDate'] : [] })
+  const preview = dueOf({ validationDate: form.validationDate || undefined, validityMonths: monthsOf(form.validityMonths), dueDate: form.dueDate || undefined, manual: form.dueDate ? ['dueDate'] : [] })
   return <Modal title={`Edit ${editing.name}`} eyebrow="TOOL VALIDATIONS · MASTER LIST" onClose={() => { if (!busy) onClose() }}>
     <form onSubmit={submit}>
       <RequiredLegend />

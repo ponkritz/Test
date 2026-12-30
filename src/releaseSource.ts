@@ -67,7 +67,7 @@ export const plainReleaseTitle = (release: { name: string; release: string }) =>
 // Weighed 60/40 with the version: the exact version 1, the same major.minor 0.25, the same major 0.1 — a Feature of
 // the right name but another version stays below the threshold. The version only counts when the name scores at
 // least 50%; without a release number only the name counts.
-const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '')
+const squash = (text: string) => text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
 const bigrams = (text: string) => { const clean = squash(text); const list: string[] = []; for (let index = 0; index < clean.length - 1; index += 1) list.push(clean.slice(index, index + 2)); return list }
 // The bigrams of a text counted once (PERF: a title or name is compared with many others).
 interface Pairs { counts: Map<string, number>; total: number }

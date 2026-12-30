@@ -498,7 +498,7 @@ function UtilizationTab({ rows, terms, items, months, headerMonth, settings, fil
     {!people.length ? <EmptyState title={`No Time Writing data for ${monthName(chosen)}.`} detail="Choose another month or change the filters." /> : <>
       {model.profile.definition.formula && !model.locked ? <p className="muted" role="note">Team (the profile’s typed formula on everyone’s figures added up): <strong><Util value={team.actual} bands={bands} /> actual utilization</strong> · <Util value={team.planned} bands={bands} /> planned utilization</p>
         : <p className="muted" role="note">Team: <strong>{formatHours(utilized)}h total actual ÷ {formatHours(available)}h available hours = <Util value={percentOf(utilized)} bands={bands} /> actual utilization</strong> · {formatHours(planned)}h total planned = <Util value={percentOf(planned)} bands={bands} /> planned utilization</p>}
-      <div className="azure-table"><UtilizationTable publishName={`Utilization ${monthName(chosen)}`} people={people} profileLine={profileLine} terms={termsOf(settings, defaultProfile(settings).id)} /></div>
+      <div className="azure-table"><UtilizationTable bands={{ overloadedAt: settings.overloadedAt, availableBelow: settings.availableBelow }} publishName={`Utilization ${monthName(chosen)}`} people={people} profileLine={profileLine} terms={termsOf(settings, defaultProfile(settings).id)} /></div>
     </>}
   </Section>
 }

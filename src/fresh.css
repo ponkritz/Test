@@ -54,7 +54,8 @@ body{background:var(--bg)}
 .metric-grid span{font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--text-2)}
 /* UI-STANDARDS §9, §11: one KPI number size, 24px, compact or not. */
 .metric-grid strong,.metric-grid.compact strong{font-size:24px;font-weight:650;letter-spacing:-.02em;color:var(--text);margin:6px 0 2px}
-.metric-grid small{font-size:12px;color:var(--text-3);line-height:1.45}
+.metric-grid small{font-size:12px;color:var(--text-2);line-height:1.45}
+.num{text-align:right;font-variant-numeric:tabular-nums}
 
 /* Buttons and inputs */
 .primary,.ghost,.danger-button{border-radius:8px;font-weight:600;font-size:12.5px;padding:8px 13px;transition:background .15s,border-color .15s,color .15s}
@@ -245,7 +246,7 @@ td small{color:var(--text-3)}
   .nav-badge{position:absolute;top:2px;right:4px}
 }
 /* Dashboard: one utilization model (Settings bands) and colourless hour differences. */
-.util-over{color:var(--danger)}.util-balanced{color:var(--success)}.util-spare{color:var(--viz-series-1,#3987e5)}.delta{color:var(--text);font-weight:700}
+.util-over{color:var(--danger)}.util-balanced{color:var(--success)}.util-spare{color:var(--link)}.delta{color:var(--text);font-weight:700}
 .heat-balanced{background:var(--success-soft)}.heat-spare{background:color-mix(in srgb,var(--viz-series-1,#3987e5) 14%,var(--surface))}.heat-mid{background:var(--warning-soft)}.heat-zero{background:var(--surface-2);color:var(--muted)}
 .dash-card-warning strong{color:var(--warning,#b45309)}.dash-card-ok strong{color:var(--success)}
 .dash-key{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:12px;margin:0 0 12px}.warning-text{color:var(--warning,#b45309)}
@@ -515,7 +516,7 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
 .act-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.9fr);gap:18px;align-items:start}
 .act-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:0 2px 10px var(--shadow);display:grid;gap:12px;min-width:0}
 .act-card h3{margin:0;font-size:18px;color:var(--navy)}.act-card h4{margin:0 0 8px;font-size:14px;color:var(--navy)}
-.act-sub{margin:0;color:var(--muted);font-size:12.5px;line-height:1.5}
+.act-sub{margin:0;color:var(--text-2);font-size:12.5px;line-height:1.5}
 .act-table{width:100%;border-collapse:collapse;font-size:13px}.act-table th{background:transparent;border:0;border-bottom:1px solid var(--line);padding:8px 6px;font-size:11px;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:650}
 .act-table td{padding:10px 6px;border-bottom:1px solid var(--line-soft);vertical-align:middle}.act-table td:first-child{width:28px;text-align:center}.act-table td strong{display:block;font-weight:650;color:var(--text)}.act-table td small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
 .act-table td:nth-child(3){color:var(--text-2);font-size:12px}.act-table tr.act-off td{opacity:.55}.act-table input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent)}
@@ -547,7 +548,7 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
    takes the secondary text colour for contrast on the tint. A deliberate exception to one look per table. */
 @media screen{.data-table.act-table tr.act-changed td{background:var(--hl-amber-bg)}.data-table.act-table tr.act-changed td small{color:var(--text-2)}}
 .act-table td small .act-row-state{font-weight:700;color:var(--text)}
-.act-primary{width:100%;border:0;border-radius:9px;padding:12px 16px;background:var(--accent);color:#fff;font-weight:700;font-size:14px;cursor:pointer}.act-primary:hover:not(:disabled){background:var(--accent-hover)}.act-primary:disabled{opacity:.5;cursor:default}
+.act-primary{width:100%;border:0;border-radius:9px;padding:12px 16px;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:14px;cursor:pointer}.act-primary:hover:not(:disabled){background:var(--accent-hover)}.act-primary:disabled{opacity:.5;cursor:default}
 .act-ghost{border:1px solid var(--accent-line);background:var(--surface);color:var(--accent-text);border-radius:8px;padding:6px 12px;font-weight:650;font-size:12px;cursor:pointer}
 .act-link{border:0;background:none;padding:0;color:var(--link);font-weight:650;cursor:pointer;font-size:inherit}
 .act-form{display:grid;gap:12px}.act-form label{font-size:12px;color:var(--text-2)}.act-form select,.act-form input{width:100%;padding:10px 11px;font-size:13px}.act-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.act-hint{margin:0;font-size:12px;color:var(--warning-text);background:var(--warning-soft);padding:8px 10px;border-radius:8px}

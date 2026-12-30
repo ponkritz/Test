@@ -49,7 +49,7 @@ test('status thresholds and settings normalisation', () => {
   assert.equal(loadStatus(79.9, defaultCapacitySettings), 'Has capacity'); assert.equal(loadStatus(80, defaultCapacitySettings), 'Balanced')
   assert.deepEqual(normalizeCapacitySettings(undefined), defaultCapacitySettings)
   assert.deepEqual(normalizeCapacitySettings({ absenceEpicId: '123', hoursPerDay: 7.5, overloadedAt: 110, availableBelow: 70 }), { absenceEpicId: 123, hoursPerDay: 7.5, overloadedAt: 110, availableBelow: 70, npraHoursPerMonth: 20, defaultJoinedOn: '2026-05-01' })
-  assert.deepEqual(normalizeCapacitySettings({ overloadedAt: 50, availableBelow: 90 }), defaultCapacitySettings, 'inverted thresholds fall back')
+  assert.deepEqual(normalizeCapacitySettings({ overloadedAt: 50, availableBelow: 90 }), { ...defaultCapacitySettings, availableBelow: 90 }, 'thresholds the wrong way round: only the one that does not fit falls back')
   assert.throws(() => capacityModel([], '2026-13'))
 })
 test('people without month tasks are absent from the model and no-bookings only applies to absence-only people', () => {

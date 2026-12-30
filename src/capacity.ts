@@ -9,7 +9,7 @@ import { storedSpeedThresholds, type SpeedThresholds } from './connectionSpeed.t
 // CAP-75: a saved default may be any built-in (v1, v2, v3) or a profile of one's own.
 import { defaultActualsLockDay, defaultPlanLockDay } from './planningLock.ts'
 import { currentProfileId, deductionsProfileId, oldProfileId } from './calculationProfiles.ts'
-import { activeFigureLock, addHours, applyProfile, groupUtilization, type FormulaFigureSet, defaultProfile, emptyCalcInputs, normalizeCalculationProfiles, normalizeFigureLocks, normalizeProfileTerms, profileFormula, type ProfileTerms, type BucketHours, type BucketKey, type CalcInputs, type CalculationProfile, type FigureLock } from './calculationProfiles.ts'
+import { activeFigureLock, damagedLocks, addHours, applyProfile, groupUtilization, type FormulaFigureSet, defaultProfile, emptyCalcInputs, normalizeCalculationProfiles, normalizeFigureLocks, normalizeProfileTerms, profileFormula, type ProfileTerms, type BucketHours, type BucketKey, type CalcInputs, type CalculationProfile, type FigureLock } from './calculationProfiles.ts'
 
 // Capacity model for the selected month. Source rows are the Tasks whose title starts or ends with the month and year
 // ("October 2026 | …", any delimiter), under any story; absence is everything under the
@@ -23,8 +23,8 @@ export type SharedTimeScope = 'everyone' | Region
 export interface SharedTimeRule { id: number; kind: SharedTimeKind; scope: SharedTimeScope; label?: string }
 // NPRA (non-project related activities: internal meetings such as stand-ups, special projects and town halls, and
 // trainings such as white belt, AI and Cornerstone): a Task is NPRA when it or an ancestor carries a tag starting with
-// "NPRA" ("NPRA", "NPRA Hours", "NPRA - Training") or "Training" (CAP-32). The hours booked on NPRA Tasks come off the person's available
-// hours (only what is booked, nothing is reserved up front) and are tracked against npraHoursPerMonth (20 by default),
+// "NPRA" ("NPRA", "NPRA Hours", "NPRA - Training") or "Training" (CAP-32). The hours booked on NPRA Tasks count as
+// utilized hours (CAP-13, CAP-38; a calculation profile can set this) and are tracked against npraHoursPerMonth (20 by default),
 // the maximum per person per month; hours over it are flagged. 0 tracks without a maximum.
 // defaultJoinedOn: the Time tracking started of everyone without their own (YYYY-MM-DD; '' for none): months before it give them no
 // capacity (CAP-15).
@@ -32,14 +32,18 @@ export interface SharedTimeRule { id: number; kind: SharedTimeKind; scope: Share
 // open), an early lock per month, and the reason and who changed it — kept with the capacity settings in Git.
 // CAP-36: hours every person keeps for standard activities, deducted from the Old Calculation Net Capacity; the total
 // is the sum of the breakup lines (one set for everyone and every month, shared in Git with the capacity settings).
+// A number as people write it: a finite number or a plain decimal text; '0x10', '1e3' and true are none.
+export const plainDecimal = (value: unknown) => typeof value === 'number' ? value : typeof value === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(value) ? Number(value) : NaN
+const hoursLineValid = (raw: unknown) => { const hours = plainDecimal((raw as { hours?: unknown } | null)?.hours); return Number.isFinite(hours) && hours >= 0 && hours <= 744 }
 export interface StandardHourLine { label: string; hours: number }
 export const defaultStandardHours: StandardHourLine[] = [{ label: 'Standard hours', hours: 32 }]
 export function normalizeStandardHours(value: unknown): StandardHourLine[] {
-  if (!Array.isArray(value)) return defaultStandardHours.map((line) => ({ ...line }))
+  // An empty list is 0 h (the breakup was emptied); a list without one usable line is not: the default applies (SET-81 names it).
+  if (!Array.isArray(value) || (value.length > 0 && !value.some(hoursLineValid))) return defaultStandardHours.map((line) => ({ ...line }))
   return value.slice(0, 20).flatMap((raw) => {
     const entry = (raw && typeof raw === 'object' ? raw : {}) as { label?: unknown; hours?: unknown }
-    const hours = Number(entry.hours)
-    if (!Number.isFinite(hours) || hours < 0 || hours > 744) return []
+    if (!hoursLineValid(raw)) return []
+    const hours = plainDecimal(entry.hours)
     const label = typeof entry.label === 'string' && entry.label.trim() ? entry.label.trim().slice(0, 80) : 'Standard hours'
     return [{ label, hours: Math.round(hours * 100) / 100 }]
   })
@@ -54,7 +58,7 @@ function normalizeTeamCapacityDeductions(value: unknown): TeamCapacityDeductions
   const input = value as Record<string, unknown>
   const hours = (key: keyof TeamCapacityDeductions) => {
     const raw = input[key]
-    const number = typeof raw === 'number' || typeof raw === 'string' ? Number(raw) : 0
+    const number = plainDecimal(raw)
     return Number.isFinite(number) && number > 0 ? number : 0
   }
   const deductions = { travel: hours('travel'), breaks: hours('breaks'), meetings: hours('meetings') }
@@ -145,10 +149,11 @@ export function normalizeProfiles(value: unknown): Record<string, ResourceProfil
 // that region's holidays; its month Tasks apply to everyone mapped to the region instead of to the assignee.
 export function holidayRegion(title: string): Region | null {
   if (!/\bholidays?\b/i.test(title)) return null
-  if (/\bindia\b/i.test(title) || /\bIN\b/.test(title)) return 'India'
-  if (/\b(netherlands|holland|dutch)\b/i.test(title) || /\bNL\b/.test(title)) return 'Netherlands'
-  if (/\b(united states|usa)\b/i.test(title) || /\bUS\b/.test(title)) return 'US'
-  return null
+  // A country by its name anywhere, or by its code: set apart by a separator (any case), or in capitals next to the
+  // holiday words ("NL Public Holidays", "Holidays US 2026"). "Holidays IN the summer" names none; two countries: none.
+  const named = (name: RegExp, code: string) => name.test(title) || new RegExp(`(?:^|[-–—|:,/([])\\s*${code}\\s*(?:$|[-–—|:,/)\\]])`, 'i').test(title) || new RegExp(`^${code}\\s|\\s${code}\\s*(?:$|[-–—|:,/)\\]\\d])`).test(title)
+  const found: Region[] = [...(named(/\bindia\b/i, 'IN') ? ['India' as const] : []), ...(named(/\b(netherlands|holland|dutch)\b/i, 'NL') ? ['Netherlands' as const] : []), ...(named(/\b(united states|usa)\b/i, 'US') ? ['US' as const] : [])]
+  return found.length === 1 ? found[0] : null
 }
 
 // Working days (Monday–Friday) of a month that fall within a person's employment, joining and leaving days included.
@@ -167,7 +172,7 @@ export function employedDays(month: string, profile?: Pick<ResourceProfile, 'joi
 // adhocPlanned / adhocWork (CAP-86): the part of planned / work on month Tasks tagged ad-hoc (absent in figures locked before).
 export interface StreamLoad { key: string; epic?: AzureWorkItem; title: string; work: number; planned: number; tasks: number; adhocPlanned?: number; adhocWork?: number }
 // npra: hours booked on NPRA Tasks; npraAllowance: the per-person allowance; npraOver: hours over it (0 within it);
-// npraDeducted: what comes off the funded hours — the booked NPRA hours.
+// npraDeducted: the NPRA hours a calculation profile takes off the capacity (0 in the built-in profiles).
 export interface PersonLoad {
   name: string; employedDays: number; funded: number; absence: number; absenceByKind: Record<AbsenceKind, number>; reserved: number; available: number
   npra: number; npraPlanned: number; npraTasks: number; npraAllowance: number; npraOver: number; npraDeducted: number
@@ -196,7 +201,7 @@ type ThresholdKey = 'absenceEpicId' | 'hoursPerDay' | 'overloadedAt' | 'availabl
 const defaultJoinedOf = (value: unknown) => value === '' ? '' : isDay(value) ? value : defaultCapacitySettings.defaultJoinedOn!
 export function normalizeCapacitySettings(value: unknown): CapacitySettings {
   const input = (value && typeof value === 'object' ? value : {}) as Partial<Record<ThresholdKey, unknown>>
-  const number = (key: ThresholdKey, min: number) => { const candidate = Number(input[key]); return Number.isFinite(candidate) && candidate >= min ? candidate : defaultCapacitySettings[key] }
+  const number = (key: ThresholdKey, min: number) => { const candidate = plainDecimal(input[key]); return Number.isFinite(candidate) && candidate >= min ? candidate : defaultCapacitySettings[key] }
   const sharedTime = normalizeSharedTime((value as { sharedTime?: unknown } | null)?.sharedTime)
   const settings = { absenceEpicId: Math.trunc(number('absenceEpicId', 1)), hoursPerDay: number('hoursPerDay', 0.25), overloadedAt: number('overloadedAt', 1), availableBelow: number('availableBelow', 0), npraHoursPerMonth: number('npraHoursPerMonth', 0), defaultJoinedOn: defaultJoinedOf((value as { defaultJoinedOn?: unknown } | null)?.defaultJoinedOn), ...(sharedTime.length ? { sharedTime } : {}) }
   const locks = normalizeLocks(value)
@@ -221,7 +226,11 @@ export function normalizeCapacitySettings(value: unknown): CapacitySettings {
   const actualsNotUpdatedBelow = actualsBelowOf((value as { actualsNotUpdatedBelow?: unknown } | null)?.actualsNotUpdatedBelow)
   const planningNotCompletedBelow = actualsBelowOf((value as { planningNotCompletedBelow?: unknown } | null)?.planningNotCompletedBelow)
   const withLocks = { ...settings, ...locks, ...(deductions ? { teamCapacityDeductions: deductions } : {}), ...(Array.isArray(standard) ? { standardHours: normalizeStandardHours(standard) } : {}), ...(oldCalcExcludedScopes.length ? { oldCalcExcludedScopes } : {}), ...(calculationProfiles.length ? { calculationProfiles } : {}), ...(defaultProfileId ? { defaultProfileId, ...(raw.defaultChosenWithV3 === true ? { defaultChosenWithV3: true } : {}) } : {}), ...(Object.keys(figureLocks).length ? { figureLocks } : {}), ...(bucketRules ? { bucketRules } : {}), ...(insightThresholds ? { insightThresholds } : {}), ...(connectionSpeed ? { connectionSpeed } : {}), ...(capacityRoles ? { capacityRoles } : {}), ...(profileTerms ? { profileTerms } : {}), ...(actualsNotUpdatedBelow != null ? { actualsNotUpdatedBelow } : {}), ...(planningNotCompletedBelow != null ? { planningNotCompletedBelow } : {}) }
-  return withLocks.availableBelow < withLocks.overloadedAt ? withLocks : { ...withLocks, availableBelow: defaultCapacitySettings.availableBelow, overloadedAt: defaultCapacitySettings.overloadedAt }
+  // The two limits must be in order: the one that does not fit with the built-in other one is replaced, not both.
+  const { availableBelow, overloadedAt } = withLocks
+  if (availableBelow < overloadedAt) return withLocks
+  if (overloadedAt > defaultCapacitySettings.availableBelow) return { ...withLocks, availableBelow: defaultCapacitySettings.availableBelow }
+  return { ...withLocks, overloadedAt: Math.max(defaultCapacitySettings.overloadedAt, availableBelow + 1) }
 }
 // SET-81: the stored capacity values that were not usable, so another value is used instead (normalizeCapacitySettings):
 // each with its name as Admin shows it, the stored value and the value used. A missing value (an older file) is none.
@@ -239,6 +248,9 @@ export function replacedCapacityValues(value: unknown): ReplacedValue[] {
     ...number('overloadedAt', 'Overloaded above (%)'), ...number('availableBelow', 'Has capacity below (%)'), ...number('npraHoursPerMonth', 'NPRA maximum (h)'),
     ...number('planningNotCompletedBelow', 'Planning not completed below (%)', defaultPlanningNotCompletedBelow), ...number('actualsNotUpdatedBelow', 'Actuals not completed below (%)', defaultActualsNotUpdatedBelow),
     ...number('planLockDay', 'Last day to update the plan', defaultPlanLockDay), ...number('actualsLockDay', 'Last day to update actuals', defaultActualsLockDay),
+    ...(Array.isArray(raw.standardHours) ? raw.standardHours.filter((line) => !hoursLineValid(line)).map((line) => ({ label: 'Standard hours line', stored: plain(line), used: `a total of ${standardHoursTotal(used.standardHours)} h` })) : []),
+    ...(raw.teamCapacityDeductions && typeof raw.teamCapacityDeductions === 'object' ? (['travel', 'breaks', 'meetings'] as const).flatMap((key) => { const stored = (raw.teamCapacityDeductions as Record<string, unknown>)[key], hours = plainDecimal(stored); return stored === undefined || (Number.isFinite(hours) && hours >= 0) ? [] : [{ label: `Standard deductions, ${key}`, stored: plain(stored), used: '0 h' }] }) : []),
+    ...damagedLocks(raw.figureLocks).map((entry) => ({ label: `Locked figures of ${entry.month}`, stored: `${entry.count} unreadable figure${entry.count === 1 ? '' : 's'}`, used: '0' })),
     ...(raw.defaultJoinedOn !== undefined && raw.defaultJoinedOn !== used.defaultJoinedOn ? [{ label: 'Time tracking started', stored: plain(raw.defaultJoinedOn), used: plain(used.defaultJoinedOn) }] : []),
   ]
 }

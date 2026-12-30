@@ -15,6 +15,9 @@ export function isMine(item: Pick<AzureWorkItem, 'assignedTo' | 'assignedToEmail
   return Boolean(name && item.assignedTo.trim().toLowerCase() === name)
 }
 
+// Whose Task it is: its assignee's, or — unassigned — the Feature's assignee's, as the capacity counts it (capacity.ts).
+export const ownsTask = (task: AzureWorkItem, feature: AzureWorkItem | undefined, me: Me) => isMine(task, me) || Boolean(!task.assignedTo.trim() && !task.assignedToEmail && feature && isMine(feature, me))
+
 export const workTypes = ['Feature', 'User Story', 'Bug', 'Task'] as const
 
 // ATM-31: the buckets (type chips) of My Tasks [Board]. The Time Writing User Story (a story holding month Tasks, or one
@@ -228,7 +231,7 @@ function monthRows(items: AzureWorkItem[], me: Me, monthLabel: string, featureId
   return items.filter((item) => featureIds.has(item.id)).sort((a, b) => a.title.localeCompare(b.title)).map((feature) => {
     const storyTitle = `${feature.title.trim()} - Time Writing`, taskTitle = `${monthLabel} | ${feature.title.trim()}`
     const children = childrenOf(feature.id)
-    const plan = planMonthStory(children.filter((item) => item.workItemType === 'User Story').map((story) => ({ story, tasks: childrenOf(story.id) })), children.filter((item) => item.workItemType === 'Task'), month, storyTitle, (task) => isMine(task, me))
+    const plan = planMonthStory(children.filter((item) => item.workItemType === 'User Story').map((story) => ({ story, tasks: childrenOf(story.id) })), children.filter((item) => item.workItemType === 'Task'), month, storyTitle, (entry) => entry.workItemType === 'Task' ? ownsTask(entry, feature, me) : isMine(entry, me))
     const status = plan.status === 'exists' ? 'exists' as const : plan.status === 'use' ? 'needs-task' as const : plan.status === 'create' ? 'needs-story' as const : 'conflict' as const
     const reason = shared.get(feature.id)
     return { feature, storyTitle: plan.status === 'use' ? plan.story.title : storyTitle, taskTitle, status, ...(reason ? { shared: { owner: feature.assignedTo.trim() || 'nobody', reason } } : {}) }

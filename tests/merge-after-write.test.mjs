@@ -219,7 +219,7 @@ test('SPD-09: each merge-only save merges the items read back by ID and does not
   assert.ok(holidayCatch.startsWith('catch (failure) {') && holidayCatch.includes('return { text, failed: true }'), 'the failure path returns before the success path')
   assert.doesNotMatch(holidayJob.replace(holidayCatch, ''), /azure\.refresh\(\)|Refreshing/)
   // (6) Save: one refresh, behind the outcome of the whole save.
-  const save = between(activities, 'runInBackground(\'activities:save\', `Save ${chosen.length + changed.length}', 'return { text, failed: failed.length > 0 }')
+  const save = between(activities, 'runInBackground(\'activities:save\', `Save ${chosen.length + changed.length}', 'return { text, failed: problems }')
   assert.equal(count(save, 'azure.refresh()'), 1)
   assert.ok(save.includes("if (fetchAfterSave({ created: chosen.length, others, failed: failed.length + unconfirmed })) { progress('Refreshing your work…'); await azure.refresh() }"))
   assert.match(save, /others \+= result\.others; unconfirmed \+= result\.failed/)
@@ -346,7 +346,7 @@ test('SPD-10: a write that failed or could not be confirmed fetches again (TC-SP
   // the failure reach its catch, which fetches again on the outcome).
   const finish = between(myWork, 'async function finish(', 'finally { setBusy(\'\') }'), applyState = between(sprintCheck, 'async function applyState(', 'finally { setBusy(\'\') }')
   assert.match(finish, /catch \(failure\) \{ outcome\.failed \+= 1; note\(\{ tone: 'error', text: `The Feature could not be set to Active: /)
-  assert.match(applyState, /outcome\.failed = 1; const feature = await activateFeatureOf\(config, pat, azure\.items, updated\); outcome\.failed = 0;/)
+  assert.match(applyState, /try \{ const feature = await activateFeatureOf\(config, pat, azure\.items, updated\);[^\n]*catch \(failure\) \{ outcome\.failed \+= 1;[^\n]*The Feature could not be set to Active/)
   // The write of the item itself failed: it is counted first thing in the catch of both pages, which then fetches again.
   for (const [name, body] of [['My Tasks [Board]', finish], ['Sprint check', applyState]]) assert.match(body.slice(body.lastIndexOf('catch (failure) {')), /^catch \(failure\) \{ outcome\.failed \+= 1; note\(\{ tone: 'error', text: `#\$\{item\.id\}: [^\n]*?\}\); if \(fetchAfterSave\(outcome\)\) \{ note\(\{ tone: 'info', text: 'Refreshing data…' \}\); await azure\.refresh\(\) \} \}/, name)
 
