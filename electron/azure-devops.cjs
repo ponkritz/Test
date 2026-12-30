@@ -279,7 +279,11 @@ async function requestAzureDevOps(input, fetchImpl = fetch) {
   }
   if (!response.ok) throw new Error(writing && !input.validateOnly ? `${creating ? 'Create' : 'Update'} returned ${response.status}. Check Azure DevOps before retrying.` : `Azure DevOps returned ${response.status}. No data was imported.`)
   if (!(response.headers.get('content-type') ?? '').includes('application/json')) throw new Error('Azure DevOps returned a sign-in page. Check the PAT.')
-  return response.json()
+  try { return await response.json() }
+  catch {
+    // The answer stopped halfway: a write may have been saved all the same.
+    throw new Error(writing && !input.validateOnly ? `${creating ? 'Creation' : 'Update'} could not be confirmed. Check the Azure DevOps work item before retrying.` : 'The answer of Azure DevOps stopped halfway. Try again.')
+  }
 }
 
 module.exports = { assertWritableBase, azureReadRequest, azureFeatureRequest, azureTimeWritingEffortRequest, azureWorkItemUpdateRequest, azureEditRequest, azureCommentsRequest, requestAzureDevOps }

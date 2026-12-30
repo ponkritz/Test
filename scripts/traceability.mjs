@@ -76,12 +76,12 @@ export function readUat() {
   for (const line of uat.split('\n')) {
     if (!/^\| \d+ \|/.test(line)) continue
     const row = cells(line)
-    days.push({ day: Number(row[0]), focus: row[1], cases: idsIn(row[2]).filter((id) => id.startsWith('TC-')).map((id) => id) })
+    days.push({ day: Number(row[0]), focus: row[1], cases: [] })
   }
-  // idsIn drops the "TC-" prefix pattern (three parts), so read the cases directly.
+  // Ranges as in the other documents: “…”, “...” or “–”.
   for (const [index, line] of uat.split('\n').filter((line) => /^\| \d+ \|/.test(line)).entries()) {
     const ids = new Set()
-    for (const m of cells(line)[2].matchAll(/TC-([A-Z]+)-(\d+)(?:…(\d+))?/g)) {
+    for (const m of cells(line)[2].matchAll(/TC-([A-Z]+)-(\d+)(?:(?:…|\.\.\.|–)(\d+))?/g)) {
       for (let n = Number(m[2]); n <= Number(m[3] ?? m[2]); n += 1) ids.add(`TC-${m[1]}-${String(n).padStart(2, '0')}`)
     }
     days[index].cases = [...ids]

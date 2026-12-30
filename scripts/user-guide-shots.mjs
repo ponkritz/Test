@@ -142,7 +142,7 @@ function privateScrubs(file = process.env.CONNECTION_PRESETS_FILE) {
   return found
 }
 const privateNames = privateScrubs()
-const scrubs = [...privateNames, ['InD_DemandPlanningStorage', 'planning-data'], ['ponkritz/DemandPlanningStorage', 'example-team/planning-data'], ['ponkritz', 'example-team'], ['DemandPlanningStorage', 'planning-data'], ['neurolooom-eng/Test2', 'example-team/demand-planning'], ['ponkritz/Test', 'example-team/demand-planning'], ['neurolooom-eng', 'example-team'], ['ponkritz', 'example-team']]
+const scrubs = [...privateNames, ['InD_DemandPlanningStorage', 'planning-data'], ['ponkritz/DemandPlanningStorage', 'example-team/planning-data'], ['DemandPlanningStorage', 'planning-data'], ['neurolooom-eng/Test2', 'example-team/demand-planning'], ['ponkritz/Test', 'example-team/demand-planning'], ['neurolooom-eng', 'example-team'], ['ponkritz', 'example-team']]
 const forbidden = /ponkritz|neurolooom|DemandPlanningStorage|ghp_|github_pat_|e2e-secret/i
 const privateForbidden = privateNames.length ? new RegExp([...new Set(privateNames.map(([source]) => source))].join('|'), 'i') : null
 function scrubber(list) {

@@ -343,6 +343,9 @@ export function readPublished(text: string | null | undefined): PublishedFile | 
     if (!value || value.schema !== publishedSchema || (value.kind !== 'table' && value.kind !== 'dashboard' && value.kind !== 'page') || !Array.isArray(value.sources) || !value.meta || typeof value.name !== 'string') return null
     // PUB-11: a report page's tiles and tables, read strictly.
     if (value.kind === 'page') { const page = readReport(value.page); return page ? { ...value, page } as PublishedFile : null }
+    // Each source with its rows, cells and columns: the viewer reads them without asking again.
+    if (!Array.isArray(value.meta.cut) || !Array.isArray(value.meta.notes) || (value.kind === 'table' && !value.sources.length)) return null
+    if (!value.sources.every((entry) => entry && typeof entry.id === 'string' && Array.isArray(entry.columns) && Array.isArray(entry.insights) && Array.isArray(entry.rows) && entry.rows.every((row) => row && typeof row.cells === 'object' && row.cells))) return null
     if (value.kind === 'dashboard' && (!value.dashboard || !Array.isArray(value.dashboard.blocks))) return null
     return value as PublishedFile
   } catch { return null }

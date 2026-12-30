@@ -1,4 +1,5 @@
 import { FilterBar } from './FilterBar'
+import { cutTitle } from '../cutTitle'
 import { useContext, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { PrintAllContext } from '../printAll'
 import { useCan } from '../useCan'
@@ -323,7 +324,7 @@ export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName
     ...(totals?.exportValues ? { total: totalsRow(exported.map((column) => column.id), totals.exportValues, totals.label ?? 'Total').map(publishCell), totalPeople: publishPeople?.kind === 'rows' ? rows.length : undefined } : {}),
     all: rows.length,
     ...(publishPeople ? { people: publishPeople.kind } : {}),
-    filters: Object.entries(filters).map(([column, text]) => `${byId.get(column)?.label ?? column}: “${text}”`),
+    filters: Object.entries(filters).map(([column, text]) => `${column === publishPeople?.column ? 'Team member' : byId.get(column)?.label ?? column}: “${text}”`),
     personFilter: Boolean(publishPeople?.column && publishPeople.column in filters),
   })
   const publishLatest = useRef(publishRead)
@@ -419,7 +420,7 @@ export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName
         ? <select aria-label={`Filter ${column.label}`} value={uniqueOptions(column.filterOptions).find((option) => groupValueKey(option) === groupValueKey(filters[column.id] ?? '')) ?? filters[column.id] ?? ''} onChange={(event) => setFilter(column.id, event.target.value)}><option value="">All</option>{filters[column.id] && !column.filterOptions.some((option) => groupValueKey(option) === groupValueKey(filters[column.id])) && <option value={filters[column.id]}>Contains “{filters[column.id]}”</option>}{uniqueOptions(column.filterOptions).map((option) => <option key={option} value={option}>{option}</option>)}</select>
         : <input type="search" aria-label={`Filter ${column.label}`} placeholder="Filter…" value={filters[column.id] ?? ''} onChange={(event) => setFilter(column.id, event.target.value)} />)}</th>)}</tr>}
       </thead>
-      <tbody>{groups ? groupBody() : group ? group(drawn, (row) => rowLines(row, drawnAt.get(row) ?? -1), shownColumns.length) : drawn.flatMap((row, index) => rowLines(row, index))}{!shownRows.length && rows.length > 0 && <tr className="data-table-no-match"><td colSpan={shownColumns.length} className="muted">No row matches the column filters.</td></tr>}{totals && <tr className="matrix-total">{shownColumns.map((column, index) => <td key={column.id} className={column.align ? `align-${column.align}` : undefined}>{column.id in totals.values ? totals.values[column.id] : index === shownColumns.findIndex((entry) => !entry.fixed && !(entry.id in totals.values)) ? totals.label ?? 'Total' : ''}</td>)}</tr>}{footer}</tbody>
+      <tbody onMouseOver={cutTitle}>{groups ? groupBody() : group ? group(drawn, (row) => rowLines(row, drawnAt.get(row) ?? -1), shownColumns.length) : drawn.flatMap((row, index) => rowLines(row, index))}{!shownRows.length && rows.length > 0 && <tr className="data-table-no-match"><td colSpan={shownColumns.length} className="muted">No row matches the column filters.</td></tr>}{totals && <tr className="matrix-total">{shownColumns.map((column, index) => <td key={column.id} className={column.align ? `align-${column.align}` : undefined}>{column.id in totals.values ? totals.values[column.id] : index === shownColumns.findIndex((entry) => !entry.fixed && !(entry.id in totals.values)) ? totals.label ?? 'Total' : ''}</td>)}</tr>}{footer}</tbody>
     </table></div><StickyScrollbar target={scrollBox} /></> : empty}
     {drawable > limit && <p className="muted">Showing the first {formatInteger(limit)} of {formatInteger(drawable)} rows; search or filter to narrow{exportName ? ', or Export for all' : ''}.</p>}
     {savingView && <Modal title="Save view for everyone" eyebrow="VIEW FOR EVERYONE" onClose={() => setSavingView(null)}>

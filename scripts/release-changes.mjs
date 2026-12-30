@@ -25,9 +25,11 @@ export const changesDir = 'docs/changes'
 // A note: "---\nbump: minor\n---\n" then the text (at least one "- " line). The name: lower-case letters, digits, hyphens.
 export function parseChange(text, file = 'note') {
   if (!/^[a-z0-9][a-z0-9-]{0,79}\.md$/.test(file.split('/').pop())) throw new Error(`${file}: name it with lower-case letters, digits and hyphens, ending .md`)
-  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(text)
+  const match = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(text)
   if (!match) throw new Error(`${file}: start with front matter "---\\nbump: minor\\n---"`)
-  const fields = Object.fromEntries(match[1].split(/\r?\n/).filter((line) => line.trim()).map((line) => { const at = line.indexOf(':'); return [line.slice(0, at).trim(), line.slice(at + 1).trim()] }))
+  const lines = match[1].split(/\r?\n/).filter((line) => line.trim()).map((line) => { const at = line.indexOf(':'); return [line.slice(0, at).trim(), line.slice(at + 1).trim()] })
+  const fields = Object.fromEntries(lines)
+  if (lines.length !== Object.keys(fields).length) throw new Error(`${file}: write bump once`)
   if (!bumps.includes(fields.bump)) throw new Error(`${file}: bump must be major, minor or patch`)
   const body = match[2].replace(/\r\n/g, '\n').trim()
   if (!/^- \S/m.test(body)) throw new Error(`${file}: list at least one change as a "- " line`)
@@ -36,6 +38,7 @@ export function parseChange(text, file = 'note') {
 }
 
 export function nextVersion(version, kinds) {
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`package.json: the version ${version} is not x.y.z`)
   const [major, minor, patch] = version.split('.').map(Number)
   const top = Math.max(...kinds.map((kind) => bumps.indexOf(kind)))
   if (top === 2) return `${major + 1}.0.0`
@@ -128,6 +131,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       const base = process.argv[3] ?? ''
       if (!/^[0-9a-f]{40}$/.test(base)) throw new Error('give the base commit (40 hex characters)')
       const added = git('diff', '--name-only', '--diff-filter=A', `${base}...HEAD`, '--', changesDir).split('\n').filter((file) => file.endsWith('.md') && !file.endsWith('/README.md'))
+      const deep = added.filter((file) => file.slice(changesDir.length + 1).includes('/'))
       // A base without package.json is the first import of the app into a repository: no version to keep.
       const baseFiles = git('ls-tree', '--name-only', base).split('\n')
       const baseVersion = baseFiles.includes('package.json') ? JSON.parse(git('show', `${base}:package.json`)).version : undefined
@@ -136,6 +140,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       const before = versionToKeep(baseVersion, git('log', '--format=%s', `${base}..HEAD`).split('\n'))
       const now = JSON.parse(readFileSync(path('package.json'), 'utf8')).version
       const problems = []
+      if (deep.length) problems.push(`Move ${deep.join(', ')} to ${changesDir}/: a note in a folder below it is not released.`)
       if (!added.length) problems.push(`Add a change note ${changesDir}/<name>.md (see ${changesDir}/README.md).`)
       if (before !== undefined && before !== now) problems.push(`Leave the version in package.json at ${before}: CI sets it from the change notes after the merge.`)
       readNotes()

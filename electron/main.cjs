@@ -6,20 +6,21 @@ const { spawn } = require('child_process')
 const { requestAzureDevOps } = require('./azure-devops.cjs')
 const { checkForUpdate, downloadUpdate } = require('./desktop-update.cjs')
 const { isRepo, readSource, releaseBaseOf, writeSource } = require('./update-source.cjs')
-const { windchillUrl, testWindchill, queryWindchill } = require('./windchill.cjs')
+const { withTimeout, windchillUrl, testWindchill, queryWindchill } = require('./windchill.cjs')
 const { windchillHostGate } = require('./windchill-hosts.cjs')
 const { savePdf } = require('./pdf-export.cjs')
 const { publishTargets } = require('./html-publish.cjs')
 const distDir = path.join(__dirname, '..', 'dist')
 const bundledUrl = pathToFileURL(path.join(distDir, 'index.html')).href
-const trustedSender = (event) => {
-  const source = event.senderFrame?.url, devUrl = process.env.VITE_DEV_SERVER_URL
-  return event.senderFrame === event.sender.mainFrame && (source === bundledUrl || Boolean(devUrl && source && new URL(source).origin === new URL(devUrl).origin))
+// The app's own page, whatever its query or hash (a reload may add one); the dev server only when it is configured.
+const ownPage = (target) => {
+  const devUrl = process.env.VITE_DEV_SERVER_URL
+  try { const url = new URL(target); return url.href.slice(0, url.href.length - url.search.length - url.hash.length) === bundledUrl || Boolean(devUrl && url.origin === new URL(devUrl).origin) } catch { return false }
 }
+const trustedSender = (event) => event.senderFrame === event.sender.mainFrame && ownPage(event.senderFrame?.url)
 
 ipcMain.handle('app-update:reload', (event) => {
-  const source = event.senderFrame?.url, devUrl = process.env.VITE_DEV_SERVER_URL
-  if (event.senderFrame !== event.sender.mainFrame || !(source === bundledUrl || (devUrl && source && new URL(source).origin === new URL(devUrl).origin))) throw new Error('Untrusted update request.')
+  if (!trustedSender(event)) throw new Error('Untrusted update request.')
   setImmediate(() => { if (!event.sender.isDestroyed()) event.sender.reloadIgnoringCache() })
 })
 
@@ -58,6 +59,19 @@ ipcMain.handle('desktop-update:set-source', async (event, repo) => {
   return { source: repo, changed: true }
 })
 let installing = false
+let installerToRun = ''
+app.on('will-quit', (event) => {
+  if (!installerToRun) return
+  event.preventDefault()
+  const file = installerToRun
+  installerToRun = ''
+  const installer = spawn(file, [], { detached: true, stdio: 'ignore' })
+  installer.once('spawn', () => { installer.unref(); app.exit() })
+  installer.once('error', (error) => {
+    dialog.showErrorBox('The update did not start', `The installer could not be started (${error.code ?? 'error'}). Start it yourself: ${file}`)
+    app.exit()
+  })
+})
 ipcMain.handle('desktop-update:install', async (event) => {
   if (!trustedSender(event)) throw new Error('Untrusted update request.')
   if (!['win32', 'darwin'].includes(process.platform)) throw new Error('Updates from the app are available on Windows and macOS only.')
@@ -71,7 +85,8 @@ ipcMain.handle('desktop-update:install', async (event) => {
     }, process.platform, releaseBaseOf(updateSource()))
     if (process.platform === 'win32') {
       // The installer replaces the app files; saved data and PATs live in the user profile and are kept.
-      spawn(result.path, [], { detached: true, stdio: 'ignore' }).unref()
+      // It starts when every window has closed (will-quit below), so it never replaces files the app still uses.
+      installerToRun = result.path
       setTimeout(() => app.quit(), 800)
       return { status: 'installer-started', buildNumber: result.buildNumber }
     }
@@ -82,10 +97,7 @@ ipcMain.handle('desktop-update:install', async (event) => {
 })
 
 ipcMain.handle('azure-devops:request', async (event, request) => {
-  const source = event.senderFrame?.url
-  const devUrl = process.env.VITE_DEV_SERVER_URL
-  const trusted = source === bundledUrl || (devUrl && source && new URL(source).origin === new URL(devUrl).origin)
-  if (!trusted || event.senderFrame !== event.sender.mainFrame) throw new Error('Untrusted request source.')
+  if (!trustedSender(event)) throw new Error('Untrusted request source.')
   // Chromium's network stack: uses the Windows certificate store and system proxy (needed for on-prem servers).
   return requestAzureDevOps(request, (url, options) => net.fetch(url, options))
 })
@@ -111,7 +123,7 @@ const windchillFetch = async (event, request) => {
   await allowWindchillHost(url)
   const ses = windchillSession()
   ses.allowNTLMCredentialsForDomains(url.hostname)
-  return (url, options) => ses.fetch(url, options)
+  return withTimeout((url, options) => ses.fetch(url, options))
 }
 
 ipcMain.handle('windchill:test', async (event, request) => {
@@ -249,6 +261,7 @@ function createWindow() {
   window.webContents.on('will-prevent-unload', (event) => {
     const choice = dialog.showMessageBoxSync(window, { type: 'question', buttons: ['Stay', 'Leave'], defaultId: 0, cancelId: 0, noLink: true, title: 'Demand Planning Hub', message: 'Leave Demand Planning Hub?', detail: 'Something is not saved yet or is still being saved — unsaved Time Writing hours, a save or a background job. If you leave now it is lost.' })
     if (choice === 1) event.preventDefault()
+    else installerToRun = '' // Stay: no installer starts; the person can choose Update again.
   })
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) shell.openExternal(url)
@@ -257,9 +270,8 @@ function createWindow() {
   // The main window shows only the bundled app (or the Vite dev server): a dropped link or in-page navigation never
   // loads another site with the preload attached.
   const devUrl = process.env.VITE_DEV_SERVER_URL
-  const allowed = (target) => target === bundledUrl || target.startsWith(`${bundledUrl}#`) || target.startsWith(`${bundledUrl}?`) || Boolean(devUrl && new URL(target).origin === new URL(devUrl).origin)
-  window.webContents.on('will-navigate', (navigation, target) => { if (!allowed(target)) { navigation.preventDefault(); if (target.startsWith('https://')) shell.openExternal(target) } })
-  window.webContents.on('will-redirect', (navigation, target) => { if (!allowed(target)) navigation.preventDefault() })
+  window.webContents.on('will-navigate', (navigation, target) => { if (!ownPage(target)) { navigation.preventDefault(); if (target.startsWith('https://')) shell.openExternal(target) } })
+  window.webContents.on('will-redirect', (navigation, target) => { if (!ownPage(target)) navigation.preventDefault() })
   if (devUrl) window.loadURL(devUrl)
   else window.loadFile(path.join(__dirname, '..', 'dist', 'index.html'))
 }
@@ -272,6 +284,14 @@ function limitPermissions() {
   windchillSession().setPermissionRequestHandler((_contents, _permission, callback) => callback(false))
 }
 
+// One app per profile: a second start shows the window that is open (two would share the saved data).
+if (!app.requestSingleInstanceLock()) app.exit()
+app.on('second-instance', () => {
+  const window = BrowserWindow.getAllWindows()[0]
+  if (!window) return
+  if (window.isMinimized()) window.restore()
+  window.focus()
+})
 app.whenReady().then(() => {
   limitPermissions()
   createWindow()

@@ -320,7 +320,11 @@ test('TC-SMP-01: Load synthetic sample fills the app and is marked as a sample',
 test('TC-UI-01: the theme toggle cycles Auto → Light → Dark and the choice survives a reload', async () => {
   const { page, context, errors } = await openPage(app)
   const theme = () => page.evaluate(() => document.documentElement.getAttribute('data-theme'))
-  assert.equal(await theme(), null)
+  assert.equal(await theme(), 'light', 'Auto shows the theme of the computer')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'dark')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'light')
   const toggle = page.locator('header.topbar button', { hasText: /theme/i }).or(page.getByRole('button', { name: /theme/i })).first()
   await toggle.click()
   assert.equal(await theme(), 'light')

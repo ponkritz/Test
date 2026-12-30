@@ -3,7 +3,7 @@ import { formatDateTime } from '../format'
 import { cutSummary, hoursChoicesText, hoursMinPeople, type HoursChoices, type PublishCut } from '../publishData'
 import { dayNames, nextOccurrence, offSchedule, scheduleText, type PublishSchedule, type ScheduleMode } from '../publishSchedule'
 import { chooseTarget, currentTarget, targetKind } from '../publishTarget'
-import { rememberHoursChoices, rememberedHoursChoices, runPublish, useSchedules, writeSchedule, type Prepare } from '../publishRun'
+import { rememberHoursChoices, rememberedHoursChoices, runningReason, runPublish, useSchedules, writeSchedule, type Prepare } from '../publishRun'
 import { publishFileName } from '../standaloneHtml'
 import { Modal, Notice, RequiredLegend, RequiredMark } from './ui'
 
@@ -19,7 +19,7 @@ import { Modal, Notice, RequiredLegend, RequiredMark } from './ui'
 // sample hours), the safe ones first (UI-STANDARDS §12) or those last used for this dashboard on this computer; prepare
 // cuts the data with the cut and its choices.
 export interface PublishHours { sample: boolean; prepare: (cut: PublishCut) => Prepare }
-export function PublishDialog({ pageId, name, cut: baseCut, prepare: basePrepare, hours, onClose }: { pageId: string; name: string; cut: PublishCut; prepare: Prepare; hours?: PublishHours; onClose: () => void }) {
+export function PublishDialog({ pageId, name, cut: baseCut, prepare: basePrepare, hours, repo, onClose }: { pageId: string; name: string; cut: PublishCut; prepare: Prepare; hours?: PublishHours; repo?: string; onClose: () => void }) {
   const how = targetKind()
   const [target, setTarget] = useState<string | null | undefined>(undefined)
   const [again, setAgain] = useState(false)
@@ -34,8 +34,8 @@ export function PublishDialog({ pageId, name, cut: baseCut, prepare: basePrepare
   const prepare = offered && hours ? hours.prepare(cut) : basePrepare
   const choose = (change: Partial<HoursChoices>) => { setChoice((current) => ({ ...current, ...change })); setNote('') }
   // The data as it would be published now (the counts and the filters it is cut with), or why it cannot be.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- worked out again only when the hours choices change
-  const preview = useMemo(() => { try { return { data: prepare(new Date(), false), problem: '' } } catch (failure) { return { data: null, problem: failure instanceof Error ? failure.message : String(failure) } } }, [choice.names, choice.hideSmall, choice.sample])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- worked out again when the page's data or filters, or the hours choices, change
+  const preview = useMemo(() => { try { return { data: prepare(new Date(), false), problem: '' } } catch (failure) { return { data: null, problem: failure instanceof Error ? failure.message : String(failure) } } }, [basePrepare, hours, choice.names, choice.hideSmall, choice.sample])
   useEffect(() => { let live = true; void currentTarget(pageId).then((value) => { if (live) setTarget(value) }, () => { if (live) setTarget(null) }); return () => { live = false } }, [pageId])
   const data = preview.data
   const rows = data?.meta.rows ?? 0, all = data?.meta.all ?? 0
@@ -47,14 +47,14 @@ export function PublishDialog({ pageId, name, cut: baseCut, prepare: basePrepare
     try {
       if (how !== 'download' && (!target || again)) { const chosen = await chooseTarget(pageId, name); if (!chosen) { setBusy(false); return } setTarget(chosen) }
       if (offered) rememberHoursChoices(pageId, choice)
-      runPublish({ pageId, name, prepare, interactive: true })
-      onClose()
+      if (runPublish({ pageId, name, prepare, interactive: true })) onClose()
+      else { setError(runningReason(name)); setBusy(false) }
     } catch (failure) { setError(`The file could not be chosen: ${failure instanceof Error ? failure.message : String(failure)}`); setBusy(false) }
   }
   const saveSchedule = () => {
     const now = new Date()
     if (offered) rememberHoursChoices(pageId, choice)
-    writeSchedule(pageId, () => draft.mode === 'off' ? undefined : { mode: draft.mode, day: draft.day, time: draft.time, setAt: now.toISOString(), cut, cutText: offered ? `${filters}; ${hoursChoicesText(choice)}` : filters })
+    writeSchedule(pageId, () => draft.mode === 'off' ? undefined : { mode: draft.mode, day: draft.day, time: draft.time, setAt: now.toISOString(), ...(repo ? { repo } : {}), cut, cutText: offered ? `${filters}; ${hoursChoicesText(choice)}` : filters })
     const next = nextOccurrence(draft, now)
     setNote(draft.mode === 'off' ? 'No scheduled publish on this computer.' : `Saved on this computer with your current filters: ${scheduleText(draft)}${next ? `, next on ${formatDateTime(next.toISOString())}` : ''}.`)
   }

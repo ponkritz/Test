@@ -6,7 +6,6 @@ import { settingsDestination } from './settingsTabs'
 import { PageSettingsButton, SettingGear } from './components/PageSettings'
 import { canChangeSetting, changeSettingLabel, itemSettingFor, settingOf, settingsFor, settingsPageOf, type SettingId } from './pageSettings'
 import { capacityContext } from './capacity'
-import { monthName } from './format'
 import { exportStamp } from './printExport'
 import { PublishPageButton, ReportScheduleNotice, RetiredScheduleNotice } from './appModules'
 import type { BacklogView } from './backlogViews'
@@ -23,10 +22,10 @@ export type SettingsAt = { key: string; list: boolean; setting: SettingId | null
 export interface PageSettingsInput {
   page: Page; view: BacklogView; windchillView: WindchillWorkspace['views'][number] | undefined; windchillViews: WindchillWorkspace['views']
   azure: AzureWorkspace; access: Access; store: PageProps['store']; recordsSetup: RecordsSetupStore; meta: ReturnType<typeof pageMeta>
-  pageKey: string; pageName: string; month: string; publisherName: string; dataLoading: boolean; settingsAt: SettingsAt; setSettingsAt: (next: SettingsAt) => void
+  pageKey: string; pageName: string; month: string; publisherName: string; repo: string; dataLoading: boolean; settingsAt: SettingsAt; setSettingsAt: (next: SettingsAt) => void
 }
 
-export function pageSettingsOf({ page, view, windchillView, windchillViews, azure, access, store, recordsSetup, meta, pageKey, pageName, month, publisherName, dataLoading, settingsAt, setSettingsAt }: PageSettingsInput) {
+export function pageSettingsOf({ page, view, windchillView, windchillViews, azure, access, store, recordsSetup, meta, pageKey, pageName, month, publisherName, repo, dataLoading, settingsAt, setSettingsAt }: PageSettingsInput) {
   // SET-32…SET-35: the page's ⚙ settings — the sections of this page the person may change (in View as: the viewed
   // rights, as the menu); a Release Details page is a stream's read-only view or its Windchill export.
   const releaseStream = page === 'board' && view.readOnly ? allStreams().find((stream) => profileForStream(stream, azure.connectionProfiles)?.id === view.id)?.name
@@ -52,7 +51,7 @@ export function pageSettingsOf({ page, view, windchillView, windchillViews, azur
   const stream = releaseStream && page === 'board' ? store.state.azureSources?.find((source) => source.connectionId === view.id) : undefined
   const fetchedAt = page === 'windchill' ? store.state.windchillSources?.find((source) => source.viewId === windchillView?.id)?.fetchedAt : stream?.fetchedAt ?? store.state.releaseSource?.fetchedAt
   const dataNote = !fetchedAt ? '' : `Data fetched ${exportStamp(new Date(fetchedAt))}.${azure.fetchProblem && page !== 'windchill' ? ' The last fetch did not succeed, so newer changes can be missing.' : ''}`
-  const publishButton = reportArea ? <Suspense fallback={null}><PublishPageButton key={`${page}:${releaseStream ?? ''}`} page={{ key: releaseStream ? `${page}:${releaseStream}` : page, name: releaseStream ?? pageName, group: releaseStream ? 'Release Details' : meta.group, month: meta.usesMonth ? monthName(month) : undefined, publishedBy: publisherName, reason: publishReason, sample: azure.isSample && page !== 'windchill', viewingAs: Boolean(access.viewingAs), loading: dataLoading, data: dataNote }} /></Suspense> : null
+  const publishButton = reportArea ? <Suspense fallback={null}><PublishPageButton key={`${page}:${releaseStream ?? ''}`} page={{ key: releaseStream ? `${page}:${releaseStream}` : page, name: releaseStream ?? pageName, group: releaseStream ? 'Release Details' : meta.group, month: meta.usesMonth ? month : undefined, publishedBy: publisherName, reason: publishReason, sample: azure.isSample && page !== 'windchill', viewingAs: Boolean(access.viewingAs), loading: dataLoading || !access.loaded, repo, data: dataNote }} /></Suspense> : null
   // PUB-19: a failed scheduled publish of this report page, under the page's toolbar.
   const publishNotice = reportArea ? <Suspense fallback={null}>{page === 'teamcapacity' && <RetiredScheduleNotice />}<ReportScheduleNotice pageKey={releaseStream ? `${page}:${releaseStream}` : page} name={releaseStream ?? pageName} /></Suspense> : null
   // The pop-up of this page, while the person may still change what it shows (a role change closes it).

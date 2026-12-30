@@ -222,7 +222,7 @@ export function TeamCapacityPage({ setMonth, canPickProfile = false, azure, stor
           <button type="button" className="ghost" disabled={Boolean(blocked)} title={blocked || undefined} aria-label={`Same person as… ${entry.name}`} onClick={() => setLinking(entry.name)}>Same person as…</button></li>)}</ul>
       </Notice>}
       {formulas.notices}
-      <DataTable className="team-capacity-striped" id="team-capacity" columns={[...columns, ...formulas.columns]} rows={model.rows} rowKey={row => row.name} exportName="Team capacity" publishPeople={{ kind: 'rows' }}
+      <DataTable className="team-capacity-striped" id="team-capacity" columns={[...columns, ...formulas.columns]} rows={model.rows} rowKey={row => row.name} exportName="Team capacity" publishPeople={{ kind: 'rows', column: 'person' }}
         rowClassName={row => row.planningNotCompleted ? 'tvl-hl tvl-hl-amber' : undefined}
         // CAP-66, CAP-80, CAP-123: the filters stand above the tabs; grouped by Role, then Region until a view says otherwise.
         // QFC-21: the team's own columns (Column options → Formula columns…).

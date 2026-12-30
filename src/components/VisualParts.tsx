@@ -14,7 +14,7 @@ function register(store: VisualStore | null, id: VisualId | null, part: VisualPa
 
 // A plain table whose columns the Tool Owner can leave out. part: the name its choices are kept under, when the table's own name has a month in it.
 // data-col on a th: the key of a column whose heading changes with the period.
-export function VisualTable({ name, part = name ?? '', className, people, children }: { name?: string; part?: string; className?: string; people?: number; children: ReactNode }) {
+export function VisualTable({ name, part = name ?? '', className, people, all, children }: { name?: string; part?: string; className?: string; people?: number; all?: number; children: ReactNode }) {
   const { store, id, change } = useOwnVisual()
   const [head, ...rest] = elements(children)
   const cells = elements(elements(head.props.children)[0]?.props.children)
@@ -26,7 +26,7 @@ export function VisualTable({ name, part = name ?? '', className, people, childr
     return cloneElement(row, {}, elements(row.props.children).flatMap((cell) => { const span = cell.props.colSpan ?? 1, from = at; at += span
       const kept = Array.from({ length: span }, (_, step) => from + step).filter((index) => !gone.has(index)).length
       return !kept ? [] : kept === span ? [cell] : [cloneElement(cell, { colSpan: kept })] })) }))
-  return <table className={className} data-publish-name={name} data-people={people}>{gone.size ? [head, ...rest].map(cut) : children}</table>
+  return <table className={className} data-publish-name={name} data-people={people} data-publish-all={all}>{gone.size ? [head, ...rest].map(cut) : children}</table>
 }
 // A row of tiles or cards whose tiles the Tool Owner can leave out, by their label.
 export function VisualTiles({ name = '', children }: { name?: string; children: ReactNode }) {

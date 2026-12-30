@@ -180,7 +180,7 @@ test('PUB-18: a report page\'s schedule keeps the tabs and People\'s figures, re
   // The pop-up's Save schedule (PublishPageButton): the mode, day, time, when it was saved, the ticked tabs and the
   // People's figures — never a filter, a token or a path; Off removes the entry; the run uses the saved choices or the safe ones.
   const dialog = source('components/PublishPageButton.tsx')
-  assert.match(dialog, /writeSchedule\(id, \(\) => draft\.mode === 'off' \? undefined : \{ mode: draft\.mode, day: draft\.day, time: draft\.time, setAt: new Date\(\)\.toISOString\(\), \.\.\.\(parts \? \{ tabs: ticked \} : \{\}\), \.\.\.\(people \? \{ people: choice \} : \{\}\) \}\)/)
+  assert.match(dialog, /writeSchedule\(id, \(\) => draft\.mode === 'off' \? undefined : \{ mode: draft\.mode, day: draft\.day, time: draft\.time, setAt: new Date\(\)\.toISOString\(\), \.\.\.\(page\.repo \? \{ repo: page\.repo \} : \{\}\), \.\.\.\(parts \? \{ tabs: ticked \} : \{\}\), \.\.\.\(people \? \{ people: choice \} : \{\}\) \}\)/)
   assert.match(dialog, /const choices = schedule\.people \?\? safePeopleChoices/)
   const saved = store({ mode: 'daily', day: 1, time: '07:00', setAt, tabs: ['capacity'], people: safePeopleChoices })[report]
   assert.deepEqual(Object.keys(saved).sort(), ['day', 'mode', 'people', 'setAt', 'tabs', 'time'])
@@ -195,7 +195,7 @@ test('PUB-13, PUB-19: the On-Demand scheduler never runs a report page\'s schedu
   assert.ok(definition, 'isReportSchedule is defined in src/publishRun.ts')
   const isReportSchedule = new Function(definition[1], `return ${definition[2]}`)
   const loop = run.slice(run.indexOf('for (const [id, schedule] of Object.entries(readSchedules()))'))
-  assert.match(loop, /^for \(const \[id, schedule\] of Object\.entries\(readSchedules\(\)\)\) \{\n\s+if \(isReportSchedule\(id\) \|\| !isDue\(schedule, now\)\) continue\n/)
+  assert.match(loop, /^for \(const \[id, schedule\] of Object\.entries\(readSchedules\(\)\)\) \{\n(?:\s+\/\/[^\n]*\n)?\s+if \(isReportSchedule\(id\) \|\| !isDue\(schedule, now\) \|\| isRunning\(`publish:\$\{id\}`\)\) continue\n/)
   const report = reportTargetId('overview'), onDemand = 'conq'
   assert.equal(isReportSchedule(report), true)
   for (const key of ['board:DP', 'board:S&S IT', 'teamcapacity']) assert.equal(isReportSchedule(reportTargetId(key)), true)

@@ -202,6 +202,6 @@ function ReportTable({ table, index }: { table: PublishedTable; index: number })
   return <Panel className="pv-rows" title={table.name}>
     <DataTable id={`published-report:${index}:${table.name}`} groupFilter={false} columns={columns} rows={found} rowKey={(row) => row.key} exportName={table.name} totals={total}
       toolbar={rows.length > 0 ? <input type="search" className="pv-search" aria-label={`Search ${table.name}`} placeholder="Search all columns" value={search} onChange={(event) => setSearch(event.target.value)} /> : undefined}
-      status={`${found.length} of ${table.all} row${table.all === 1 ? '' : 's'}`} empty={rows.length ? <EmptyState title="No rows match." detail="Change the search." /> : table.total ? undefined : <EmptyState title="No rows in this table." />} />
+      status={`${found.length} of ${rows.length} row${rows.length === 1 ? '' : 's'}${table.all > rows.length ? ` (${table.all - rows.length} not in this file)` : ''}`} empty={rows.length ? <EmptyState title="No rows match." detail="Change the search." /> : table.total ? undefined : <EmptyState title="No rows in this table." />} />
   </Panel>
 }

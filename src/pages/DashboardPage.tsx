@@ -61,7 +61,7 @@ function useMore<T>(items: T[], standard: number) {
 }
 function MoreTable<T>({ items, limit = 8, render, head, name }: { items: T[]; limit?: number; render: (item: T) => ReactNode; head: ReactNode; name?: string }) {
   const { shown, button } = useMore(items, limit)
-  return <><div className="azure-table"><VisualTable name={name}><thead>{head}</thead><tbody>{shown.map(render)}</tbody></VisualTable></div>{button}</>
+  return <><div className="azure-table"><VisualTable name={name} all={items.length}><thead>{head}</thead><tbody>{shown.map(render)}</tbody></VisualTable></div>{button}</>
 }
 
 // CAP-123: the page's one period and filters, as every tab uses them: the whole months counted, their name, the filter with
@@ -424,7 +424,7 @@ function InsightsTab({ rows, months, today, bands, part }: { rows: PersonMonth[]
         <Card label="Needs attention" value={attention.length} tone={attention.length ? 'danger' : undefined} hint={`${forecast.counts.behind} behind plan · ${forecast.counts['over-capacity']} heading over capacity`} />
         <Card label="On track" value={`${forecast.counts['on-track']} / ${forecast.people.length}`} hint={`${forecast.counts.ahead} more than planned · ${forecast.counts['no-data']} nothing recorded yet`} />
       </VisualTiles></div>
-      {forecast.people.length ? <><div className="azure-table"><VisualTable name="Forecast by team member"><thead><tr><th>Person</th><th>Plan h</th><th>Recorded h</th><th>Projected h</th><th>vs plan</th><th>Capacity h</th><th>Status</th></tr></thead><tbody>
+      {forecast.people.length ? <><div className="azure-table"><VisualTable name="Forecast by team member" all={forecast.people.length}><thead><tr><th>Person</th><th>Plan h</th><th>Recorded h</th><th>Projected h</th><th>vs plan</th><th>Capacity h</th><th>Status</th></tr></thead><tbody>
         {forecastRows.shown.map((entry) => <tr key={entry.person} data-person><td><strong>{entry.person}</strong>{entry.role && <small>{entry.role}</small>}</td><td>{h(entry.plan)}</td><td>{h(entry.actual)}</td><td>{h(entry.projected)}</td><td>{signed(entry.vsPlan)}</td><td>{h(entry.capacity)}</td><td><Pill tone={forecastTone[entry.status]}>{forecastLabel[entry.status]}</Pill></td></tr>)}
       </tbody></VisualTable></div>{forecastRows.button}</> : <EmptyState title={`No rows for ${monthName(current)}.`} />}
     </Section>}
@@ -436,7 +436,7 @@ function InsightsTab({ rows, months, today, bands, part }: { rows: PersonMonth[]
         <Card label="Under-recording" value={accuracy.people.filter((entry) => entry.verdict === 'under-records').length} tone={accuracy.people.some((entry) => entry.verdict === 'under-records') ? 'warning' : undefined} hint={`Bias ≤ −${T(bands).accuracyBias}%: time not written or plans too generous`} />
       </VisualTiles></div>
       {accuracy.people.length ? <div className="dash-grid-2">
-        <div><div className="azure-table"><VisualTable name="Plan accuracy by team member"><thead><tr><th>Person</th><th>Months</th><th>Plan h</th><th>Actual h</th><th>Error</th><th>Bias</th><th>Verdict</th></tr></thead><tbody>
+        <div><div className="azure-table"><VisualTable name="Plan accuracy by team member" all={accuracy.people.length}><thead><tr><th>Person</th><th>Months</th><th>Plan h</th><th>Actual h</th><th>Error</th><th>Bias</th><th>Verdict</th></tr></thead><tbody>
           {accuracyRows.shown.map((entry) => <tr key={entry.person} data-person><td><strong>{entry.person}</strong>{entry.role && <small>{entry.role}</small>}</td><td>{entry.months}</td><td>{h(entry.plan)}</td><td>{h(entry.actual)}</td><td>{pctText(entry.error)}</td><td>{signedPct(entry.bias)}</td><td><Pill tone={verdictTone[entry.verdict]}>{verdictLabel[entry.verdict]}</Pill></td></tr>)}
         </tbody></VisualTable></div>{accuracyRows.button}</div>
         <div className="azure-table"><VisualTable name="Plan accuracy by month" people={new Set(rows.filter((row) => row.status === 'elapsed').map((row) => row.person)).size}><thead><tr><th>Month</th><th>Plan h</th><th>Actual h</th><th>Error</th><th>Bias</th></tr></thead><tbody>
@@ -453,7 +453,7 @@ function InsightsTab({ rows, months, today, bands, part }: { rows: PersonMonth[]
         <Card label="Concentration of recorded hours" value={`${top.hoursShare ?? 0}%`} tone={top.alert ? 'warning' : undefined} hint={`Top ${top.top.length} of ${top.of}: ${top.top.map((person) => person.name).join(', ') || '—'} · capacity share ${top.capacityShare ?? 0}%`} />
       </VisualTiles></div>
       <h3>Unusual months {gear('unusual')} <Info label="Unusual months">{`Months that differ from the person's median by ${T(bands).unusualChange}% or more and at least ${T(bands).unusualMinHours} hours. Leave, a release or late entries can explain it.`}</Info></h3>
-      {unusual.length ? <><div className="azure-table"><VisualTable name="Unusual months"><thead><tr><th>Person</th><th>Month</th><th>Recorded h</th><th>Typical h</th><th>Change</th><th></th></tr></thead><tbody>
+      {unusual.length ? <><div className="azure-table"><VisualTable name="Unusual months" all={unusual.length}><thead><tr><th>Person</th><th>Month</th><th>Recorded h</th><th>Typical h</th><th>Change</th><th></th></tr></thead><tbody>
         {unusualRows.shown.map((entry) => <tr key={`${entry.person}-${entry.month}`} data-person><td><strong>{entry.person}</strong></td><td>{short(entry.month)}</td><td>{h(entry.actual)}</td><td>{h(entry.typical)}</td><td>{entry.change == null ? 'No hours usually' : signedPct(entry.change)}</td><td><Pill tone={entry.kind === 'spike' ? 'info' : 'warning'}>{entry.kind === 'spike' ? 'Spike' : 'Drop'}</Pill></td></tr>)}
       </tbody></VisualTable></div>{unusualRows.button}</> : <EmptyState title="No unusual months." detail={`Nothing differs by ${T(bands).unusualChange}% or more, or there are fewer than ${T(bands).unusualMinMonths} elapsed months with data.`} />}
     </Section>}
