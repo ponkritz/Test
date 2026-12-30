@@ -121,7 +121,7 @@ const asColumnDraft = (draft: StartDraft): ColumnDraft => ({ id: draft.id, name:
 export function startError(page: Pick<OnDemandPage, 'columns' | typeof pageLookups>, drafts: StartDraft[]): string {
   const reserved = drafts.find((draft) => headerKey(draft.name) === headerKey(rowIdHeader))
   if (reserved) return `“${rowIdHeader}” is kept for the row’s ID in the template and the upload: give the column another name.`
-  return columnsError([...columnDrafts(page.columns), ...drafts.map(asColumnDraft)], 'column', page[pageLookups])
+  return columnsError([...columnDrafts(page.columns), ...drafts.map(asColumnDraft)], 'column', page[pageLookups], page.columns)
 }
 // The page with the new columns added after its own (OND-142: the columns as they are in Git when the save runs). A
 // new column whose name the page has meanwhile is refused with the reason (nothing saved).

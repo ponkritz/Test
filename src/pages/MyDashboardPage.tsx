@@ -140,6 +140,9 @@ export function MyDashboardPage({ month, azure, store, my, navigate, views, canS
   // Saving: at once in this browser, in Git with the personal views (MYD-09).
   const save = (next: MyDashboard) => { views.setFilter(myDashboardKey, myDashboardOut(next)) }
   const saveCurrent = (next: MyDashboard) => { if (onOverview) save(next); else views.setFilter(myTabKey(openTab), myTabOut(next)) }
+  // A change that does not fit (too many blocks, too large) says why; nothing is changed.
+  const [saveError, setSaveError] = useState('')
+  const trySave = (action: () => void) => { try { action(); setSaveError(''); return true } catch (failure) { setSaveError(failure instanceof Error ? failure.message : String(failure)); return false } }
   // MYD-42: choosing a tab is remembered with the person's views (Overview: nothing kept).
   const chooseTab = (key: string) => { setEditing(false); if (key === overviewTab) views.clearFilter(myOpenTabKey); else views.setFilter(myOpenTabKey, key) }
   const openTabName = tabs.find((tab) => tab.id === openTab)?.name ?? overviewLabel
@@ -159,7 +162,7 @@ export function MyDashboardPage({ month, azure, store, my, navigate, views, canS
   const move = (id: string, by: -1 | 1) => { const order = [...arranged.order], from = order.indexOf(id), to = from + by; if (from < 0 || to < 0 || to >= order.length) return; [order[from], order[to]] = [order[to], order[from]]; setOrder(order, arranged.hidden) }
   const toggle = (id: string) => setOrder(arranged.order, arranged.hidden.includes(id) ? arranged.hidden.filter((entry) => entry !== id) : [...arranged.hidden, id])
   const resize = (id: string, size: GridSize | undefined) => {
-    if (isSection(id)) { const sizes = { ...mine.sizes }; if (size) sizes[id] = size; else delete sizes[id]; save({ ...mine, sizes }); return }
+    if (isSection(id)) { const sizes = { ...mine.sizes }; if (size) sizes[id] = size; else delete sizes[id]; trySave(() => save({ ...mine, sizes })); return }
     const block = current.blocks.find((entry) => entry.id === id)
     if (!block || block.type === 'kpi') return
     const kind = kindOf(block.type)
@@ -167,7 +170,7 @@ export function MyDashboardPage({ month, azure, store, my, navigate, views, canS
     const options = cleanOptions(block.type, block.measure, size ? withSizeOptions(block.options, size, factoryOf(kind), false, kind) : rest)
     const out: DashboardBlock = { ...block }
     if (options) out.options = options; else delete out.options
-    saveCurrent(withBlock(current, out))
+    trySave(() => saveCurrent(withBlock(current, out)))
   }
   const reset = () => { views.resetSections(myDashboardPage); views.clearFilter(myDashboardKey); views.clearFilter(myDashboardViewKey); setStatus('The default My dashboard is back: your blocks, order and sizes are removed.') }
   const setPeriod = (next: Period) => views.setFilter(myDashboardViewKey, narrowPeriod(next, currentYear))
@@ -242,7 +245,7 @@ export function MyDashboardPage({ month, azure, store, my, navigate, views, canS
   const tiles = onOverview ? arranged.shown.flatMap((id) => { const block = mine.blocks.find((entry) => entry.id === id); return block?.type === 'kpi' ? [block] : [] }) : current.blocks.filter((block) => block.type === 'kpi')
   const panels = onOverview ? arranged.shown.filter((id) => isSection(id) || mine.blocks.some((block) => block.id === id && block.type !== 'kpi')) : current.blocks.filter((block) => block.type !== 'kpi').map((block) => block.id)
   const at = (id: string) => current.blocks.findIndex((block) => block.id === id)
-  const moveItem = (id: string, by: -1 | 1) => { if (onOverview) move(id, by); else saveCurrent(moveBlock(current, id, by)) }
+  const moveItem = (id: string, by: -1 | 1) => { if (onOverview) move(id, by); else trySave(() => saveCurrent(moveBlock(current, id, by))) }
   const blockMenu = (block: DashboardBlock) => readOnly ? undefined : <ViewActions label={block.title} items={[
     { key: 'up', label: 'Move up', disabled: onOverview ? arranged.order.indexOf(block.id) === 0 : at(block.id) === 0, onClick: () => moveItem(block.id, -1) },
     { key: 'down', label: 'Move down', disabled: onOverview ? arranged.order.indexOf(block.id) === arranged.order.length - 1 : at(block.id) === current.blocks.length - 1, onClick: () => moveItem(block.id, 1) },
@@ -296,6 +299,7 @@ export function MyDashboardPage({ month, azure, store, my, navigate, views, canS
       </div>
       <small className="muted">Only you see your blocks and layout. {views.inGit ? 'Kept with your personal views in Git, on every computer.' : 'Kept in this browser (connect Git storage and read your work email from your token in My settings to keep it everywhere).'} {mine.blocks.length} of {maxMyBlocks} blocks of your own.</small>
     </div>}
+    {saveError && <Notice tone="error">Not saved: {saveError}</Notice>}
     {status && <Notice tone={status.startsWith('Not saved') ? 'warning' : 'info'}>{status}</Notice>}
     {views.note && <Notice tone="warning">{views.note}</Notice>}
     {tabbed(<>
@@ -329,7 +333,7 @@ export function MyDashboardPage({ month, azure, store, my, navigate, views, canS
       saveNote="Kept with your personal views — only you see it." saveLabel="Save" onCancel={() => setBlockEdit(null)}
       onSave={async (block, colors) => { const next: MyDashboard = withBlock(current, block); if (colors) next.colors = colors; else delete next.colors; saveCurrent(next); setBlockEdit(null) }} />}
     {removing && <Modal eyebrow="MY DASHBOARD · BLOCK" title="Remove the block" onClose={() => setRemoving(null)}>
-      <form onSubmit={(event) => { event.preventDefault(); if (!onOverview) { saveCurrent({ ...current, blocks: current.blocks.filter((block) => block.id !== removing.id) }); setRemoving(null); return } const next = withoutBlock(mine, layout, removing.id); save(next.dashboard); setOrder(next.layout.order, next.layout.hidden); setRemoving(null) }}>
+      <form onSubmit={(event) => { event.preventDefault(); if (!onOverview) { trySave(() => saveCurrent({ ...current, blocks: current.blocks.filter((block) => block.id !== removing.id) })); setRemoving(null); return } const next = withoutBlock(mine, layout, removing.id); if (trySave(() => save(next.dashboard))) setOrder(next.layout.order, next.layout.hidden); setRemoving(null) }}>
         <p>Remove <strong>{removing.title}</strong> ({blockTypeLabel(removing.type)}) from your dashboard? Its data source is not changed.</p>
         <div className="modal-actions"><button type="button" className="ghost" onClick={() => setRemoving(null)}>Cancel</button><button className="danger-button">Remove block</button></div>
       </form>

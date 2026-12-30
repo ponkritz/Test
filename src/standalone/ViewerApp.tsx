@@ -1,3 +1,4 @@
+import { TabRow } from '../components/TabRow'
 import { useMemo, useState } from 'react'
 import { factoryOf, kindOf, parseGridBox, resolveChartSize, sizeFromOptions } from '../chartSize'
 import { BlockPanel, KpiTile } from '../components/DashboardBlocks'
@@ -128,7 +129,7 @@ function DashboardView({ data, dashboard }: { data: PublishedFile; dashboard: Pu
   const counted = datasets.reduce((sum, dataset) => sum + dashboardRows(dashboard.blocks, dataset, months, dashboard.filters, choices).length, 0)
   const main = <>
     {tiles.length > 0 && <Metrics>{tiles.map((block) => { const dataset = datasetOf(block.source); const target = tabs.length ? tabs.find((tab) => tab.id === block.tab) ?? tabs[0] : undefined; return <KpiTile key={block.id} dataset={dataset} block={block} narrowed={narrow(dataset, block)} tabName={target?.name} onOpenTab={target ? () => setTabId(target.id) : undefined} /> })}</Metrics>}
-    {tabs.length > 0 && <div className="overview-tabs dsh-tabs" role="tablist" aria-label="Dashboard tabs">{tabs.map((tab) => <button key={tab.id} type="button" role="tab" aria-selected={tab.id === activeTab?.id} className={`backlog-tab ${tab.id === activeTab?.id ? 'backlog-tab-active' : ''}`} onClick={() => setTabId(tab.id)}>{tab.name}</button>)}</div>}
+    {tabs.length > 0 && <TabRow className="dsh-tabs" label="Dashboard tabs" tabs={tabs.map((tab) => ({ key: tab.id, label: tab.name }))} current={activeTab?.id ?? tabs[0].id} onChoose={setTabId} />}
     {panels.length > 0 && <ChartGrid className="od-insights dsh-panels" role={tabs.length ? 'tabpanel' : undefined} entries={panels.map((block) => ({ id: block.id, kind: kindOf(block.type), size: sizeOf(block.type, block.options), box: parseGridBox(block.options?.grid, kindOf(block.type)) }))} titleOf={(id) => dashboard.blocks.find((block) => block.id === id)?.title ?? id} onResize={() => undefined}>
       {panels.map((block) => { const dataset = datasetOf(block.source); return <BlockPanel key={block.id} id={block.id} dataset={dataset} block={block} narrowed={narrow(dataset, block)} colors={dashboard.colors} size={sizeOf(block.type, block.options)} source="owner" /> })}
     </ChartGrid>}

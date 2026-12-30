@@ -92,7 +92,7 @@ test('OND-54, OND-56: the filter row narrows the rows — period (current year b
   const q1Scrap = choose({ quarters: ['2026-Q1'] }, { c4: { values: ['Scrap'] } })
   narrowed = narrowInsightRows(p, setup, q1Scrap, 2026)
   assert.deepEqual(ids(narrowed.page.rows), ['r2', 'r6'])
-  assert.equal(scopeText(setup, q1Scrap, narrowed, 2026, '2027-02'), 'Period on Found on: Q1 2026 · Category: Scrap · 2 of 6 rows counted (1 without a date in Found on left out).')
+  assert.equal(scopeText(setup, q1Scrap, narrowed, 2026, '2027-02'), 'Period on Found on: Q1 2026 · Category: Scrap · 2 of 6 rows counted.', 'the row without a date is no Scrap, so it is not named')
   // Two years; "(none)" of a Dropdown (empty or not in the list); a Multi-select by any of its values.
   assert.deepEqual(ids(narrowInsightRows(p, setup, choose({ years: [2025, 2026] }, { c5: { values: ['Lyon'] } }), 2026).page.rows), ['r1', 'r5'])
   assert.deepEqual(ids(narrowInsightRows({ ...p, insightFilters: { fields: ['c4'] } }, resolveFilterSetup({ ...p, insightFilters: { fields: ['c4'] } }), choose({}, { c4: { values: [''] } }), 2026).page.rows), ['r4'])

@@ -5,7 +5,8 @@
 // number and text-length checks, input messages) — the bulk-upload template of the On-Demand pages (OND-103, OND-104).
 // Also reads CSV (comma, semicolon or tab separated). Old binary .xls files are not supported.
 
-export interface WorkbookSheet { name: string; rows: string[][] }
+// hidden: the sheet is hidden in the workbook (read only).
+export interface WorkbookSheet { name: string; rows: string[][]; hidden?: boolean }
 
 // ---- zip ----
 const u16 = (bytes: Uint8Array, at: number) => bytes[at] | (bytes[at + 1] << 8)
@@ -196,7 +197,7 @@ export async function readXlsx(bytes: Uint8Array): Promise<WorkbookSheet[]> {
     const path = target.startsWith('/') ? target.slice(1) : `xl/${target.replace(/^\.\//, '')}`
     const xml = text(path)
     if (xml == null) continue
-    sheets.push({ name: attrs.name || `Sheet${sheets.length + 1}`, rows: readSheet(xml, shared, dates, date1904) })
+    sheets.push({ name: attrs.name || `Sheet${sheets.length + 1}`, rows: readSheet(xml, shared, dates, date1904), ...(/hidden/i.test(attrs.state ?? '') ? { hidden: true } : {}) })
   }
   if (!sheets.length) throw new Error('No sheets were found in this Excel file.')
   return sheets

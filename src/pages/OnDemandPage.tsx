@@ -66,8 +66,9 @@ import { eyebrowOf, inBackground, recordRemoved, rowLabel } from './OnDemandShar
 // with it when the new page opens (onStartFileUsed: it is handed over once).
 export function OnDemandPage({ git, store, pageId, me, onOpen, kind = 'table-insights', menu, viewer, addPageReason = '', onAddPage, views, dataMode, publisherName = '', embedded = false, startFile, onStartFileUsed }: { git: GitStorage; store: OnDemandStore; pageId: string; me: string; onOpen: (id: string) => void; kind?: PageKind; menu: MenuLayoutStore; viewer: Viewer; addPageReason?: string; onAddPage: () => void; views?: PersonalViewsStore; dataMode?: DataModeStore; publisherName?: string; embedded?: boolean; startFile?: StartFile; onStartFileUsed?: () => void }) {
   // OND-39: the page with its hidden rows (listed only with Show hidden rows); the Insights get it without them.
-  const listed = store.pages.find((entry) => entry.id === pageId) ?? store.pages[0]
-  const page = (listed && store.full(listed.id)) || listed
+  const listed = store.pages.find((entry) => entry.id === pageId) ?? (pageId ? undefined : store.pages[0])
+  const found = (listed && store.full(listed.id)) || listed
+  const page = found as PageFile // missing: the guard before the page is drawn
   const [showHidden, setShowHidden] = useState(() => { try { return (JSON.parse(localStorage.getItem(showHiddenKey) ?? '[]') as string[]).includes(pageId) } catch { return false } })
   const toggleHiddenRows = (on: boolean) => { setShowHidden(on); try { const list = (JSON.parse(localStorage.getItem(showHiddenKey) ?? '[]') as string[]).filter((id) => id !== pageId); localStorage.setItem(showHiddenKey, JSON.stringify(on ? [...list, pageId] : list)) } catch { /* this visit only */ } }
   const [search, setSearch] = useState('')
@@ -151,7 +152,7 @@ export function OnDemandPage({ git, store, pageId, me, onOpen, kind = 'table-ins
   const today = localToday(clock)
   const pageColumns = page?.columns, lookups = page?.[pageLookups]
   const formulas = useMemo(() => formulaContext(pageColumns ?? [], today, lookups), [pageColumns, today, lookups])
-  if (!page) return <Page><EmptyState title="No On-Demand page yet." /></Page>
+  if (!found) return <Page embedded={embedded}>{!store.loaded && git.connected ? <p className="muted" role="status">Reading the page from Git…</p> : pageId ? <EmptyState title="This page is no longer there." detail="It was removed, or Git has not been read yet." /> : <EmptyState title="No On-Demand page yet." />}</Page>
   const placement = placementOf(menu.layout, page.id)
   const groupName = findGroup(menu.layout, placement.group)?.name ?? 'On-Demand'
   const owners = [...placement.owners, ...(findGroup(menu.layout, placement.group)?.acceptsPages ? findGroup(menu.layout, placement.group)!.owners : [])]
@@ -210,7 +211,7 @@ export function OnDemandPage({ git, store, pageId, me, onOpen, kind = 'table-ins
     if (drawer?.id === row.id) setDrawer(null)
   }
   // OND-39: Hide row / Show row — a change of the row, saved at once like an edit (its History says who and when).
-  const hideRowNow = (row: OnDemandRow, hide: boolean) => {
+  const hideRowNow = async (row: OnDemandRow, hide: boolean) => {
     const action = hide ? 'hide' : 'show'
     const { message } = rowSave(store.stored(page.id) ?? page, row, action, { by: me })
     return inBackground(`${hide ? 'Hide' : 'Show'} row · ${page.name} · ${rowId(page, row) || row.key || rowLabel(page, row)}`, async () => {

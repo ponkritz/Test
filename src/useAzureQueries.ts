@@ -55,7 +55,7 @@ export function useAzureQueries(refs: QueryToRead[], wanted: (key: string) => bo
     const read = reads[readKey(ref)]
     const result = read?.state === 'done' ? read.result : read?.state === 'reading' ? read.previous : undefined
     if (read?.state === 'failed') return blocked(read.error)
-    if (!result) return blocked(`Reading ${ref.name} from Azure DevOps with your PAT…`)
+    if (!result) return { ...blocked(`Reading ${ref.name} from Azure DevOps with your PAT…`), loading: true }
     return queryDataset(key, ref.name, kind, `The ${ref.wiql ? 'custom query (WIQL)' : 'saved query'} ${ref.name} on ${serverLabel(ref.server)}, project ${ref.project}, read from Azure DevOps with your own PAT at ${formatDateTime(result.readAt ?? '')}`, result)
   })
   // Wanted and readable, its first read not started yet (the first paint): loading, not a failure.

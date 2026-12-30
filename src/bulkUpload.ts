@@ -168,7 +168,8 @@ export function pickSheet(page: Pick<OnDemandPage, 'name' | 'columns'>, sheets: 
   const exact = sheets.find((sheet) => sheet.name.toLowerCase() === named || sheet.name.toLowerCase() === page.name.toLowerCase())
   if (exact) return exact
   const score = (sheet: WorkbookSheet) => matchHeader(page, sheet.rows.find((row) => row.some((cell) => cell.trim())) ?? []).columns.length
-  return [...sheets].sort((a, b) => score(b) - score(a))[0]
+  const shown = sheets.filter((sheet) => !sheet.hidden)
+  return [...(shown.length ? shown : sheets)].sort((a, b) => score(b) - score(a))[0]
 }
 
 // ---- one cell (OND-105, OND-108) ----

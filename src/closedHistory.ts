@@ -14,7 +14,7 @@ export function closedDateFromUpdates(updates: HistoryUpdate[]): string | undefi
     const state = update.fields?.['System.State']
     if (!state || !isFinishedState(String(state.newValue ?? '')) || isFinishedState(String(state.oldValue ?? ''))) continue
     const when = update.fields?.['System.ChangedDate']?.newValue ?? update.fields?.['Microsoft.VSTS.Common.StateChangeDate']?.newValue
-    if (typeof when === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(when)) found = when
+    if (isDate(when)) found = when
   }
   return found
 }

@@ -1,3 +1,4 @@
+import { TabRow } from '../components/TabRow'
 import { useAskedTab } from '../askedTab'
 import { usePageCommand } from '../pageCommands'
 import { windchillReleases } from '../windchillReleases'
@@ -164,7 +165,7 @@ export function PulseCheckPage({ month, setMonth, azure, store, my, navigate, wi
   const calendar = kind === 'quarter' || kind === 'half' || kind === 'year' ? kind : undefined
   // QV-134: the Month field is not shown beside a quarter, half-year or year, so the list always starts at the newest one;
   // the one of the selected month is listed too and is the one shown until another is chosen.
-  const own = calendar && periodContaining(calendar, last), newest = previousMonth(utcToday().slice(0, 7))
+  const own = calendar && periodContaining(calendar, last), newest = utcToday().slice(0, 7)
   const recent = calendar ? recentPeriods(calendar, newest > last ? newest : last) : []
   const choices = own && !recent.some((entry) => entry.key === own.key) ? [...recent, own] : recent
   const chosen = choices.find((entry) => entry.key === period.key) ?? choices.find((entry) => entry.key === own?.key)
@@ -234,7 +235,7 @@ export function PulseCheckPage({ month, setMonth, azure, store, my, navigate, wi
     const before = previousPeriod(chosen)
     const current = utcToday().slice(0, 7)
     const elapsed = chosen.months.filter((entry) => entry <= current).length
-    return periodView({ label: chosen.label, previous: before.label, slices: whole(chosen.months), before: whole(before.months), exportLabel: chosen.label, target: { kind: 'calendar', period: chosen }, running: elapsed < chosen.months.length ? `${chosen.label} is still running: ${elapsed} of its ${chosen.months.length} months so far.` : undefined,
+    return periodView({ label: chosen.label, previous: before.label, slices: whole(chosen.months), before: whole(before.months), exportLabel: chosen.label, target: { kind: 'calendar', period: chosen }, running: chosen.months[chosen.months.length - 1] >= current ? `${chosen.label} is still running: ${elapsed} of its ${chosen.months.length} months so far.` : undefined,
       about: <li>Per stream, the releases of every month of {chosen.label} ({chosen.months.length} months), each release once. Documents add up.</li> })
   }
   if (kind === 'range' && period.from && period.to) {
@@ -256,14 +257,14 @@ export function PulseCheckPage({ month, setMonth, azure, store, my, navigate, wi
     const earlier = pis.filter((entry) => entry.span && countable(entry.span) && entry.span.start < span.start).sort((a, b) => b.span!.start.localeCompare(a.span!.start))[0]
     const label = piLabel(piChosen.pi), monthsText = months.map(monthName).join(', ')
     const elapsed = months.filter((entry) => entry <= utcToday().slice(0, 7)).length
-    return periodView({ label, previous: earlier ? piLabel(earlier.pi) : 'the PI before', previousWhy: earlier ? undefined : 'No earlier PI with known dates.', slices: whole(months), before: earlier ? whole(piMonths(earlier.span!)) : [], exportLabel: label, target: { kind: 'pi', pi: { pi: piChosen.pi, label, span }, pis: pis.map((entry) => ({ pi: entry.pi, label: piLabel(entry.pi), span: entry.span })) }, running: elapsed < months.length ? `${label} is still running: ${elapsed} of its ${months.length} months so far.` : undefined,
+    return periodView({ label, previous: earlier ? piLabel(earlier.pi) : 'the PI before', previousWhy: earlier ? undefined : 'No earlier PI with known dates.', slices: whole(months), before: earlier ? whole(piMonths(earlier.span!)) : [], exportLabel: label, target: { kind: 'pi', pi: { pi: piChosen.pi, label, span }, pis: pis.map((entry) => ({ pi: entry.pi, label: piLabel(entry.pi), span: entry.span })) }, running: months.length > 0 && months[months.length - 1] >= utcToday().slice(0, 7) ? `${label} is still running: ${elapsed} of its ${months.length} months so far.` : undefined,
       about: <li>{label} runs from {formatShortDate(span.start)} to {formatShortDate(span.end)}. It counts each month whose 15th day is inside those dates: {monthsText || 'none'}. Each release counts once; documents add up. Use the PI’s dates counts the exact days instead.</li> })
   }
   // UI-33, QV-134: the page actions on their row (⚙ last); under it one filter row, as on Team Capacity.
   // PSN-06: a saved month has no period or streams to choose.
   return <Page actions={tab === 'snapshots' ? settingsGear ?? undefined : <>{viewLine}{settingsGear}</>}>
     {tab !== 'snapshots' && periodBar}
-    <div className="overview-tabs" role="tablist" aria-label="Pulse Check sections">{tabLabels.map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} className={`backlog-tab ${tab === key ? 'backlog-tab-active' : ''}`} onClick={() => setTab(key)}>{label}</button>)}</div>
+    <TabRow label="Pulse Check sections" tabs={tabLabels.map(([key, label]) => ({ key, label }))} current={tab} onChoose={setTab}>
     {tab === 'releases' && releases(lastStreams, last)}
     {tab === 'releases' && compare({ kind: 'calendar', period: periodContaining('month', last) })}
     {tab === 'last' && <LastMonth month={month} last={last} azure={azure} store={store} my={my} navigate={navigate} current={streams} previous={lastStreams} canPickProfile={canPickProfile} counted={counted} note={note} />}
@@ -272,6 +273,7 @@ export function PulseCheckPage({ month, setMonth, azure, store, my, navigate, wi
     {tab === 'pack' && excluded.length > 0 && <p className="muted">The Monthly pack counts every stream: the Streams filter applies to Pulse Check's own release counts only.</p>}
     {tab === 'pack' && <MonthlyPackPanel month={last} azure={azure} store={store} git={git} pack={pack} windchill={windchill} />}
     {tab === 'snapshots' && snapshotBase && <Suspense fallback={<p className="muted" role="status">Loading the snapshots…</p>}><PulseSnapshots git={git} base={snapshotBase} isSample={azure.isSample} /></Suspense>}
+    </TabRow>
   </Page>
 }
 
@@ -329,7 +331,7 @@ function LastMonth({ month, last, azure, store, my, navigate, current, previous,
     {individual && !scope ? <EmptyState title="Choose whose last month to show." detail="Pick a person above, or set your Azure email on the Time Writing connection to make “Me” the default." /> : <>
       <CapacityMetrics model={model} settings={settings} label={`${individual ? who : teamLabel} utilization · ${lastName}`} />
       <TablePanel title={`Releases · ${lastName} vs ${monthLabel}`} info={<><p>Releases and documents per Release Details view, in {lastName} and in {monthLabel}, with the change.</p>{note && <p>{note}</p>}</>} count={`${releases.length} stream${releases.length === 1 ? '' : 's'}${releases.some((row) => !counted(row.name)) ? ` · ${releases.filter((row) => !counted(row.name)).length} not counted` : ''}`} empty={releases.length ? undefined : 'No release views fetched yet.'}>
-        {releases.length > 0 && <table><thead><tr><th>Stream</th><th>Releases {lastName}</th><th>Documents {lastName}</th><th>Releases {monthLabel}</th><th>Documents {monthLabel}</th><th>Change (releases · documents)</th></tr></thead><tbody>
+        {releases.length > 0 && <table><thead><tr><th>Stream</th><th>Releases {lastName}</th><th>Documents / supported {lastName}</th><th>Releases {monthLabel}</th><th>Documents / supported {monthLabel}</th><th>Change (releases · documents)</th></tr></thead><tbody>
           {releases.map((row) => <tr key={row.name} className={counted(row.name) ? undefined : 'not-counted'}><td><strong>{streamLabel(row.name)}</strong>{!counted(row.name) && <NotCounted />}</td><td>{row.previousReleases}{row.previousSupported != null && <small>completed</small>}</td><td>{row.previousSupported != null ? <>{row.previousSupported}<small>supported</small></> : row.previousDocuments}</td><td>{row.releases}{row.supported != null && <small>completed</small>}</td><td>{row.supported != null ? <>{row.supported}<small>supported</small></> : row.documents}</td><td>{change(row.releases, row.previousReleases)} · {row.supported != null ? change(row.supported, row.previousSupported ?? 0) : change(row.documents, row.previousDocuments)}</td></tr>)}
         </tbody></table>}
       </TablePanel>
@@ -367,7 +369,7 @@ function PeriodPulse({ label, previous, previousWhy, months, days, about, runnin
       <Metric label="Features closed" value={flow.totals.Feature.closed} hint={`${flow.totals.Feature.created} opened`} />
       <Metric label="User Stories closed" value={flow.totals['User Story'].closed} hint={`${flow.totals['User Story'].created} opened`} />
     </Metrics>
-    {running && <p className="muted">{running}</p>}
+    {running && <Notice tone="info">{running} The comparison is with a whole period.</Notice>}
     <TablePanel title={`Releases · ${label} vs ${previous}`} action={rows.length > 0 && <ExportMenu name={`Releases · ${label} vs ${previous}`} table={() => ({ headers: ['Stream', `Releases ${label}`, `Releases ${previous}`, 'Change', `Documents / supported ${label}`, 'Counted', 'Releases'], rows: [...rows.map((row) => [streamLabel(row.name), row.releases, previousWhy ? null : row.previousReleases, previousWhy ? null : changeText(row.releases, row.previousReleases), row.supported ?? row.documents, counted(row.name) ? 'Yes' : 'No', row.list.join(' · ')]), ['Total', total, previousWhy ? null : totalBefore, previousWhy ? null : changeText(total, totalBefore), null, null, null]] })} />} info={<ul>{about}<li>The Windchill streams count the releases with a {byDay ? 'document dated on a day of the range' : 'date in each month'}.</li><li>{previousWhy ?? `${previous} is the period of the same length just before.`}</li><li>{ienNote}</li>{note && <li>{note} The tiles, the total and the Change leave them out in both periods.</li>}</ul>}
       empty={rows.length ? undefined : 'No release views under Release Details.'}>
       {rows.length > 0 && <table><thead><tr><th>Stream</th><th>Releases {label}</th><th>Releases {previous}</th><th>Change</th><th>Documents / supported {label}</th></tr></thead><tbody>
@@ -381,7 +383,7 @@ function PeriodPulse({ label, previous, previousWhy, months, days, about, runnin
     {yoy?.monthly}
     {yoy?.cumulative}
     {countedReleases}
-    <TablePanel title={`Work closed and opened · ${label}`} action={flow.streams.length > 0 && <ExportMenu name={`Work closed and opened · ${label}`} table={() => ({ headers: ['Stream (Epic)', 'Features opened', 'Features closed', 'Stories opened', 'Stories closed'], rows: [...flow.streams.map((stream) => [stream.epic ? `#${stream.epic.id} ${stream.title}` : stream.title, stream.counts.Feature.created, stream.counts.Feature.closed, stream.counts['User Story'].created, stream.counts['User Story'].closed]), ['Total', flow.totals.Feature.created, flow.totals.Feature.closed, flow.totals['User Story'].created, flow.totals['User Story'].closed]] })} />} info={`Features and User Stories created (Created Date) and closed (Closed Date) ${byDay ? 'on the days of the range (the UTC day of each date)' : 'in the months of the period'}, per stream. Removed items and absence are left out. ${workNote}`}
+    <TablePanel title={`Work closed and opened · ${label}`} action={flow.streams.length > 0 && <ExportMenu name={`Work closed and opened · ${label}`} table={() => ({ headers: ['Stream (Epic)', 'Features opened', 'Features closed', 'Stories opened', 'Stories closed'], rows: [...flow.streams.map((stream) => [stream.epic ? `#${stream.epic.id} ${stream.title}` : stream.title, stream.counts.Feature.created, stream.counts.Feature.closed, stream.counts['User Story'].created, stream.counts['User Story'].closed]), ['Total', flow.totals.Feature.created, flow.totals.Feature.closed, flow.totals['User Story'].created, flow.totals['User Story'].closed]] })} />} info={`Features and User Stories created (Created Date) and closed (Closed Date) ${byDay ? 'on the days of the range (the UTC day of each date)' : 'in the months of the period'}, per stream. Removed items and absence are left out. It counts the whole team: the Team / Individual choice of the Month view does not narrow it. ${workNote}`}
       count={`Features +${flow.totals.Feature.created} / ✓${flow.totals.Feature.closed} · Stories +${flow.totals['User Story'].created} / ✓${flow.totals['User Story'].closed}`} empty={flow.streams.length ? undefined : `No Features or User Stories created or closed in ${label}.`}>
       {flow.streams.length > 0 && <table><thead><tr><th>Stream (Epic)</th><th>Features opened</th><th>Features closed</th><th>Stories opened</th><th>Stories closed</th></tr></thead><tbody>
         {flow.streams.map((stream) => <tr key={stream.key}><td>{stream.epic ? <a href={stream.epic.url} target="_blank" rel="noreferrer">#{stream.epic.id} {stream.title}</a> : stream.title}</td><td>{stream.counts.Feature.created}</td><td>{stream.counts.Feature.closed}</td><td>{stream.counts['User Story'].created}</td><td>{stream.counts['User Story'].closed}</td></tr>)}

@@ -31,7 +31,9 @@ export const hoursColumns: OnDemandColumn[] = [
 export const otherTime = 'Other time (trainings, NPRA, activities)'
 export const noFeature = '(no Feature)'
 export const notAvailable = 'Not available for your role.'
-export interface HoursLine { person: string; region?: string; role?: string; stream: string; feature: string; month: string; planned: number; booked: number }
+export interface HoursLine { person: string; region?: string; role?: string; stream: string; feature: string; month: string; planned: number; booked: number
+  // The Tasks of the line have no Original Estimate / no Completed Work at all: not recorded, not zero.
+  noPlanned?: boolean; noBooked?: boolean }
 
 // An imported row for a group (HIS-13) is shared time, as capacity.ts reads it.
 const sharedGroup = /(?:^|;)\s*Shared:\s*(everyone|India|Netherlands|US)\s*(?:;|$)/
@@ -48,7 +50,8 @@ export function hoursLines(items: AzureWorkItem[], months: string[], today: stri
   const live = onePerPerson(items, settings).filter((item) => item.state.trim().toLowerCase() !== 'removed')
   const index = itemIndex(live)
   const wanted = new Set(months), rules = rulesOf(settings)
-  const features = new Map<string, Map<string, { planned: number; booked: number }>>()
+  type Split = { planned: number; booked: number; hasPlan?: boolean; hasBooked?: boolean }
+  const features = new Map<string, Map<string, Split>>()
   for (const task of live) {
     if (!isMonthTask(task)) continue
     const month = timeWritingMonth(task.title)
@@ -58,9 +61,11 @@ export function hoursLines(items: AzureWorkItem[], months: string[], today: stri
     if ((task.id < 0 && task.organization === 'history' && sharedGroup.test(task.tags)) || sharedTimeOf(task, chain, settings) || epic?.id === settings.absenceEpicId || isNpraTask(task, chain, rules)) continue
     const person = task.assignedTo || feature?.assignedTo || 'Unassigned'
     const key = `${month}|${person}|${epic?.key ?? 'unmapped'}`
-    const map = features.get(key) ?? new Map<string, { planned: number; booked: number }>()
+    const map = features.get(key) ?? new Map<string, Split>()
     const title = feature?.title ?? noFeature
-    const entry = map.get(title) ?? { planned: 0, booked: 0 }
+    const entry: Split = map.get(title) ?? { planned: 0, booked: 0 }
+    if (task.originalEstimate != null) entry.hasPlan = true
+    if (task.completedWork != null) entry.hasBooked = true
     entry.planned += hours(task.originalEstimate); entry.booked += hours(task.completedWork)
     map.set(title, entry); features.set(key, map)
   }
@@ -70,13 +75,13 @@ export function hoursLines(items: AzureWorkItem[], months: string[], today: stri
     let streamPlanned = 0, streamBooked = 0
     for (const stream of row.streams) {
       streamPlanned += stream.plan; streamBooked += stream.actual
-      const split = [...(features.get(`${row.month}|${row.person}|${stream.key}`) ?? new Map<string, { planned: number; booked: number }>())].filter(([feature]) => feature !== noFeature).sort((a, b) => a[0].localeCompare(b[0]))
+      const split = [...(features.get(`${row.month}|${row.person}|${stream.key}`) ?? new Map<string, Split>())].filter(([feature, entry]) => feature !== noFeature && (entry.hasPlan || entry.hasBooked)).sort((a, b) => a[0].localeCompare(b[0]))
       // What Team Capacity counts on the stream beyond its Features' Tasks — on no Feature.
       const restPlanned = round(stream.plan - split.reduce((sum, [, entry]) => sum + entry.planned, 0)), restBooked = round(stream.actual - split.reduce((sum, [, entry]) => sum + entry.booked, 0))
       // CAP-43: a month locked with other figures than its Tasks have now has no split per Feature: its locked hours are
       // on no Feature (never a negative line).
       if ((restPlanned || restBooked) && (activeFigureLock(settings, row.month) || restPlanned < 0 || restBooked < 0)) { lines.push({ ...base, stream: stream.title, feature: noFeature, planned: stream.plan, booked: stream.actual }); continue }
-      for (const [feature, entry] of split) lines.push({ ...base, stream: stream.title, feature, planned: round(entry.planned), booked: round(entry.booked) })
+      for (const [feature, entry] of split) lines.push({ ...base, stream: stream.title, feature, planned: round(entry.planned), booked: round(entry.booked), ...(entry.hasPlan ? {} : { noPlanned: true }), ...(entry.hasBooked ? {} : { noBooked: true }) })
       if (restPlanned || restBooked) lines.push({ ...base, stream: stream.title, feature: noFeature, planned: restPlanned, booked: restBooked })
     }
     const otherPlanned = round(row.plan - streamPlanned), otherBooked = round(row.actual - streamBooked)
@@ -118,7 +123,7 @@ export function hoursDataset(lines: HoursLine[], settings?: People): Dataset {
   const people = [...new Set(lines.map((line) => line.person))].sort((a, b) => a.localeCompare(b))
   const streams = [...new Set(lines.map((line) => line.stream))].filter((stream) => stream !== otherTime).sort((a, b) => a.localeCompare(b))
   const columns = hoursColumns.map((column) => column.id === 'tw-person' ? { ...column, options: people } : column.id === 'tw-stream' ? { ...column, options: [...streams, ...(lines.some((line) => line.stream === otherTime) ? [otherTime] : [])] } : column)
-  const rows: OnDemandRow[] = lines.map((line, index) => ({ id: `tw${index + 1}`, cells: { 'tw-person': line.person, 'tw-region': line.region ?? '', 'tw-role': line.role ?? '', 'tw-stream': line.stream, 'tw-feature': line.feature, 'tw-month': `${line.month}-01`, 'tw-planned': String(line.planned), 'tw-booked': String(line.booked) } }))
+  const rows: OnDemandRow[] = lines.map((line, index) => ({ id: `tw${index + 1}`, cells: { 'tw-person': line.person, 'tw-region': line.region ?? '', 'tw-role': line.role ?? '', 'tw-stream': line.stream, 'tw-feature': line.feature, 'tw-month': `${line.month}-01`, 'tw-planned': line.noPlanned ? '' : String(line.planned), 'tw-booked': line.noBooked ? '' : String(line.booked) } }))
   return { key: hoursSource, name: hoursSourceName, kind: 'as in Team Capacity', note: `Planned and booked hours of the Time Writing data as Team Capacity counts them, by team member, region, role, stream, Feature and month (${lines.length} line${lines.length === 1 ? '' : 's'} in the period). Measure: Sum or Average of Planned hours or Booked hours.`, page: datasetPage('time-writing-hours', hoursSourceName, columns, rows), samePerson: (name: string) => hoursPersonKey(name, settings) }
 }
 

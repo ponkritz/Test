@@ -241,7 +241,7 @@ export function bucketsOf(column: OnDemandColumn, value: OnDemandRow['cells'][st
   }
   return values.length ? [{ key: values.join(', '), label: values.join(', ') }] : [none]
 }
-export const numberOf = (value: OnDemandRow['cells'][string] | undefined) => { const text = valuesOf(value).join(', ').trim(); return text !== '' && Number.isFinite(Number(text)) ? Number(text) : null }
+export const numberOf = (value: OnDemandRow['cells'][string] | undefined) => { const text = valuesOf(value).join(', ').trim(); return /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : null }
 
 // ---- filters (OND-14) ----
 export function passesFilter(column: OnDemandColumn | undefined, filter: InsightFilter, row: OnDemandRow) {

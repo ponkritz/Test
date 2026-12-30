@@ -521,7 +521,7 @@ export function upsertRow(page: OnDemandPage, row: OnDemandRow, edit: RowEdit = 
     const refs = rowRefs(page.columns, cells)
     return { ...page, rows: [...page.rows, { id: row.id, key, addedBy: by, addedAt: at, log: [entry(changes, true)], ...(refs ? { refs } : {}), cells }] }
   }
-  const changes = page.columns.flatMap((column) => cellText(existing.cells[column.id]) === cellText(cells[column.id]) ? [] : [{ column: column.id, from: logText(existing.cells[column.id]), to: logText(cells[column.id]) }])
+  const changes = page.columns.flatMap((column) => cellText(existing.cells[column.id]) === cellText(cells[column.id]) && valuesOf(existing.cells[column.id]).length === valuesOf(cells[column.id]).length ? [] : [{ column: column.id, from: logText(existing.cells[column.id]), to: logText(cells[column.id]) }])
   if (!changes.length) return page
   // LST-09: the keys follow the values saved.
   const { refs: _before, ...kept } = existing
@@ -555,7 +555,9 @@ export const withoutHidden = (page: OnDemandPage): OnDemandPage => page.rows.som
 // (the merged save of GIT-17 gives the next free one otherwise); its key never changes, so the message names both.
 // OND-39, OND-40: 'hide' / 'show' a row, 'delete' it for good (the Tool Owner, from a hidden row).
 export type RowAction = 'add' | 'update' | 'remove' | 'hide' | 'show' | 'delete'
+// A row deleted in Git meanwhile is never made again: every action but 'add' needs the row on the page.
 export function rowSave(page: OnDemandPage, row: OnDemandRow, action: RowAction, edit: RowEdit = {}): { page: OnDemandPage; message: string } {
+  if (action !== 'add' && !page.rows.some((entry) => entry.id === row.id)) throw new Error('Not saved: this row was deleted in Git by someone else. To keep your values, add them as a new row.')
   const next = action === 'remove' || action === 'delete' ? removeRow(page, row.id) : action === 'hide' || action === 'show' ? setRowHidden(page, row.id, action === 'hide', edit) : upsertRow(page, row, edit)
   const named = withRowNumbers(next).rows.find((entry) => entry.id === row.id) ?? page.rows.find((entry) => entry.id === row.id) ?? row
   const id = rowId(page, named)
@@ -589,11 +591,13 @@ export interface ColumnDraft { id: string; name: string; type: OnDemandType; req
 export const columnDrafts = (columns: OnDemandColumn[]): ColumnDraft[] => columns.map((column) => ({ id: column.id, name: column.name, type: column.type, required: column.required, options: column.options.map((label) => ({ label, was: label })), description: column.description ?? '', ...(column.type === 'currency' ? { currency: column.currency ?? defaultCurrency } : {}), ...(column.list != null && hasOptions(column.type) ? { list: column.list } : {}), ...(column.type === 'formula' ? { formula: formulaFromStored(column.formula ?? '', columns) } : {}) }))
 const cleanDescription = (text: string | undefined) => (text ?? '').trim().replace(/\s+/g, ' ').slice(0, maxDescription)
 // PIR-22: noun — "column" (the On-Demand pages) or "field" (the PI Review form setup, which shares this check).
-export function columnsError(drafts: ColumnDraft[], noun: 'column' | 'field' = 'column', lookups?: LookupPages): string {
+export function columnsError(drafts: ColumnDraft[], noun: 'column' | 'field' = 'column', lookups?: LookupPages, saved: Pick<OnDemandColumn, 'name'>[] = []): string {
   if (drafts.length > maxColumns) return `At most ${maxColumns} ${noun}s.`
   const names = drafts.map((draft) => cleanName(draft.name).toLowerCase())
   if (names.some((name) => !name)) return `Every ${noun} needs a name.`
-  const twice = names.find((name, index) => names.indexOf(name) !== index)
+  // Two columns of one name that the saved page already has (a merge of two saves) do not stop another change.
+  const before = saved.map((column) => cleanName(column.name).toLowerCase()), times = (list: string[], name: string) => list.filter((entry) => entry === name).length
+  const twice = names.find((name) => times(names, name) > Math.max(1, times(before, name)))
   if (twice) return `There are two ${noun}s named “${drafts[names.indexOf(twice)].name.trim()}”.`
   const money = drafts.find((draft) => draft.type === 'currency' && !currencyPattern.test((draft.currency ?? defaultCurrency).trim().toUpperCase()))
   if (money) return `“${money.name.trim()}” is a Currency ${noun}: its default currency is a 3-letter code such as EUR or USD.`

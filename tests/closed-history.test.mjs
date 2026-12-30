@@ -153,13 +153,13 @@ test('FET-24: a record stored with more than 5,000 entries is cut to the newest 
   assert.equal(nextNone[0], 'org/quality/10202'); assert.equal(nextNone.at(-1), 'org/quality/10001')
 })
 
-test('FET-24: a found date that is not a whole ISO date is used for the item but not kept (TC-FET-14)', async () => {
+test('FET-24: a found date that is not a whole ISO date is not used (TC-FET-14)', async () => {
   const storage = store(), { reads, read } = reader(() => finish('2026-10-03T08:00:00Z and more'))
   const out = await fillClosedDates([done(1)], read, { storage })
-  assert.deepEqual([out[0].closedDate, out[0].closedDateFrom], ['2026-10-03T08:00:00Z and more', 'history'])
-  assert.equal(storage.has(dateKey), false); assert.equal(storage.has(noneKey), false)
+  assert.deepEqual([out[0].closedDate, out[0].closedDateFrom], [undefined, undefined])
+  assert.equal(storage.has(dateKey), false, 'no date is kept')
   await fillClosedDates([done(1)], read, { storage })
-  assert.deepEqual(reads, [1, 1], 'read again at the next fetch')
+  assert.deepEqual(reads, [1], 'read once per version of the item')
 })
 
 test('FET-24: a no-date entry replaced by the item\'s next version moves to the end of its record (TC-FET-14)', async () => {

@@ -38,8 +38,8 @@ export function PlanPreview({ plan, fileName, page, start = false }: { plan: Upl
   // The rows with errors first (they need a look), then the others, each in file order.
   const shown = [...plan.lines.filter((line) => line.outcome === 'error'), ...plan.lines.filter((line) => line.outcome !== 'error')].slice(0, previewRowCount)
   const outcome = { add: 'Add', update: 'Update', unchanged: 'Unchanged', error: 'Error', locked: 'Skipped' } as const
-  return <div className="replace-preview bulk-preview" role="status" aria-label="Preview">
-    <p><strong>{planSummary(plan)}</strong> <span className="muted">— {uploadName(fileName)}, sheet “{plan.sheet}”</span></p>
+  return <div className="replace-preview bulk-preview" role="group" aria-label="Preview">
+    <p role="status"><strong>{planSummary(plan)}</strong> <span className="muted">— {uploadName(fileName)}, sheet “{plan.sheet}”</span></p>
     {plan.refused && <Notice tone="error">{plan.refused}</Notice>}
     {plan.header.ignored.length > 0 && <p className="muted">Ignored column{plan.header.ignored.length === 1 ? '' : 's'} (not a column of {page.name}): {plan.header.ignored.map((name) => `“${name}”`).join(', ')}.</p>}
     {plan.header.duplicates.length > 0 && <p className="muted">Named twice, read from its first place: {plan.header.duplicates.map((name) => `“${name}”`).join(', ')}.</p>}

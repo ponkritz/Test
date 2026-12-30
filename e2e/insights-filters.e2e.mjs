@@ -122,7 +122,7 @@ test('TC-OND-40: the owner sets up a period and a Category filter; the viewer na
   // OND-54: Q1 and Scrap — every chart, its Table view and the drill-down follow.
   await tick(page, 'Quarter', ['Q1'])
   await tick(page, 'Category', ['Scrap'])
-  await scope(page).filter({ hasText: `Period on Found on: Q1 ${year} · Category: Scrap · 2 of 8 rows counted (1 without a date in Found on left out).` }).waitFor()
+  await scope(page).filter({ hasText: `Period on Found on: Q1 ${year} · Category: Scrap · 2 of 8 rows counted.` }).waitFor()
   assert.equal(await kpi(page), '2')
   assert.match(await bars(page), /^Cost by category: Scrap 1,000$/)
   const bar = panel(page, 'Cost by category')

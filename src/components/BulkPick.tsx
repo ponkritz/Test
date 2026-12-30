@@ -7,7 +7,7 @@ export function AssignAll({ id, person, email, people, onChange }: { id: string;
   return <>
     <label className="content-assignee">Assign all the Features to<input list={id} aria-label="Assign all the Features to" value={person} placeholder="Type a name or an email" autoFocus onChange={(event) => onChange(event.target.value)} /></label>
     <datalist id={id}>{people.map((entry) => <option key={entry.email} value={entry.name}>{entry.email}</option>)}</datalist>
-    {person.trim() && <small className={email ? 'muted' : 'warning-text'}>{email ? `→ ${email}` : 'Not a name on QMS-0025: type their email.'}</small>}
+    {person.trim() && <small className={email ? 'muted' : 'warning-text'}>{email ? `→ ${email}` : people.some((entry) => entry.name.toLowerCase() === person.trim().toLowerCase()) ? `Several people are called ${person.trim()}: type their email.` : 'Not a name on QMS-0025: type their email.'}</small>}
   </>
 }
 export const noAssignee = 'Choose who the Features are assigned to (a name on QMS-0025, or an email), for all or on each row.'

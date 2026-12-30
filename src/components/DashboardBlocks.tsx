@@ -34,6 +34,7 @@ function counted(narrowed: Narrowed, own = 0) {
 export function KpiTile({ dataset, block, narrowed, tabName, onOpenTab }: { dataset: Dataset; block: DashboardBlock; narrowed: Narrowed | null; tabName?: string; onOpenTab?: () => void }) {
   const [currency, setCurrency] = useState('')
   const problems = narrowed ? blockProblems(dataset, block) : [dataset.problem ?? '']
+  if (dataset.loading) return <Metric label={block.title} value="—" hint={dataset.problem} />
   if (problems.length || !narrowed) return <Metric label={block.title} value="—" hint={<span className="dsh-problem">Cannot be shown: {problems.join(' ')}</span>} />
   const value = kpiValue(narrowed.page, block, currency)
   // DSH-05: the rows named are the rows behind the number, after the tile's own filters.
@@ -72,6 +73,7 @@ function BlockBody({ dataset, block, narrowed, problems, colors, drill = true, q
   // CHT-28: not when the block's builders set data labels on or off for everyone (their choice is the default then).
   useState(() => { if (block.type !== 'table' && block.type !== 'list' && block.options?.elements?.labels === undefined && readChartLabels()[`ondemand-${block.id}`] === undefined) saveChartLabel(`ondemand-${block.id}`, true); return true })
   const outer = useContext(ExportNoteContext)
+  if (dataset.loading) return <p className="muted" role="status">{dataset.problem}</p>
   if (problems.length || !narrowed) return <Notice tone="warning"><strong>This block cannot be shown:</strong> {problems.join(' ')} {dataset.problem ? '' : 'Its owners edit it to choose the columns again, or remove it.'}</Notice>
   // DSH-21: a capped source — the line above the block, and every export of it (summary table, Rows behind) marked.
   // MYD-38: a source without a person field on My dashboard says, above the block, that it is team-wide.
@@ -206,7 +208,7 @@ export function BlockDialog({ datasets, dashboard, block, isNew, preview, onCanc
       </fieldset>
       <label>Data source
         <select aria-label="Data source" value={draft.source} onChange={(event) => { const next = datasets.find((entry) => entry.key === event.target.value); if (next) { setDraft(withSource(next, draft)); setError('') } }}>
-          {datasets.map((entry) => <option key={entry.key} value={entry.key} disabled={Boolean(entry.problem) && entry.key !== draft.source}>{entry.name}{entry.problem ? ' (not available)' : ` (${entry.kind ?? 'table page'})`}</option>)}
+          {datasets.map((entry) => <option key={entry.key} value={entry.key} disabled={Boolean(entry.problem) && !(entry.loading && entry.page.columns.length) && entry.key !== draft.source}>{entry.name}{entry.problem && !(entry.loading && entry.page.columns.length) ? ' (not available)' : ` (${entry.kind ?? 'table page'})`}</option>)}
         </select>
         <small>{dataset.problem || dataset.note || `The rows of ${dataset.name} as saved in Git (${page.rows.length} row${page.rows.length === 1 ? '' : 's'}).`}{dataset.capped && !dataset.problem ? ` ${dataset.capped}` : ''}{dataset.scope && !dataset.problem ? ` ${scopeText(dataset.scope, page.rows.length)}` : ''}</small>
       </label>

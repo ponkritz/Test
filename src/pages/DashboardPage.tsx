@@ -81,7 +81,8 @@ export function DashboardPage({ month, azure, store, my, views, navigate, canSet
   // in Git); unlocking needs a reason and keeps the entry as history. Both are audited.
   const who = my.me.name || 'Admin'
   const lockFigures = (lockMonth: string) => store.update((draft) => {
-    const current = normalizeCapacitySettings(draft.capacitySettings)
+    const current = normalizeCapacitySettings(draft.capacitySettings), newest = current.figureLocks?.[lockMonth]?.at(-1)
+    if (newest && !newest.unlockedOn) return draft // locked already (another tab, a second click)
     const model = capacityModel(azure.items, lockMonth, { ...withViewedProfile(capacityContext(draft), viewProfile), figureLocks: undefined })
     const entry = { lockedOn: new Date().toISOString(), lockedBy: who, profileName: model.profile.name, formula: model.profile.formula, people: lockedPeople(model.people) }
     draft.capacitySettings = normalizeCapacitySettings({ ...current, figureLocks: { ...current.figureLocks, [lockMonth]: [...(current.figureLocks?.[lockMonth] ?? []), entry].slice(-5) } })
@@ -120,7 +121,7 @@ export function DashboardPage({ month, azure, store, my, views, navigate, canSet
     <Metric label="Planned utilization" setting={gear('plannedUtilization')} value={<Util value={all.planUtil} bands={bands} />} hint={`${formatHours(all.plan)}h plan / ${formatHours(all.capacity)}h capacity`} />
     <Metric label="Actual utilization" value={<Util value={all.actualUtil} bands={bands} />} hint={`${formatHours(all.actual)}h recorded`} />
     <Metric label="Elapsed months: recorded vs planned" value={elapsed.ratio == null ? '—' : formatPercent(elapsed.ratio)} delta={elapsed.plan ? hoursDelta(Math.round((elapsed.actual - elapsed.plan) * 100) / 100, 'planned') : undefined} hint={elapsed.plan ? `${formatHours(elapsed.actual)}h of ${formatHours(elapsed.plan)}h` : 'No elapsed month with a plan in the period'} />
-    <Metric data-col="forecast" label={forecast ? `${short(thisMonth)}: projected vs plan` : 'This month: projected vs plan'} value={forecast && forecast.people.length ? undefined : '—'} delta={forecast && forecast.people.length ? hoursDelta(forecast.vsPlan, 'plan') : undefined} hint={forecast && forecast.people.length ? `${formatHours(forecast.projected)}h projected · ${forecast.share}% of the month gone · ${forecast.counts['over-capacity']} heading over capacity` : 'The current month is not in the period'} tone={forecast && forecast.counts['over-capacity'] ? 'negative' : undefined} />
+    <Metric data-col="forecast" label={forecast ? `${short(thisMonth)}: projected vs plan` : 'This month: projected vs plan'} value={forecast && forecast.people.length && forecast.share > 0 ? undefined : '—'} delta={forecast && forecast.people.length && forecast.share > 0 ? hoursDelta(forecast.vsPlan, 'plan') : undefined} hint={forecast && forecast.people.length && forecast.share <= 0 ? 'The month has no weekday behind it yet' : forecast && forecast.people.length ? `${formatHours(forecast.projected)}h projected · ${forecast.share}% of the month gone · ${forecast.counts['over-capacity']} heading over capacity` : 'The current month is not in the period'} tone={forecast && forecast.counts['over-capacity'] ? 'negative' : undefined} />
     <Metric label="Planned overload" value={`${overload.over.length} / ${overload.people}`} hint={`People planned above ${bands.overloadedAt}% of capacity over the period`} tone={overload.over.length ? 'negative' : undefined} />
     <Metric label="Unplanned capacity" setting={gear('unplannedCapacity')} delta={hoursDelta(all.gap, 'plan')} hint={all.gap >= 0 ? 'Capacity − plan over the period: not yet allocated' : 'Capacity − plan: the plan is above capacity'} />
   </VisualTiles></Metrics>
@@ -246,7 +247,7 @@ function Heatmap({ title, info, label, action, lines, months, measure, bands }: 
     {lines.map((line) => <tr key={line.name} data-person={line.person || undefined} data-people={line.person ? undefined : new Set(line.rows.map((row) => row.person)).size}><td><strong>{line.name}</strong>{line.detail && <small>{line.detail}</small>}</td>{months.map((month) => {
       const entries = line.rows.filter((row) => row.month === month); const t = totals(entries)
       const hours = measure === 'actual' ? t.actual : t.plan, util = measure === 'actual' ? t.actualUtil : t.planUtil
-      const tracked = entries.length > 0 && entries.some((row) => row.tasks)
+      const tracked = entries.length > 0 && entries.some((row) => row.tasks || row.absence)
       const zero = tracked && hours <= 0
       const band = tracked && !zero ? bandOf(util, bands) : null
       const reserved = entries.reduce((sum, row) => sum + row.reserved, 0)
@@ -382,8 +383,8 @@ function StreamsTab({ rows, months, items, settings, bands, streamFiltered }: { 
 // Insights: what the numbers say beyond the totals — see insights.ts for every rule; the thresholds are in the Info
 // texts. Colours: green = as planned or healthy; amber = deviates, worth a look; red = above the overloaded
 // threshold; blue = more than planned (not a fault by itself).
-const forecastTone: Record<ForecastStatus, 'open' | 'warning' | 'danger' | 'neutral' | 'info'> = { 'on-track': 'open', ahead: 'info', behind: 'warning', 'over-capacity': 'danger', 'no-data': 'neutral' }
-const forecastLabel: Record<ForecastStatus, string> = { 'on-track': 'On track', ahead: 'More than planned', behind: 'Behind plan', 'over-capacity': 'Heading over capacity', 'no-data': 'Nothing recorded yet' }
+const forecastTone: Record<ForecastStatus, 'open' | 'warning' | 'danger' | 'neutral' | 'info'> = { 'on-track': 'open', ahead: 'info', behind: 'warning', 'over-capacity': 'danger', 'no-data': 'neutral', 'not-started': 'neutral' }
+const forecastLabel: Record<ForecastStatus, string> = { 'on-track': 'On track', ahead: 'More than planned', behind: 'Behind plan', 'over-capacity': 'Heading over capacity', 'no-data': 'Nothing recorded yet', 'not-started': 'Month not started' }
 const verdictTone: Record<AccuracyVerdict, 'open' | 'warning' | 'danger' | 'neutral' | 'info'> = { reliable: 'open', 'under-records': 'warning', 'over-runs': 'warning', uneven: 'warning', 'no-plan': 'neutral' }
 const verdictLabel: Record<AccuracyVerdict, string> = { reliable: 'Reliable', 'under-records': 'Under-records', 'over-runs': 'Over-runs', uneven: 'Uneven', 'no-plan': 'No plan' }
 const trendLabel: Record<Momentum, string> = { rising: '↑ Rising', falling: '↓ Falling', steady: '→ Steady', new: '✦ New', gone: '○ Gone' }
@@ -419,7 +420,7 @@ function InsightsTab({ rows, months, today, bands, part }: { rows: PersonMonth[]
     {show('forecast') && <Section item="forecast" eyebrow="FORECAST" title={`Where ${monthName(current)} is heading`} info={`Projected month-end hours: recorded so far ÷ share of weekdays gone. On track: within ±${T(bands).forecastOnTrack}% of the plan. Heading over: ${bands.overloadedAt}% of net capacity or more.`}>
       <div className="dash-cards dash-cards-4"><VisualTiles name="Cards">
         <Card label="Month elapsed" value={`${forecast.share}%`} hint="Share of weekdays gone" />
-        <Card label="Projected hours" value={`${formatHours(forecast.projected)}h`} delta={hoursDelta(forecast.vsPlan, `${formatHours(forecast.plan)}h planned`)} />
+        <Card label="Projected hours" value={`${formatHours(forecast.projected)}h`} delta={forecast.share > 0 ? hoursDelta(forecast.vsPlan, `${formatHours(forecast.plan)}h planned`) : undefined} hint={forecast.share > 0 ? undefined : 'The month has no weekday behind it yet'} />
         <Card label="Needs attention" value={attention.length} tone={attention.length ? 'danger' : undefined} hint={`${forecast.counts.behind} behind plan · ${forecast.counts['over-capacity']} heading over capacity`} />
         <Card label="On track" value={`${forecast.counts['on-track']} / ${forecast.people.length}`} hint={`${forecast.counts.ahead} more than planned · ${forecast.counts['no-data']} nothing recorded yet`} />
       </VisualTiles></div>
@@ -453,7 +454,7 @@ function InsightsTab({ rows, months, today, bands, part }: { rows: PersonMonth[]
       </VisualTiles></div>
       <h3>Unusual months {gear('unusual')} <Info label="Unusual months">{`Months that differ from the person's median by ${T(bands).unusualChange}% or more and at least ${T(bands).unusualMinHours} hours. Leave, a release or late entries can explain it.`}</Info></h3>
       {unusual.length ? <><div className="azure-table"><VisualTable name="Unusual months"><thead><tr><th>Person</th><th>Month</th><th>Recorded h</th><th>Typical h</th><th>Change</th><th></th></tr></thead><tbody>
-        {unusualRows.shown.map((entry) => <tr key={`${entry.person}-${entry.month}`} data-person><td><strong>{entry.person}</strong></td><td>{short(entry.month)}</td><td>{h(entry.actual)}</td><td>{h(entry.typical)}</td><td>{signedPct(entry.change)}</td><td><Pill tone={entry.kind === 'spike' ? 'info' : 'warning'}>{entry.kind === 'spike' ? 'Spike' : 'Drop'}</Pill></td></tr>)}
+        {unusualRows.shown.map((entry) => <tr key={`${entry.person}-${entry.month}`} data-person><td><strong>{entry.person}</strong></td><td>{short(entry.month)}</td><td>{h(entry.actual)}</td><td>{h(entry.typical)}</td><td>{entry.change == null ? 'No hours usually' : signedPct(entry.change)}</td><td><Pill tone={entry.kind === 'spike' ? 'info' : 'warning'}>{entry.kind === 'spike' ? 'Spike' : 'Drop'}</Pill></td></tr>)}
       </tbody></VisualTable></div>{unusualRows.button}</> : <EmptyState title="No unusual months." detail={`Nothing differs by ${T(bands).unusualChange}% or more, or there are fewer than ${T(bands).unusualMinMonths} elapsed months with data.`} />}
     </Section>}
   </>

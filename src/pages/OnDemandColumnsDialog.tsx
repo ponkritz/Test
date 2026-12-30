@@ -25,7 +25,7 @@ export function ColumnsDialog({ page, onCancel, onSave }: { page: PageFile; onCa
   const lists = useMemo(() => catalog.map((entry) => ({ ref: entry.ref, name: entry.name, detail: entry.detail, values: [...new Set(entry.items.map((item) => item.name))] })), [catalog])
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
-    const problem = columnsError(drafts, 'column', page[pageLookups])
+    const problem = columnsError(drafts, 'column', page[pageLookups], page.columns)
     if (problem) { setError(problem); return }
     try { setKeyPrefix(page, prefix) } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)); return }
     const lines = columnEffects(page, drafts)

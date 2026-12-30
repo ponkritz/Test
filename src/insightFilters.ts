@@ -141,12 +141,13 @@ export function narrowInsightRows(page: OnDemandPage, setup: ResolvedSetup, choi
   const wanted = months ? new Set(months) : null
   let noDate = 0
   const rows = page.rows.filter((row) => {
+    const passes = setup.fields.every((column) => passesField(column, choice.fields[column.id], row, currencies[column.id]))
     if (setup.period && wanted) {
       const [bucket] = bucketsOf(setup.period, row.cells[setup.period.id])
-      if (!bucket || bucket.key === noneKey) { noDate++; return false }
+      if (!bucket || bucket.key === noneKey) { if (passes) noDate++; return false }
       if (!wanted.has(bucket.key)) return false
     }
-    return setup.fields.every((column) => passesField(column, choice.fields[column.id], row, currencies[column.id]))
+    return passes
   })
   const base = wanted ? { ...page, rows: page.rows.filter((row) => setup.fields.every((column) => passesField(column, choice.fields[column.id], row, currencies[column.id]))) } : undefined
   return { page: { ...page, rows }, all: page.rows.length, shown: rows.length, noDate, months, active: true, currencies, ...(base ? { base } : {}) }

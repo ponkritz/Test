@@ -102,12 +102,14 @@ export const pageOfSource = (source: string) => source.startsWith('page:') ? sou
 // capped (DSH-21): why the rows are not complete (an Azure query over 5,000 rows or 30 columns); readAt: when they were read.
 // sample (OND-143): the rows are the synthetic Azure DevOps sample's (a publish refuses them); samePerson (OND-143): who a
 // Team member value is, so that two spellings of one person count once (the Time Writing hours only).
+// loading: the problem is only that the source is still being read. filterColumns: the columns the filter row may use when
+// the block hides some of them (blockDataset).
 // scope (MYD-37…MYD-40, My dashboard only): the rows were limited to the viewer (`mine`: the field that names the
 // person and how many rows the source had) or the source has no such field and stays team-wide (`team`).
 export type DatasetScope = { kind: 'mine'; field: string; total: number } | { kind: 'team' }
 export const teamWideText = 'Team-wide: this source has no Assigned To'
 export const scopeText = (scope: DatasetScope | undefined, shown: number) => !scope ? '' : scope.kind === 'team' ? `${teamWideText}.` : `Only yours: the rows whose ${scope.field} is you (${shown} of ${scope.total}).`
-export interface Dataset { key: string; name: string; page: OnDemandPage; problem?: string; kind?: string; note?: string; statusDays?: number; capped?: string; readAt?: string; sample?: boolean; samePerson?: (name: string) => string; scope?: DatasetScope }
+export interface Dataset { key: string; name: string; page: OnDemandPage; problem?: string; loading?: boolean; filterColumns?: OnDemandColumn[]; kind?: string; note?: string; statusDays?: number; capped?: string; readAt?: string; sample?: boolean; samePerson?: (name: string) => string; scope?: DatasetScope }
 const asPage = (id: string, name: string, columns: OnDemandColumn[], rows: OnDemandRow[]): OnDemandPage => ({ schema: 1, kind: 'on-demand-page', id, name, description: '', keyPrefix: 'DSH', columns, rows, insights: [] })
 // A table page's rows as saved in Git (the viewer's unsaved changes are not shown).
 export const pageDataset = (page: OnDemandPage): Dataset => ({ key: pageSource(page.id), name: page.name, page })
@@ -315,7 +317,7 @@ const statusless = new WeakMap<Dataset, Dataset>()
 export function blockDataset(dataset: Dataset, block: Pick<DashboardBlock, 'source' | 'hideStatus'>): Dataset {
   if (!block.hideStatus || !isToolSource(block.source) || dataset.problem) return dataset
   let hidden = statusless.get(dataset)
-  if (!hidden) { hidden = { ...dataset, page: { ...dataset.page, columns: dataset.page.columns.filter((column) => !toolStatusColumns.includes(column.id)) } }; statusless.set(dataset, hidden) }
+  if (!hidden) { hidden = { ...dataset, filterColumns: dataset.page.columns, page: { ...dataset.page, columns: dataset.page.columns.filter((column) => !toolStatusColumns.includes(column.id)) } }; statusless.set(dataset, hidden) }
   return hidden
 }
 // The block with "Show expiry status" switched on or off: switched off, a field on Status or Days left is replaced by the
@@ -361,10 +363,13 @@ export function withSource(dataset: Dataset, block: DashboardBlock): DashboardBl
   return { ...fresh, ...(block.options ? { options: block.options } : {}), title: block.title, measure: block.measure !== 'count' && valueColumns(dataset.page).length ? block.measure : 'count', value: block.measure !== 'count' ? valueColumns(dataset.page)[0]?.id ?? '' : '' }
 }
 
+// Why a block over this source cannot be set up: a source still being read whose columns are known can be.
+const setupProblem = (dataset: Dataset) => dataset.loading && dataset.page.columns.length ? '' : dataset.problem ?? ''
+
 // Why a block cannot be shown with its data source as it is now — empty when it can (OND-17 for the columns, plus the
 // data source and the period column).
 export function blockProblems(dataset: Dataset, block: DashboardBlock): string[] {
-  if (dataset.problem) return [dataset.problem]
+  const unread = setupProblem(dataset); if (unread) return [unread]
   const page = dataset.page
   const problems: string[] = []
   if (block.type === 'kpi') {
@@ -381,7 +386,7 @@ export function blockProblems(dataset: Dataset, block: DashboardBlock): string[]
 }
 export function blockError(dataset: Dataset, block: DashboardBlock): string {
   if (!block.title.trim()) return 'Give the block a title.'
-  if (dataset.problem) return dataset.problem
+  const unread = setupProblem(dataset); if (unread) return unread
   // CHT-84: the hours are shown as totals only (OND-143) — never as a list of their rows.
   if (dataset.key === hoursSource && block.type === 'list') return 'A Simple table lists rows: the Time Writing hours are shown as totals only. Choose another type or data source.'
   if (dataset.key === hoursSource && block.measure !== 'sum' && block.measure !== 'average') return 'Time Writing hours are measured as the Sum or Average of Planned hours or Booked hours: choose one of them.'
@@ -406,6 +411,7 @@ export function narrowRows(dataset: Dataset, block: DashboardBlock, months: stri
   const periodColumn = block.period ? page.columns.find((column) => column.id === block.period && column.type === 'date') : undefined
   const wanted = months ? new Set(months) : null
   let outside = 0, noDate = 0, filtered = 0
+  const columns = dataset.filterColumns ?? page.columns
   const active = filters.filter((filter) => filter.source === dataset.key && chosen[filter.id]?.length)
   const rows = page.rows.filter((row) => {
     if (periodColumn && wanted) {
@@ -414,13 +420,13 @@ export function narrowRows(dataset: Dataset, block: DashboardBlock, months: stri
       if (!wanted.has(bucket.key)) { outside++; return false }
     }
     for (const filter of active) {
-      const column = page.columns.find((entry) => entry.id === filter.column)
+      const column = columns.find((entry) => entry.id === filter.column)
       if (column && hasOptions(column.type) && !passesFilter(column, { column: column.id, values: chosen[filter.id] }, row)) { filtered++; return false }
     }
     return true
   })
   const byPeriod = Boolean(periodColumn && wanted)
-  const base = byPeriod && block.type === 'narrative' ? { ...page, rows: page.rows.filter((row) => active.every((filter) => { const column = page.columns.find((entry) => entry.id === filter.column); return !column || !hasOptions(column.type) || passesFilter(column, { column: column.id, values: chosen[filter.id] }, row) })) } : undefined
+  const base = byPeriod && block.type === 'narrative' ? { ...page, rows: page.rows.filter((row) => active.every((filter) => { const column = columns.find((entry) => entry.id === filter.column); return !column || !hasOptions(column.type) || passesFilter(column, { column: column.id, values: chosen[filter.id] }, row) })) } : undefined
   return { page: { ...page, rows }, all: page.rows.length, outside, noDate, filtered, byPeriod, ...(base ? { base } : {}) }
 }
 

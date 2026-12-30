@@ -304,7 +304,7 @@ test('TC-BKL-23: ＋ Time Writing Task asks for the months — the header month 
   assert.match(await text(dialog), /Assigned To of the Task and its Time Writing story in Azure DevOps: nobody@example\.com/, 'BKL-35: the person creating by default')
   await dialog.getByRole('button', { name: '＋ Add month' }).click()
   await dialog.getByRole('button', { name: '＋ Add month' }).click()
-  const [year, month] = (header || india).split('-').map(Number)
+  const [year, month] = (header || utcMonth).split('-').map(Number)
   const key = (offset) => { const date = new Date(Date.UTC(year, month - 1 + offset, 1)); return date.toISOString().slice(0, 7) }
   assert.deepEqual([await dialog.getByLabel('Month 2').inputValue(), await dialog.getByLabel('Month 3').inputValue()], [key(1), key(2)], 'each ＋ Add month adds the next month')
   assert.equal(await dialog.getByRole('button', { name: 'Add 3 months' }).count(), 1)
