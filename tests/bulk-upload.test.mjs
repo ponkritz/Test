@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { inlineList, maxListFormula, readCsv, readXlsx, sheetRef, unzip, writeXlsx } from '../src/xlsx.ts'
+import { inlineList, maxListFormula, numberText, readCsv, readXlsx, sheetRef, unzip, writeXlsx } from '../src/xlsx.ts'
 import { applyUpload, errorReportCsv, fileError, headerKey, matchHeader, maxUploadBytes, maxUploadChanges, maxUploadRows, neutralise, parseCell, pickSheet, planSummary, planUpload, templateFileName, templateWorkbook, uploadCommit, uploadName, uploadResult } from '../src/bulkUpload.ts'
 import { parseOnDemandPage, serializeOnDemandPage } from '../src/onDemand.ts'
 import { convertedFiles } from '../src/rowFiles.ts'
@@ -35,6 +35,16 @@ const page = () => parseOnDemandPage(JSON.stringify({
 const sheetOf = (rows, name = 'CoNQ') => ({ name, rows })
 
 // ---- xlsx: data validations, hidden sheets, escaping ----
+test('OND-105: a number is read as it is written — long whole numbers with every digit, no exponent form, 0.1 + 0.2 as 0.3 (TC-OND-100)', async () => {
+  assert.equal(numberText('12345678901234567'), '12345678901234567')
+  assert.equal(numberText('9007199254740991'), '9007199254740991')
+  assert.deepEqual(['1E3', '1.5E+20', '1E+21', '-2.5E+22', '1E-7', '1.25E-8', '0.30000000000000004', '4.0', 'x'].map(numberText),
+    ['1000', '150000000000000000000', '1000000000000000000000', '-25000000000000000000000', '0.0000001', '0.0000000125', '0.3', '4', 'x'])
+  const values = [9007199254740991, 1234567890123456, 1e21, 0.1 + 0.2, -42.5, 0, 1e-7]
+  const [sheet] = await readXlsx(writeXlsx([{ name: 'Data', rows: values.map((value) => [value]) }]))
+  assert.deepEqual(sheet.rows.map((row) => row[0]), ['9007199254740991', '1234567890123456', '1000000000000000000000', '0.3', '-42.5', '0', '0.0000001'])
+})
+
 test('OND-104: writeXlsx writes data validations — inline list, range list, date, decimal, text length, input messages — in the schema order (TC-OND-99)', async () => {
   const bytes = writeXlsx([
     { name: 'Data', freeze: true, widths: [14, 20], headerMarks: ['muted', 'required'], rows: [['Row ID', 'Category'], ['', 'Scrap']], validations: [

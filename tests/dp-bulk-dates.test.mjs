@@ -42,6 +42,12 @@ test('DPF-14: a date column’s value is read as a date only, its UTC day (TC-DP
   assert.equal(utcDay('2027-03-15'), '2027-03-15')
   assert.equal(utcDay('2027-03-15T00:00:00Z'), '2027-03-15')
   assert.equal(utcDay('2027-03-15T23:30:00.000Z'), '2027-03-15')
+  // A day picked east of UTC is stored as its midnight there (M06-019): the day picked is kept.
+  assert.equal(utcDay('2027-03-14T18:30:00Z'), '2027-03-15', 'midnight in India')
+  assert.equal(utcDay('2027-03-15T00:00:00+05:30'), '2027-03-15')
+  assert.equal(utcDay('2026-12-31T23:00:00Z'), '2027-01-01', 'midnight in Amsterdam, in winter')
+  assert.equal(utcDay('2027-07-14T22:00:00Z'), '2027-07-15', 'and in summer')
+  assert.equal(utcDay('2027-03-15T05:00:00Z'), '2027-03-15', 'midnight in New York')
   assert.equal(utcDay('2027-03-16T02:00:00+05:30'), '2027-03-15', 'the UTC day of an instant with an offset')
   assert.equal(utcDay('2027-02-30'), undefined, 'no such day')
   assert.equal(utcDay('3/15/2027'), undefined, 'a local format is not read')

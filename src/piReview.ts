@@ -2,6 +2,7 @@
 // those Features read from Azure DevOps and their latest comment split by its headings (or, without one, suggested by
 // keywords) — kept in this page load's memory only (nothing is written to Git or IndexedDB; the only write to Azure
 // DevOps is a review posted as a new comment, piReviewPost.ts, PIR-13).
+import { comparePiNumbers, piParts } from './piNumber.ts'
 import { currentIterationPairs, type AzureIteration } from './azureRead.ts'
 import { laterPi, piName, piPathOf } from './myWork.ts'
 import type { AzureWorkItem } from './domain'
@@ -34,7 +35,7 @@ export type PiDefault = { pi: string; why: 'current' | 'fallback'; note: string 
 export function defaultPi(iterations: AzureIteration[] | null, items: Pick<AzureWorkItem, 'iterationPath' | 'workItemType' | 'state'>[], now = new Date(), readProblem = ''): PiDefault {
   if (iterations) {
     const current = new Map<string, string>()
-    for (const pair of currentIterationPairs(iterations, now)) { const pi = piPathOf(pair.sprint.path) ?? piPathOf(pair.pi.path) ?? pair.pi.path; current.set(lower(pi), pi) }
+    for (const pair of currentIterationPairs(iterations, now)) { const pi = piPathOf(pair.sprint.path) ?? piPathOf(pair.pi.path) ?? pair.pi.path; if (pi.includes('\\')) current.set(lower(pi), pi) } // the project itself is no PI (NAV-59)
     if (current.size === 1) return { pi: [...current.values()][0], why: 'current', note: '' }
     if (current.size > 1) return { pi: '', why: 'overlap', note: `${current.size} PIs are current at the same time (${[...current.values()].map(piLabel).join(', ')}): choose the PI to review.` }
   }
@@ -196,10 +197,10 @@ function headingIn(text: string | undefined, pattern: RegExp, headingCache: Map<
   return found ?? undefined
 }
 // PIR-49: two PIs are the same by their numbers ("PI 26.4", "Q\\PI 2026.4", "pi-26.4": a two-digit year read as 20xx).
-const piNumbers = (pi: string) => { const match = /(?:^|[^\p{L}\p{N}])pi[ \t]*[._:-]?[ \t]*(\d+(?:\.\d+)*)/iu.exec(piName(pi).normalize('NFKC')); if (!match) return null; const parts = match[1].split('.').map(Number); return parts.length >= 2 && parts[0] < 100 ? [parts[0] + 2000, ...parts.slice(1)] : parts }
+// One reading for the heading, the count and the next PI (piNumber.ts), so "Program Increment 26.4" counts too.
 export function samePiNumber(a: string | undefined, b: string | undefined): boolean {
-  const x = a ? piNumbers(a) : null, y = b ? piNumbers(b) : null
-  return Boolean(x && y && x.length === y.length && x.every((part, index) => part === y[index]))
+  const x = a ? piParts(a) : null, y = b ? piParts(b) : null
+  return Boolean(x && y && comparePiNumbers(x, y) === 0)
 }
 // PIR-49: whether a comment is a PI review for the PI (a path, "PI 26.4"): its heading names that PI.
 export function isReviewFor(comment: Pick<WorkItemComment, 'text'>, pi: string): boolean {

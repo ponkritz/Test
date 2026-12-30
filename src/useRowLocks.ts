@@ -35,9 +35,9 @@ export function useRowLocks(git: GitStorage, page: OnDemandPage | undefined, me:
   const timeoutMs = timeoutMinutes * minuteMs
   const refresh = useCallback(async () => {
     if (!active) return
-    try { const locks = await gitRef.current.listLocks(pageId); setState({ page: pageId, locks, error: '' }) }
+    try { const locks = await gitRef.current.listLocks(pageId, timeoutMs); setState({ page: pageId, locks, error: '' }) }
     catch (failure) { setState((current) => ({ ...current, page: pageId, error: failure instanceof Error ? failure.message : String(failure) })) }
-  }, [active, pageId])
+  }, [active, pageId, timeoutMs])
   useEffect(() => { void Promise.resolve().then(refresh) }, [refresh, git.watchTick])
   // Drafts older than a day are deleted when a page with row locks opens.
   useEffect(() => { const store = storage(); if (active && store) pruneDrafts(store, Date.now()) }, [active])

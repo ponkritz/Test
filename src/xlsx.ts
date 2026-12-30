@@ -125,7 +125,19 @@ export function excelDate(serial: number, date1904 = false) {
   const minutes = date.getUTCHours() * 60 + date.getUTCMinutes()
   return minutes ? `${day} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}` : day
 }
-const numberText = (raw: string) => { const value = Number(raw); return Number.isFinite(value) ? String(Number(value.toPrecision(15))) : raw }
+// A number cell as text (M03-019): a whole number as it is written, any other to Excel's 15 digits (so 0.1 + 0.2 reads
+// 0.3), never with an exponent (1E+21 reads 1000000000000000000000).
+function plainNumber(value: number) {
+  const parts = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(String(value))
+  if (!parts) return String(value)
+  const digits = parts[2] + (parts[3] ?? ''), exponent = Number(parts[4])
+  return parts[1] + (exponent < 0 ? `0.${'0'.repeat(-exponent - 1)}${digits}` : digits.padEnd(exponent + 1, '0'))
+}
+export function numberText(raw: string) {
+  if (/^-?[1-9]\d*$/.test(raw)) return raw
+  const value = Number(raw)
+  return !Number.isFinite(value) ? raw : plainNumber(Number.isSafeInteger(value) ? value : Number(value.toPrecision(15)))
+}
 const columnIndex = (ref: string) => { let index = 0; for (const char of ref.replace(/\d+$/, '').toUpperCase()) index = index * 26 + (char.charCodeAt(0) - 64); return index - 1 }
 
 // Excel's own limits (KB-04): a cell address beyond them is a crafted or damaged file, and the empty cells padded in

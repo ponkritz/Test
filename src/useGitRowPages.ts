@@ -162,7 +162,7 @@ export function useGitRowPages({ isSample, config, token, watch, forget, remembe
     setLockFallback(made === 'refused')
     return made === 'refused' ? config : { ...config, branch: lockBranch }
   }
-  const listLocks = async (pageId: string) => { if (!config || !token || isSample) return {}; return (await rowPageGit()).readLocks(await lockConfig(false), token, pageId, lockCache.current) }
+  const listLocks = async (pageId: string, timeoutMs?: number) => { if (!config || !token || isSample) return {}; return (await rowPageGit()).readLocks(await lockConfig(false), token, pageId, lockCache.current, gitFetch, timeoutMs) }
   const acquireLock = async (pageId: string, rowKey: string, who: { by: string; name: string; session: string }, timeoutMs: number) => {
     if (!config || !token) throw new Error('Connect Git storage first.')
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')

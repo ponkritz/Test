@@ -11,7 +11,7 @@ import { dueMonth } from '../src/pulseSnapshot.ts'
 const sha1 = (text) => createHash('sha1').update(text).digest('hex')
 const json = (status, body) => ({ status, body })
 
-export function fakeGitHub({ owner = 'example', repo = 'storage', files = {}, branch = 'main', refuseBranches = false, graphql = true, delay = 0, largeAbove = 1024 * 1024, monthlySnapshot = false } = {}) {
+export function fakeGitHub({ owner = 'example', repo = 'storage', files = {}, branch = 'main', refuseBranches = false, graphql = true, delay = 0, largeAbove = 1024 * 1024, monthlySnapshot = false, clock = null } = {}) {
   const blobShas = new Map()
   const blobs = new Map()
   const blobSha = (text) => {
@@ -39,12 +39,14 @@ export function fakeGitHub({ owner = 'example', repo = 'storage', files = {}, br
     return sha
   }
   let counter = 0
+  // GitHub's own clock: `clock()` in milliseconds when given, else one second later for every commit.
+  const when = () => new Date(clock ? clock() : Date.UTC(2026, 10, 23, 8, 0, counter)).toISOString()
   const commits = new Map()
   const history = []
   const heads = {}
   function commit(branchName, map, message, parent, author = 'someone') {
     const sha = sha1(`commit ${++counter} ${message}`)
-    commits.set(sha, { map: { ...map }, tree: treeOf(map, ''), parent, message, author, date: new Date(Date.UTC(2026, 10, 23, 8, 0, counter)).toISOString() })
+    commits.set(sha, { map: { ...map }, tree: treeOf(map, ''), parent, message, author, date: when() })
     return sha
   }
   function setBranch(name, sha, changed) {
@@ -153,8 +155,8 @@ export function fakeGitHub({ owner = 'example', repo = 'storage', files = {}, br
       const tree = trees.get(body.tree)
       if (!tree) return json(422, { message: 'Tree not found' })
       const sha = sha1(`commit ${++counter} ${body.message}`)
-      commits.set(sha, { map: { ...tree.map }, tree: body.tree, parent: body.parents[0], message: body.message, date: new Date(Date.UTC(2026, 10, 23, 8, 0, counter)).toISOString() })
-      return json(201, { sha, html_url: `https://github.com/${owner}/${repo}/commit/${sha}` })
+      commits.set(sha, { map: { ...tree.map }, tree: body.tree, parent: body.parents[0], message: body.message, date: when() })
+      return json(201, { sha, committer: { date: commits.get(sha).date }, html_url: `https://github.com/${owner}/${repo}/commit/${sha}` })
     }
     const blobRead = /^\/git\/blobs\/([0-9a-f]{40})$/.exec(rest)
     if (blobRead && method === 'GET' && /raw/.test(accept)) return blobs.has(blobRead[1]) ? { status: 200, body: blobs.get(blobRead[1]), raw: true } : json(404, { message: 'Not Found' })

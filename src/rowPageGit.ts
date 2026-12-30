@@ -1,12 +1,12 @@
 import { GitConflictError, deleteFileAt, fileSha, listEntries, readTextFile, siblingConfig, writeTextFile, type Fetch, type GitConfig, gitFetch } from './gitStorage.ts'
 import { retryTransient, stampMessage } from './gitSaveQueue.ts'
-import { commitFiles, readBlobs, readTree, type CommitFile } from './gitTrees.ts'
+import { commitFiles, readBlobs, readTree, serverNow, writtenAt, type CommitFile } from './gitTrees.ts'
 import { stemFilePath } from './pageFiles.ts'
 import { blobSha } from './planningSplit.ts'
 import { pageGoneText } from './pageFilesGit.ts'
 import { newRowKey, parseOnDemandPage, rowKeyPattern, type OnDemandPage, type OnDemandRow } from './onDemand.ts'
 import { assembleRowPage, convertedFiles, counterPath, diffPages, isMovedMarker, keyOfRowFile, pageFolder, pageJsonPath, parseCounter, rowFilePath, serializeCounter, serializeHead, serializeRow } from './rowFiles.ts'
-import { lockDecision, lockFolderOf, lockPath, newLock, parseLock, renewLock, serializeLock, type RowLock } from './rowLocks.ts'
+import { defaultTimeoutMinutes, lockDecision, lockFolderOf, lockPath, minuteMs, newLock, parseLock, renewLock, serializeLock, unreadableLock, type RowLock } from './rowLocks.ts'
 
 // OND-31…OND-35: reading and writing a row-file page and its locks in the GitHub data repository. Paths are relative to
 // the folder of the planning data (siblingConfig), as every other shared file; `at` is a branch or a commit.
@@ -136,11 +136,14 @@ export async function commitPageChange(config: GitConfig, token: string, ref: Pa
 // lockConfig: the data repository with the branch the locks are kept on (`locks`, or the data branch in the fallback).
 export interface HeldLock { lock: RowLock; sha: string }
 // The locks of a page: its lock folder listed (one call); a lock file not read before (by version) is read once.
-export async function readLocks(lockConfig: GitConfig, token: string, pageId: string, cache: Map<string, RowLock | null>, fetchImpl: Fetch = gitFetch): Promise<Record<string, HeldLock>> {
+export async function readLocks(lockConfig: GitConfig, token: string, pageId: string, cache: Map<string, RowLock | null>, fetchImpl: Fetch = gitFetch, timeoutMs = defaultTimeoutMinutes * minuteMs): Promise<Record<string, HeldLock>> {
   const entries = (await listEntries(at(lockConfig, lockFolderOf(pageId)), token, fetchImpl)).filter((entry) => entry.type === 'file' && keyOfRowFile(entry.name))
   const out: Record<string, HeldLock> = {}
   for (const entry of entries) {
-    if (!cache.has(entry.sha)) cache.set(entry.sha, parseLock((await readTextFile(at(lockConfig, lockPath(pageId, keyOfRowFile(entry.name)!)), token, fetchImpl)).text))
+    if (!cache.has(entry.sha)) {
+      const target = at(lockConfig, lockPath(pageId, keyOfRowFile(entry.name)!)), read = await readTextFile(target, token, fetchImpl)
+      cache.set(entry.sha, read.text == null ? null : parseLock(read.text) ?? unreadableLock(await writtenAt(target, token, fetchImpl), timeoutMs))
+    }
     const lock = cache.get(entry.sha)
     if (lock) out[keyOfRowFile(entry.name)!] = { lock, sha: entry.sha }
   }
@@ -148,7 +151,8 @@ export async function readLocks(lockConfig: GitConfig, token: string, pageId: st
 }
 // Edit: the row's lock taken — created when there is none (GitHub refuses to create a file that exists), else taken
 // over when it is the person's own or expired (an update of the version read: two takeovers cannot both win). ok false:
-// someone else holds it (the lock read back, to say who and since when).
+// someone else holds it (the lock read back, to say who and since when). Another person's lock is taken over only when it
+// is also a whole timeout old on GitHub's clock (M03-015): a computer whose clock runs ahead takes no lock in use.
 // OND-33: one row's file removed at the version read here (its text), else as the row is written. False answers of GitHub
 // (gone, or another version) are told apart by looking at the file again: gone is done, another version is refused.
 export async function removeRow(target: GitConfig, token: string, row: OnDemandRow, readText: string | null, message: string, fetchImpl: Fetch = gitFetch) {
@@ -170,9 +174,15 @@ export async function takeLock(lockConfig: GitConfig, token: string, pageId: str
   catch (failure) { if (!(failure instanceof GitConflictError)) throw failure }
   for (let attempt = 1; attempt <= 2; attempt++) {
     const read = await readTextFile(target, token, fetchImpl)
-    const existing = parseLock(read.text)
-    const decision = read.text == null ? 'create' : lockDecision(existing, who.by, now)
+    let existing = parseLock(read.text)
+    const unreadable = read.text != null && !existing
+    const decision = read.text == null ? 'create' : unreadable ? 'takeover' : lockDecision(existing, who.by, now)
     if (decision === 'held') return { ok: false, lock: existing }
+    if (read.text != null && existing?.by.toLowerCase() !== who.by.toLowerCase()) {
+      const [written, time] = [await writtenAt(target, token, fetchImpl), await serverNow(target, token, fetchImpl)]
+      if (unreadable) existing = unreadableLock(written, timeoutMs)
+      if (time - written < timeoutMs) return { ok: false, lock: existing }
+    }
     try { const written = await writeTextFile(target, token, serializeLock(lock), read.sha, decision === 'create' ? message : `Take over the lock of ${key} of ${pageId} (${who.by})`, fetchImpl); return { ok: true, lock, sha: written.sha } }
     catch (failure) { if (!(failure instanceof GitConflictError)) throw failure }
   }

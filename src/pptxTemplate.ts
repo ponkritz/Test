@@ -1,4 +1,6 @@
 import { unzip, zipBytes } from './xlsx.ts'
+import { normalizePackage } from './ooxmlNormalize.ts'
+import { externalLinksWarning, stripExternalLinks, unescapeXml } from './pptxLinks.ts'
 
 // The Monthly pack exported in the team's own PowerPoint template (PCK-08). The template is uploaded in Settings →
 // Monthly pack and kept only in the private data repository (Storage), never in the app's source: it carries the
@@ -37,7 +39,7 @@ export interface PulseFill {
 // lone surrogate (PM-41, KB-193: before, U+FFFE / U+FFFF passed and the .pptx needed repair). Also for pptx.ts.
 export const xmlAllowed = (char: string) => { const code = char.codePointAt(0) ?? 0; return code === 9 || code === 10 || code === 13 || (code >= 32 && code <= 0xd7ff) || (code >= 0xe000 && code <= 0xfffd) || code >= 0x10000 }
 export const escapeXml = (text: string) => [...text].filter(xmlAllowed).join('').replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]!)
-export const unescapeXml = (text: string) => text.replace(/&(amp|lt|gt|quot|apos);/g, (_, code: string) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" })[code]!)
+export { unescapeXml }
 interface Shape { start: number; end: number; xml: string; x: number; y: number; cx: number; cy: number; text: string; paragraphs: string[] }
 function shapesOf(slide: string): Shape[] {
   const list: Shape[] = []
@@ -231,17 +233,25 @@ export async function openPptxSafely(bytes: Uint8Array): Promise<{ files?: Map<s
 }
 
 // Checks an uploaded template: a PowerPoint file with a Performance Pulse slide and a 2x2 slide this export can fill.
+// PCK-08: the link lists (.rels) in one spelling (PIR-190), so every link to outside the file is recognised.
+function tidyLinks(files: Map<string, Uint8Array>) {
+  const links = new Map([...files].filter(([name]) => /\.rels$/i.test(name)))
+  normalizePackage(links)
+  for (const [name, data] of links) files.set(name, data)
+}
 export async function checkTemplate(bytes: Uint8Array): Promise<{ problems: string[]; warnings: string[] }> {
   const opened = await openPptxSafely(bytes)
   if (!opened.files || opened.problems.length) return { problems: opened.problems, warnings: [] }
   const files = opened.files
+  tidyLinks(files)
   const decoder = new TextDecoder()
   const slides = (await slidesOf(files)).map((path) => decoder.decode(files.get(path)!))
   const pulse = slides.find((slide) => /KPI PULSE/i.test(slide)), grid = slides.find((slide) => /Actions\/Deliverables Realized/i.test(slide))
   const problems = [...(pulse ? [] : ['No Performance Pulse slide (with KPI PULSE) was found.']), ...(grid ? [] : ['No 2x2 slide (with "Actions/Deliverables Realized") was found.'])]
   const empty: PulseFill = { department: '', monthLine: '', summary: [], status: '', takeaways: [], nextSteps: [], decision: [], risks: [], mitigation: [], leadership: [], kpis: [], twoByTwo: { deliverables: [], observations: [], focus: [], support: [] } }
   const warnings = [...(pulse ? fillPulseSlide(pulse, empty).missing.filter((entry) => !entry.startsWith('KPI rows')) : []), ...(grid ? fillTwoByTwoSlide(grid, empty.twoByTwo).missing : [])]
-  return { problems, warnings: warnings.map((entry) => `Not found in the template: ${entry}.`) }
+  const linked = externalLinksWarning(stripExternalLinks(files))
+  return { problems, warnings: [...warnings.map((entry) => `Not found in the template: ${entry}.`), ...(linked ? [linked] : [])] }
 }
 // The template with the pack's text: every other part of the file is kept as it is. The file properties name nobody.
 export async function fillTemplate(bytes: Uint8Array, fill: PulseFill, now = new Date()): Promise<{ bytes: Uint8Array; missing: string[] }> {
@@ -249,7 +259,9 @@ export async function fillTemplate(bytes: Uint8Array, fill: PulseFill, now = new
   const opened = await openPptxSafely(bytes)
   if (!opened.files || opened.problems.length) throw new Error(`The PowerPoint template cannot be used: ${opened.problems.join(' ')}`)
   const files = opened.files
+  tidyLinks(files)
   const decoder = new TextDecoder(), encoder = new TextEncoder()
+  stripExternalLinks(files) // PCK-08 (M07-021): opening the pack fetches nothing
   const missing: string[] = []
   for (const path of await slidesOf(files)) {
     const slide = decoder.decode(files.get(path)!)

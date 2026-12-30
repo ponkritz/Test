@@ -18,8 +18,8 @@ export const lockPath = (pageId: string, key: string) => {
 export const lockFolderOf = (pageId: string) => { if (!pageIdPattern.test(pageId)) throw new Error('Not a valid page id.'); return `${lockFolder}/${pageId}` }
 const iso = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : ''
 const short = (value: unknown, max: number) => typeof value === 'string' ? value.trim().slice(0, max) : ''
-// A lock file: anything that is not one (bad JSON, no time) reads as no lock — so a broken file never blocks a row
-// for ever (it is replaced by the next Edit, as an expired lock is).
+// A lock file; null for a text that is not one (bad JSON, no time). Such a file still counts as a lock for one timeout
+// after it was written (unreadableLock, M03-014), so it neither frees a row in use nor blocks it for ever.
 export function parseLock(text: string | null): RowLock | null {
   if (!text) return null
   try {
@@ -28,6 +28,7 @@ export function parseLock(text: string | null): RowLock | null {
     return at && expires && by ? { by, name: short(raw.name, 100) || by, at, expires, session: short(raw.session, 40) } : null
   } catch { return null }
 }
+export const unreadableLock = (written: number, timeoutMs: number): RowLock => ({ by: '(unreadable)', name: 'Someone (the lock file cannot be read)', at: new Date(written).toISOString(), expires: new Date(written + timeoutMs).toISOString(), session: '' })
 export const serializeLock = (lock: RowLock) => `${JSON.stringify({ schema: 1, kind: 'row-lock', ...lock })}\n`
 export const isExpired = (lock: RowLock, now: number) => Date.parse(lock.expires) <= now
 export function newLock(who: { by: string; name: string; session: string }, now: number, timeoutMs: number): RowLock {

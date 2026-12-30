@@ -52,13 +52,20 @@ function scheduledIterationPairs(iterations: AzureIteration[], date: Date, sched
     return schedule === 'current' ? start <= today && today <= finish : schedule === 'future' ? start > today : finish < today
   })
   const under = (child: string, parent: string) => child.toLowerCase().startsWith(`${parent.toLowerCase()}\\`)
+  // NAV-59 (M01-021): a project whose Sprints sit right under it, with no level between: the project stands for the PI.
+  const flat = !iterations.some((item) => item.path.split('\\').length > 2)
+  const projectOf = (sprint: AzureIteration): AzureIteration | undefined => {
+    if (!flat || !sprint.path.includes('\\') || /\b(?:pi(?:\b|(?=\d))|program\s*increment\b)/i.test(sprint.name)) return undefined
+    const path = sprint.path.split('\\')[0]
+    return iterations.find((item) => item.path.toLowerCase() === path.toLowerCase()) ?? { name: path, path }
+  }
   const pairs = eligible.filter((item) => !dated.some((child) => under(child.path, item.path))).flatMap((sprint) => {
     const ancestors = iterations.filter((pi) => under(sprint.path, pi.path) && pi.path.includes('\\')).sort((a, b) => b.path.length - a.path.length)
     // Teams commonly date only the Sprint. Prefer an active PI, but safely use
     // the closest PI-named parent when the PI itself has no dates.
     // An ended Sprint's PI may still run or have ended too: any dated ancestor holding it counts (NAV-59).
     const pi = ancestors.find((item) => (schedule === 'ended' ? dated : eligible).some((current) => current.path.toLowerCase() === item.path.toLowerCase()))
-      ?? ancestors.find((item) => /\b(?:pi|program\s*increment)\b/i.test(item.name))
+      ?? ancestors.find((item) => /\b(?:pi|program\s*increment)\b/i.test(item.name)) ?? projectOf(sprint)
     return pi ? [{ pi, sprint }] : []
   })
   const teamPairs = pairs.filter((pair) => pair.sprint.teamConfigured)
