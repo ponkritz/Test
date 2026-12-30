@@ -112,7 +112,8 @@ export function mergeRowText(baseText: string | null, mineText: string, theirsTe
   const log = capLog(logs.filter((entry, index) => entry && typeof entry.id === 'string' && logs.findIndex((other) => other?.id === entry.id) === index) as never)
   const pick = (field: string) => theirs[field] ?? mine[field]
   // OND-39: hidden is one more field (who hid it and when), merged as the values are.
-  const hidden = !base ? (mineLater ? mine.hidden : theirs.hidden) : same(mine.hidden, base.hidden) ? theirs.hidden : same(theirs.hidden, base.hidden) ? mine.hidden : mineLater ? mine.hidden : theirs.hidden
-  const row = { id: pick('id'), key: mine.key ?? theirs.key, seq: pick('seq'), addedBy: pick('addedBy'), addedAt: pick('addedAt'), log, ...(hidden ? { hidden } : {}), ...(Object.keys(refs).length ? { refs } : {}), cells } as unknown as OnDemandRow
+  // Without a base nothing tells a removed value from one never seen: values and a hide are kept, never undone.
+  const hidden = !base ? (mineLater ? mine.hidden ?? theirs.hidden : theirs.hidden ?? mine.hidden) : same(mine.hidden, base.hidden) ? theirs.hidden : same(theirs.hidden, base.hidden) ? mine.hidden : mineLater ? mine.hidden : theirs.hidden
+  const row = { id: pick('id'), key: pick('key'), seq: pick('seq'), addedBy: pick('addedBy'), addedAt: pick('addedAt'), log, ...(hidden ? { hidden } : {}), ...(Object.keys(refs).length ? { refs } : {}), cells } as unknown as OnDemandRow
   return serializeRow(row)
 }

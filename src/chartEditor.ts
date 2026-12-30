@@ -37,7 +37,7 @@ export function editorCounts(insight: Insight, pins: ColorPins | undefined, colo
   const size = { ...factory, ...sizeFromOptions(options, gridKind) }
   const ownSize = (insight.type !== 'kpi' || (scope === 'page' && options.view === 'panel')) && (size.w !== factory.w || size.h !== factory.h) ? 1 : 0
   const set = (value: unknown) => value === undefined || value === null || value === '' ? 0 : 1
-  const pinned = coloredValues.some((value) => pins?.[value] != null) ? 1 : 0
+  const pinned = coloredValues.some((value) => pins != null && Object.hasOwn(pins, value)) ? 1 : 0
   const format = narrative ? 0 : set(options.orientation) + set(options.grouping) + set(options.cumulative) + set(options.percent) + set(options.target) + set(options.startTotal) + set(options.step) + set(options.view) + ownSize + pinned
   const elements = narrative ? 0 : Object.keys(options.elements ?? {}).length + set(options.xTitle) + set(options.yTitle)
   const story = insight.narrative

@@ -279,9 +279,9 @@ export function planUpload(page: OnDemandPage, sheet: WorkbookSheet, { locked = 
     let neutralised = 0
     for (const { index, column } of header.columns) {
       const raw = cells[index] ?? ''
-      // A value the row holds already, exactly as the template wrote it, is kept as it is (also one "not in the list").
+      // A value the row holds already, exactly as the template or a CSV export (with its apostrophe) wrote it, is kept as it is (also one "not in the list").
       const before = existing?.cells[column.id]
-      if (existing && (raw.trim() === cellText(before).trim() || (column.type === 'multi' && raw.trim() === valuesOf(before).join(`${multiSeparator} `)))) { if (before !== undefined) values[column.id] = before; else values[column.id] = ''; continue }
+      if (existing && (raw.trim() === cellText(before).trim() || raw.trim() === csvSafe(cellText(before)).trim() || (column.type === 'multi' && raw.trim() === valuesOf(before).join(`${multiSeparator} `)))) { if (before !== undefined) values[column.id] = before; else values[column.id] = ''; continue }
       const parsed = parseCell(column, raw)
       if (parsed.error) problems.push(parsed.error)
       if (parsed.neutralised) neutralised++

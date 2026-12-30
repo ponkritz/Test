@@ -15,14 +15,18 @@ export function StickyScrollbar({ target }: { target: RefObject<HTMLElement | nu
   useEffect(() => {
     const box = target.current
     if (!box || typeof ResizeObserver === 'undefined') return
+    let marked = false
     const mark = () => {
-      if (box.scrollWidth > box.clientWidth + 1) { box.tabIndex = 0; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Table that scrolls sideways') }
+      const wide = box.scrollWidth > box.clientWidth + 1
+      if (wide === marked) return
+      marked = wide
+      if (wide) { box.tabIndex = 0; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Table that scrolls sideways') }
       else for (const attribute of ['tabindex', 'role', 'aria-label']) box.removeAttribute(attribute)
     }
     const observer = new ResizeObserver(mark)
     observer.observe(box)
     if (box.firstElementChild) observer.observe(box.firstElementChild)
-    mark()
+    // No first call here: the observer reports the first size after the layout.
     return () => observer.disconnect()
   }, [target])
   useEffect(() => {

@@ -203,11 +203,27 @@ export async function readXlsx(bytes: Uint8Array): Promise<WorkbookSheet[]> {
 }
 
 // ---- CSV ----
+// The separator: of comma, semicolon and tab the one whose number outside quotes is the same in most of the first
+// lines; on a tie the one used most in the first line.
+function csvDelimiter(body: string): string {
+  const marks = [',', ';', '\t']
+  const lines: number[][] = []
+  let counts = [0, 0, 0], quoted = false, empty = true
+  for (let index = 0; index < body.length && lines.length < 20; index++) {
+    const char = body[index]
+    if (char === '"') { quoted = !quoted; empty = false }
+    else if (quoted) continue
+    else if (char === '\n' || char === '\r') { if (!empty) lines.push(counts); counts = [0, 0, 0]; empty = true }
+    else { empty = false; const at = marks.indexOf(char); if (at >= 0) counts[at] += 1 }
+  }
+  if (!empty && lines.length < 20) lines.push(counts)
+  const first = lines[0] ?? [0, 0, 0]
+  const same = (at: number) => first[at] ? lines.filter((line) => line[at] === first[at]).length : 0
+  return marks[[0, 1, 2].sort((a, b) => same(b) - same(a) || first[b] - first[a])[0]]
+}
 export function readCsv(text: string): string[][] {
   const body = text.replace(/^﻿/, '')
-  const first = body.split(/\r?\n/, 1)[0] ?? ''
-  const count = (char: string) => first.split(char).length - 1
-  const delimiter = [',', ';', '\t'].sort((a, b) => count(b) - count(a))[0]
+  const delimiter = csvDelimiter(body)
   const rows: string[][] = []
   let row: string[] = [], field = '', quoted = false
   for (let index = 0; index < body.length; index++) {

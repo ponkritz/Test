@@ -197,6 +197,7 @@ export function PagesMenuPage({ git, store, menu, viewer, onOpen, onAddPage, dup
       {git.connected && <button type="button" className="ghost" onClick={() => { void menu.reload(); void store.reload() }}>↻ Reload from Git</button>}
     </>}>
     {gitReason && <Notice tone={git.isSample ? 'warning' : 'info'}>{gitReason}</Notice>}
+    {!gitReason && <WriteBlocked reason={addReason === groupsReason ? addReason : [addReason && `＋ Add page: ${addReason}`, groupsReason && `＋ New group: ${groupsReason}`].filter(Boolean).join(' ')} />}
     {menu.error && <Notice tone="error">Pages & menu: {menu.error} The menu last read is kept.</Notice>}
     {store.errors.map((entry) => <Notice key={entry} tone="error">On-Demand: {entry}</Notice>)}
     {store.fileWarnings.map((entry) => <Notice key={entry} tone="warning" className="pgb-file-warning">On-Demand: {entry}</Notice>)}
@@ -260,7 +261,7 @@ export function PagesMenuPage({ git, store, menu, viewer, onOpen, onAddPage, dup
     }} />}
     {pageDialog && <EditPageDialog viewer={viewer} layout={layout} page={pageDialog} pending={store.pending(pageDialog.id).length > 0} onCancel={() => setPageDialog(null)} onSave={async (edit: PageEdit) => {
       const stored = store.pages.find((entry) => entry.id === pageDialog.id) ?? pageDialog
-      if (edit.name.trim() !== stored.name || edit.description.trim() !== stored.description) {
+      if (edit.name.trim() !== stored.name.trim() || edit.description.trim() !== stored.description.trim()) {
         const saved = await store.save(renamePage(stored, edit.name, edit.description), `Pages & menu: rename ${stored.name} to ${edit.name.trim()}`)
         recordJob(`pages:${stored.id}`, `Rename page · ${stored.name}`, { text: `${outcomeText(saved)} ${store.filePath(stored.id)}` })
       }
@@ -275,9 +276,12 @@ export function PagesMenuPage({ git, store, menu, viewer, onOpen, onAddPage, dup
       const path = store.filePath(removing.id), blocks = git.dashboardPathOf(removing.id)
       await store.remove(removing.id, `Pages & menu: delete the page ${removing.name} (${removing.rows.length} rows)`)
       // DSH-01: a Dashboard page's blocks (dashboards/<page-id>.json) go with it.
-      const dashboard = isDashboard(layout, removing.id) && await git.removeDashboard(removing.id, `Pages & menu: remove the dashboard ${removing.name}`)
-      recordJob(`pages:${removing.id}`, `Delete page · ${removing.name}`, { text: `Deleted ${path}${dashboard ? ` and ${blocks}` : ` with its ${removing.rows.length} row${removing.rows.length === 1 ? '' : 's'}`}; its history stays in GitHub.` })
-      if (layout.pages[removing.id]) await saveLayout(removePlacement(layout, removing.id), `Remove page · ${removing.name}`, `Pages & menu: remove the page ${removing.name}`)
+      const text = (failure: unknown) => failure instanceof Error ? failure.message : String(failure)
+      let blocksLeft = ''
+      const dashboard = isDashboard(layout, removing.id) && await git.removeDashboard(removing.id, `Pages & menu: remove the dashboard ${removing.name}`).catch((failure: unknown) => { blocksLeft = text(failure); return false })
+      recordJob(`pages:${removing.id}`, `Delete page · ${removing.name}`, { text: `Deleted ${path}${dashboard ? ` and ${blocks}` : ` with its ${removing.rows.length} row${removing.rows.length === 1 ? '' : 's'}`}; its history stays in GitHub.${blocksLeft ? ` Not deleted: ${blocks} (${blocksLeft}).` : ''}`, ...(blocksLeft ? { failed: true } : {}) })
+      // The page is gone: a failure here is reported, not shown as a page that could not be deleted.
+      if (layout.pages[removing.id]) await saveLayout(removePlacement(layout, removing.id), `Remove page · ${removing.name}`, `Pages & menu: remove the page ${removing.name}`).catch((failure: unknown) => recordJob(`pages:${removing.id}:menu`, `Remove from the menu · ${removing.name}`, { text: `The page is deleted, but its place in menu-layout.json is not: ${text(failure)}`, failed: true }))
       setRemoving(null)
     }} />}
     {builtInDialog && <BuiltInPageDialog page={builtInDialog} layout={layout} otherNames={store.pages.map((page) => page.name)} onCancel={() => setBuiltInDialog(null)} onSave={async (change) => {

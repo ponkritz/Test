@@ -160,7 +160,7 @@ export function fitText(text: string, maxWidth: number, lines = 1, perChar = 6.6
   const chars = Math.floor(maxWidth / perChar)
   if (chars < 1) return null
   const out: string[] = []
-  for (const word of text.split(' ')) {
+  for (const word of text.split(/\s+/).filter(Boolean)) {
     const last = out[out.length - 1]
     if (last != null && `${last} ${word}`.length <= chars) out[out.length - 1] = `${last} ${word}`
     else out.push(word)
@@ -230,6 +230,9 @@ export function pieLabels(slices: PieSlice[], position: LabelPosition, inner: nu
       const need = (slices[before.index].lines + slices[here.index].lines) * lineHeight / 2 + 2
       if (here.label.y - before.label.y < need) here.label.y = before.label.y + need
     }
+    const heights = side.map(({ index }) => slices[index].lines * lineHeight + 2), top = -(outer + 10)
+    let limit = Math.max(outer + 10, top + heights.slice(1).reduce((all, height, at) => all + (height + heights[at]) / 2, 0))
+    for (let at = side.length - 1; at >= 0 && side[at].label.y > limit; at--) { side[at].label.y = limit; if (at) limit -= (heights[at] + heights[at - 1]) / 2 }
   }
   for (const [index, label] of labels.entries()) {
     if (!label.outside) continue
@@ -265,13 +268,15 @@ export function linearTrend(values: (number | null | undefined)[]): { slope: num
   return { slope, intercept, at: (x: number) => intercept + slope * x }
 }
 // The trend lines of a chart's series (one per series; a stacked chart: each series' own values) from the first to the
-// last category — and the values they reach, so the value axis can include them.
+// last category with a value (`first`, `last`: their places) — and the values they reach, so the value axis can include them.
 export function trendLines(values: (number | null)[][], seriesCount: number) {
-  const last = values.length - 1
   return Array.from({ length: seriesCount }, (_, col) => {
     const fit = linearTrend(values.map((row) => row[col]))
-    return fit ? { col, from: fit.at(0), to: fit.at(last) } : null
-  }).filter((line): line is { col: number; from: number; to: number } => line != null)
+    if (!fit) return null
+    const known = values.flatMap((row, index) => row[col] != null && Number.isFinite(row[col]) ? [index] : [])
+    const first = known[0], last = known[known.length - 1]
+    return { col, first, last, from: fit.at(first), to: fit.at(last) }
+  }).filter((line): line is { col: number; first: number; last: number; from: number; to: number } => line != null)
 }
 export const trendName = (series: string) => `Linear (${series})`
 
@@ -292,7 +297,9 @@ export function groupedSlots(band: number, series: number, max = 56): { size: nu
   const n = Math.max(1, Math.floor(series))
   const gap = n > 1 ? Math.min(2, band * 0.02) : 0
   const group = Math.min(Math.max(1, band * 0.8), max * n + gap * (n - 1))
-  const size = Math.max(1, (group - gap * (n - 1)) / n)
+  // A band too narrow for bars of 1 px: thinner bars without gaps, so the group never leaves its band.
+  if ((group - gap * (n - 1)) / n < 1) { const thin = Math.min(1, band / n); return { size: thin, gap: 0, offsets: Array.from({ length: n }, (_, index) => -thin * n / 2 + index * thin + thin / 2) } }
+  const size = (group - gap * (n - 1)) / n
   const used = size * n + gap * (n - 1)
   return { size, gap, offsets: Array.from({ length: n }, (_, index) => -used / 2 + index * (size + gap) + size / 2) }
 }

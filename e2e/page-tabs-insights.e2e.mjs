@@ -84,7 +84,7 @@ test('TC-PGB-24: the Add page pop-up is never left busy — a refused file is sa
   assert.equal(await add.getByRole('button', { name: 'Cancel' }).isEnabled(), true, 'not busy: Cancel works')
   assert.equal(await add.getByRole('button', { name: 'Saving to Git…' }).count(), 0)
   // A save GitHub never answers: Close (instead of Cancel) leaves the pop-up; the save goes on in Background jobs.
-  await add.getByLabel('Start from a file', { exact: true }).setInputFiles([])
+  await add.getByRole('button', { name: 'Clear Start from a file' }).click()
   await add.getByRole('checkbox', { name: 'Table (Build your own)' }).uncheck(); await add.getByRole('checkbox', { name: 'Dashboard', exact: true }).check()
   await add.getByLabel('Page name', { exact: true }).fill('Stuck dashboard')
   await add.getByRole('button', { name: 'Add page' }).click()

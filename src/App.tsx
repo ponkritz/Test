@@ -512,7 +512,7 @@ export default function App() {
   const listsViewer = { email: viewedEmail, viewingAs: access.viewingAs ? viewAsLabel(access.viewingAs) : '', readOnly: access.readOnly, can: access.can }
   const timeWritingServer = azure.config ? collectionUrl(azure.config) : ''
   const listsEnv: SharedListsEnv = {
-    store: sharedLists, block: listsBlock(listsViewer, ownsAPage(menu.layout, viewedEmail), git, sharedLists), removeBlock: (usedBy) => removeListBlock(listsViewer, git, sharedLists, usedBy),
+    store: sharedLists, block: listsBlock(listsViewer, ownsAPage(menu.layout, viewedEmail), git, sharedLists), removeBlock: (usedBy) => removeListBlock(listsViewer, git, sharedLists, usedBy, { loaded: onDemand.loaded, unread: onDemand.errors.length }),
     by: my.self.me.name?.trim() || 'someone', // LST-04: a display name only, never the work email
     connection: azure.config ? { server: timeWritingServer, project: azure.config.project, team: azure.config.team } : null,
     patFor: (server) => serverPatKey(server) === serverPatKey(timeWritingServer) && azure.pat.trim() ? azure.pat.trim() : loadServerPat(serverPatKey(server)),

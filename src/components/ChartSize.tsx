@@ -268,9 +268,10 @@ export function SizeFields({ size, kind = 'chart', onChange, heightReason = '', 
       {card ? <select aria-label={label ? `Height of ${label}` : 'Height'} value={`h${size.h}`} onChange={(event) => onChange({ ...size, h: Number(event.target.value.slice(1)) })}>
         {[...new Set([...cardRows, size.h])].sort((a, b) => a - b).map((h) => <option key={h} value={`h${h}`}>{h} rows</option>)}
       </select>
-      : <select aria-label={label ? `Height of ${label}` : 'Height'} value={heightReason ? 'medium' : height ?? `h${size.h}`} disabled={Boolean(heightReason)} title={heightReason || undefined} onChange={(event) => { const value = event.target.value; onChange({ ...size, h: value.startsWith('h') ? Number(value.slice(1)) : heightRows[kind][value as keyof typeof heightLabels] }) }}>
+      : heightReason ? <><select aria-label={label ? `Height of ${label}` : 'Height'} disabled title={heightReason}><option>Fits its content</option></select><small>{heightReason}</small></>
+      : <select aria-label={label ? `Height of ${label}` : 'Height'} value={ height ?? `h${size.h}`} onChange={(event) => { const value = event.target.value; onChange({ ...size, h: value.startsWith('h') ? Number(value.slice(1)) : heightRows[kind][value as keyof typeof heightLabels] }) }}>
         {chartHeights.map((entry) => <option key={entry} value={entry}>{heightLabels[entry]}</option>)}
-        {!height && !heightReason && <option value={`h${size.h}`}>{size.h} rows</option>}
+        {!height && <option value={`h${size.h}`}>{size.h} rows</option>}
       </select>}
     </label>
   </div>

@@ -99,7 +99,7 @@ export function QueryTablePage({ git, store, pageId, onOpen, kind = 'table', men
     })),
   ] : []
   const readText = ref && data && !data.problem ? `Rows of the ${what} ${ref.name} on ${serverLabel(ref.server)}, project ${ref.project}, read from Azure DevOps with your own PAT${data.readAt ? ` at ${formatDateTime(data.readAt)}` : ''}.` : ref ? `Rows of the ${what} ${ref.name} on ${serverLabel(ref.server)}, project ${ref.project}, read from Azure DevOps with each viewer’s own PAT.` : undefined
-  const loading = Boolean(data?.problem && queries.reading)
+  const loading = Boolean(data?.problem && (queries.reading || queries.waiting))
   const unresolved = (data && !data.problem && queries.unresolved[0]) || []
 
   const table = <TablePanel className="od-panel" eyebrow={groupName.toUpperCase()} title={page.name} detail={page.description || readText}

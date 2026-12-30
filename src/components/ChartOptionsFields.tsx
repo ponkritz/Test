@@ -4,6 +4,7 @@ import { contrastWarning, normalizeHex, pinColor, pinHex } from '../chartColors'
 import { autoAxisTitles, dateGroupLabels, limitsFor, pivotColumnFields, pivotRowFields, valueColumns, valueText } from '../onDemandInsights'
 import { Info } from './ui'
 import { SizeFields } from './ChartSize'
+import { useTableDefaults } from './tableDesign'
 import { factoryOf, kindOf, sizeFromOptions, withSizeOptions } from '../chartSize'
 import { chartKind, contentLabels, contentsFor, defaultContent, defaultGridlines, defaultLegend, defaultPosition, fixedLook, gridlineKeys, gridlineLabels, labelPositions, legendLabels, legendPositions, positionLabels, resolveElements, trendlineFor, withElement, type ChartElements, type ChartKind, type Gridline, type LabelContent, type LabelPosition, type LegendPosition } from '../chartElements'
 
@@ -128,7 +129,7 @@ export function ChartOptionsFields({ page, insight, pins, onOptions, onPins, sco
       onChange={(size) => onOptions(cleanOptions(type, insight.measure, withSizeOptions(options, size, factoryOf(gridKind), Boolean(options.size) || size.h === current.h, gridKind)))} />}
     {values.length > 0 && <div className="od-colors" role="group" aria-label={`Colours of ${colored!.name}`}>
       <small>Colours of “{colored!.name}”, the same in every chart of this {scope}. Colour 1…5 follow the theme; an own colour does not.</small>
-      {values.slice(0, 40).map((value) => <ColorPick key={value} value={value} pin={pins?.[value]} onPin={(slot) => pin(value, slot)} />)}
+      {values.slice(0, 40).map((value) => <ColorPick key={value} value={value} pin={pins && Object.hasOwn(pins, value) ? pins[value] : undefined} onPin={(slot) => pin(value, slot)} />)}
     </div>}
   </fieldset>
 }
@@ -141,6 +142,8 @@ function ColorPick({ value, pin, onPin }: { value: string; pin: ColorPin | undef
   const custom = typeof pin === 'string'
   const [text, setText] = useState(custom ? pin : '')
   const [bad, setBad] = useState(false)
+  // A colour being typed (“#1f7”) stays in the field while the value still has its colour of before.
+  const partial = /^#?[0-9a-f]{0,5}$/i.test(text.trim())
   const warning = custom ? contrastWarning(pin) : ''
   const choose = (next: string) => { const color = normalizeHex(next); setText(next); setBad(Boolean(next.trim()) && !color && (/[^#0-9a-f]/i.test(next.trim()) || next.trim().replace(/^#/, '').length >= 6)); if (color) onPin(color) }
   const pick = (next: string) => {
@@ -156,7 +159,7 @@ function ColorPick({ value, pin, onPin }: { value: string; pin: ColorPin | undef
         <option value="custom">Own colour…</option>
       </select>
       <input type="color" aria-label={`Pick a colour for ${value}`} value={hex || pinHex(1)} onChange={(event) => choose(event.target.value)} />
-      <input className="od-color-hex" aria-label={`#rrggbb for ${value}`} aria-invalid={bad || undefined} maxLength={7} spellCheck={false} placeholder="#rrggbb" value={custom || bad ? text : ''} onChange={(event) => choose(event.target.value)} />
+      <input className="od-color-hex" aria-label={`#rrggbb for ${value}`} aria-invalid={bad || undefined} maxLength={7} spellCheck={false} placeholder="#rrggbb" value={custom || bad || partial ? text : ''} onChange={(event) => choose(event.target.value)} />
     </span>
     {bad && <small className="field-error od-color-note">Type a colour as #rrggbb (six hex digits, e.g. #1f77b4).</small>}
     {warning && <small className="od-color-warn od-color-note" role="status">{warning}</small>}
@@ -171,6 +174,7 @@ function ElementsFields({ kind, stacked, percent, money, elements, names, onChan
   const type = kind === 'column' || kind === 'bar' ? 'bar' : kind
   const scope = { orientation: kind === 'column' ? 'vertical' as const : undefined, percent: percent ? true as const : undefined }
   const fixed = fixedLook(kind)
+  const labelsOn = useTableDefaults().chartDataLabels
   const put = <K extends keyof ChartElements>(key: K, value: ChartElements[K] | undefined) => onChange(withElement(type, scope, elements, key, value))
   const axes = kind !== 'pie'
   const positions = labelPositions(kind, stacked)
@@ -192,7 +196,7 @@ function ElementsFields({ kind, stacked, percent, money, elements, names, onChan
     {names}
     <label>Data labels
       <select aria-label="Data labels" value={el.labels == null ? '' : el.labels ? 'on' : 'off'} onChange={(event) => put('labels', event.target.value === '' ? undefined : event.target.value === 'on')}>
-        <option value="">{fixed ? 'As each viewer chooses (on unless they turn them off)' : 'As each viewer chooses (off unless they turn them on)'}</option>
+        <option value="">{fixed || labelsOn ? 'As each viewer chooses (on unless they turn them off)' : 'As each viewer chooses (off unless they turn them on)'}</option>
         <option value="on">On for everyone</option>
         <option value="off">Off for everyone</option>
       </select>

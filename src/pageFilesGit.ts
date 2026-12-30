@@ -162,11 +162,13 @@ export async function saveRowHead(config: GitConfig, token: string, id: string, 
 export async function bringStrays(config: GitConfig, token: string, fromStem: string, toStem: string, message: string, fetchImpl: Fetch = gitFetch): Promise<boolean> {
   if (fromStem === toStem) return false
   let moved = false
+  const nothing = new Error('nothing to bring')
   const head = await listEntries(at(config, stemFolderPath(fromStem)), token, fetchImpl)
   if (!head.length || head.some((entry) => entry.name === 'page.json')) return false
   await commitFiles(at(config, ''), token, async (commit) => {
     const files: Record<string, CommitFile> = {}
     const strays = await folderFiles(config, token, fromStem, commit, fetchImpl)
+    if (!strays.length) throw nothing
     if (strays.some((entry) => entry.file === 'page.json')) throw new Error(`${stemFolderPath(fromStem)}/ is a copy of the page of its own.`)
     for (const { file, sha } of strays) {
       files[`${stemFolderPath(fromStem)}/${file}`] = null
@@ -178,7 +180,7 @@ export async function bringStrays(config: GitConfig, token: string, fromStem: st
     }
     moved = strays.length > 0
     return { files: rebase(config, files), message }
-  }, fetchImpl)
+  }, fetchImpl).catch((failure: unknown) => { if (failure !== nothing) throw failure })
   return moved
 }
 

@@ -4,7 +4,7 @@ import { useDataLabels } from '../useDataLabels'
 import { useHeightFactor } from '../useChartSize'
 import { additive, displayText, hiddenFigure, isHiddenFigure, overTime, rowId, type ColorPins as Pins, type Insight, type OnDemandPage, type OnDemandRow } from '../onDemand'
 import { chartData, listData, countLines, currencyText, dateGroupLabels, drillRows, formatShown, formatValue, grainOf, insightProblems, isGrouped, isNestedPivot, isShare, planShare, ownValueName, measureText, noneKey, otherKey, valueText, type Bucket, type ChartData, type InsightData } from '../onDemandInsights'
-import { darkText, labelOn, pinColor } from '../chartColors'
+import { labelStyle as onFill, pinColor } from '../chartColors'
 import { AxisTitles, WrappedLabel } from './chartLabels'
 import { barLabelAt, chartKind, dataTableModel, fitText, groupedRowHeight, groupedSlots, inside, keepApart, labelNumber, labelPercent, labelText, lineLabelAt, minorTicks, pieLabels, resolveElements, shortName, textWidth, trendLines, trendName, type LabelContent, type ResolvedElements } from '../chartElements'
 import { ChartDataTable, ChartLabel, LegendAround, LegendTrend } from './ChartElements'
@@ -25,7 +25,7 @@ import { machineNumbers } from '../format'
 // here, for the Insights tab and the On-Demand Dashboard alike.
 
 type ColorPins = Pins | undefined
-const pinOf = (bucket: Bucket, pins: ColorPins) => bucket.key === otherKey || bucket.key === noneKey ? undefined : pins?.[bucket.key]
+const pinOf = (bucket: Bucket, pins: ColorPins) => bucket.key === otherKey || bucket.key === noneKey ? undefined : pins && Object.hasOwn(pins, bucket.key) ? pins[bucket.key] : undefined
 // Colours by position among the coloured buckets, so "(none)" between them does not shift the others; a value pinned
 // to a palette colour (CHT-09) or to any colour "#rrggbb" (CHT-41) takes that colour, the others keep the colour of their place.
 const colors = (buckets: Bucket[], pins?: ColorPins) => {
@@ -36,9 +36,6 @@ const colors = (buckets: Bucket[], pins?: ColorPins) => {
   let at = 0
   return buckets.map((bucket) => { if (bucket.key === otherKey || bucket.key === noneKey) return otherColor; const pin = pinOf(bucket, pins); if (pin) return pinColor(pin); const list = free.length ? free : epicSlots; const color = shadeOf(list[at % list.length], Math.floor(at / list.length)); at++; return color })
 }
-// CHT-41: a label drawn on a bar or slice of a "#rrggbb" colour takes the readable text colour (no halo on dark text);
-// on a palette colour the chart's label style applies.
-const onFill = (color: string | undefined) => { const fill = color ? labelOn(color) : ''; return fill ? { fill, stroke: fill === darkText ? 'none' : undefined } : undefined }
 // OND-143: a withheld figure (NaN) is drawn as missing — no bar, point or slice — and its text is hiddenFigure.
 export const gone = (value: number | null | undefined) => value == null || isHiddenFigure(value)
 export const num = (value: number | null | undefined) => gone(value) ? 0 : value!
@@ -235,6 +232,12 @@ function BarChart(props: ChartProps) {
     const at = thickness >= 10 ? barLabelAt(el.position, base, end, size, room) : null
     return at == null ? null : { at, text }
   }
+  // The value beside its bar: right of it, for a total below zero left of it (right of zero when there is no room).
+  const endLabel = (index: number) => {
+    const left = x(Math.min(0, ...stacks[index].map((part) => Math.min(part.start, part.end)))) - 6
+    if (ends[index] < 0 && left - textWidth(show(endText(index))) >= pad.left) return { x: left, textAnchor: 'end' as const }
+    return { x: x(ends[index] > 0 ? stacks[index].reduce((all, part) => Math.max(all, part.end), 0) : 0) + 6 }
+  }
   const names = seriesNames(page, insight, data)
   const legend = <>{split ? <Legend series={data.series} palette={palette} /> : <LegendBar color={palette[0]} label={valueText(page, insight, data.currency)} />}<TargetLegend insight={insight} unit={data.unit} /><TrendLegend trends={trends} names={names} palette={palette} /></>
   const rows = data.categories.length
@@ -276,12 +279,12 @@ function BarChart(props: ChartProps) {
               </g>
             })}
             {/* The value at the bar's end — replaced by the owner's data label on a single bar (CHT-28); grouped bars label each bar. */}
-            {!grouped && !share && !(custom && !stacked && !gone(data.values[index][0])) && <text className="viz-end-label" x={x(Math.max(0, ends[index] > 0 ? stacks[index].reduce((all, part) => Math.max(all, part.end), 0) : 0)) + 6} y={rowY(index) + barHeight / 2} dominantBaseline="middle">{el.plain ? show(stacked ? endText(index) : data.values[index][0]) : valueFormat(el, data)(stacked ? endText(index) : data.values[index][0])}</text>}
+            {!grouped && !share && !(custom && !stacked && !gone(data.values[index][0])) && <text className="viz-end-label" {...endLabel(index)} y={rowY(index) + barHeight / 2} dominantBaseline="middle">{el.plain ? show(stacked ? endText(index) : data.values[index][0]) : valueFormat(el, data)(stacked ? endText(index) : data.values[index][0])}</text>}
             {single && <text className={el.position === 'outsideEnd' ? 'viz-end-label' : 'viz-slice-label'} x={single.at} y={rowY(index) + barHeight / 2} textAnchor="middle" dominantBaseline="middle">{single.text}</text>}
           </g>
         })}
         {low < 0 && <line className="viz-reference" x1={x(0)} x2={x(0)} y1={pad.top} y2={height - pad.bottom} />}
-        {trends.map((line) => <line key={`trend-${line.col}`} className="viz-trendline" x1={x(line.from)} x2={x(line.to)} y1={(grouped ? rowMid(0) + slots.offsets[line.col] : rowY(0) + barHeight / 2)} y2={(grouped ? rowMid(rows - 1) + slots.offsets[line.col] : rowY(rows - 1) + barHeight / 2)} stroke={palette[line.col]}><title>{trendName(names[line.col] ?? '')}</title></line>)}
+        {trends.map((line) => <line key={`trend-${line.col}`} className="viz-trendline" x1={x(line.from)} x2={x(line.to)} y1={(grouped ? rowMid(line.first) + slots.offsets[line.col] : rowY(line.first) + barHeight / 2)} y2={(grouped ? rowMid(line.last) + slots.offsets[line.col] : rowY(line.last) + barHeight / 2)} stroke={palette[line.col]}><title>{trendName(names[line.col] ?? '')}</title></line>)}
         {target && <g className="viz-target-group"><line className="viz-reference viz-target" x1={x(target.value)} x2={x(target.value)} y1={pad.top - 4} y2={height - pad.bottom} /><text className="viz-reference-label" x={x(target.value)} y={pad.top - 8} textAnchor={x(target.value) > width - 90 ? 'end' : 'middle'}>{target.label || 'Target'} {show(target.value)}</text></g>}
         <AxisTitles x={insight.options?.xTitle || valueText(page, insight, data.currency)} y={insight.options?.yTitle || name(page, insight.category)} left={pad.left} right={pad.left + plotWidth} bottom={height - 4} height={pad.top * 2 + data.categories.length * rowHeight} showX={el.titleX} showY={el.titleY} />
       </svg>
@@ -415,7 +418,7 @@ function ColumnChart(props: ChartProps) {
           <path d={linePath} fill="none" stroke="var(--viz-series-2)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           {pareto.map((share, index) => !isHiddenFigure(share) && <circle key={index} className="viz-marker" cx={cx(index)} cy={yShare(share)} r={index === hover ? 5 : 3.5} fill="var(--viz-series-2)" />)}
         </g>}
-        {trends.map((line) => <line key={`trend-${line.col}`} className="viz-trendline" x1={cx(0) + (grouped ? slots.offsets[line.col] : 0)} x2={cx(count - 1) + (grouped ? slots.offsets[line.col] : 0)} y1={y(line.from)} y2={y(line.to)} stroke={palette[line.col]}><title>{trendName(names[line.col] ?? '')}</title></line>)}
+        {trends.map((line) => <line key={`trend-${line.col}`} className="viz-trendline" x1={cx(line.first) + (grouped ? slots.offsets[line.col] : 0)} x2={cx(line.last) + (grouped ? slots.offsets[line.col] : 0)} y1={y(line.from)} y2={y(line.to)} stroke={palette[line.col]}><title>{trendName(names[line.col] ?? '')}</title></line>)}
         {target && <g className="viz-target-group"><line className="viz-reference viz-target" x1={pad.left} x2={pad.left + plotWidth} y1={y(target.value)} y2={y(target.value)} /><text className="viz-reference-label" x={pad.left + plotWidth - 4} y={y(target.value) - 5} textAnchor="end">{target.label || 'Target'} {show(target.value)}</text></g>}
         <AxisTitles x={insight.options?.xTitle || name(page, insight.category)} y={insight.options?.yTitle || valueText(page, insight, data.currency)} left={pad.left} right={pad.left + plotWidth} bottom={height - 4} height={pad.top * 2 + plotHeight} showX={el.titleX} showY={el.titleY} />
       </svg>
@@ -468,6 +471,8 @@ function LineChart(props: ChartProps) {
   const fill = (col: number) => { const edge = (index: number, value: number) => `${x(index).toFixed(1)},${y(value).toFixed(1)}`; const steps = data.categories.map((_, index) => index); return `M${steps.map((index) => edge(index, tops[index][col])).join('L')}L${steps.reverse().map((index) => edge(index, col ? tops[index][col - 1] : 0)).join('L')}Z` }
   // CHT-28, CHT-29: the owner's labels beside each point — those that would leave the chart or overlap another left out.
   const placed = custom ? keepApart(data.series.flatMap((_ser, col) => data.values.map((row, index) => gone(row[col]) ? null : { ...lineLabelAt(el.position, x(index), y(at(index, col)), textWidth(texts[index][col]), 12), key: `${col}-${index}`, text: texts[index][col] })).filter((box): box is NonNullable<typeof box> => box != null && inside(box, width, height))) : []
+  // CHT-29: the plain labels above each point, one that would overlap another left out.
+  const plain = labels[0] && el.plain && count <= 24 ? keepApart(data.series.flatMap((_ser, col) => data.values.flatMap((row, index) => { if (gone(row[col])) return []; const text = ticked(row[col]!), size = textWidth(text); return [{ x: x(index) - size / 2, y: y(at(index, col)) - 18, width: size, height: 11, key: `${col}-${index}`, text }] }))) : []
   const names = seriesNames(page, insight, data)
   const legend = <>{split ? data.series.map((ser, index) => area ? <LegendBar key={ser.key} color={palette[index]} label={ser.label} /> : <LegendLine key={ser.key} color={palette[index]} label={ser.label} />) : <LegendLine color={palette[0]} label={valueText(page, insight, data.currency)} />}<TargetLegend insight={insight} unit={data.unit} /><TrendLegend trends={trends} names={names} palette={palette} /></>
   const pick = (clientX: number, rect: DOMRect) => Math.min(count - 1, Math.max(0, Math.floor((clientX - rect.left - pad.left) / band)))
@@ -489,10 +494,10 @@ function LineChart(props: ChartProps) {
           {area && <path className="viz-area" d={fill(col)} fill={palette[col]} />}
           <path d={path(col)} fill="none" stroke={palette[col]} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           {data.values.map((row, index) => !gone(row[col]) && <circle key={index} className="viz-marker" cx={x(index)} cy={y(at(index, col))} r={index === hover ? 5 : count > 24 || area ? 2.5 : 4} fill={palette[col]} />)}
-          {labels[0] && el.plain && count <= 24 && data.values.map((row, index) => !gone(row[col]) && <text key={index} className="viz-data-label" x={x(index)} y={y(at(index, col)) - 9} textAnchor="middle">{ticked(row[col]!)}</text>)}
         </g>)}
+        {plain.map((box) => <text key={box.key} className="viz-data-label" x={box.x + box.width / 2} y={box.y + 9} textAnchor="middle">{box.text}</text>)}
         {placed.length > 0 && <g className="viz-data-labels">{placed.map((box) => <text key={box.key} className="viz-data-label" x={box.x + box.width / 2} y={box.y + box.height / 2} textAnchor="middle" dominantBaseline="middle">{box.text}</text>)}</g>}
-        {trends.map((line) => <line key={`trend-${line.col}`} className="viz-trendline" x1={x(0)} x2={x(count - 1)} y1={y(line.from)} y2={y(line.to)} stroke={palette[line.col]}><title>{trendName(names[line.col] ?? '')}</title></line>)}
+        {trends.map((line) => <line key={`trend-${line.col}`} className="viz-trendline" x1={x(line.first)} x2={x(line.last)} y1={y(line.from)} y2={y(line.to)} stroke={palette[line.col]}><title>{trendName(names[line.col] ?? '')}</title></line>)}
         {target && <g className="viz-target-group"><line className="viz-reference viz-target" x1={pad.left} x2={pad.left + plotWidth} y1={y(target.value)} y2={y(target.value)} /><text className="viz-reference-label" x={pad.left + plotWidth - 4} y={y(target.value) - 5} textAnchor="end">{target.label || 'Target'} {show(target.value)}</text></g>}
         {el.axisX && data.categories.map((cat, index) => index % step === 0 && <text key={cat.key} className="viz-tick" x={x(index)} y={height - pad.bottom + 16} textAnchor="middle">{cat.label.replace(/ (\d{2})(\d{2})$/, ' ’$2')}</text>)}
         <AxisTitles x={insight.options?.xTitle || `${unit} of ${name(page, insight.category)}`} y={insight.options?.yTitle || valueText(page, insight, data.currency)} left={pad.left} right={pad.left + plotWidth} bottom={height - 4} height={pad.top * 2 + plotHeight} showX={el.titleX} showY={el.titleY} />

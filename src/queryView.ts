@@ -19,7 +19,7 @@ export const defaultViewColumns = ['System.Id', 'System.WorkItemType', 'System.T
 const invisible = /[\u200B-\u200D\u2060\uFEFF\u00AD]/g
 const refShape = /^[A-Za-z_]\w*(?:\.\w+)*$/
 const splitList = (text: string) => text.split(',').map((part) => part.trim()).filter(Boolean)
-const entryText = (part: string) => part.replace(/\s+(ASC|DESC)$/i, '').trim().replace(/^\[(.*)\]$/, '$1').trim()
+const entryText = (part: string) => part.replace(/\s+(ASC|DESC|DSC)$/i, '').trim().replace(/^\[(.*)\]$/, '$1').trim()
 // Common field names, used when the project's field list could not be read (e.g. an older server).
 const commonNames: Record<string, string> = {
   id: 'System.Id', title: 'System.Title', state: 'System.State', reason: 'System.Reason', 'work item type': 'System.WorkItemType', 'assigned to': 'System.AssignedTo',
@@ -52,7 +52,9 @@ export function queryLayout(wiql?: string, names: Record<string, string> = {}): 
   const columns = selected.length > 1 || (selected.length === 1 && selected[0] !== 'System.Id') ? selected : defaultViewColumns
   // A tree / links query ends with MODE (…) after its ORDER BY.
   const order = /\sORDER\s+BY\s+(.+?)(?:\s+MODE\s*\([^)]*\))?$/i.exec(text)?.[1] ?? ''
-  const orderBy = splitList(order).flatMap((part) => { const ref = resolve(part); return ref ? [{ ref, desc: /\bDESC$/i.test(part) }] : [] })
+  const orderBy = splitList(order).flatMap((part) => { const ref = resolve(part); return ref ? [{ ref, desc: /\bDE?SC$/i.test(part) }] : [] })
+  // A sort field that is no field of the project is named too, once.
+  for (const part of splitList(order)) if (!resolve(part) && !unresolved.includes(entryText(part))) unresolved.push(entryText(part))
   return { columns, orderBy, unresolved }
 }
 
@@ -158,12 +160,12 @@ export function sortItems(items: AzureWorkItem[], order: QueryOrder[]) {
 }
 
 // The counts of the filters (QV-132): by State, Work Item Type and Assigned To; overdue = open with a passed target date;
-// changed in the last 7 days.
+// changed in the last 7 days, today included.
 // Not open: finished (owner decision 10), gone (Removed, Cut) or an approved release.
 const closedStates = new Set<string>([...finishedStates, ...goneStates, 'approved'])
 export function viewSummary(items: AzureWorkItem[], today: string) {
   const count = (key: (item: AzureWorkItem) => string) => [...items.reduce((map, item) => map.set(key(item) || '—', (map.get(key(item) || '—') ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-  const weekAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 7 * 86400000).toISOString().slice(0, 10)
+  const weekAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86400000).toISOString().slice(0, 10)
   return {
     total: items.length,
     byState: count((item) => item.state), byType: count((item) => item.workItemType), byPerson: count((item) => item.assignedTo || 'Unassigned'),

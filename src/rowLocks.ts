@@ -92,15 +92,17 @@ export const draftLifeMs = 24 * 60 * minuteMs
 export interface RowDraft { scope: string; page: string; row: string; by: string; at: string; cells: Record<string, OnDemandValue>; base: Record<string, OnDemandValue> }
 type Store = Pick<Storage, 'getItem' | 'setItem'>
 const draftId = (draft: Pick<RowDraft, 'scope' | 'page' | 'row' | 'by'>) => `${draft.scope}|${draft.page}|${draft.row}|${draft.by.toLowerCase()}`
+// Drafts that this browser's storage refused (full or blocked): kept until the app closes.
+const unstored = new WeakMap<Store, RowDraft[]>()
 function readDrafts(storage: Store, now: number): RowDraft[] {
-  let list: unknown
-  try { list = JSON.parse(storage.getItem(draftKey) ?? '[]') } catch { list = [] }
+  let list: unknown = unstored.get(storage)
+  try { list ??= JSON.parse(storage.getItem(draftKey) ?? '[]') } catch { list = [] }
   const drafts = (Array.isArray(list) ? list : []).filter((entry): entry is RowDraft => Boolean(entry && typeof entry === 'object' && typeof entry.page === 'string' && typeof entry.row === 'string' && typeof entry.by === 'string' && typeof entry.at === 'string' && entry.cells && typeof entry.cells === 'object'))
   const fresh = drafts.filter((draft) => now - Date.parse(draft.at) < draftLifeMs)
   if (fresh.length !== drafts.length) writeDrafts(storage, fresh)
   return fresh
 }
-function writeDrafts(storage: Store, drafts: RowDraft[]) { try { storage.setItem(draftKey, JSON.stringify(drafts)) } catch { /* storage full or blocked: the draft is kept for this visit only */ } }
+function writeDrafts(storage: Store, drafts: RowDraft[]) { try { storage.setItem(draftKey, JSON.stringify(drafts)); unstored.delete(storage) } catch { unstored.set(storage, drafts) } }
 export function keepDraft(storage: Store, draft: RowDraft, now: number) {
   writeDrafts(storage, [...readDrafts(storage, now).filter((entry) => draftId(entry) !== draftId(draft)), draft])
 }

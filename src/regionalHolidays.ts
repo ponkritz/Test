@@ -61,6 +61,6 @@ export function holidayHoursOf(text: string): { hours?: number; problem?: string
   const trimmed = text.trim()
   if (!trimmed) return { problem: 'Enter the hours.' }
   const hours = Number(trimmed)
-  if (!Number.isFinite(hours) || hours < 0 || hours > 1000) return { problem: 'Hours must be a number from 0 to 1,000.' }
+  if (!/^(?:\d+\.?\d*|\.\d+)$/.test(trimmed) || hours > 1000) return { problem: 'Hours must be a number from 0 to 1,000.' }
   return { hours: Math.round(hours * 100) / 100 }
 }

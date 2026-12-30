@@ -9,7 +9,7 @@ export const compactNumber = (value: number) => value >= 1000 ? `${Number((value
 
 // whole: ticks of a count, or printed without decimals — never below steps of 1, so no label is drawn twice.
 export function niceTicks(max: number, count = 4, whole = false) {
-  if (!(max > 0)) return [0, 1]
+  if (!(max > 0) || !Number.isFinite(max)) return [0, 1]
   const raw = max / count, power = 10 ** Math.floor(Math.log10(raw)), candidates = [1, 2, 2.5, 5, 10].map((step) => step * power)
   const nice = candidates.find((candidate) => candidate >= raw) ?? candidates[candidates.length - 1]
   const step = whole ? Math.ceil(nice) : nice
@@ -38,7 +38,7 @@ export function useElementWidth<T extends HTMLElement>(fallback = 640) {
     const element = ref.current
     if (!element) return
     // A collapsed or mid-transition layout can report a near-zero width; keep the last good width instead of locking onto it.
-    const update = () => { const measured = Math.round(element.getBoundingClientRect().width); if (measured >= 200) setWidth(measured) }
+    const update = () => { const measured = Math.round(element.getBoundingClientRect().width); if (measured >= 60) setWidth(measured) }
     update()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(update)

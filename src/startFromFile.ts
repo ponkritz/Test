@@ -78,7 +78,8 @@ export function fileColumns(sheet: WorkbookSheet): FileColumns {
   const start = sheet.rows.findIndex((row) => row.some((cell) => (cell ?? '').trim()))
   if (start < 0) return { header: -1, columns: [], rows: 0, rowIdLeftOut: false, refused: 'The file is empty.' }
   const data = sheet.rows.slice(start + 1).filter((row) => row.some((cell) => (cell ?? '').trim()))
-  const width = Math.max(sheet.rows[start].length, ...data.map((row) => row.length))
+  // A loop: a file may hold more rows than a function call takes arguments.
+  const width = data.reduce((most, row) => Math.max(most, row.length), sheet.rows[start].length)
   const used = new Set<string>()
   const columns: FileColumn[] = []
   let rowIdLeftOut = false

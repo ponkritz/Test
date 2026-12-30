@@ -214,7 +214,8 @@ test('TC-OND-142: ＋ Add page… with Table (Build your own) and Start from a f
   const own = add.getByRole('checkbox', { name: 'Table (Build your own)', exact: true })
   assert.equal(await own.isChecked(), true)
   const field = add.getByLabel('Start from a file', { exact: true })
-  await field.waitFor()
+  const chooseFile = add.getByRole('button', { name: 'Choose file…' })
+  await chooseFile.waitFor()
   // Only with Table (Build your own): gone with a Dashboard.
   await own.uncheck()
   await add.getByRole('checkbox', { name: 'Dashboard', exact: true }).check()

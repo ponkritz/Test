@@ -11,7 +11,7 @@ import type { QueryPickerOptions } from '../useAzureQueryPicker'
 import { usePageTypeChoice } from '../usePageTypeChoice'
 import { PageTypeField } from './PageTypeField'
 import type { NewPage } from '../useMenuLayout'
-import { Modal, Notice, RequiredLegend, RequiredMark } from './ui'
+import { FileButton, Modal, Notice, RequiredLegend, RequiredMark, WriteBlocked } from './ui'
 import { readSheets, uploadAccept, uploadName } from '../bulkUpload'
 import { fileColumns } from '../startFromFile'
 import type { StartFile } from './StartFromFileDialog'
@@ -95,8 +95,10 @@ function StartFileField({ value, onChange }: { value: { file: StartFile | null; 
     } catch (failure) { onChange({ file: null, reading: '', problem: failure instanceof Error ? failure.message : String(failure) }) }
   }
   const read = value.file ? fileColumns(value.file.sheets[0]) : null
-  return <div className="field-with-error"><label>Start from a file<input type="file" accept={uploadAccept} aria-label="Start from a file" aria-invalid={value.problem ? true : undefined} aria-describedby={value.problem ? 'start-file-problem' : undefined} onChange={(event) => void choose(event.target.files?.[0])} />
-    <small>Excel (.xlsx) or CSV; the first row names the columns. Without a file the page starts empty.</small></label>
+  return <div className="field-with-error"><span className="field-label">Start from a file</span>
+    <span className="file-choice"><FileButton label={value.file ? 'Choose another file…' : 'Choose file…'} inputLabel="Start from a file" accept={uploadAccept} onFile={(file) => void choose(file)} />
+      {(value.file || value.problem) && <button type="button" className="text-button" aria-label="Clear Start from a file" onClick={() => void choose(undefined)}>Clear</button>}</span>
+    <small>Excel (.xlsx) or CSV; the first row names the columns. Without a file the page starts empty.</small>
     {value.reading && <small className="muted" role="status">Reading {value.reading}…</small>}
     {value.file && read && !read.refused && <small className="muted" role="status">{uploadName(value.file.name)}: {read.columns.length} column{read.columns.length === 1 ? '' : 's'} and {formatInteger(read.rows)} row{read.rows === 1 ? '' : 's'} read{value.file.sheets.length > 1 ? ` from “${value.file.sheets[0].name}”` : ''}.</small>}
     {value.problem && <small id="start-file-problem" className="field-error" role="alert">{value.problem}</small>}
@@ -216,7 +218,7 @@ export function EditPageDialog({ viewer, layout, page, pending, onCancel, onSave
     if ('problem' in edited) { setError(edited.problem); return }
     if (!name.trim()) { setError('Give the page a name.'); return }
     if (clash) return
-    if (pending && (name.trim() !== page.name || description.trim() !== page.description)) { setError(`Save or discard the unsaved changes to ${page.name} first: the name is saved in the page’s file.`); return }
+    if (pending && (name.trim() !== page.name.trim() || description.trim() !== page.description.trim())) { setError(`Save or discard the unsaved changes to ${page.name} first: the name is saved in the page’s file.`); return }
     const problem = ownerProblem(owners)
     if (problem) { setError(problem); return }
     setBusy(true); setError('')
@@ -235,6 +237,7 @@ export function EditPageDialog({ viewer, layout, page, pending, onCancel, onSave
       <PageOwnersFields value={owners} onChange={setOwners} help={kind === 'dashboard' ? 'They may build this dashboard.' : page.source ? 'They may set up this page’s insights; its rows come from the query.' : 'They may set up this page and edit its rows.'} />
       {kind !== 'dashboard' && !page.source && <ContributorsField value={contribute} onChange={setContribute} />}
       <label className="check"><input type="checkbox" checked={hidden} disabled={Boolean(hiding)} title={hiding || undefined} onChange={(event) => setHidden(event.target.checked)} />Hidden from the menu<small>Hidden for everyone. The data stays, and dashboards still read it.</small></label>
+      <WriteBlocked reason={hiding} />
       <HomeButtonField value={home} onChange={setHome} name={name} hidden />
       {error && <Notice tone="error">{error}</Notice>}
       <div className="modal-actions"><button type="button" className="ghost" disabled={busy} onClick={onCancel}>Cancel</button><button className="primary" disabled={busy || Boolean(clash)}>{busy ? 'Saving to Git…' : 'Save to Git'}</button></div>

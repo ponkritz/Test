@@ -31,7 +31,7 @@ export const valuesRef = (id: string) => `values:${id}`
 const record = (value: unknown): Record<string, unknown> | null => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null
 const clean = (value: unknown, max: number) => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : ''
 // LST-04: who created, refreshed or changed a list — a display name only; an email is never written ("someone").
-const who = (value: unknown, none = 'unknown') => { const text = clean(value, 200); return !text ? none : text.includes('@') ? 'someone' : text }
+const who = (value: unknown, none = 'unknown') => { const text = clean(value, 200); return !text ? none : clean(text.replace(/\S+@\S+/g, ''), 200) || 'someone' }
 const isoTime = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : ''
 const byName = (a: ListItem, b: ListItem) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || (a.id ?? '').localeCompare(b.id ?? '')
 // LST-04: the items as kept — a name (text, 120) and the Azure DevOps identity id when it is one (a GUID, lower case), each
@@ -272,10 +272,13 @@ export function listsBlock(viewer: ListsViewer, owner: boolean, git: ListsGit, s
   return stateBlock(git, state)
 }
 // Why the viewer cannot remove a list ('' when they can): lists.manage only, and never a list a column uses.
-export function removeListBlock(viewer: ListsViewer, git: ListsGit, state: { loaded: boolean; error: string }, usedBy: string[]): string {
+export function removeListBlock(viewer: ListsViewer, git: ListsGit, state: { loaded: boolean; error: string }, usedBy: string[], pages: { loaded: boolean; unread: number } = { loaded: true, unread: 0 }): string {
   if (viewer.viewingAs) return `Read only while viewing as ${viewer.viewingAs}.`
   if (viewer.readOnly) return writeBlockedReason(true, ['lists.manage'], 'in the built-in lists')
   if (!viewer.can('lists.manage')) return `${writeBlockedReason(false, ['lists.manage'])} A page co-owner cannot remove a list: it may be used on other pages.`
+  // A page not read may use the list.
+  if (!pages.loaded) return 'The On-Demand pages are still being read: whether a column uses this list is not known yet.'
+  if (pages.unread) return `${pages.unread === 1 ? 'An On-Demand page' : `${pages.unread} On-Demand pages`} could not be read: whether a column uses this list is not known.`
   if (usedBy.length) return `Used by ${usedBy.join(', ')}: change ${usedBy.length === 1 ? 'that column' : 'those columns'} first.`
   return stateBlock(git, state)
 }
