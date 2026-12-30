@@ -10,7 +10,7 @@ import { recordJob } from '../backgroundJobs'
 import { buildReviewComment, reviewFormProblems, reviewPostBlock, reviewSummary, type ReviewForm } from '../piReviewPost'
 import { piLabel } from '../piReview'
 import { ReviewFields } from '../pages/PiReviewForm'
-import { formSetupOf, forgetDiscussion, postAndAudit, startForm, storeReviews, useReviewViewer } from '../piReviewWriter'
+import { formSetupOf, forgetDiscussion, postAndAudit, startForm, storeReviews, UnsureWrite, useReviewViewer } from '../piReviewWriter'
 import { Modal, Notice, WriteBlocked } from './ui'
 import { usePiIterations } from '../pages/usePiChoice'
 
@@ -75,7 +75,7 @@ export function CloseItemsDialog({ title, intro, rows, asked, blocked, onConfirm
       onConfirm(selection)
     } catch (failure) {
       const message = failure instanceof Error ? failure.message : 'The review was not posted.'
-      recordJob(`pireview:post:${reviewed.key}`, `Post review · #${reviewed.id}`, { text: `The review was not posted: ${message} Nothing was closed.`, failed: true })
+      recordJob(`pireview:post:${reviewed.key}`, `Post review · #${reviewed.id}`, { text: `${failure instanceof UnsureWrite ? 'The review is not confirmed' : 'The review was not posted'}: ${message} Nothing was closed.`, failed: true })
       setPostError(message)
     } finally { setBusy(false) }
   }

@@ -58,7 +58,7 @@ export const closedInPi = (item: AzureWorkItem, span: Pick<PiSpan, 'start' | 'en
 // PIR-223, PIR-249: the one rule for a single Feature — its Assigned To's review for the PI (reviewStatusOf), used by the
 // Summary's rows and by the Features tab's Review filter, so a Feature counts the same on both.
 const featureStatusOf = (item: AzureWorkItem, { pi, setup, now = Date.now(), entryOf, storedOf }: ClassContext) =>
-  reviewStatusOf(entryOf(item), item.assignedTo.trim() || undefined, reviewPeriodOf(pi), setup, now, storedOf?.(item))
+  reviewStatusOf(entryOf(item), { email: item.assignedToEmail, name: item.assignedTo }, reviewPeriodOf(pi), setup, now, storedOf?.(item))
 export const featureClassOf = (item: AzureWorkItem, context: ClassContext): SummaryClass => summaryClassOf(featureStatusOf(item, context).state)
 
 // PIR-223, PIR-224: one row per person (Assigned To, the name's letter case and spaces ignored), sorted by name, the

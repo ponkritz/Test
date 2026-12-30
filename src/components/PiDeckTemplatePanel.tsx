@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FileButton, Modal, Notice, Panel, SaveQueueStatus, SettingsSummary, TablePanel, WriteBlocked } from './ui'
 import { DataTable, type DataColumn } from './DataTable'
+import { askConfirm } from '../confirm'
 import { recordJob } from '../backgroundJobs'
 import { downloadPptx } from '../download'
 import { builtInDeckTemplate, checkDeckTemplate, deckPlaceholders, maxDeckTemplateBytes, meetingTemplateFile, type DeckPlaceholder, type SlideReport } from '../piMeetingPptx'
@@ -38,6 +39,7 @@ export function PiDeckTemplatePanel({ git, block, accent, fields }: { git?: Deck
   const [result, setResult] = useState<Stored & { round: number }>({ state: 'unknown', round: -1 })
   const [busy, setBusy] = useState(false)
   const [removing, setRemoving] = useState(false)
+  const [checking, setChecking] = useState(false)
   const [round, setRound] = useState(0)
   const connected = Boolean(git?.connected && !git.isSample), read = git?.readMeetingTemplate
   const stored: Stored = !connected ? { state: 'unknown' } : result.round === round ? result : { state: 'loading' }
@@ -56,19 +58,21 @@ export function PiDeckTemplatePanel({ git, block, accent, fields }: { git?: Deck
   // PIR-110: upload (or replace) — checked first (.pptx only, size cap, the safety checks, three slides); refused with the
   // reason, else saved to Storage; the warnings stay on the panel.
   async function upload(file: File | undefined) {
-    if (!file || !git || block) return
-    setBusy(true)
+    if (!file || !git || block || stored.state === 'loading') return
+    setBusy(true); setChecking(true)
     try {
       if (file.size > maxDeckTemplateBytes) throw new Error(`${file.name} is larger than ${maxDeckTemplateBytes / 1024 / 1024} MB.`)
       const bytes = new Uint8Array(await file.arrayBuffer())
       const check = await checkDeckTemplate(bytes, file.name, formFields)
       if (check.problems.length) throw new Error(`${file.name} is not saved: ${check.problems.join(' ')}`)
+      if (stored.state !== 'none' && !(await askConfirm({ eyebrow: 'PI REVIEW · SHARED IN GIT', title: 'Replace the meeting template?', body: `${file.name} replaces the template in Storage for everyone, at once. Meetings already saved keep their look.`, action: 'Replace template' }))) return
+      setChecking(false)
       const result = await git.writeMeetingTemplate(bytes, stored.state === 'present' ? 'Replace PI Review Meeting template' : 'PI Review Meeting template')
       if (result.keptNewer) { recordJob(jobKey, jobLabel, { text: 'Not replaced: a newer template saved by someone else is in Storage and is kept.', failed: true }); setRound((value) => value + 1); return }
       setStored({ state: 'present', size: bytes.length, warnings: check.warnings, report: check.report })
       recordJob(jobKey, jobLabel, { text: `${file.name} saved to Storage as ${meetingTemplateFile}.${check.warnings.length ? ` ${check.warnings.join(' ')}` : ''}` })
     } catch (failure) { recordJob(jobKey, jobLabel, { text: failure instanceof Error ? failure.message : String(failure), failed: true }) }
-    finally { setBusy(false) }
+    finally { setBusy(false); setChecking(false) }
   }
   async function remove() {
     if (!git || block) return
@@ -84,7 +88,7 @@ export function PiDeckTemplatePanel({ git, block, accent, fields }: { git?: Deck
   const templateText = !connected ? `Not read: Git storage is not connected (or sample data is loaded) — ${builtInUse}.`
     : stored.state === 'present' ? `In Storage (${kb(stored.size)}), ${meetingTemplateFile} in ${where}` : stored.state === 'none' ? `None: ${builtInUse}` : stored.state === 'error' ? `Could not be read: ${stored.error}` : <span role="status">Loading the template…</span>
   // PM-85: the visible reason says why the button is disabled — the missing right, or a save running.
-  const why = block || (busy ? 'Saving the template to Git — see Background jobs.' : '')
+  const why = block || (busy ? checking ? 'Checking the template…' : 'Saving the template to Git…' : connected && stored.state === 'loading' ? 'The template is still being read.' : '')
   const uploadLabel = stored.state === 'present' ? 'Replace template…' : 'Upload template…'
   return <>
     <Panel className="admin-section pir-deck-template" eyebrow="PI REVIEW" title="Meeting template (PowerPoint)"

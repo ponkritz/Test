@@ -40,10 +40,13 @@ export function rowsUtilization(rows: { month: string; person: string; actual: n
 }
 
 export function packUtilization(items: AzureWorkItem[], month: string, settings: CapacitySettings): Utilization {
-  const people = (at: string) => { try { return capacityModel(items, at, settings).people.filter((person) => person.name !== 'Unassigned' && person.utilization != null) } catch { return [] } }
+  // A month that cannot be worked out is named (problem): the figures of the others would look complete.
+  let problem = ''
+  const people = (at: string) => { try { return capacityModel(items, at, settings).people.filter((person) => person.name !== 'Unassigned' && person.utilization != null) } catch (failure) { problem ||= `${at}: ${failure instanceof Error ? failure.message : String(failure)}`; return [] } }
   // CAP-55: a profile with a typed formula runs it on the people's figures added up.
   const profile = defaultProfile(settings)
   const sum = (list: Parameters<typeof groupUtilization>[0]) => { const value = groupUtilization(list, profile, ratio).actual; return value == null ? null : Math.round(value * 10) / 10 }
   const now = people(month)
-  return { month: sum(now), ytd: sum(yearMonths(month).flatMap(people)), qeMonth: sum(now.filter((person) => profileOf(person.name, settings)?.role === 'QE')) }
+  const ytd = sum(yearMonths(month).flatMap(people)), qeMonth = sum(now.filter((person) => profileOf(person.name, settings)?.role === 'QE'))
+  return problem ? { month: null, ytd: null, qeMonth: null, problem } : { month: sum(now), ytd, qeMonth }
 }

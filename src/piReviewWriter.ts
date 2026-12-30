@@ -1,7 +1,8 @@
 import { auditActor } from './auditActor'
 import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { isRunning, runInBackground, recordJob } from './backgroundJobs'
-import { discussionReading, ownReviewOf, piText, postReview, prefilledOtherPi, readDiscussionInto, reviewPeriodOf, updateReview, reviewFormFrom, reviewSummary, type NextPi, type ReviewFeature, type ReviewForm, type ReviewViewer } from './piReviewPost'
+import { commentText } from './workItemEdit'
+import { discussionReading, isOwnComment, ownReviewOf, piText, postReview, prefilledOtherPi, readDiscussionInto, reviewPeriodOf, updateReview, reviewFormFrom, reviewSummary, type NextPi, type ReviewFeature, type ReviewForm, type ReviewViewer } from './piReviewPost'
 import { featureOwner } from './epicOwners'
 import { useEpicSetupFile } from './useEpicSetup'
 import { discussionOf, discussionsFrom, discussionsVersion, latestComment, piLabel, readDiscussions, reviewComments, reviewSplit, setDiscussion, subscribeDiscussions, type BulkReadResult } from './piReview'
@@ -38,7 +39,7 @@ export function useReviewViewer(): ReviewViewer & { env: ReviewEnv | null } {
 // PIR-76 (temporary, LIM-235): converting — Convert… of an old-format comment: the PIs the reviewed PI is chosen from;
 // saving is the edit of that comment (editing), audited as converted.
 // PIR-13: failed — why the last post did not go through (the form is open again with what was typed).
-export type Writing = { failed?: string; item: AzureWorkItem; pi: string; initial: ReviewForm; prefilledFrom?: WorkItemComment; prefilledOther?: string; partly: boolean; setup: PiFormSetup; next: NextPi; moveNote: string; moveShort: string; moveWarn: boolean; editing?: { commentId: number; date: string; failed?: string }; converting?: { options: string[] } }
+export type Writing = { failed?: string; item: AzureWorkItem; pi: string; initial: ReviewForm; prefilledFrom?: WorkItemComment; prefilledOther?: string; partly: boolean; setup: PiFormSetup; next: NextPi; moveNote: string; moveShort: string; moveWarn: boolean; known?: number; editing?: { commentId: number; date: string; text?: string; failed?: string; unsure?: boolean }; converting?: { options: string[] } }
 // PIR-25: PiIterations — the Azure DevOps iterations the next PI is worked out from (piReviewBulk).
 // PIR-19: the form setup in use (the built-in form without a provider or a file).
 export const formSetupOf = (env: ReviewEnv | null | undefined) => env?.formSetup ?? builtInSetup
@@ -70,15 +71,32 @@ export function startForm(item: AzureWorkItem, pi: string, items: AzureWorkItem[
 // in PI Review's memory, a fresh read later. Returns the new comment's ID.
 // PIR-34: Edit review… — replace the viewer's own review comment and record it (the audit entry "Edit PI review").
 // PIR-76: converted — an old-format comment replaced in the review format ("Convert PI review (old format)").
+// A write without a clear answer: the Discussion is read again. The write counts when the comment is there with this
+// text; an UnsureWrite says that it could not be checked, so nobody posts the review a second time.
+export class UnsureWrite extends Error {}
+const sameText = (a: string, b: string) => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim()
+async function confirmedWrite(env: ReviewEnv, item: AzureWorkItem, text: string, write: () => Promise<number>, commentId?: number): Promise<number> {
+  const entry = discussionOf(item.key), before = new Set(entry?.state === 'done' ? entry.comments.map((comment) => comment.id) : [])
+  try { return await write() } catch (failure) {
+    const message = failure instanceof Error ? failure.message : 'unknown error'
+    if (rateLimitWait(failure) != null || /PAT (was )?rejected|Access denied|Nothing was (posted|changed)/i.test(message)) throw failure
+    try { await readDiscussionInto(env.config!, env.pat, item, { fresh: true }) }
+    catch { throw new UnsureWrite(`${message} The Discussion could not be read again, so it is not known whether the review was saved: look in Azure DevOps before you post again.`) }
+    const now = discussionOf(item.key), wanted = commentText(text), me = { email: env.email, name: env.name }
+    const found = now?.state === 'done' ? now.comments.find((comment) => (commentId ? comment.id === commentId : !before.has(comment.id) && isOwnComment(comment, me)) && sameText(comment.text, wanted)) : undefined
+    if (found) return found.id
+    throw failure
+  }
+}
 export async function editAndAudit(env: ReviewEnv, item: AzureWorkItem, commentId: number, form: ReviewForm, text: string, pi: string, converted = false) {
   if (!env.config) throw new Error('Connect the Time Writing connection (with its PAT) to edit a review.')
-  const id = await updateReview(env.config, env.pat, item, commentId, text)
+  const id = await confirmedWrite(env, item, text, () => updateReview(env.config!, env.pat, item, commentId, text), commentId)
   env.addAudit({ actor: auditActor(), action: converted ? 'Convert PI review (old format)' : 'Edit PI review', entity: 'AzureDevOps Feature', entityId: String(item.id), detail: `${converted ? 'Old-format comment' : 'PI review comment'} ${id} in the Discussion of Feature #${item.id} ${converted ? 'converted to the review format' : 'edited'}${pi ? ` (${piLabel(pi)})` : ''}: ${reviewSummary(form)}.` })
   return id
 }
 export async function postAndAudit(env: ReviewEnv, item: AzureWorkItem, form: ReviewForm, text: string, pi: string) {
   if (!env.config) throw new Error('Connect the Time Writing connection (with its PAT) to post a review.')
-  const id = await postReview(env.config, env.pat, item, text)
+  const id = await confirmedWrite(env, item, text, () => postReview(env.config!, env.pat, item, text))
   env.addAudit({ actor: auditActor(), action: 'Post PI review', entity: 'AzureDevOps Feature', entityId: String(item.id), detail: `PI review comment ${id} added to the Discussion of Feature #${item.id}${pi ? ` (${piLabel(pi)})` : ''}: ${reviewSummary(form)}.` })
   return id
 }
@@ -100,18 +118,35 @@ export async function storeReviews(env: ReviewEnv, posted: readonly PostedReview
 // Background jobs entry "Post review · #id": post, audit, read the Discussion again so the tables show the new values),
 // cancel.
 // PIR-25: iterations — the page's Azure DevOps iterations (usePiChoice), for the next PI by its dates.
-export function useReviewWriter(pi: string, iterations: PiIterations = { list: null }) {
+// A review that was not saved is kept in this page load per Feature and PI: Review… and Edit review… open it again.
+const drafts = new Map<string, Writing>()
+const draftKey = (item: Pick<AzureWorkItem, 'key'>, reviewed: string) => `${item.key}|${reviewed.toLowerCase()}`
+export function useReviewWriter(pi: string, iterations: PiIterations = { list: null }, { others = false }: { others?: boolean } = {}) {
   const env = useContext(ReviewEnvContext)
   const [writing, setWriting] = useState<Writing | null>(null)
+  const ownNow = (item: AzureWorkItem, reviewed: string) => ownReviewIn(discussionOf(item.key), reviewed, { email: env?.email, name: env?.name }, formSetupOf(env))?.comment
+  const draftOf = (item: AzureWorkItem) => drafts.get(draftKey(item, reviewedPiOf(item, pi)))
+  const keepDraft = (draft: Writing) => { drafts.set(draftKey(draft.item, draft.pi), draft); setWriting((open) => open ?? draft) }
   async function start(item: AzureWorkItem) {
     if (!env?.config) return
-    if (discussionOf(item.key)?.state !== 'done') await readDiscussionInto(env.config, env.pat, item).catch(() => { /* shown in the table and the drawer */ })
-    setWriting(startForm(item, pi, env.items, formSetupOf(env), iterations))
+    const draft = draftOf(item)
+    if (draft) { setWriting(draft); return }
+    if (discussionOf(item.key)?.state !== 'done') {
+      // Without the Discussion it is not known whether I reviewed this PI already: no empty form that posts a second review.
+      try { await readDiscussionInto(env.config, env.pat, item) }
+      catch (failure) { recordJob(`pireview:post:${item.key}:read`, `Post review · #${item.id}`, { text: `The Discussion of #${item.id} could not be read: ${failure instanceof Error ? failure.message : 'unknown error'} The form was not opened, because your review may be there already. Use Review… again.`, failed: true }); return }
+      const mine = others ? undefined : ownNow(item, reviewedPiOf(item, pi))
+      if (mine) { startEdit(item, mine); return }
+    }
+    const known = ownNow(item, reviewedPiOf(item, pi))?.id
+    setWriting({ ...startForm(item, pi, env.items, formSetupOf(env), iterations), ...(known ? { known } : {}) })
   }
   // PIR-34: Edit review… — the form prefilled from the viewer's own review comment; saving replaces that comment.
   function startEdit(item: AzureWorkItem, comment: WorkItemComment) {
     if (!env?.config) return
-    setWriting({ ...startForm(item, pi, env.items, formSetupOf(env), iterations, new Date(), comment), editing: { commentId: comment.id, date: shownDateOf(comment) } })
+    const draft = draftOf(item)
+    if (draft) { setWriting(draft); return }
+    setWriting({ ...startForm(item, pi, env.items, formSetupOf(env), iterations, new Date(), comment), editing: { commentId: comment.id, date: shownDateOf(comment), text: comment.text } })
   }
   // PIR-76 (temporary, LIM-235): Convert… — the form prefilled from an old-format comment of mine (oldFormatForm), the
   // reviewed PI chosen in the form (default the page's PI); saving replaces that comment (the edit of Edit review…).
@@ -120,7 +155,7 @@ export function useReviewWriter(pi: string, iterations: PiIterations = { list: n
     const old = oldFormatOf(comment.text)
     if (!old) return
     const base = startForm(item, pi, env.items, formSetupOf(env), iterations, new Date(), comment)
-    setWriting({ ...base, initial: oldFormatForm(old, base.initial, base.setup), partly: old.moveValue === 'Partly', editing: { commentId: comment.id, date: shownDateOf(comment) }, converting: { options } })
+    setWriting({ ...base, initial: oldFormatForm(old, base.initial, base.setup), partly: old.moveValue === 'Partly', editing: { commentId: comment.id, date: shownDateOf(comment), text: comment.text }, converting: { options } })
   }
   // PIR-34: save an edit — a Background jobs entry "Edit review · #id": update the comment, audit, read the Discussion
   // again; a failed edit opens the pop-up again with what was typed, the error and "Post as a new review instead".
@@ -133,12 +168,21 @@ export function useReviewWriter(pi: string, iterations: PiIterations = { list: n
     const started = runInBackground(`pireview:edit:${item.key}`, converted ? `Convert review · #${item.id}` : `Edit review · #${item.id}`, async (progress) => {
       progress(`Saving the ${converted ? 'converted' : 'edited'} review of #${item.id}…`)
       let id = commentId
-      try { id = await editAndAudit(env, item, commentId, form, text, reviewed, converted) }
-      catch (failure) {
-        const message = failure instanceof Error ? failure.message : 'unknown error'
-        setWriting({ ...current, initial: form, editing: { ...current.editing!, failed: message } })
-        return { text: `The review of #${item.id} was not edited: ${message} The form is open again: try again, or post it as a new review instead.`, failed: true }
+      try {
+        // The comment as Azure DevOps holds it now: an edit made elsewhere since the form opened is never overwritten.
+        await readDiscussionInto(config, env.pat, item, { fresh: true })
+        const entry = discussionOf(item.key), now = entry?.state === 'done' ? entry.comments.find((comment) => comment.id === commentId) : undefined
+        if (entry?.state === 'done' && !now) throw new Error('This review was deleted in Azure DevOps after you opened it. Nothing was changed.')
+        if (now && current.editing!.text != null && now.text !== current.editing!.text) throw new Error('This review was edited in Azure DevOps after you opened it. Nothing was changed: copy what you need, close this form and use Edit review… again.')
+        id = await editAndAudit(env, item, commentId, form, text, reviewed, converted)
       }
+      catch (failure) {
+        const message = failure instanceof Error ? failure.message : 'unknown error', unsure = failure instanceof UnsureWrite
+        const back: Writing = { ...current, initial: form, editing: { ...current.editing!, failed: message, unsure } }
+        keepDraft(back)
+        return { text: `${unsure ? `The edit of the review of #${item.id} is not confirmed` : `The review of #${item.id} was not edited`}: ${message} Your text is kept: open the review of this Feature again.`, failed: true, action: { label: 'Open the review again', run: () => setWriting(back) } }
+      }
+      drafts.delete(draftKey(item, current.pi))
       progress(`Reading the Discussion of #${item.id} again…`)
       let readError = ''
       try { await readDiscussionInto(config, env.pat, item, { fresh: true }) } catch (failure) { readError = failure instanceof Error ? failure.message : 'unknown error' }
@@ -162,14 +206,22 @@ export function useReviewWriter(pi: string, iterations: PiIterations = { list: n
     const started = runInBackground(`pireview:post:${item.key}`, `Post review · #${item.id}`, async (progress) => {
       progress(`Posting the review of #${item.id}…`)
       let id: number
-      try { id = await postAndAudit(env, item, form, text, reviewed) }
+      try {
+        // As the bulk post: read again first, so a review of mine posted elsewhere meanwhile gets no second one.
+        await readDiscussionInto(config, env.pat, item, { fresh: true }).catch((failure: unknown) => { throw new Error(`Its Discussion could not be read: ${failure instanceof Error ? failure.message : 'unknown error'} Nothing was posted.`) })
+        const mine = ownNow(item, reviewed), known = current.editing?.commentId ?? current.known
+        if (mine && mine.id !== known) throw new Error('Your review of this PI is in the Discussion already. Nothing was posted: close this form and use Edit review….')
+        id = await postAndAudit(env, item, form, text, reviewed)
+      }
       catch (failure) {
         // PIR-13: nothing typed is lost — the form opens again, unless another one is open: then from Background jobs.
-        const message = failure instanceof Error ? failure.message : 'unknown error'
-        const back: Writing = { ...current, initial: form, editing: undefined, failed: message }
-        setWriting((open) => open ?? back)
-        return { text: `The review of #${item.id} was not posted: ${message} The form is open again with your text.`, failed: true, action: { label: 'Open the review again', run: () => setWriting(back) } }
+        const message = failure instanceof Error ? failure.message : 'unknown error', unsure = failure instanceof UnsureWrite
+        const known = current.editing?.commentId ?? current.known
+        const back: Writing = { ...current, initial: form, editing: undefined, ...(known ? { known } : {}), failed: message }
+        keepDraft(back)
+        return { text: `${unsure ? `The review of #${item.id} is not confirmed` : `The review of #${item.id} was not posted`}: ${message} Your text is kept: open the review of this Feature again.`, failed: true, action: { label: 'Open the review again', run: () => setWriting(back) } }
       }
+      drafts.delete(draftKey(item, reviewed))
       progress(`Reading the Discussion of #${item.id} again…`)
       let readError = ''
       try { await readDiscussionInto(config, env.pat, item, { fresh: true }) } catch (failure) { readError = failure instanceof Error ? failure.message : 'unknown error' }
@@ -180,7 +232,7 @@ export function useReviewWriter(pi: string, iterations: PiIterations = { list: n
     })
     if (!started) recordJob(`pireview:post:${item.key}:busy`, `Post review · #${item.id}`, { text: `A review of #${item.id} is being posted already: wait for it, then write again if needed. Nothing else was posted.`, failed: true })
   }
-  return { writing, start, startEdit, startConvert, post, postNew, cancel: () => setWriting(null) }
+  return { writing, start, startEdit, startConvert, post, postNew, cancel: () => { if (writing) drafts.delete(draftKey(writing.item, writing.pi)); setWriting(null) } }
 }
 
 // PIR-34: Edit review… on PI Review and My PI Review — the viewer's own review of a Feature for the chosen PI
@@ -253,6 +305,9 @@ export function useDiscussionsReadState(config: AzureConfig | null, pat: string,
 // finished entry runs the failed rows again with the same values, as a new job.
 export function useBulkReview(pi: string, iterations: PiIterations & { problem?: string }, { others = false, me }: { others?: boolean; me?: { email?: string; name?: string } } = {}) {
   const env = useContext(ReviewEnvContext)
+  // Retry failed runs later: it takes the connection and the PAT of that moment.
+  const latest = useRef(env)
+  useEffect(() => { latest.current = env }, [env])
   const [writing, setWriting] = useState<BulkWriting | null>(null)
   const [opening, setOpening] = useState<AzureWorkItem[] | null>(null)
   const viewerOf = (current: ReviewEnv) => ({ email: me?.email || current.email || '', name: me?.name || current.name || '' })
@@ -265,6 +320,7 @@ export function useBulkReview(pi: string, iterations: PiIterations & { problem?:
     setWriting(startBulkForm(items.map((item) => ({ item })), pi, env.items, setup, iterations, new Date(), (item, movePi) => rowStartOf(discussionOf(item.key), reviewedPiOf(item, pi), viewer, setup, movePi, others)))
   }
   function run(jobs: readonly BulkJob[], skipped: readonly BulkOutcome[], reviewed: string) {
+    const env = latest.current
     if (!env?.config || !jobs.length) return
     const config = env.config, setup = formSetupOf(env), viewer = viewerOf(env)
     const label = `PI review for ${jobs.length} Feature${jobs.length === 1 ? '' : 's'}`

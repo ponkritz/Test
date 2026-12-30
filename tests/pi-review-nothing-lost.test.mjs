@@ -39,7 +39,7 @@ test('TC-PIR-415: the heading of a removed or renamed field is kept — its text
   // A former heading that cannot be used is left out; the form is still read.
   const odd = { ...JSON.parse(serializePiFormSetup(after)), former: [{ id: 'f-risks', heading: 'Open risks' }, { id: '__proto__', heading: 'x' }, { id: 'f-a', heading: '<b>' }, 'text'] }
   assert.deepEqual(parsePiFormSetup(JSON.stringify(odd)).former, [{ id: 'f-risks', heading: 'Open risks' }])
-  assert.match(read('src/usePiFormSetup.ts'), /serializePiFormSetup\(withFormerHeadings\(next, state\.file \?\? builtIn\)\)/, 'Save keeps them')
+  assert.match(read('src/usePiFormSetup.ts'), /serializePiFormSetup\(withFormerHeadings\(next, file \?\? builtIn\)\)/, 'Save keeps them')
 })
 
 test('TC-PIR-416: no review is written while the form of the team is still being read from Git, or could not be read', () => {
@@ -140,7 +140,7 @@ test('TC-PIR-420: the tables of the PowerPoint file are cut as on the slide and 
 
 test('TC-PIR-421: a review that could not be posted comes back with its text, and Fit to window uses the place of the slide', () => {
   const writer = read('src/piReviewWriter.ts')
-  assert.match(writer, /const back: Writing = \{ \.\.\.current, initial: form, editing: undefined, failed: message \}/)
+  assert.match(writer, /const back: Writing = \{ \.\.\.current, initial: form, editing: undefined, .*failed: message \}/)
   assert.match(writer, /if \(isRunning\('pireview:bulk'\)\) \{ setWriting\(\{ \.\.\.writing, waiting:/)
   assert.match(read('src/pages/MyPiReviewPage.tsx'), /const started = bulk\.post\(jobs, skipped\); if \(started\) setSelected\(\[\]\); return started/)
   const css = read('src/fresh.css')

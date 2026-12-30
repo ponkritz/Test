@@ -78,6 +78,7 @@ function answer(state) {
       state.edits.push({ id, commentId, body })
       state.log.push(`PATCH comment ${commentId}`)
       Object.assign(found, { text: body.text, modifiedDate: new Date().toISOString() })
+      if (state.loseNextAnswer) { state.loseNextAnswer = false; return json({ message: 'Gateway timeout' }, 504) }
       return json(found)
     }
     const comments = /\/_apis\/wit\/workItems\/(\d+)\/comments$/.exec(path)
@@ -197,7 +198,7 @@ test('TC-PIR-16: the Feature’s assignee writes its review — prefilled, previ
   assert.equal(await dialog.getByRole('textbox', { name: /^Learnings/ }).inputValue(), 'book the rig early')
   assert.equal(await dialog.getByRole('textbox', { name: /^Struggles/ }).inputValue(), 'test rig late')
   assert.equal(await dialog.getByRole('radio', { name: 'No', exact: true }).isChecked(), true)
-  assert.match(await text(dialog), /The latest review said Partly: choose Yes or No/)
+  assert.match(await text(dialog), /The review said Partly: choose Yes or No/)
   // PIR-13: with No, Moves to and the Reason are hidden (the reason read from the latest review is kept); Yes shows them.
   assert.equal(await dialog.getByRole('textbox', { name: /^Moves to/ }).count(), 0)
   assert.equal(await dialog.getByRole('textbox', { name: /^Reason/ }).count(), 0)
@@ -805,6 +806,26 @@ test('TC-PIR-35: Edit review… changes my own review in place — prefilled, sa
   await jobDone(page, 'Post review · #205', 'Posted to the Discussion of #205 and read back')
   assert.deepEqual(state.posts.map((post) => post.id), [205])
   assert.equal(state.edits.length, 1)
+  // PIR-34: a review edited elsewhere after the form opened is not overwritten.
+  await edit.click()
+  await dialog.waitFor()
+  // The form edits the review updated last: comment 41, edited above.
+  const mine = state.comments[205].find((comment) => comment.id === 41)
+  assert.ok(mine.text.includes('Calibrate first'))
+  Object.assign(mine, { text: mine.text.replace('Calibrate first', 'Calibrate first, changed in another tab'), modifiedDate: new Date().toISOString() })
+  await dialog.getByRole('button', { name: 'Save to Azure DevOps' }).click()
+  await page.getByRole('dialog', { name: 'Save the edited review of Feature #205?' }).getByRole('button', { name: 'Save review to #205' }).click()
+  await dialog.locator('.notice', { hasText: 'was edited in Azure DevOps after you opened it' }).waitFor()
+  assert.equal(state.edits.length, 1, 'nothing overwritten')
+  // PIR-34: an edit that was saved although its answer was an error counts as saved.
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await edit.click()
+  await dialog.getByRole('textbox', { name: /^Learnings/ }).fill('Calibrate twice')
+  state.loseNextAnswer = true
+  await dialog.getByRole('button', { name: 'Save to Azure DevOps' }).click()
+  await page.getByRole('dialog', { name: 'Save the edited review of Feature #205?' }).getByRole('button', { name: 'Save review to #205' }).click()
+  await until(async () => state.edits.length === 2 && !(await dialog.count()), 'the edit is found in the Discussion')
+  await until(async () => (await text(rowOf(page, '205'))).includes('Calibrate twice') || await rowOf(page, '205').locator('.pill', { hasText: /^Reviewed$/ }).count() === 1, 'the table shows it')
   assert.deepEqual(errors, [])
   await context.close()
 })

@@ -233,8 +233,8 @@ export function usePiMeeting({ pi, rows, setup, start, inRange, config, pat, rea
       progress('Building the PowerPoint deck…')
       const deck = await buildMeetingPptx(meeting, template, at), pptxFile = meetingPptxName(file)
       downloadPptx(deck.bytes, pptxFile)
-      const text = `Downloaded ${pptxFile} (${deck.slides} slides, ${deck.builtIn ? 'the built-in layout' : 'the team template'}).${deck.charts ? ` The charts of ${deck.charts} slide${deck.charts === 1 ? '' : 's'} are shown as their tables.` : ''}${templateNote}${readNote}`
-      setNote({ tone: templateNote || readNote ? 'warning' : 'success', text }, meetingFolder(pi))
+      const text = `Downloaded ${pptxFile} (${deck.slides} slides, ${deck.builtIn ? 'the built-in layout' : 'the team template'}).${deck.charts ? ` The charts of ${deck.charts} slide${deck.charts === 1 ? '' : 's'} are shown as their tables.` : ''}${deck.warnings.length ? ` ${deck.warnings.join(' ')}` : ''}${templateNote}${readNote}`
+      setNote({ tone: deck.warnings.length || templateNote || readNote ? 'warning' : 'success', text }, meetingFolder(pi))
       return { text }
     }
     // PIR-167…PIR-173: the HTML deck in the template's look (its Title, dividers, Feature slides, closing slide and

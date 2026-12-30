@@ -58,6 +58,8 @@ async function shoot(page, name) {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
   await page.screenshot({ path: `${shots}/${name}-1440-light.png` })
 }
+// The menu is complete: the roles and the personal views (its pins) are read from Git.
+const settled = (page) => page.locator('.sidebar .nav-pinned button', { hasText: 'Backlog Health' }).waitFor()
 const quiet = (errors) => errors.filter((entry) => !/401|Unauthorized/.test(entry))
 const labels = async (page, heading) => (await page.locator('.sidebar nav .nav-section', { has: page.locator('.nav-group', { hasText: heading }) }).locator('.nav-items button').allInnerTexts()).map((entry) => entry.replace(/^\s*\S+\s*/u, '').replace(/\s+/g, ' ').trim())
 
@@ -101,6 +103,7 @@ test('TC-MYD-15: a My dashboard block of the removed QE Mapping says its data so
 test('TC-GIT-23: the Tool Owner downloads a copy of qe-mapping.json, then deletes it from Git in one commit; the notice is gone', async () => {
   const gh = repository()
   const { page, context, errors } = await open(gh)
+  await settled(page)
   await navigate(page, 'Data & history')
   await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Connections in Git' }).click()
   const notice = page.locator('.retired-file[data-file="qe-mapping.json"]')
@@ -136,6 +139,7 @@ test('TC-GIT-23: the Tool Owner downloads a copy of qe-mapping.json, then delete
   const read = page.waitForResponse((response) => new URL(response.url()).pathname === '/repos/example/storage/contents/qe-mapping.json' && response.status() === 404)
   await page.reload()
   await page.locator('.sidebar nav').waitFor()
+  await settled(page)
   await navigate(page, 'Data & history')
   await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Connections in Git' }).click()
   await page.locator('.panel', { has: page.locator('h2', { hasText: /^Views in Git/ }) }).waitFor()

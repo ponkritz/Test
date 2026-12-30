@@ -30,14 +30,15 @@ export function MonthlyPackSetupPanel({ pack, git, items }: { pack: MonthlyPackS
   const setKpi = (id: string, patch: Partial<KpiRow>) => setDraft((current) => ({ ...current, kpis: current.kpis.map((row) => row.id === id ? { ...row, ...patch } : row) }))
   const move = <T extends { id: string }>(list: T[], id: string, by: number) => { const at = list.findIndex((entry) => entry.id === id), to = at + by; if (at < 0 || to < 0 || to >= list.length) return list; const next = [...list]; const [entry] = next.splice(at, 1); next.splice(to, 0, entry); return next }
   // The PowerPoint template in Storage: whether there is one (and its size), upload a new one, or remove it.
-  const [template, setTemplate] = useState<{ state: 'unknown' | 'none' | 'present'; size?: number }>({ state: 'unknown' })
+  const [template, setTemplate] = useState<{ state: 'unknown' | 'none' | 'present' | 'error'; size?: number; error?: string }>({ state: 'unknown' })
+  const [templateRead, setTemplateRead] = useState(0)
   const { connected, readPackTemplate } = git
   useEffect(() => {
     if (!connected) return
     let live = true
-    readPackTemplate().then((bytes) => { if (live) setTemplate(bytes ? { state: 'present', size: bytes.length } : { state: 'none' }) }).catch(() => { if (live) setTemplate({ state: 'unknown' }) })
+    readPackTemplate().then((bytes) => { if (live) setTemplate(bytes ? { state: 'present', size: bytes.length } : { state: 'none' }) }).catch((failure: unknown) => { if (live) setTemplate({ state: 'error', error: failure instanceof Error ? failure.message : String(failure) }) })
     return () => { live = false }
-  }, [connected, readPackTemplate])
+  }, [connected, readPackTemplate, templateRead])
   async function uploadTemplate(file: File | undefined) {
     if (!file) return
     setBusy(true); setStatus({ tone: 'info', text: 'Checking the template…' })
@@ -46,10 +47,11 @@ export function MonthlyPackSetupPanel({ pack, git, items }: { pack: MonthlyPackS
       const bytes = new Uint8Array(await file.arrayBuffer())
       const check = await checkTemplate(bytes)
       if (check.problems.length) throw new Error(check.problems.join(' '))
+      if (template.state !== 'none' && !(await askConfirm({ eyebrow: 'MONTHLY PACK · SHARED IN GIT', title: 'Replace the PowerPoint template?', body: `${file.name} replaces the template in Storage for everyone, at once. Save to Git is not needed for it.`, action: 'Replace template' }))) { setStatus(null); return }
       setStatus({ tone: 'info', text: 'Saving the template to Storage…' })
       const result = await git.writePackTemplate(bytes, 'Monthly pack template')
       // GIT-17: a template saved by someone else after this one was chosen is newer: it is kept, never replaced.
-      if (result.keptNewer) { setTemplate({ state: 'present' }); setStatus({ tone: 'error', text: 'Not replaced: a newer template saved by someone else is in Storage and is kept.', url: git.packTemplateHistory }); return }
+      if (result.keptNewer) { setTemplate({ state: 'unknown' }); setTemplateRead((value) => value + 1); setStatus({ tone: 'error', text: 'Not replaced: a newer template saved by someone else is in Storage and is kept.', url: git.packTemplateHistory }); return }
       setTemplate({ state: 'present', size: bytes.length })
       setStatus({ tone: check.warnings.length ? 'error' : 'success', text: `Template saved to Storage.${check.warnings.length ? ` ${check.warnings.join(' ')} Those boxes stay as in the template.` : ''}`, url: result?.commitUrl })
     } catch (failure) { setStatus({ tone: 'error', text: failure instanceof Error ? failure.message : String(failure) }) }
@@ -75,17 +77,18 @@ export function MonthlyPackSetupPanel({ pack, git, items }: { pack: MonthlyPackS
   return <Panel className="admin-section" eyebrow="PULSE CHECK" title="Monthly pack setup" info={<p>What feeds each slide line: its streams’ releases of the month, and the Features closed under its Epics. Each KPI row reads an Epic or the utilisation, or is typed per month. Shared with everyone.</p>}
     action={editable ? <button type="button" className="primary" disabled={!dirty || busy} onClick={() => void save()}>Save to Git</button> : undefined}>
     {pack.setupError && <Notice tone="warning">{pack.setupError}</Notice>}
-    {!editable && <p className="muted">{git.connected ? 'View only: your Git token can read but not save.' : 'Connect Git storage to change the setup.'}</p>}
+    {!editable && <p className="muted">{git.connected && !git.isSample ? 'View only: your Git token can read but not save.' : git.isSample ? 'Synthetic sample data is loaded: the setup cannot be saved.' : 'Connect Git storage to change the setup.'}</p>}
     {status && <Notice tone={status.tone === 'error' ? 'warning' : 'info'}><span role="status">{status.text}</span>{status.url && <> <a href={status.url} target="_blank" rel="noreferrer">View commit</a></>}</Notice>}
     <SaveQueueStatus state={git.queueState(packTemplateFile)} onRetry={() => void git.retryQueued(packTemplateFile)} />
     <fieldset className="plain-fieldset" disabled={!editable || busy}>
       <h3>PowerPoint template</h3>
-      <p className="muted">The .pptx the export fills: page 1 the Performance Pulse (Summary), page 2 the 2x2, with the template's own design. It is kept only in Storage ({git.config ? `${git.config.owner}/${git.config.repo}` : 'the data repository'}), never in the app. {template.state === 'present' ? `In Storage (${Math.round((template.size ?? 0) / 1024)} KB).` : template.state === 'none' ? 'None yet: the export uses the plain layout.' : ''}</p>
+      <p className="muted">The .pptx the export fills: page 1 the Performance Pulse (Summary), page 2 the 2x2, with the template's own design. It is kept only in Storage ({git.config ? `${git.config.owner}/${git.config.repo}` : 'the data repository'}), never in the app. {template.state === 'present' ? `In Storage (${Math.round((template.size ?? 0) / 1024)} KB).` : template.state === 'none' ? 'None yet: the export uses the plain layout.' : template.state === 'error' ? `Could not be read: ${template.error}` : ''}</p>
       <div className="button-row">
         {/* KB-220: a real button, reachable with the keyboard (FileButton). */}
-        <FileButton label={template.state === 'present' ? 'Replace template…' : 'Upload template…'} inputLabel="Upload a Monthly pack template (.pptx)" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" onFile={(file) => void uploadTemplate(file)} />
-        {template.state === 'present' && <button type="button" className="text-button" onClick={() => void removeTemplate()}>Remove template</button>}
-        {git.packTemplateHistory && template.state === 'present' && <a className="text-button" href={git.packTemplateHistory} target="_blank" rel="noreferrer">History</a>}
+        <FileButton label={template.state === 'none' ? 'Upload template…' : 'Replace template…'} inputLabel="Upload a Monthly pack template (.pptx)" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" onFile={(file) => void uploadTemplate(file)} />
+        {template.state === 'error' && <button type="button" className="text-button" onClick={() => setTemplateRead((value) => value + 1)}>↻ Try again</button>}
+        {(template.state === 'present' || template.state === 'error') && <button type="button" className="text-button" onClick={() => void removeTemplate()}>Remove template</button>}
+        {git.packTemplateHistory && (template.state === 'present' || template.state === 'error') && <a className="text-button" href={git.packTemplateHistory} target="_blank" rel="noreferrer">History</a>}
       </div>
       <label className="pack-department">Department name (title: “… | Performance Pulse update”)<input value={draft.department ?? ''} maxLength={80} placeholder="e.g. I&D Quality" onChange={(event) => setDraft((current) => ({ ...current, department: event.target.value }))} /></label>
       <h3>Slide lines</h3>
@@ -96,7 +99,7 @@ export function MonthlyPackSetupPanel({ pack, git, items }: { pack: MonthlyPackS
           <td>
             <EpicsSelect label={`Epics of ${line.label}`} epics={epics} value={line.epicIds} emptyLabel="No Epic" onChange={(epicIds) => setLine(line.id, { epicIds })} />
           </td>
-          <td className="pack-row-actions"><button type="button" className="text-button" onClick={() => setDraft((current) => ({ ...current, lines: move(current.lines, line.id, -1) }))}>↑</button><button type="button" className="text-button" onClick={() => setDraft((current) => ({ ...current, lines: move(current.lines, line.id, 1) }))}>↓</button><button type="button" className="text-button danger-text" onClick={() => setDraft((current) => ({ ...current, lines: current.lines.filter((entry) => entry.id !== line.id) }))}>Remove</button></td>
+          <td className="pack-row-actions"><button type="button" className="text-button" aria-label={`Move ${line.label} up`} onClick={() => setDraft((current) => ({ ...current, lines: move(current.lines, line.id, -1) }))}>↑</button><button type="button" className="text-button" aria-label={`Move ${line.label} down`} onClick={() => setDraft((current) => ({ ...current, lines: move(current.lines, line.id, 1) }))}>↓</button><button type="button" className="text-button danger-text" aria-label={`Remove ${line.label}`} onClick={() => setDraft((current) => ({ ...current, lines: current.lines.filter((entry) => entry.id !== line.id) }))}>Remove</button></td>
         </tr>)}
       </tbody></table></div>
       <div className="button-row"><button type="button" className="ghost" onClick={() => setDraft((current) => ({ ...current, lines: [...current.lines, { id: newId('line', current.lines.map((line) => line.id)), label: 'New line', streams: [], epicIds: [] }] }))}>＋ Add line</button></div>
@@ -113,7 +116,7 @@ export function MonthlyPackSetupPanel({ pack, git, items }: { pack: MonthlyPackS
           <td><input aria-label={`KPI ${row.id} label`} value={row.label} maxLength={80} onChange={(event) => setKpi(row.id, { label: event.target.value })} /></td>
           <td><select aria-label={`KPI ${row.label} metric`} value={row.metric} onChange={(event) => setKpi(row.id, { metric: event.target.value as KpiMetric })}>{(Object.keys(kpiMetrics) as KpiMetric[]).map((metric) => <option key={metric} value={metric}>{kpiMetrics[metric]}</option>)}</select></td>
           <td>{['open', 'closed-month', 'closed-ytd', 'percent-closed'].includes(row.metric) ? <EpicSelect label={`KPI ${row.label} Epic`} epics={epics} clear="No Epic" value={row.epicId} onChange={(epicId) => setKpi(row.id, { epicId })} /> : <span className="muted">—</span>}</td>
-          <td className="pack-row-actions"><button type="button" className="text-button" onClick={() => setDraft((current) => ({ ...current, kpis: move(current.kpis, row.id, -1) }))}>↑</button><button type="button" className="text-button" onClick={() => setDraft((current) => ({ ...current, kpis: move(current.kpis, row.id, 1) }))}>↓</button><button type="button" className="text-button danger-text" onClick={() => setDraft((current) => ({ ...current, kpis: current.kpis.filter((entry) => entry.id !== row.id) }))}>Remove</button></td>
+          <td className="pack-row-actions"><button type="button" className="text-button" aria-label={`Move ${row.label} up`} onClick={() => setDraft((current) => ({ ...current, kpis: move(current.kpis, row.id, -1) }))}>↑</button><button type="button" className="text-button" aria-label={`Move ${row.label} down`} onClick={() => setDraft((current) => ({ ...current, kpis: move(current.kpis, row.id, 1) }))}>↓</button><button type="button" className="text-button danger-text" aria-label={`Remove ${row.label}`} onClick={() => setDraft((current) => ({ ...current, kpis: current.kpis.filter((entry) => entry.id !== row.id) }))}>Remove</button></td>
         </tr>)}
       </tbody></table></div>
       <div className="button-row"><button type="button" className="ghost" onClick={() => setDraft((current) => ({ ...current, kpis: [...current.kpis, { id: newId('kpi', current.kpis.map((row) => row.id)), label: 'New KPI', metric: 'manual' }] }))}>＋ Add KPI row</button>{pack.setupHistory && <a className="text-button" href={pack.setupHistory} target="_blank" rel="noreferrer">History in GitHub</a>}</div>

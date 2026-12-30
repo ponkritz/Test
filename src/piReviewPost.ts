@@ -387,7 +387,7 @@ export function reviewFormFrom(split: ReviewSplit | undefined, movePi: string, s
   const empty = emptyReviewForm(movePi, setup)
   if (!split || split.from !== 'Headings') return empty
   const option = (field: PiFormField, ...written: (string | undefined)[]) => { for (const text of written) { const found = field.options.find((entry) => entry.toLowerCase() === (text ?? '').trim().toLowerCase()); if (found) return found } return field.defaultValue }
-  let form: ReviewForm = { ...empty, move: split.moveValue === 'Yes' ? 'Yes' : 'No', moveReason: split.moveValue ? split.moveRest ?? '' : split.move ?? '', movePi: split.movePi ?? movePi }
+  let form: ReviewForm = { ...empty, move: split.moveValue === 'Yes' || split.moveValue === 'No' ? split.moveValue : empty.move, moveReason: split.moveValue ? split.moveRest ?? '' : split.move ?? '', movePi: split.movePi ?? movePi }
   for (const field of setup.fields) {
     if (field.id === 'move') continue
     const written = field.id === 'learnings' || field.id === 'struggles' || field.id === 'remarks' || field.id === 'review' ? split[field.id] : split.extra?.[field.id]
@@ -501,11 +501,11 @@ export { piPathOf as featurePi } from './myWork.ts'
 
 // PIR-17: my latest review — the newest comment written by me (author = my name, ignoring case) that is a PI review
 // (PIR-49: headed "Feature Review for PI …"), split by its headings; with pi, my newest review for that PI.
-export function myReviewOf(comments: WorkItemComment[], name: string | undefined, setup?: PiFormSetup, pi?: string): { comment: WorkItemComment; split: ReviewSplit } | undefined {
-  const me = name?.trim().toLowerCase()
-  if (!me) return undefined
+// person: a name, or a work email with a name — matched as Edit review… does (isOwnComment: the email first).
+export function myReviewOf(comments: WorkItemComment[], person: string | { email?: string; name?: string } | undefined, setup?: PiFormSetup, pi?: string): { comment: WorkItemComment; split: ReviewSplit } | undefined {
+  const me = typeof person === 'string' ? { name: person } : person ?? {}
   for (const comment of comments) { // newest first
-    if (comment.author.trim().toLowerCase() !== me) continue
+    if (!isOwnComment(comment, me)) continue
     if (pi ? !isReviewFor(comment, pi) : !reviewHeadingIn(comment.text)) continue
     return { comment, split: reviewSplit(comment.text, setup) }
   }

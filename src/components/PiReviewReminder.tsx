@@ -56,7 +56,7 @@ export function PiReviewReminder({ email, name: myName, absenceEpicId, waiting, 
   useDiscussionsReadState(config, pat, rows, readBlocked)
   const store = usePiReviewStore(closing?.pi ?? '')
   const period = reviewPeriodOf(closing?.pi ?? '')
-  const pending = closing && !readBlocked ? pendingReviewsOf(rows.map((item) => reviewStatusOf(discussionOf(item.key), name, period, setup, now.getTime(), store.stored(item, start)).state)) : null
+  const pending = closing && !readBlocked ? pendingReviewsOf(rows.map((item) => reviewStatusOf(discussionOf(item.key), { email, name }, period, setup, now.getTime(), store.stored(item, start)).state)) : null
   const due = closing && pending?.known && pending.pending > 0 ? { ...closing, pending: pending.pending } : null
   // PIR-214: asked once per opening of the tool, when due and no other start pop-up is open.
   const shown = useSyncExternalStore(subscribePhase, () => phase)

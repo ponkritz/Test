@@ -36,7 +36,7 @@ function template() {
     .map((title, index) => shape(501035 + (index % 2) * 4070022, 767877 + Math.floor(index / 2) * 2044584, 3908620, 1883987, [para(run(title, ' sz="1000" b="1"')), para('<a:endParaRPr lang="en-US" sz="600"/>', bullet)])))
   return zip([
     ['[Content_Types].xml', packTypes],
-    ['ppt/presentation.xml', '<p:presentation xmlns:r="r"><p:sldIdLst><p:sldId id="256" r:id="rId2"/><p:sldId id="257" r:id="rId3"/></p:sldIdLst></p:presentation>'],
+    ['ppt/presentation.xml', '<p:presentation xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldIdLst><p:sldId id="256" r:id="rId2"/><p:sldId id="257" r:id="rId3"/></p:sldIdLst></p:presentation>'],
     ['ppt/_rels/presentation.xml.rels', '<Relationships><Relationship Id="rId2" Type="slide" Target="slides/slide1.xml"/><Relationship Id="rId3" Type="slide" Target="slides/slide2.xml"/></Relationships>'],
     ['ppt/slides/slide1.xml', pulse], ['ppt/slides/slide2.xml', grid],
     ['ppt/media/logo.png', 'not really a png'],

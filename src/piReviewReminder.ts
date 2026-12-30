@@ -19,13 +19,13 @@ import { pageMemory } from './pageMemory.ts'
 // KB-140: now — a read still running after discussionStuckAfterMs is shown as not read (with Retry on the page).
 // DSC-08: stored — the Feature's reviews in the PI review store: the status is filled from them until the Discussion is read.
 export type ReviewStatus = { state: ReviewStatusState; comment?: WorkItemComment; split?: ReviewSplit; error?: string; count?: ReviewCount }
-export function reviewStatusOf(entry: Discussion | undefined, name: string | undefined, period: ReviewPeriod, setup?: PiFormSetup, now = Date.now(), stored?: StoredComment[]): ReviewStatus {
+export function reviewStatusOf(entry: Discussion | undefined, person: string | { email?: string; name?: string } | undefined, period: ReviewPeriod, setup?: PiFormSetup, now = Date.now(), stored?: StoredComment[]): ReviewStatus {
   if (entry && discussionStuck(entry, now)) return { state: 'error', error: `Azure DevOps did not answer within ${discussionStuckAfterMs / 1000} s.` }
   if (entry?.state === 'error') return { state: 'error', error: entry.error }
   const comments = combinedComments(entry, stored)
   if (!comments) return { state: entry?.state === 'loading' ? 'loading' : 'unread' }
   const newest = newestShown(comments)
-  const mine = myReviewOf(newest, name, setup, period.pi) ?? myReviewOf(newest, name, setup)
+  const mine = myReviewOf(newest, person, setup, period.pi) ?? myReviewOf(newest, person, setup)
   if (!mine) return { state: 'none' }
   const count = reviewCountOf({ reviewedPi: mine.split.reviewedPi }, period)
   return { state: count.counts ? 'reviewed' : 'other', ...mine, count }

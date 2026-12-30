@@ -111,7 +111,7 @@ export function rekeyShows(before: readonly string[], after: readonly string[], 
 // PIR-194: the editor's check — every value of the Review meeting advice says what it shows in the meeting.
 export function showProblems(field: Pick<PiFormField, 'options' | 'shows' | 'label'> | undefined): string[] {
   if (!field) return []
-  const missing = field.options.filter((option) => option.trim() && !field.shows?.[option] && !showOfValue({ options: field.options }, option))
+  const missing = field.options.filter((option) => option.trim() && !(field.shows && Object.hasOwn(field.shows, option) && field.shows[option]) && !showOfValue({ options: field.options }, option))
   return missing.map((option) => `${field.label || 'The Review meeting advice'}: choose what “${option}” shows in the PI Review Meeting.`)
 }
 export const builtInFormSetup = (): PiFormSetup => ({ schema: 1, kind: piFormKind, fields: builtInFields() })

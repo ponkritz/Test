@@ -78,7 +78,7 @@ export function moveCandidatesOf({ items, pi, me, absenceEpicId, name, setup, op
     const comments = combinedComments(entry, storedOf?.(feature))
     if (!comments) { known = false; continue }
     const newest = newestShown(comments)
-    const mine = myReviewOf(newest, name, setup, pi)
+    const mine = myReviewOf(newest, { email: me?.email, name }, setup, pi)
     if (!mine || mine.split.moveValue !== 'Yes' || !mine.split.movePi) continue
     const toPi = piText(mine.split.movePi)
     const target = toPi ? moveTargetPath(toPi, feature, options) : undefined

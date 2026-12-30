@@ -18,7 +18,7 @@ import { ReviewAction, ReviewDialog } from './PiReviewForm'
 import { BulkReviewDialog } from './BulkReviewDialog'
 import { PiSetupGear } from '../components/PiFormSetupPanel'
 import { formSetupOf, useBulkReview, useDiscussionsReadState, useOwnReview, useReviewViewer, useReviewWriter } from '../piReviewWriter'
-import { bulkActionsOf, bulkBlock, inBulkJob } from '../piReviewBulk'
+import { bulkActionsOf, bulkBlock, inBulkJobReason } from '../piReviewBulk'
 import { listJobs, subscribeJobs } from '../backgroundJobs'
 import type { PiFormSetup } from '../piReviewSetup'
 import { usePiChoice } from './usePiChoice'
@@ -62,7 +62,7 @@ const readShow = (): Show => { try { return pageMemory.getItem(showKey) === 'epi
 const writeShow = (value: Show) => { try { pageMemory.setItem(showKey, value) } catch { /* this visit only */ } }
 // PIR-216: the status of a Feature — the one function the PI review reminder counts with (piReviewReminder.ts).
 type Status = ReviewStatus
-const statusOf = (item: AzureWorkItem, name: string | undefined, period: ReviewPeriod, setup?: PiFormSetup, now = Date.now(), stored?: StoredComment[]): Status => reviewStatusOf(discussionOf(item.key), name, period, setup, now, stored)
+const statusOf = (item: AzureWorkItem, person: { email?: string; name?: string }, period: ReviewPeriod, setup?: PiFormSetup, now = Date.now(), stored?: StoredComment[]): Status => reviewStatusOf(discussionOf(item.key), person, period, setup, now, stored)
 const statusLabel: Record<Status['state'], string> = { unread: 'Not read', loading: 'Reading…', error: 'Not read', none: 'Not reviewed', reviewed: 'Reviewed', other: 'Not reviewed' }
 const statusText = (status: Status) => status.state === 'other' && status.comment && status.count ? `${statusLabel.other} — ${otherPiHint(status.comment.date, status.count)}` : statusLabel[status.state]
 
@@ -128,13 +128,13 @@ export function MyPiReviewPage({ azure, my, store, git, history }: { azure: Azur
   }, [rows, version, now])
   // KB-140: Retry — a Discussion not read (an error, a read that did not answer, or left unread when the read stopped).
   const retryOf = (item: AzureWorkItem, shown: Status) => !readBlocked && config && (shown.state === 'error' || (shown.state === 'unread' && reading.settled)) ? () => { void readDiscussionInto(config, pat, item, { fresh: true }).catch(() => { /* shown in the row */ }) } : undefined
-  const writer = useReviewWriter(pi, { list: iterations.list, reading: !iterations.done })
+  const writer = useReviewWriter(pi, { list: iterations.list, reading: !iterations.done }, { others: Boolean(who) || !self.known })
   // PIR-49: the chosen PI — a review counts when its heading names it.
   const period = useMemo(() => reviewPeriodOf(pi), [pi])
   // DSC-08: the PI review store of the chosen PI — the review status is filled from it at once.
   const reviewStore = usePiReviewStore(pi)
   const start = reviewStartOf(setup)
-  const status = (item: AzureWorkItem) => statusOf(item, name, period, setup, now, reviewStore.stored(item, start))
+  const status = (item: AzureWorkItem) => statusOf(item, { email: shownMe?.email, name }, period, setup, now, reviewStore.stored(item, start))
   // DSC-11: Check now — the same check (DSC-09) for the Features shown only (the person's own), at once, in the background;
   // it never changes the date of the weekly check. Its reads refresh the Discussions of this page load too.
   const checking = isRunning(checkJobKey)
@@ -165,7 +165,7 @@ export function MyPiReviewPage({ azure, my, store, git, history }: { azure: Azur
   useSyncExternalStore(subscribeJobs, listJobs)
   const bulk = useBulkReview(pi, reviewIterations, ownOptions)
   const [selected, setSelected] = useState<string[]>([])
-  const busyOf = (item: AzureWorkItem) => inBulkJob(item.key) ? `Feature #${item.id} is in the running “PI review for …” job: wait for it.` : ''
+  const busyOf = inBulkJobReason
   const actionBlock = (item: AzureWorkItem) => reviewPostBlock(poster, item) || busyOf(item)
   // PIR-77 (temporary, LIM-235): the old-format comments of each Feature (read Discussions only); PIR-211: the States
   // ticked; PIR-212: the review statuses ticked. The rows shown — the count, Export and the ticked Features of Update
@@ -208,7 +208,7 @@ export function MyPiReviewPage({ azure, my, store, git, history }: { azure: Azur
     reviewColumns: [
     { id: 'status', label: who ? 'Their review' : 'My review', hint: `Reviewed: ${who ? `${who} wrote` : 'you wrote'} a review comment for the chosen PI — a comment headed “Feature Review for PI 26.4” counts for PI 26.4 only. Not reviewed: none yet, or only a review for another PI (its date and PI shown)${who ? '; a review posted by someone else does not count' : ''}. ${reviewHeadingNote} Read from Azure DevOps when the page opens.`,
       value: ({ item }: Row) => statusText(status(item)), title: ({ item }: Row) => status(item).error || (discussionOf(item.key)?.state === 'done' ? undefined : reviewStore.hint(item) || undefined),
-      render: ({ item }: Row) => { const shown = status(item); return <span className="pir-status"><Pill tone={shown.state === 'reviewed' ? 'open' : shown.state === 'none' || shown.state === 'other' ? 'warning' : shown.state === 'error' ? 'danger' : 'neutral'}>{statusLabel[shown.state]}</Pill>{retryOf(item, shown) && <button type="button" className="ghost" aria-label={`Read the Discussion of Feature ${item.id} again`} title={shown.error ? `${shown.error} Read it again.` : 'Read the Discussion again.'} onClick={retryOf(item, shown)}>Retry</button>}{shown.state === 'other' && shown.comment && shown.count && <small className="muted">{otherPiHint(shown.comment.date, shown.count)}</small>}<OldFormatFlag comments={oldOf(item)} /></span> } },
+      render: ({ item }: Row) => { const shown = status(item); return <span className="pir-status"><Pill tone={shown.state === 'reviewed' ? 'open' : shown.state === 'none' || shown.state === 'other' ? 'warning' : shown.state === 'error' ? 'danger' : 'neutral'}>{statusLabel[shown.state]}</Pill>{retryOf(item, shown) && <button type="button" className="ghost" aria-label={`Retry reading the Discussion of Feature ${item.id}`} title={shown.error ? `${shown.error} Read it again.` : 'Read the Discussion again.'} onClick={retryOf(item, shown)}>Retry</button>}{shown.state === 'other' && shown.comment && shown.count && <small className="muted">{otherPiHint(shown.comment.date, shown.count)}</small>}<OldFormatFlag comments={oldOf(item)} /></span> } },
     { id: 'date', label: who ? 'Date of their review' : 'Date of my review', firstSortDesc: true, value: ({ item }: Row) => { const comment = status(item).comment; return comment ? shownDateOf(comment) : '' }, render: ({ item }: Row) => { const shown = status(item); return shown.comment ? <span title={shown.comment.updated ? `Written ${formatDateTime(shown.comment.date)}, updated ${formatDateTime(shown.comment.updated)}` : undefined}>{formatDateTime(shownDateOf(shown.comment))}</span> : <span className="muted">—</span> } },
     ],
     actions: { id: 'actions', label: 'Actions', export: false, sortable: false,
@@ -223,8 +223,8 @@ export function MyPiReviewPage({ azure, my, store, git, history }: { azure: Azur
   const reviewed = rows.filter((item) => status(item).state === 'reviewed').length
   const notice = !iterations.done ? '' : fallback.why === 'overlap' || ((fallback.why === 'fallback' || fallback.why === 'none') && !remembered) ? fallback.note : ''
   const toolbar = <span className="people-filters pir-filters">
-    <label className="inline-select">PI<select aria-label="PI" value={pi} onChange={(event) => choose(event.target.value)}>
-      {!pi && <option value="">Choose a PI…</option>}
+    <label className="inline-select">PI<select aria-label="PI" value={pi} disabled={!pi && !iterations.done} onChange={(event) => choose(event.target.value)}>
+      {!pi && <option value="">{iterations.done ? 'Choose a PI…' : 'Loading the PIs…'}</option>}
       {options.map((entry) => <option key={entry} value={entry}>{piLabel(entry)}{samePi(entry, current) ? ' (current)' : ''}</option>)}
     </select></label>
     {pi && samePi(pi, current) && <Pill tone="info">Current PI</Pill>}
@@ -265,7 +265,7 @@ export function MyPiReviewPage({ azure, my, store, git, history }: { azure: Azur
         <DataTable id={myPiReviewTable} className="pir-table" columns={columns} rows={tableRows} rowKey={(row) => row.item.key}
           selection={{ selected, onChange: setSelected, label: (row) => `Feature ${row.item.id}`, blocked: (row) => tickBlock(row.item) }} exportName={presentWhy ? undefined : `My PI Review ${pi ? piLabel(pi) : ''}${who ? ` ${who}` : ''}${asOwner ? ' Product Owner' : ''}`.trim()} toolbar={toolbar}
           status={`${reviewed} of ${rows.length} reviewed${shownRows.length !== rows.length ? ` · ${shownRows.length} shown` : ''}${reviewStore.ready && rows.length ? ` · ${storeStatusLine(rows, reviewStore.record)}` : ''}`} defaultSort={{ id: 'id' }}
-          empty={<EmptyState title={!pi ? 'Choose a PI.' : rows.length ? 'No Feature matches the filters.' : asOwner ? owns.length ? `No Features of ${who ? `${who}’s` : 'your'} Epics in ${piLabel(pi)}.` : `${who || 'You'} ${who ? 'is' : 'are'} not the Product Owner of any Epic${ownerEmail ? '' : ' (no work email known)'}.` : `No Features assigned to ${who || 'you'} in ${piLabel(pi)}.`} detail={!pi ? 'Pick the PI in the PI list.' : rows.length ? 'Change the filters, or Reset filters.' : asOwner && !owns.length ? 'The Product Owner of an Epic is set in Admin → PO & Team mapping → Product Owners (matched by work email).' : who ? 'Choose another PI or person, or Reset filters.' : 'Choose another PI, or fetch the data again.'} />} />
+          empty={!pi && !iterations.done ? <p className="muted" role="status">Loading the PIs…</p> : <EmptyState title={!pi ? 'Choose a PI.' : rows.length ? 'No Feature matches the filters.' : asOwner ? owns.length ? `No Features of ${who ? `${who}’s` : 'your'} Epics in ${piLabel(pi)}.` : `${who || 'You'} ${who ? 'is' : 'are'} not the Product Owner of any Epic${ownerEmail ? '' : ' (no work email known)'}.` : `No Features assigned to ${who || 'you'} in ${piLabel(pi)}.`} detail={!pi ? 'Pick the PI in the PI list.' : rows.length ? 'Change the filters, or Reset filters.' : asOwner && !owns.length ? 'The Product Owner of an Epic is set in Admin → PO & Team mapping → Product Owners (matched by work email).' : who ? 'Choose another PI or person, or Reset filters.' : 'Choose another PI, or fetch the data again.'} />} />
       </TablePanel>}
     {bulk.writing && <BulkReviewDialog key={`bulk:${bulk.writing.targets.map((target) => target.item.key).join(',')}`} writing={bulk.writing} blocked={pageBlock} blockOf={tickBlock} onPost={(jobs, skipped) => { const started = bulk.post(jobs, skipped); if (started) setSelected([]); return started }} onClose={bulk.cancel} />}
     {writer.writing && <ReviewDialog key={`review:${writer.writing.item.key}`} writing={writer.writing} blocked={reviewPostBlock(poster, writer.writing.item)} onPost={writer.post} onPostNew={writer.postNew} onClose={writer.cancel} />}

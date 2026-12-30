@@ -140,7 +140,8 @@ export function BulkReviewDialog({ writing, blocked, blockOf, onPost, onClose }:
     if ((column.id === 'movePi' || column.id === 'moveReason') && row.values.move !== 'Yes') return <td key={column.id}><span className="muted">{column.id === 'moveReason' && row.values.moveReason.trim() ? 'Kept, not posted with No' : '—'}</span></td>
     if (column.id === 'movePi') return <td key={column.id}><input aria-label={name} value={value} required onKeyDown={onKeyDown} onChange={(event) => setRow(index, column.id, event.target.value)} /></td>
     if (column.id === 'moveReason') return <td key={column.id}><textarea rows={2} aria-label={name} value={value} onKeyDown={onKeyDown} onChange={(event) => setRow(index, column.id, event.target.value)} /></td>
-    return <td key={column.id}><select aria-label={name} required={column.required} value={value} onKeyDown={onKeyDown} onChange={(event) => setRow(index, column.id, event.target.value)}>{!value && <option value="">Choose…</option>}{optionsOf(column.id).map((option) => <option key={option}>{option}</option>)}</select></td>
+    const missingChoice = tried && column.required && !value
+    return <td key={column.id}><select aria-label={name} required={column.required} aria-invalid={missingChoice || undefined} value={value} onKeyDown={onKeyDown} onChange={(event) => setRow(index, column.id, event.target.value)}>{!value && <option value="">Choose…</option>}{optionsOf(column.id).map((option) => <option key={option}>{option}</option>)}</select>{missingChoice && <small className="danger-text">Choose a value.</small>}</td>
   }
   const current = rows[active], currentResult = results[active]
   const counts = [[pick('post').length, 'new'], [pick('replace').length, 'replaced'], [pick('unchanged').length, 'unchanged (not written)'], [pick('blocked').length, 'blocked']] as const

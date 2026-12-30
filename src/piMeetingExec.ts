@@ -197,7 +197,7 @@ export function completionSlides(meeting: Meeting): Slide[] {
   // PIR-106: the number opens the list only while that slide is shown.
   const listed = shownKinds(meeting.settings).includes('not-reviewed')
   const goto = (count: number) => count && listed ? `<button type="button" class="goto" data-goto="not-reviewed">${text(count)}</button>` : text(count)
-  const head = tiles([{ label: 'Reviewed', value: `${number(share(done, total), 1)} %`, detail: `${done} of ${total} Features have a review headed for ${meeting.pi}` }, { label: 'Not reviewed', value: number(total - done), detail: listed ? 'listed on “Features not reviewed”' : 'the list of them is hidden in this deck' }])
+  const head = tiles([{ label: 'Reviewed', value: total ? `${number(share(done, total), 1)} %` : '—', detail: total ? `${done} of ${total} Features have a review headed for ${meeting.pi}` : 'No Features in the PI' }, { label: 'Not reviewed', value: number(total - done), detail: listed ? 'listed on “Features not reviewed”' : 'the list of them is hidden in this deck' }])
   if (!groups.length) return single('completion', 'REVIEW COMPLETION', 'Review completion per Epic', [head, paragraph('muted', 'No Features in the PI.')])
   return single('completion', 'REVIEW COMPLETION', 'Review completion per Epic', [head,
     barsBesideTable({ label: 'Share of Features reviewed per Epic (%)', axis: 'Features reviewed (%)', rows: groups.map((group) => ({ label: group.name, parts: [share(reviewedOf(group), group.features.length)], total: `${number(share(reviewedOf(group), group.features.length), 1)} %` })), series: [{ name: 'Reviewed %', colour: chartColours.bar }] },

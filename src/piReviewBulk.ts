@@ -28,7 +28,7 @@ export function nextPiFor(reviewed: string, items: AzureWorkItem[], setup: PiFor
 // PIR-36: a ticked Feature and what the post does to it — replace: my own review comment of the chosen PI (useOwnReview,
 // PIR-34) fixed when the pop-up opened; without it a new comment is posted.
 // known (PIR-376): a review of mine that is there and stays (a lead showing another person): a newer one stops the post.
-export type BulkTarget = { item: AzureWorkItem; replace?: { commentId: number; date: string }; known?: number }
+export type BulkTarget = { item: AzureWorkItem; replace?: { commentId: number; date: string; text?: string }; known?: number }
 // PIR-37: how one Feature ended — posted (a new comment), replaced (my review edited) or failed, with the reason; note:
 // the write went through but the Discussion could not be read again.
 // PIR-84: unchanged (the comment equals my review: not written) and blocked (not written, with the reason) too.
@@ -60,7 +60,7 @@ export function startBulkForm(targets: BulkTarget[], pi: string, items: AzureWor
   const initial: ReviewForm = { ...reviewFormFrom(undefined, next.pi, setup), reviewedPi: piText(piLabel(shared)) }
   const rows = targets.map((target): BulkRow => {
     const start: RowStart = startOf?.(target.item, next.pi) ?? { from: 'none', form: initial }
-    const row: BulkTarget = start.mine ? { item: target.item, replace: { commentId: start.mine.id, date: start.mine.date } } : startOf ? { item: target.item, ...(start.known ? { known: start.known } : {}) } : target
+    const row: BulkTarget = start.mine ? { item: target.item, replace: { commentId: start.mine.id, date: start.mine.date, text: start.mine.text } } : startOf ? { item: target.item, ...(start.known ? { known: start.known } : {}) } : target
     return { target: row, start, values: rowValuesOf(start.form, setup) }
   })
   return { targets: rows.map((row) => row.target), rows, pi: shared, initial, setup, next, moveNote: next.note, moveShort: next.short, moveWarn: next.missing, problem: samePiProblem(reviewed) }
@@ -189,7 +189,7 @@ export function samePiProblem(reviewed: readonly { id: number; pi: string }[]): 
 // same read again after a write (the table's refresh).
 export interface BulkWrites {
   busy?: (item: AzureWorkItem) => string
-  ownNow: (item: AzureWorkItem) => Promise<{ id: number } | undefined>
+  ownNow: (item: AzureWorkItem) => Promise<{ id: number; text?: string } | undefined>
   post: (item: AzureWorkItem, form: ReviewForm, text: string) => Promise<unknown>
   edit: (item: AzureWorkItem, commentId: number, form: ReviewForm, text: string) => Promise<unknown>
   reread: (item: AzureWorkItem) => Promise<void>
@@ -216,11 +216,14 @@ export async function runBulkReview(jobs: readonly BulkJob[], writes: BulkWrites
     const busy = writes.busy?.(item) ?? ''
     if (busy) { fail(busy); return }
     line(`reading the Discussion of #${id}…`)
-    let now: { id: number } | undefined
+    let now: { id: number; text?: string } | undefined
     try { now = await writes.ownNow(item) } catch (failure) { if (passOn(failure)) throw failure; fail(`Its Discussion could not be read: ${failureText(failure)} Nothing was posted.`); return }
     // KB-155: the pop-up read the Discussions when it opened (PIR-80), so these remain only for a change in Azure DevOps
     // while it was open — each says what to do.
     if (target.replace && now?.id !== target.replace.commentId) { fail(now ? `Your review of this PI was changed in Azure DevOps after the pop-up opened (it is another comment now). Nothing was changed: tick #${id} again and use Update review… to replace it.` : `Your review of this PI was deleted in Azure DevOps after the pop-up opened (it is no longer in its Discussion). Nothing was posted: tick #${id} again and use Update review… to post it as a new comment.`); return }
+    if (target.replace?.text != null && now?.text != null && now.text !== target.replace.text) { fail(`Your review of this PI was edited in Azure DevOps after the pop-up opened. Nothing was changed: tick #${id} again and use Update review… to replace it.`); return }
+    // The same text is there already: an earlier try was saved after all.
+    if (!target.replace && now && now.id !== target.known && now.text != null && now.text.replace(/\s+/g, ' ').trim() === commentText(text).replace(/\s+/g, ' ').trim()) { outcomes.set(id, { item, result: 'posted' }); return }
     if (!target.replace && now && now.id !== target.known) { fail(`Your review of this PI was posted in Azure DevOps after the pop-up opened (it has your review of this PI now). Nothing was posted: tick #${id} again and use Update review… to replace it.`); return }
     line(`${target.replace ? 'replacing your review' : 'posting the review'} of #${id}…`)
     try {
@@ -259,4 +262,5 @@ export const bulkActionsOf = (ticked: number) => ({ rowActions: ticked < 2, upda
 // PIR-37: the Features in a running bulk job (their row actions and tick boxes wait for it).
 const inJob = new Set<string>()
 export const inBulkJob = (key: string) => inJob.has(key)
+export const inBulkJobReason = (item: Pick<AzureWorkItem, 'key' | 'id'>) => inBulkJob(item.key) ? `Feature #${item.id} is in the running “PI review for …” job: wait for it.` : ''
 export const markBulk = (keys: readonly string[], on: boolean) => { for (const key of keys) { if (on) inJob.add(key); else inJob.delete(key) } }

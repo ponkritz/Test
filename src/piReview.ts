@@ -89,7 +89,7 @@ export function reviewableFeature(items: AzureWorkItem[], absenceEpicId?: number
   return (item) => item.workItemType === 'Feature' && !isRemoved(item) && !isNew(item) && !underAbsence(item)
 }
 
-// PIR-33: the comments on or after "PI Review starts from" (its UTC day compared with the date, YYYY-MM-DD) — a comment
+// PIR-33: the comments on or after "PI Review starts from" (YYYY-MM-DD; its UTC day, the same for everyone) — a comment
 // written before it, or with an unreadable date, is ignored; ignored counts them. No date: every comment.
 export function commentsFrom(comments: readonly WorkItemComment[], start: string): { comments: WorkItemComment[]; ignored: number } {
   if (!start) return { comments: [...comments], ignored: 0 }
@@ -255,8 +255,8 @@ export function configuredOption(field: ReviewOptionField | undefined, written: 
 }
 export function showOfValue(field: ReviewOptionField | undefined, written: string | undefined): ReviewShow | undefined {
   const option = configuredOption(field, written)
-  const set = option ? field?.shows?.[option] : undefined
-  if (set) return set
+  const set = option && field?.shows && Object.hasOwn(field.shows, option) ? field.shows[option] : undefined
+  if (isReviewShow(set)) return set
   const mode = reviewModeOf(written)
   return mode ? modeShow[mode] : undefined
 }
