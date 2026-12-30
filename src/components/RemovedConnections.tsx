@@ -26,12 +26,16 @@ export function RemovedConnections({ git, azure, canShare }: { git: GitStorage; 
   async function restore(row: RemovedView) {
     const name = row.view.viewName || row.view.reason
     setBusy(true); setResult(null)
+    // back: restored on this computer; a later failure is one of Git only.
+    let back = false
+    const leave = () => setRows((now) => (now ?? []).filter((entry) => entry.view.id !== row.view.id))
     try {
       // CON-112: a view the Tool Owner removed for everyone: its removal marker goes first, so the view comes back for
       // everyone at their next start; restored here only, it stays here (the marker counts as applied here).
       if (row.removal && share) await git.clearViewRemoval(row.view.id, name)
       else if (row.removal) git.keepRemovedHere(row.removal)
       const restored = restoreViews([row.view], null)
+      back = true
       azure.reloadConnectionProfiles()
       let text = `“${name}” is back here`
       // CON-120: an Other view comes back as the restorer's own (their file in Git), never into the shared setup.
@@ -48,9 +52,13 @@ export function RemovedConnections({ git, azure, canShare }: { git: GitStorage; 
       } else text += canShare ? ' only (connect Git storage with a token that can save to share it again)' : ' only (someone who may change the stream mapping can share it again)'
       text += restored.noPat.length ? '. Its server has no PAT here yet: add it in Connections, then Fetch.' : '; fetching it now.'
       if (!restored.noPat.length) void azure.fetchConnection(row.view.id)
-      setRows((now) => (now ?? []).filter((entry) => entry.view.id !== row.view.id))
+      leave()
       setResult({ tone: restored.noPat.length ? 'warning' : 'success', text })
-    } catch (failure) { setResult({ tone: 'error', text: `“${name}” could not be restored: ${failure instanceof Error ? failure.message : String(failure)}` }) }
+    } catch (failure) {
+      const reason = failure instanceof Error ? failure.message : String(failure)
+      if (back) { leave(); setResult({ tone: 'warning', text: `“${name}” is back here, but it was not saved to Git: ${reason}. ${isOtherView(row.view) ? 'It goes into your Other views at the next start that can save.' : 'Save the stream mapping to Git in Admin → Streams to share it again.'}` }) }
+      else setResult({ tone: 'error', text: `“${name}” could not be restored: ${reason}` })
+    }
     finally { setBusy(false) }
   }
 

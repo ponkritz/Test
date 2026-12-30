@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import { autoReloadAllowed, freshLoadUrl, isStaleBuildError } from '../appUpdate'
+import { autoReloadAllowed, isStaleBuildError, loadFresh } from '../appUpdate'
 
 // A render error that reaches the top does not leave a blank window: the app shows what failed and a way back. Data stays
 // where it is (IndexedDB, Git); reloading retries with the same data, so the message names the view to check.
@@ -13,7 +13,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; page?: boole
     // UPD-10: the new version is loaded at once, without a click — once a minute at most (kept for this tab), so a
     // server that still lacks the code shows the message below instead of reloading again and again.
     if (!isStaleBuildError(error)) return
-    if (autoReloadAllowed()) window.location.assign(freshLoadUrl(window.location.href))
+    if (autoReloadAllowed()) loadFresh()
     else this.setState({ stuck: true })
   }
   componentDidUpdate(before: { resetKey?: string }) { if (this.state.error && before.resetKey !== this.props.resetKey) this.setState({ error: null, stuck: false }) }
@@ -23,7 +23,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; page?: boole
     // Load the new version (a fresh address, not the browser's cached page, which would ask for the old code again).
     if (isStaleBuildError(this.state.error)) return <main className="content"><h1>I&amp;D Quality Demand Planning</h1>
       <div className="notice info" role="status"><p><strong>Loading the new version…</strong></p>
-        {this.state.stuck && <p>It did not load: the server does not have it yet. <button type="button" className="text-button" onClick={() => window.location.assign(freshLoadUrl(window.location.href))}>Try again</button></p>}
+        {this.state.stuck && <p>It did not load: the server does not have it yet. <button type="button" className="text-button" onClick={() => loadFresh()}>Try again</button></p>}
       </div>
     </main>
     if (this.props.page) return <div className="notice error" role="alert"><p><strong>This page could not be drawn.</strong> {this.state.error.message}</p>

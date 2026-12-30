@@ -472,7 +472,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
         saves={{ profiles: savePeopleProfiles, roles: saveRoles, person: savePerson, defaultJoined: setDefaultJoined, link: linkPeopleProfile }}
         linkTargets={names.filter((name) => !profileOf(name, capacity)?.joinedOn).map((name) => ({ name, profile: profileOf(name, capacity) }))} />,
       // CON-134 (AR-011): Role rights with "Access for emails not in Azure DevOps".
-      rights: <AccessPanel access={access} git={git} people={people} accessOnly={accessOnly} blocked={saveBlocked(saveState, false)} />,
+      rights: <AccessPanel access={access} git={git} people={people} accessOnly={accessOnly} teamLoading={Boolean(teamKey) && team?.key !== teamKey} blocked={saveBlocked(saveState, false)} />,
       // PAL-08…PAL-10: the Change log (managers only, PAL-06); Fill the log from Git history… for the Tool Owner.
       log: canSeeLog ? <ChangeLogPanel log={peopleLog} git={git} fill={{ show: access.canManageStreams, blocked: saveBlocked(saveState, false) }} /> : null,
     } as Record<string, ReactNode>,

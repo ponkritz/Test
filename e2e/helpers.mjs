@@ -125,19 +125,22 @@ export async function openPage(app, { width = 1300, height = 1000, guide = false
       if (emails.size) localStorage.setItem('demand-planning-risk-asked-v1', JSON.stringify({ schema: 1, people: Object.fromEntries([...emails].map((email) => [email, month])) }))
     } catch { /* the scenario answers the question itself */ }
   })
+  // CI-12: E2E_CPU_SLOWDOWN=4 runs every page of the scenario on a CPU four times slower (Chromium's own throttling), as on
+  // a busy laptop, so a step that only works because the app happens to be fast (a race) fails here rather than for a user.
+  const slowdown = Number(process.env.E2E_CPU_SLOWDOWN ?? 1)
+  if (slowdown > 1) {
+    const open = context.newPage.bind(context)
+    context.newPage = async () => { const page = await open(); await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slowdown }); return page }
+  }
   const page = await context.newPage()
   page.on('pageerror', (error) => errors.push(error.message))
   if (loadFromGit) {
     const forced = page.getByRole('dialog', { name: 'Load latest Release Details' })
     await page.addLocatorHandler(forced, async () => { await forced.getByRole('button', { name: /^(Load latest Release Details|Retry)$/ }).click(); await forced.waitFor({ state: 'detached' }) })
   }
-  // CI-12: E2E_CPU_SLOWDOWN=4 runs the page on a CPU four times slower (Chromium's own throttling), as on a busy
-  // laptop, so a step that only works because the app happens to be fast (a race) fails here rather than for a user.
-  const slowdown = Number(process.env.E2E_CPU_SLOWDOWN ?? 1)
-  if (slowdown > 1) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slowdown })
   if (routes) await routes(context)
   await page.goto(app.url)
-  await page.locator('.sidebar nav').waitFor()
+  await page.locator('.sidebar nav').waitFor({ state: 'attached' })
   return { page, context, errors }
 }
 
@@ -250,7 +253,7 @@ export async function peopleSource(page) {
 // demand, NFR-08) also closes the list: the list is opened again and the box set to the state wanted, never toggled twice.
 export async function toggleFilter(page, label, option) {
   const button = page.getByRole('button', { name: new RegExp(`^${label}: `) })
-  const list = page.getByRole('listbox', { name: label, exact: true })
+  const list = page.getByRole('group', { name: label, exact: true })
   const box = list.getByRole('checkbox', { name: option, exact: true })
   await button.click()
   const want = !(await box.isChecked())

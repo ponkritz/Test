@@ -50,7 +50,7 @@ test('TC-IMP-01: Record Improvement on Home — a scope for improvement with a F
   await dialog.getByRole('textbox', { name: 'Improvement 1: title' }).fill('Review checklists earlier in the sprint')
   await dialog.getByRole('textbox', { name: 'Improvement 1: description' }).fill('Findings arrive in the last days; a first pass in week one would spread the work.')
   await dialog.getByRole('button', { name: 'Improvement 1: Features: None' }).click()
-  const features = dialog.getByRole('listbox', { name: 'Improvement 1: Features' })
+  const features = dialog.getByRole('group', { name: 'Improvement 1: Features' })
   assert.deepEqual((await features.locator('label').allInnerTexts()).map((line) => line.trim()), ['#205 Lab rig upgrade', '#207 Sample tracking labels', '#206 Fixture library refresh'])
   await features.getByLabel('#207 Sample tracking labels').check()
   await page.keyboard.press('Escape')

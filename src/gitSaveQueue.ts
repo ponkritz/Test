@@ -82,6 +82,7 @@ export type Merge = (base: string | null, mine: string, theirs: string, mineLate
 // Historical hours (history-hours.json): rows by person, month, Feature, Epic, stream, activity, type and tag; the
 // people and stream → Epic choices by name; the import details (cut-off, source, sheet, who and when) as one entry.
 // Rows from the resulting cut-off month on are left out, as at an import.
+const maxHistoryRows = 20000
 const historyRowKey = (row: Json) => ['person', 'month', 'featureId', 'epicId', 'stream', 'activity', 'type', 'tag'].map((field) => String(row[field] ?? '')).join('\u0001')
 export const mergeHistoryText: Merge = (baseText, mineText, theirsText, mineLater) => {
   const base = parseObject(baseText), mine = parseObject(mineText), theirs = parseObject(theirsText)
@@ -89,7 +90,8 @@ export const mergeHistoryText: Merge = (baseText, mineText, theirsText, mineLate
   const fields = ['cutoff', 'source', 'sheet', 'importedAt', 'importedBy']
   const head = merge3(pick(base, fields), pick(mine, fields), pick(theirs, fields), mineLater) ?? pick(mine, fields) ?? {}
   const cutoff = String(head.cutoff ?? mine.cutoff)
-  const rows = Object.values(mergeKeyed(base ? byKey(list(base.rows), historyRowKey) : null, byKey(list(mine.rows), historyRowKey), byKey(list(theirs.rows), historyRowKey), mineLater)).filter((row) => String(record(row).month) < cutoff).slice(0, 20000)
+  const rows = Object.values(mergeKeyed(base ? byKey(list(base.rows), historyRowKey) : null, byKey(list(mine.rows), historyRowKey), byKey(list(theirs.rows), historyRowKey), mineLater)).filter((row) => String(record(row).month) < cutoff)
+  if (rows.length > maxHistoryRows) throw new Error(`The history in Git and your import are ${rows.length} rows together; one file holds at most ${maxHistoryRows}. Nothing was written. Import fewer months.`)
   const streamEpics = mergeKeyed(base ? record(base.streamEpics) : null, record(mine.streamEpics), record(theirs.streamEpics), mineLater)
   const people = mergeKeyed(base ? record(base.people) : null, record(mine.people), record(theirs.people), mineLater)
   return `${JSON.stringify({ schema: mine.schema, kind: mine.kind, ...head, rows, streamEpics, people })}\n`

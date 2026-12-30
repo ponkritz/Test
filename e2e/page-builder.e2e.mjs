@@ -56,7 +56,7 @@ function roles(role) {
 // PGB-18: co-owners are ticked in the list (type to filter), not typed.
 async function pickOwners(dialog, label, emails) {
   await dialog.getByRole('button', { name: new RegExp(`^${label.replace(/[()]/g, '\\$&')}:`) }).click()
-  const list = dialog.getByRole('listbox', { name: label })
+  const list = dialog.getByRole('group', { name: label })
   for (const email of emails) {
     await list.getByLabel(`Filter ${label}`).fill(email.split('@')[0])
     await list.getByRole('checkbox', { name: email }).check()
@@ -315,7 +315,7 @@ test('TC-PGB-13: two pages with the same name in Git (saved at the same time) ar
   // PGR-10: the first of the page's owners is its Owner, the others its Co-owners.
   assert.equal(await edit.getByRole('combobox', { name: 'Owner' }).inputValue(), 'first.owner@example.com — not in Azure DevOps')
   await edit.getByRole('button', { name: /^Co-owners:/ }).click()
-  const list = edit.getByRole('listbox', { name: 'Co-owners' })
+  const list = edit.getByRole('group', { name: 'Co-owners' })
   assert.equal(await list.getByRole('checkbox', { name: 'old.owner@example.com — not in Azure DevOps' }).isChecked(), true)
   assert.equal(await list.getByRole('checkbox', { name: lead }).isChecked(), false)
   await list.getByLabel('Filter Co-owners').fill('auditor')
@@ -369,7 +369,7 @@ test('TC-PGB-16: the co-owner list offers the Azure DevOps team members read at 
     return edit
   }
   const edit = await pick()
-  const list = edit.getByRole('listbox', { name: 'Co-owners' })
+  const list = edit.getByRole('group', { name: 'Co-owners' })
   await list.getByRole('checkbox', { name: 'Rita Gomez (rita.gomez@example.com)' }).waitFor()
   assert.equal(await list.getByRole('checkbox', { name: 'Omar Haddad (omar.haddad@example.com)' }).count(), 1, 'a team member without fetched work is offered')
   assert.equal(await list.getByRole('checkbox', { name: /QA Group/ }).count(), 0, 'groups are not people')
@@ -381,10 +381,10 @@ test('TC-PGB-16: the co-owner list offers the Azure DevOps team members read at 
   await navigate(page, 'Home')
   await navigate(page, 'Pages & reports')
   const again = await pick()
-  await again.getByRole('listbox', { name: 'Co-owners' }).getByRole('checkbox', { name: 'Rita Gomez (rita.gomez@example.com)' }).waitFor()
+  await again.getByRole('group', { name: 'Co-owners' }).getByRole('checkbox', { name: 'Rita Gomez (rita.gomez@example.com)' }).waitFor()
   assert.equal(teamReads, 1, 'read once for the session')
   await page.keyboard.press('Escape')
-  await again.getByRole('listbox').waitFor({ state: 'hidden' })
+  await again.getByRole('group', { name: 'Co-owners' }).waitFor({ state: 'hidden' })
   await again.getByRole('button', { name: 'Cancel' }).click()
   assert.deepEqual(errors.filter((entry) => !/401|Unauthorized/.test(entry)), [])
   await context.close()

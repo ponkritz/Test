@@ -128,7 +128,7 @@ export function MyWorkPage({ azure, store, my, month: headerMonth, onOpenActivit
   return <Page actions={settingsGear ?? undefined} bar={<section className="me-bar">
       <div><span className="eyebrow">WORK ASSIGNED TO</span><strong>{my.me.name ?? my.me.email ?? 'Not set'}</strong>{my.me.email && <small>{my.me.email}</small>}</div>
     </section>}>
-    {!my.known ? <EmptyState title="Who are you in Azure DevOps?" detail="Set the Feature creator email on your Time Writing connection, or choose your name with Person at the top right." />
+    {!my.known ? <EmptyState title="Who are you in Azure DevOps?" detail="Set your work email in My settings, or choose your name with Person at the top right." />
       : <>
         <Metrics>
           <Metric label="Pending work" value={pending.length} hint="New or active items assigned to you" />

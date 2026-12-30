@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { applyEdits, savePersonalViews, type ViewEdit } from './personalViewSave'
+import { applyEdits, changedSince, savePersonalViews, type ViewEdit } from './personalViewSave'
 import type { Role } from './access'
 import { parseRoleHome, roleHomeKey, rolePins, ownCardsKey, parseOwnCards, type RoleHome } from './roleHome'
 import { emptyViews, menuIsOwn, parseViews, withDefaultEntries, personalViewsPath, serializeViews, viewsDefaultsPath, withDefaults, type MenuLayout, type PersonalViews, type SectionLayout } from './personalViews'
@@ -10,11 +10,15 @@ import { isPageFilter, remembersPages, saveVisitFilter, visitFilters } from './p
 // Git), and in Git per person a moment after the last change, read back at start on any computer. The admin's
 // defaults apply to every page a person has not changed.
 const cacheKey = (email: string) => `demand-planning-views-v1:${email || 'local'}`
+// The views as they were before the changes that are not in Git yet; there only while such changes wait.
+const waitingKey = (email: string) => `${cacheKey(email)}:unsaved`
+const waiting = (email: string) => { try { return localStorage.getItem(waitingKey(email)) } catch { return null } }
 const read = (key: string) => { try { return parseViews(localStorage.getItem(key)) } catch { return emptyViews() } }
 const write = (key: string, views: PersonalViews) => { try { localStorage.setItem(key, serializeViews(views)) } catch { /* Git keeps it */ } }
 
 // roles: the person's access roles (their default pins, NAV-110); asRole: View as a role shows the role's defaults, not my menu.
-export function usePersonalViews(git: GitStorage, myEmail: string, roles: readonly Role[] = [], asRole = false) {
+// viewing: View as is on — a change shows until it ends and is kept nowhere.
+export function usePersonalViews(git: GitStorage, myEmail: string, roles: readonly Role[] = [], asRole = false, viewing = false) {
   const email = personalViewsPath(myEmail) ? myEmail.trim().toLowerCase() : ''
   const [mine, setMine] = useState<PersonalViews>(() => read(cacheKey(email)))
   const [defaults, setDefaults] = useState<PersonalViews>(() => read(cacheKey('defaults')))
@@ -36,7 +40,7 @@ export function usePersonalViews(git: GitStorage, myEmail: string, roles: readon
     const own = read(cacheKey(email))
     setMine(own); latest.current = own; sha.current = null; edits.current = []; person.current = email
     if (timer.current) { clearTimeout(timer.current); timer.current = null }
-  }, [email])
+  }, [email, viewing])
   useEffect(() => {
     if (!connected) return
     let active = true
@@ -48,11 +52,14 @@ export function usePersonalViews(git: GitStorage, myEmail: string, roles: readon
         const own = await readPersonalViews(email)
         if (!active) return
         sha.current = own.sha
+        // Changes of the last visit that never reached Git are made again and saved.
+        const before = viewing || edits.current.length ? null : waiting(email), kept = before ? changedSince(parseViews(before), read(cacheKey(email))) : null
+        if (kept) { edits.current = [kept]; timer.current ??= setTimeout(() => { timer.current = null; void push.current() }, 1500) }
         if (own.text != null) { const parsed = applyEdits(parseViews(own.text), edits.current); setMine(parsed); latest.current = parsed; write(cacheKey(email), parsed) }
       } catch (failure) { if (active) setNote(`Your views were not read from Git: ${failure instanceof Error ? failure.message : String(failure)}`) }
     })()
     return () => { active = false }
-  }, [connected, email, readPersonalViews, readViewsDefaults, reads])
+  }, [connected, email, readPersonalViews, readViewsDefaults, reads, viewing])
 
   const pushToGit = async () => {
     const made = edits.current
@@ -65,6 +72,7 @@ export function usePersonalViews(git: GitStorage, myEmail: string, roles: readon
       // What someone changed on another computer meanwhile, with the changes made here since this save started.
       const next = applyEdits(saved.views, edits.current)
       latest.current = next; setMine(next); write(cacheKey(email), next)
+      if (!edits.current.length) try { localStorage.removeItem(waitingKey(email)) } catch { /* nothing kept */ }
     } catch (failure) {
       if (person.current !== email) return
       edits.current = [...made, ...edits.current]
@@ -75,6 +83,8 @@ export function usePersonalViews(git: GitStorage, myEmail: string, roles: readon
   useEffect(() => { push.current = pushToGit })
   const change = (edit: ViewEdit) => {
     const next = edit(latest.current)
+    if (viewing) { latest.current = next; setMine(next); return }
+    if (email && waiting(email) == null) try { localStorage.setItem(waitingKey(email), serializeViews(latest.current)) } catch { /* saved in a moment */ }
     latest.current = next; setMine(next); write(cacheKey(email), next)
     edits.current = [...edits.current, edit]
     if (timer.current) clearTimeout(timer.current)
@@ -101,7 +111,7 @@ export function usePersonalViews(git: GitStorage, myEmail: string, roles: readon
     reload: () => { if (!timer.current) setReads((count) => count + 1) },
     sections: (page: string): SectionLayout | undefined => views.sections[page],
     setSections: (page: string, layout: SectionLayout) => change((current) => ({ ...current, sections: { ...current.sections, [page]: layout } })),
-    // MYD-23: the shared default of a page's sections only (View as shows it, never the viewed person's own layout).
+    // MYD-23: the shared default of a page's sections only (My dashboard shows it in View as, never the viewed person's own layout).
     defaultSections: (page: string): SectionLayout | undefined => defaults.sections[page],
     resetSections: (page: string) => change((current) => { const sections = { ...current.sections }; delete sections[page]; return { ...current, sections } }),
     menu: views.menu,

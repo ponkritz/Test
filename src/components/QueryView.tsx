@@ -8,7 +8,8 @@ import { MultiSelect } from './MultiSelect'
 // A field's value for sorting and export: dates as they are (exported as date-times), numbers as numbers, the rest as shown.
 const exportValue = (value: ReturnType<typeof cellValue>) => typeof value === 'number' || (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value)) ? value : formatCell(value)
 import { DataTable, type DataColumn } from './DataTable'
-import { readLayout, saveLayout, compareCells } from '../tableDefaults'
+import { compareCells } from '../tableDefaults'
+import { readOwnView, writeOwnView } from '../tableViews'
 import { useFormulaColumns } from './FormulaColumns'
 import type { RawColumn } from '../tableFormulas'
 import { useTableDefaults } from './tableDesign'
@@ -31,7 +32,7 @@ export function QueryView({ name, items, columns, orderBy = [], unresolved = [],
   const base = columns?.length ? columns : defaultViewColumns.map((ref): QueryColumn => ({ ref, name: columnName(ref) }))
   const all: QueryColumn[] = queryOnly ? base : withReleaseColumns(base, items, (ref) => ({ ref, name: columnName(ref) }))
   // The column choice and order kept before the table default (per view) carry over once to the table's own layout.
-  useState(() => { const id = `query:${name}`, current = readLayout(id); if (current.order || current.hidden) return; try { const list = (key: string) => { const saved = JSON.parse(localStorage.getItem(key) ?? '[]'); return Array.isArray(saved) ? saved.filter((ref): ref is string => typeof ref === 'string') : [] }; const hidden = list(hiddenColumnsKey(name)), order = list(columnOrderKey(name)); if (hidden.length || order.length) saveLayout(id, { ...current, ...(hidden.length ? { hidden } : {}), ...(order.length ? { order } : {}) }) } catch { /* nothing to carry over */ } })
+  useState(() => { const id = `query:${name}`, current = readOwnView(id); if (current?.order || current?.hidden) return; try { const list = (key: string) => { const saved = JSON.parse(localStorage.getItem(key) ?? '[]'); return Array.isArray(saved) ? saved.filter((ref): ref is string => typeof ref === 'string') : [] }; const hidden = list(hiddenColumnsKey(name)), order = list(columnOrderKey(name)); if (hidden.length || order.length) writeOwnView(id, { ...current, ...(hidden.length ? { hidden } : {}), ...(order.length ? { order } : {}) }); localStorage.removeItem(hiddenColumnsKey(name)); localStorage.removeItem(columnOrderKey(name)) } catch { /* nothing to carry over */ } })
   const [search, setSearch] = useState('')
   const [states, setStates] = useState<string[]>([])
   const [types, setTypes] = useState<string[]>([])

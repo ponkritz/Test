@@ -171,7 +171,7 @@ test('TC-PIR-16: the Feature’s assignee writes its review — prefilled, previ
   await page.locator('.pir-table tr[data-row-key="example/project/205"]').waitFor()
   // PIR-16: the Assigned to filter and the search over the columns shown.
   await page.getByRole('button', { name: /^Assigned to:/ }).click()
-  await page.getByRole('listbox', { name: 'Assigned to' }).getByRole('checkbox', { name: 'Ben Okafor', exact: true }).check()
+  await page.getByRole('group', { name: 'Assigned to' }).getByRole('checkbox', { name: 'Ben Okafor', exact: true }).check()
   await page.locator('.pir-table tr[data-row-key="example/project/201"]').waitFor({ state: 'detached' })
   assert.deepEqual(await rowKeys(page), ['example/project/202'])
   await page.keyboard.press('Escape')
@@ -252,7 +252,7 @@ test('TC-PIR-16: the Feature’s assignee writes its review — prefilled, previ
   assert.equal(await cell(page, 'example/project/201', 'Reviewed PI'), 'PI 2026.4', 'PIR-28: from the headings')
   // PIR-15: the Review mode filter.
   await page.getByRole('button', { name: /^Review mode:/ }).click()
-  await page.getByRole('listbox', { name: 'Review mode' }).getByRole('checkbox', { name: 'Discuss during Meeting', exact: true }).check()
+  await page.getByRole('group', { name: 'Review mode' }).getByRole('checkbox', { name: 'Discuss during Meeting', exact: true }).check()
   await page.locator('.pir-table tr[data-row-key="example/project/205"]').waitFor({ state: 'detached' })
   assert.deepEqual(await rowKeys(page), ['example/project/201'])
   await page.keyboard.press('Escape')
@@ -311,7 +311,7 @@ test('TC-PIR-289: My PI Review filters my Features by State — only the ticked 
   assert.equal(await stateButton.getAttribute('aria-label'), 'State: All')
   assert.equal(await page.getByRole('button', { name: 'Reset filters' }).isDisabled(), true)
   await stateButton.click()
-  const list = page.getByRole('listbox', { name: 'State' })
+  const list = page.getByRole('group', { name: 'State' })
   assert.deepEqual(await list.locator('.multi-option').allInnerTexts(), ['Active', 'Resolved'], 'Ben’s Feature and the other PI’s are not listed')
   await list.getByRole('checkbox', { name: 'Resolved' }).check()
   await page.waitForFunction(() => [...document.querySelectorAll('.pir-table tbody tr td:nth-child(2)')].map((cell) => cell.textContent).join() === '205')
@@ -579,7 +579,7 @@ test('TC-PIR-290: My PI Review filters my Features by the review column — Not 
   assert.equal(await reviewButton.getAttribute('aria-label'), 'My review: All')
   assert.equal(await page.getByRole('button', { name: 'Reset filters' }).isDisabled(), true)
   await reviewButton.click()
-  const list = page.getByRole('listbox', { name: 'My review' })
+  const list = page.getByRole('group', { name: 'My review' })
   assert.deepEqual(await list.locator('.multi-option').allInnerTexts(), ['Reviewed', 'Not reviewed', 'Not reviewed — review for another PI'], 'the statuses present, in a fixed order')
   await list.getByRole('checkbox', { name: 'Not reviewed', exact: true }).check()
   await page.waitForFunction(() => [...document.querySelectorAll('.pir-table tbody tr td:nth-child(2)')].map((cell) => cell.textContent).join() === '304')
@@ -636,7 +636,7 @@ test('TC-PIR-291: My PI Review’s top — a short intro, the My Epics switch at
   if (mprShots) {
     mkdirSync(mprShots, { recursive: true }); await page.emulateMedia({ colorScheme: 'light' })
     await page.locator('.pir-filters .multi-select', { hasText: 'My review' }).locator('.multi-button').click()
-    const list = page.getByRole('listbox', { name: 'My review' })
+    const list = page.getByRole('group', { name: 'My review' })
     await list.waitFor()
     const boxes = [await page.locator('.page-toolbar').boundingBox(), await page.locator('.pir-filters').boundingBox(), await list.boundingBox()]
     const y = Math.max(0, Math.min(...boxes.map((box) => box.y)) - 12)

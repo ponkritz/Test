@@ -53,7 +53,7 @@ export function GitSyncBar({ git, onOpenSettings }: { git: GitStorage; onOpenSet
   const failed = git.status === 'error' && git.dirty && !git.readOnly && !git.isSample && git.saveParts().canSave
   if ((git.status === 'error' && !failed) || git.status === 'conflict') return <Notice tone="error" className="git-bar">{git.message} <button type="button" className="text-button" onClick={() => void confirmReplace(git.dirty, git.status === 'conflict').then((yes) => { if (yes) void git.load() })}>Load latest from Git</button></Notice>
   if (git.readOnly) return <Notice tone="info" className="git-bar">View only: your Git token can read but not save, so the mapping and the capacity settings are shown as in Git. Ask a People Manager (or anyone with write access) to change them.</Notice>
-  if (git.isSample && (git.dirty || git.status === 'empty')) return <Notice tone="warning" className="git-bar">Synthetic sample data is loaded: changes stay in this browser and are not saved to Git.</Notice>
+  if (git.isSample) return <Notice tone="warning" className="git-bar">Synthetic sample data is loaded: changes stay in this browser and are not saved to Git.</Notice>
   // GIT-69: changes to parts the person has no right to are left out of the save, and named.
   const { canSave, leftOut } = git.saveParts()
   const left = leftOut.length > 0 && <>Left out of Save to Git, because you do not have the right to change them: {leftOut.join(', ')}. </>
@@ -61,7 +61,7 @@ export function GitSyncBar({ git, onOpenSettings }: { git: GitStorage; onOpenSet
   if (git.dirty || git.status === 'empty') return <>{failed && <Notice tone="error" className="git-bar">{git.message} <button type="button" className="text-button" onClick={() => loadLatest(git)}>Load latest from Git</button></Notice>}<form className="git-bar git-bar-dirty" onSubmit={(event) => { event.preventDefault(); void git.save(commit).then((ok) => { if (ok) setCommit('') }) }}>
     <span><strong>Unsaved changes</strong> — not yet in Git</span>
     <input aria-label="Change description" value={commit} onChange={(event) => setCommit(event.target.value)} placeholder="Describe the change (e.g. Clinical Platform v3.1: 2 assets scoped in)" />
-    <button className="primary" disabled={git.status === 'saving'}>{git.status === 'saving' ? 'Saving…' : 'Save to Git'}</button>
+    <button className="primary" disabled={git.status === 'saving' || git.status === 'loading'} title={git.status === 'loading' ? 'Wait until the data is loaded from Git' : undefined}>{git.status === 'saving' ? 'Saving…' : git.status === 'loading' ? 'Loading from Git…' : 'Save to Git'}</button>
     {left && <small>{left}</small>}
   </form></>
   return <p className="git-bar git-bar-synced"><Pill tone={tone[git.status]}>{label[git.status]}</Pill> {git.status === 'loading' ? git.message : <>Saved in Git · <a href={git.history} target="_blank" rel="noreferrer">history</a></>}</p>

@@ -107,6 +107,7 @@ test('DOC-15, CI-11: the release entry names the author, never an email; the Ver
   assert.deepEqual([newest.author, newest.pr, oldest.author, oldest.pr], ['Ana Costa, Ben J. Ode', 6, undefined, 3])
   const direct = versionReleases(versionHistory(withEntry('# Release notes\n', '1.0.0', '2026-12-01', [{ body: '- Pushed.', author: 'Ana Costa' }])))[0]
   assert.deepEqual([direct.author, direct.pr, direct.changes.length], ['Ana Costa', undefined, 1])
+  assert.equal(versionReleases([{ version: '1.0.0', kind: 'A', line: 'x' }, { version: '0.9.0', kind: 'A', line: 'y' }, { version: '1.0.0', kind: 'B', line: 'z' }]).length, 2, 'one row per version, also when its entries are apart')
   const all = versionReleases(versionHistory(read('docs/RELEASE-NOTES.md')))
   const real = all.slice(all.findIndex((row) => row.version === 'v22.23.2' || row.version === '22.23.2')).filter((row) => row.pr)
   assert.ok(real.length > 400)

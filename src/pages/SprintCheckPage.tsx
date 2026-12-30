@@ -177,7 +177,7 @@ export function SprintCheckPage({ azure, store, my }: { azure: AzureWorkspace; s
     <section className="me-bar">
       <div><span className="eyebrow">WORK ASSIGNED TO</span><strong>{my.me.name ?? my.me.email ?? 'Not set'}</strong>{my.me.email && <small>{my.me.email}</small>}</div>
     </section>
-    {!my.known ? <EmptyState title="Who are you in Azure DevOps?" detail="Set the Feature creator email on your Time Writing connection, or choose your name with Person at the top right." />
+    {!my.known ? <EmptyState title="Who are you in Azure DevOps?" detail="Set your work email in My settings, or choose your name with Person at the top right." />
       : <>
         {blocked && <Notice tone="warning">{blocked}</Notice>}
         {log.map((entry, index) => <Notice key={index} tone={entry.tone}>{entry.text}</Notice>)}

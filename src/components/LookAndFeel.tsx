@@ -45,7 +45,7 @@ export function ThemePanel({ desktop }: { desktop: boolean }) {
 }
 
 export function StartViewPanel({ startView, onStartView, onCustomizeMenu }: { startView: StartView; onStartView: (view: StartView) => void; onCustomizeMenu: () => void }) {
-  return <Panel className="connection-panel look-panel" eyebrow="LOOK & FEEL" title="Start view and menu" info="Tiles: starts on Home, menu hidden. Classic: starts on My dashboard with the menu.">
+  return <Panel className="connection-panel look-panel" eyebrow="LOOK & FEEL" title="Start view and menu" info="Tiles: the app starts on Home. Classic: it starts on My dashboard. Both show the menu.">
     <div className="segmented" role="radiogroup" aria-label="Start view">{(['tiles', 'classic'] as const).map((value) => <button key={value} type="button" role="radio" aria-checked={startView === value} className={startView === value ? 'active' : ''} onClick={() => onStartView(value)}>{value === 'tiles' ? 'Tiles (Home)' : 'Classic (My dashboard)'}</button>)}</div>
     <div className="button-row"><button type="button" className="ghost" onClick={onCustomizeMenu}>Customize menu…</button></div>
   </Panel>

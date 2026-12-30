@@ -242,7 +242,7 @@ body:has(.modal-backdrop){overflow:hidden}
 /* Documentation page */
 .docs-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
 .docs-layout:not(:has(.docs-toc)){grid-template-columns:minmax(0,1fr)}
-.docs-toc{position:sticky;top:76px;max-height:calc(100vh - 96px - var(--app-footer-h,52px));overflow:auto;padding:4px 0}
+.docs-toc{position:sticky;top:calc(var(--topbar-h,64px) + 12px);max-height:calc(100vh - 96px - var(--app-footer-h,52px));overflow:auto;padding:4px 0}
 .docs-toc ul{list-style:none;margin:6px 0 0;padding:0}
 .docs-toc li a{display:block;padding:5px 8px;border-radius:6px;color:var(--text-2);font-size:13px;line-height:1.35;text-decoration:none}
 .docs-toc li a:hover{background:var(--surface-2);color:var(--text)}
@@ -268,11 +268,11 @@ body:has(.modal-backdrop){overflow:hidden}
 .markdown-table table{min-width:0;width:100%}
 .markdown-table th,.markdown-table td{vertical-align:top;text-align:left;font-size:13px;line-height:1.45}
 /* SET-80: the parts of PI Review → Setup, each clear of the sticky top bar when jumped to. */
-.pi-setup-part{scroll-margin-top:76px}
+.pi-setup-part{scroll-margin-top:calc(var(--topbar-h,64px) + 12px)}
 .pi-setup-part+.pi-setup-part{margin-top:18px}
 /* UI-63: the section index on the left of a page with more than 7 sections (SectionIndex). */
 .section-index-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
-.section-index{position:sticky;top:76px;max-height:calc(100vh - 96px - var(--app-footer-h,52px));overflow:auto;padding:4px 0;display:flex;flex-direction:column;gap:6px}
+.section-index{position:sticky;top:calc(var(--topbar-h,64px) + 12px);max-height:calc(100vh - 96px - var(--app-footer-h,52px));overflow:auto;padding:4px 0;display:flex;flex-direction:column;gap:6px}
 .section-index .search{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
 .section-index ul{list-style:none;margin:2px 0 4px;padding:0}
 .section-index button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:6px;padding:5px 8px;font-size:13px;line-height:1.35;color:var(--text-2);cursor:pointer}

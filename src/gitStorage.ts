@@ -119,7 +119,7 @@ export const serverErrorStatuses = [500, 502, 503, 504]
 // GIT-27: no answer at all — the browser's own network error ("Failed to fetch" in Chrome and Edge, "NetworkError when
 // attempting to fetch resource." in Firefox, "Load failed" in Safari): offline, DNS, a VPN or proxy, a firewall, or an
 // answer the browser had to drop (a gateway error without the CORS headers).
-export const isNetworkFailure = (error: unknown) => error instanceof TypeError || isGitTimeout(error) || /failed to fetch|networkerror|load failed|network ?error|network request failed/i.test(error instanceof Error ? error.message : String(error ?? ''))
+export const isNetworkFailure = (error: unknown) => isGitTimeout(error) || /failed to fetch|fetch failed|networkerror|load failed|network ?error|network request failed|network connection|internet connection|error loading|^terminated$/i.test(error instanceof Error ? error.message : String(error ?? ''))
 // GIT-46: a GitHub request that has not answered within gitRequestMs is given up (the browser's AbortSignal.timeout), so
 // no Save to Git or read waits for ever on a connection that hangs (a VPN or proxy that drops the answer): the failure is
 // a network failure of GIT-27 — tried once more, then said in plain words with the change kept and Retry.
@@ -136,6 +136,12 @@ export const gitFetch: Fetch = (input, init) => { gitRequests += 1; return withT
 export async function failure(response: Response, config: GitConfig, action: string): Promise<Error> {
   if (response.status === 401) return new Error('GitHub rejected the token. Create a fine-grained token with Contents: Read and write on this repository.')
   if (response.status === 403) return new Error(`GitHub refused to ${action}: the token needs Contents: Read and write on ${config.owner}/${config.repo}, or the rate limit was reached.`)
+  // 422 is also GitHub's answer to a request it cannot take (malformed, too large): only one about the version is a conflict.
+  if (response.status === 422) {
+    let said = ''
+    try { said = String(((await response.json()) as { message?: unknown }).message ?? '') } catch { /* no JSON body */ }
+    if (said && !/\bsha\b|fast.?forward|reference|does not match|no longer/i.test(said)) return new Error(`GitHub could not ${action} (HTTP 422): ${said}.`)
+  }
   if (response.status === 409 || response.status === 422) return new GitConflictError('The data file changed in Git since it was loaded here. Load the latest version, then make your change again.')
   if (response.status === 404) return new Error(`Repository ${config.owner}/${config.repo} or branch ${config.branch} was not found, or the token cannot access it.`)
   let detail = ''

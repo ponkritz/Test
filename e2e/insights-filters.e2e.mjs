@@ -83,7 +83,7 @@ async function openInsights(page) {
 // Tick options of a MultiSelect of the filter row, then close its list.
 async function tick(page, label, options) {
   await row(page).getByRole('button', { name: new RegExp(`^${label}:`) }).click()
-  const list = page.getByRole('listbox', { name: label })
+  const list = page.getByRole('group', { name: label })
   for (const option of options) await list.getByRole('checkbox', { name: option, exact: true }).check()
   await page.keyboard.press('Escape')
   await list.waitFor({ state: 'detached' })

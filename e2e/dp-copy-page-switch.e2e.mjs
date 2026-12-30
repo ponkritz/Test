@@ -110,7 +110,7 @@ test('TC-PERF-04: a copy of Digital Platform with a large Release query and boar
   }
   // The fetches' background work (saving the results, Git) is done; then each page once more, so that what is measured
   // below is leaving and coming back (NFR-12), not the first QMS-0025 match of data saved again meanwhile.
-  await page.locator('.jobs-indicator').getByText('Jobs done').waitFor()
+  await page.locator('.jobs-button').getByText('Jobs done').waitFor()
   for (const name of [dpName, shownName]) {
     await menu(name).click()
     await page.locator('.page-loading').waitFor({ state: 'detached' })

@@ -210,7 +210,7 @@ function PersonDrawer({ entry, position, onStep, onClose, names, outside, defaul
 
   async function save() {
     if (!form) return
-    const problem = formError(form)
+    const problem = formError(form, entry.name)
     if (problem) { setError(problem); return }
     const patch = profilePatch(entry, form)
     const chosen = sameRoles(form.roles, entry.roles) ? null : form.roles

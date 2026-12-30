@@ -262,7 +262,7 @@ test('TC-STR-18: the Stream mapping lists every stream with its sources and role
   const picker = dialog.getByRole('button', { name: /^Epics to match Features in: / })
   assert.equal(await picker.getAttribute('aria-label'), 'Epics to match Features in: Whole board')
   await picker.click()
-  const list = dialog.getByRole('listbox', { name: 'Epics to match Features in' })
+  const list = dialog.getByRole('group', { name: 'Epics to match Features in' })
   assert.deepEqual((await list.locator('label.multi-option').allInnerTexts()).map((label) => label.trim()), ['#4102 Clinical content', '#4101 Labeling releases'])
   await list.getByText('#4101 Labeling releases').click()
   await shot(page, 'add-stream-epic-picker')
@@ -280,7 +280,7 @@ test('TC-STR-18: the Stream mapping lists every stream with its sources and role
   await parent.getByRole('button', { name: 'Edit' }).click()
   const edit = page.getByRole('dialog', { name: 'Edit stream “Labeling”' })
   await edit.getByRole('button', { name: 'Epics to match Features in: 2 selected' }).click()
-  await edit.getByRole('listbox', { name: 'Epics to match Features in' }).getByText('#4101 Labeling releases').click()
+  await edit.getByRole('group', { name: 'Epics to match Features in' }).getByText('#4101 Labeling releases').click()
   await page.keyboard.press('Escape')
   assert.equal(await edit.getByRole('button', { name: /^Epics to match Features in: / }).getAttribute('aria-label'), 'Epics to match Features in: #5555 (not on the board now)')
   const before = writes.length

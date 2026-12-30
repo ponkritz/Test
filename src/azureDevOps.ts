@@ -2,14 +2,14 @@ import type { AzureWorkItem } from './domain'
 import { utcMonthLabel, utcToday } from './businessTime.ts'
 import { fillTitle, missingValues, reviewStoryTitle, titleValues, fieldPlaceholders, type TitleField } from './featureSetup.ts'
 import { isTimeWritingStory, planMonthStory, timeWritingMonth } from './azureInsights.ts'
-import { actualsLockedMessage, commentText, editLocks, editProblem, editableText, isAdhocTask, monthHoursLock, withAdhocTag, type EditLockRules, type WorkItemEdit } from './workItemEdit.ts'
+import { actualsLockedMessage, commentText, editLocks, editProblem, editableText, isAdhocTask, monthHoursLock, splitDoD, withAdhocTag, type EditLockRules, type WorkItemEdit } from './workItemEdit.ts'
 import { appLockRules } from './planningLock.ts'
 export type { EditLockRules } from './workItemEdit.ts'
 
 export * from './azureClient.ts'
 export * from './azureRead.ts'
 import { isFinishedState } from './workStates.ts'
-import { collectionUrl, conflictMessage, featureFieldsProblem, isAssignee, requestAzure, staleMessage, storyFieldsProblem, validHours, type AzureConfig, type AzureRequest, type AzureTransport, type FeatureInput, type StoryFields } from './azureClient.ts'
+import { collectionUrl, conflictMessage, featureFieldsProblem, isAssignee, readAllUpdates, requestAzure, staleMessage, storyFieldsProblem, validHours, type AzureConfig, type AzureRequest, type AzureTransport, type FeatureInput, type StoryFields } from './azureClient.ts'
 import { todaysIterationPairs, writableSprint, betweenSuffix, identityName, literal, mapAzureWorkItem, mergeAzureWorkItems, readAzureIterations, type AzureIteration, type RawItem } from './azureRead.ts'
 import { isGoneState, isOpenState } from './workStates.ts'
 import { dayText } from './dpMilestoneSprints.ts'
@@ -27,7 +27,8 @@ export function withFeatureDoD(dod: string, description = '', releaseClassificat
   const classification = releaseClassification === undefined ? '' : `Release Classification : ${releaseClassification.trim()}`.trimEnd()
   return [`Feature DoD: ${value}`, classification, ...lines.map((line) => line.trim()), description.trim()].filter(Boolean).join('\n\n')
 }
-const hasFeatureDoD = (description: string) => /\bDoD\b\s*:?\s*[^\s:]/i.test(description.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' '))
+// The same rule as the form that reads it back (splitDoD): the first paragraph is “Feature DoD: …” with a text.
+const hasFeatureDoD = (description: string) => Boolean(splitDoD(editableText(description)).dod)
 
 export async function createAzureFeature(config: AzureConfig, pat: string, feature: FeatureInput, transport: AzureTransport = requestAzure): Promise<AzureWorkItem> {
   if (!pat.trim()) throw new Error('Enter a Work Items (Read & Write) PAT.')
@@ -342,7 +343,7 @@ export type MonthTaskResult = { status: 'exists' | 'created'; task: AzureWorkIte
 export async function ensureMonthTask(config: AzureConfig, pat: string, featureId: number, assignee: string, monthLabel = utcMonthLabel(), transport: AzureTransport = requestAzure, adhoc = false, defaultHours?: number, rules: EditLockRules = appLockRules, completedWork?: number): Promise<MonthTaskResult> {
   if (!pat.trim()) throw new Error('Enter a Work Items (Read & Write) PAT.')
   const email = assignee.trim().toLowerCase()
-  if (!isAssignee(email)) throw new Error('Choose who the month Task is assigned to (an email), or set your Azure DevOps email (Feature creator email on the Time Writing connection).')
+  if (!isAssignee(email)) throw new Error('Choose who the month Task is assigned to (an email), or set your work email in My settings.')
   const source = await transport({ ...config, pat, operation: 'items', ids: [featureId] }) as { value?: RawItem[] }
   const raw = source.value?.find((item) => item.id === featureId)
   if (!raw || raw.fields['System.WorkItemType'] !== 'Feature') throw new Error(`#${featureId} is not an accessible Feature.`)
@@ -455,10 +456,10 @@ export function timeWritingTitlesSuspect(featureTitle: string, stories: TitleSto
   })
 }
 
-// The Feature's earlier titles, read from its Azure DevOps updates (one read: the first 200 updates).
+// The Feature's earlier titles, read from its Azure DevOps updates (200 a page).
 export async function readFormerTitles(config: AzureConfig, pat: string, featureId: number, current: string, transport: AzureTransport = requestAzure) {
-  const page = await transport({ ...config, pat, operation: 'updates', workItemId: featureId }) as { value?: { fields?: Record<string, { oldValue?: unknown; newValue?: unknown }> }[] }
-  return formerTitlesFromUpdates(Array.isArray(page?.value) ? page.value : [], current)
+  const updates = await readAllUpdates<{ fields?: Record<string, { oldValue?: unknown; newValue?: unknown }> }>((skip) => transport({ ...config, pat, operation: 'updates', workItemId: featureId, ...(skip ? { skip } : {}) }))
+  return formerTitlesFromUpdates(updates ?? [], current)
 }
 
 // BKL-36: checks a Feature's Time Writing stories and month Tasks against its title now (re-read from Azure DevOps) and
@@ -644,7 +645,7 @@ async function createChildItem(config: AzureConfig, pat: string, parent: AzureWo
   const raw = read.value?.find((item) => item.id === response.id)
   if (!raw) throw new Error(`${type} #${response.id} was created but could not be read back.`)
   const item = mapAzureWorkItem(raw, config)
-  if (item.parentId !== parent.id || item.workItemType !== type || item.title.trim() !== title || (task && adhoc && !hasAdhocTag(item.tags)) || (task && hours.originalEstimate != null && item.originalEstimate !== hours.originalEstimate) || (task && hours.completedWork != null && item.completedWork !== hours.completedWork)) throw new Error(`${type} #${response.id} was created but does not match what was requested (title, parent, ad-hoc tag or hours). Check it in Azure DevOps before retrying.`)
+  if (item.parentId !== parent.id || item.workItemType !== type || item.title.trim() !== title || item.areaPath !== parent.areaPath || (iterationPath && item.iterationPath !== iterationPath) || (task && adhoc && !hasAdhocTag(item.tags)) || (task && hours.originalEstimate != null && item.originalEstimate !== hours.originalEstimate) || (task && hours.completedWork != null && item.completedWork !== hours.completedWork)) throw new Error(`${type} #${response.id} was created but does not match what was requested (title, parent, ad-hoc tag or hours). Check it in Azure DevOps before retrying.`)
   return item
 }
 
@@ -867,7 +868,9 @@ export async function readWorkItemForEdit(config: AzureConfig, pat: string, work
   const text = (name: string) => typeof raw.fields[name] === 'string' ? raw.fields[name] as string : ''
   const number = (name: string) => typeof raw.fields[name] === 'number' ? raw.fields[name] as number : undefined
   return { item: mapAzureWorkItem(raw, config), rev: raw.rev!, description: editableText(text('System.Description')), acceptanceCriteria: editableText(text('Microsoft.VSTS.Common.AcceptanceCriteria')),
-    priority: number('Microsoft.VSTS.Common.Priority'), risk: text('Microsoft.VSTS.Common.Risk'), valueArea: text('Microsoft.VSTS.Common.ValueArea') }
+    priority: number('Microsoft.VSTS.Common.Priority'), risk: text('Microsoft.VSTS.Common.Risk'), valueArea: text('Microsoft.VSTS.Common.ValueArea'),
+    // The Description has formatting (bold, lists, links) that saving it as text removes.
+    formatted: /<(?!\/?(?:div|p|br|span)\b)[a-z]/i.test(text('System.Description')) }
 }
 // PIR-34: authorEmail — the author's unique name when it is an email (to match the viewer for Edit review…); date is the
 // comment's createdDate (an edit in Azure DevOps keeps it), edited — the comment was changed after it was written;
@@ -888,12 +891,12 @@ export const maxDiscussionComments = 1000
 type RawComment = { id?: unknown; text?: unknown; createdBy?: unknown; createdDate?: unknown; modifiedDate?: unknown; isDeleted?: unknown }
 export async function readDiscussion(config: AzureConfig, pat: string, workItemId: number, transport: AzureTransport = requestAzure, limit = maxDiscussionComments): Promise<{ comments: WorkItemComment[]; capped: boolean }> {
   const comments: WorkItemComment[] = [], seen = new Set<string>()
-  let token = '', read = 0
+  let token = '', read = 0, cut = false
   for (;;) {
     const page = await transport({ ...config, pat, operation: 'comments', workItemId, ...(token ? { continuationToken: token } : {}) }) as { comments?: RawComment[]; continuationToken?: unknown }
     if (!Array.isArray(page.comments)) throw new Error('Azure DevOps did not return the Discussion.')
     for (const comment of page.comments) {
-      if (read >= limit) break
+      if (read >= limit) { cut = true; break }
       read += 1
       if (comment.isDeleted === true || typeof comment.id !== 'number') continue
       const date = typeof comment.createdDate === 'string' ? comment.createdDate : '', authorEmail = emailOf(comment.createdBy)
@@ -902,7 +905,7 @@ export async function readDiscussion(config: AzureConfig, pat: string, workItemI
     }
     const next = typeof page.continuationToken === 'string' ? page.continuationToken : ''
     // A token seen before would read the same pages again: stop there.
-    if (!next || seen.has(next) || !page.comments.length) return { comments: newestFirst(comments), capped: false }
+    if (!next || seen.has(next) || !page.comments.length) return { comments: newestFirst(comments), capped: cut }
     if (read >= limit) return { comments: newestFirst(comments), capped: true }
     seen.add(next); token = next
   }

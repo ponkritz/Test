@@ -353,7 +353,7 @@ test('TC-TOUR-06: with data, each step points at the exact button or field it na
   await profileItem(page, 'Take the tour')
   // The element each step must outline, by its own name or text (not the whole page).
   const expected = {
-    refresh: /^Refresh from Azure$/, month: /^Month/, setup: /^Setup · \d\/3$/, profile: /^Profile \(/, add: /^＋ Add a new activity$/, hours: /Planned \(h\).*Actual \(h\)/,
+    refresh: /^Refresh from Azure$/, month: /^Month/, setup: /^Setup · \d\/3$/, profile: /^Profile \(/, add: /^＋ Add a new activity$/, hours: /^Planned hours for /,
     save: /^(Nothing to save|Save)/, filter: /^All$/, edit: /^Edit$/, close: /^Close (Feature|User Story|Task)$/, mydash: /^＋ Add block…$/,
   }
   await walk(page, { each: async (n) => {

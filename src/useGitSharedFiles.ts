@@ -19,7 +19,7 @@ import { mergeSharedListsText, sharedListsFile } from './sharedLists'
 import { mergeTableFormulasText, tableFormulasFile } from './tableFormulas'
 import { menuLayoutFile, mergeMenuLayoutText } from './menuLayout'
 import { mergeStoryHoursText, storyHoursFile } from './storyHours'
-import { mergeHistoryText, mergeViewsDefaultsText } from './gitSaveQueue'
+import { mergeHistoryText, mergeViewsDefaultsText, saveStamp } from './gitSaveQueue'
 import type { GitTracking } from './useGitTracking'
 import type { GitSaveQueue } from './useGitSaveQueue'
 
@@ -28,7 +28,7 @@ const builtinTabsFile = 'builtin-page-tabs.json'
 // BRD-09: the name only (broadcasts.ts is loaded with the banner, not with the main script, NFR-08).
 const broadcastsFile = 'broadcasts.json'
 
-type SharedFilesNeeds = Pick<GitTracking, 'trackRead' | 'trackWrite' | 'saving' | 'rememberSaved' | 'watch' | 'seenText'> & Pick<GitSaveQueue, 'queueText'> & {
+type SharedFilesNeeds = Pick<GitTracking, 'trackRead' | 'trackWrite' | 'saving' | 'rememberSaved' | 'watch' | 'seenText'> & Pick<GitSaveQueue, 'queueText' | 'queue'> & {
   isSample: boolean
   config: GitConfig | null
   token: string
@@ -38,7 +38,7 @@ type SharedFilesNeeds = Pick<GitTracking, 'trackRead' | 'trackWrite' | 'saving' 
 // Part of useGitStorage: the shared setup files next to the planning data (each read with its version and written
 // over it, or queued and merged, GIT-17), the retired files, the history and workbooks, the Monthly pack and the
 // personal files.
-export function useGitSharedFiles({ isSample, config, token, readOnly, trackRead, trackWrite, saving, rememberSaved, watch, seenText, queueText }: SharedFilesNeeds) {
+export function useGitSharedFiles({ isSample, config, token, readOnly, trackRead, trackWrite, saving, rememberSaved, watch, seenText, queueText, queue }: SharedFilesNeeds) {
   // The per-Epic Feature setup (feature-setup.json): the same rules as the access file.
   const readFeatureSetup = useCallback(async () => {
     if (!config || !token) throw new Error('Connect Git storage first.')
@@ -256,7 +256,7 @@ export function useGitSharedFiles({ isSample, config, token, readOnly, trackRead
     if (!config || !token) throw new Error('Connect Git storage first.')
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
     const path = siblingConfig(config, historyPath).path, replaced = watch.current.seen[path]
-    const removed = await saving(path, () => deleteFile(siblingConfig(config, historyPath), token, commitMessage)); rememberSaved(path, null, replaced); seenText.current[path] = null; return removed
+    const removed = await saving(path, () => queue.current.enqueue(path, saveStamp(), () => deleteFile(siblingConfig(config, historyPath), token, commitMessage))); rememberSaved(path, null, replaced); seenText.current[path] = null; return removed
   }
   // The Monthly pack: its shared setup (monthly-pack-setup.json) and a month's text (monthly-pack/<YYYY-MM>.json),
   // read and saved like the shared Feature setup.

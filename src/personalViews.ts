@@ -17,7 +17,7 @@ export function personalViewsPath(email: string) {
 }
 
 const ids = (value: unknown, max = 200) => Array.isArray(value) ? [...new Set(value.filter((entry): entry is string => typeof entry === 'string' && /^[\w:.-]{1,80}$/.test(entry)))].slice(0, max) : []
-const keyOk = (key: string) => /^[\w:.-]{1,80}$/.test(key)
+const keyOk = (key: string) => /^[\w:.-]{1,80}$/.test(key) && !['__proto__', 'constructor', 'prototype'].includes(key)
 // A filter is kept as plain JSON of limited size; each page checks its own shape when it reads it.
 const plain = (value: unknown) => { try { const text = JSON.stringify(value); return text != null && text.length <= 20000 ? JSON.parse(text) as unknown : undefined } catch { return undefined } }
 

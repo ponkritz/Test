@@ -364,6 +364,8 @@ export function explainAccess(policy: AccessPolicy | null, email: string, key: P
 // CON-104: a person's roles set as a whole — any number of them, kept in the matrix's order; none removes the person
 // (the default role then applies). Never one role in place of the others.
 export function withMemberRoles(policy: AccessPolicy, email: string, chosen: readonly Role[]): AccessPolicy {
+  // serializeAccess keeps only what isEmail accepts: refused here, so no save says it stored what the file leaves out.
+  if (chosen.length && !isEmail(email)) throw new Error(`Roles can only be given to a full work email (name@company.com), not to “${email.trim()}”.`)
   const next = structuredClone(policy)
   const ordered = roles.filter((role) => chosen.includes(role))
   if (ordered.length) next.members[normalEmail(email)] = ordered; else delete next.members[normalEmail(email)]

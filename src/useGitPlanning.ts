@@ -46,12 +46,17 @@ export function useGitPlanning({ store, isSample, config, token, setConfig, setT
   const loadedData = () => synced ? parsePlanning(synced) : null
   const dirty = connected && synced != null && current !== synced
 
+  const dirtyNow = useRef(dirty)
+  useEffect(() => { dirtyNow.current = dirty })
+
   // quiet (GIT-15): a refresh while the app is open, without the loading state that makes other areas read again.
   const load = useCallback(async (target = config, key = token, quiet = false) => {
     if (!target || !key) return
     if (!quiet) { setStatus('loading'); setMessage(`Loading ${target.path} from ${target.owner}/${target.repo}…`) }
     try {
       const file = await readPlanning(target, key)
+      // GIT-15: a change made here while the quiet read ran is never replaced; the newer data is offered instead.
+      if (quiet && dirtyNow.current) return false
       base.current = file; setPlanningMode(file.mode)
       // GIT-15: the part files are watched (a missing one too, to notice it created); the single file only while it is
       // the one read — once the parts exist an older app's save of it is not newer data.

@@ -155,6 +155,7 @@ test('TC-TVL-07: the Tool Owner maps the Tool Validations query — its tools la
   assert.equal(await form.getByLabel('Name', { exact: true }).inputValue(), 'Tool Validations')
   await form.locator('label', { hasText: /^Server/ }).locator('select').selectOption('https://dev.azure.com/example')
   await form.locator('label', { hasText: /^Project/ }).locator('input').fill('DHP')
+  await form.getByRole('radio', { name: 'Tool List' }).check()
   await form.locator('label.query-field textarea').fill("SELECT [System.Id], [System.Title], [System.AreaPath], [System.IterationPath], [Custom.AuthorApprovalDate], [Custom.ValidityPeriod], [Microsoft.VSTS.Scheduling.DueDate] FROM WorkItems WHERE [System.WorkItemType] = 'Document'")
   await form.getByRole('button', { name: 'Save and refresh data' }).click()
   await form.waitFor({ state: 'detached' })
@@ -285,7 +286,7 @@ test('TC-TVL-07: the Tool Owner maps the Tool Validations query — its tools la
   const team = page.getByRole('dialog', { name: 'Team settings' })
   // KB-91: the co-owners list closes — with Escape (the pop-up stays open), with its own button, and with a click elsewhere in the pop-up.
   const ownersButton = team.getByRole('button', { name: /^Co-owners of the list/ })
-  const ownersList = team.getByRole('listbox', { name: /^Co-owners of the list/ })
+  const ownersList = team.getByRole('group', { name: /^Co-owners of the list/ })
   await ownersButton.click()
   await ownersList.waitFor()
   await page.keyboard.press('Escape')

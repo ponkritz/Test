@@ -71,7 +71,7 @@ const openJobs = async (page) => { const jobs = page.locator('.jobs-button'); aw
 // Ticks values in a filter-row multi-select (its list closes with Escape).
 async function pick(page, label, values) {
   await page.getByRole('button', { name: new RegExp(`^${label}: `) }).click()
-  const list = page.getByRole('listbox', { name: label })
+  const list = page.getByRole('group', { name: label })
   for (const value of values) await list.getByRole('checkbox', { name: value, exact: true }).check()
   await page.keyboard.press('Escape')
   await list.waitFor({ state: 'detached' })

@@ -25,7 +25,7 @@ export function projectIterationPaths(root: IterationNode): AzureIteration[] {
 export async function readAzureIterations(config: AzureConfig, pat: string, transport: AzureTransport = requestAzure): Promise<AzureIteration[]> {
   if (!pat.trim()) throw new Error('Configure your PAT first to load iteration paths.')
   const results = await Promise.allSettled([
-    transport({ ...config, pat, operation: 'iterations' }),
+    transport({ ...config, team: config.team || config.project, pat, operation: 'iterations' }),
     transport({ ...config, pat, operation: 'iteration-tree' }),
   ])
   const options = new Map<string, AzureIteration>()

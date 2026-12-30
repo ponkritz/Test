@@ -25,7 +25,7 @@ test('TC-RIN-04: the Tool Owner gives a Team Member Add Insights for Improvement
     const drawer = await openPerson(page, 'Tia Member')
     await drawer.getByRole('button', { name: 'Edit', exact: true }).click()
     await drawer.getByRole('button', { name: 'Add Insights: Only by role' }).click()
-    const list = page.getByRole('listbox', { name: 'Add Insights' })
+    const list = page.getByRole('group', { name: 'Add Insights' })
     await list.getByRole('checkbox', { name: 'Improvements', exact: true }).check()
     await page.keyboard.press('Escape')
     await list.waitFor({ state: 'detached' })

@@ -185,8 +185,8 @@ td small{color:var(--text-3)}
   .app-shell{display:block}
   .menu-button{display:inline-grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font-size:18px;flex-shrink:0;margin-right:10px}
   .nav-backdrop{position:fixed;inset:0;background:#06213a99;z-index:60}
-  .sidebar{position:fixed;top:0;left:0;bottom:0;height:100dvh;width:min(304px,86vw);z-index:70;display:flex;flex-direction:column;padding:16px 12px;overflow-y:auto;transform:translateX(-104%);transition:transform .22s ease;box-shadow:0 0 0 1px var(--sidebar-line),12px 0 40px -20px #000c;border-bottom:0}
-  .nav-open .sidebar{transform:none}
+  .sidebar{position:fixed;top:0;left:0;bottom:0;height:100dvh;width:min(304px,86vw);z-index:70;display:flex;flex-direction:column;padding:16px 12px;overflow-y:auto;transform:translateX(-104%);visibility:hidden;transition:transform .22s ease,visibility .22s;box-shadow:0 0 0 1px var(--sidebar-line),12px 0 40px -20px #000c;border-bottom:0}
+  .nav-open .sidebar{transform:none;visibility:visible}
   .sidebar .brand{display:flex}
   .sidebar nav{display:block;overflow:visible;margin-top:8px}
   .sidebar nav button,.sidebar nav button:not(.nav-active),.sidebar nav .nav-active{font-size:13.5px;display:flex;justify-content:flex-start;align-items:center;gap:10px;text-align:left;padding:11px 12px;min-height:44px;width:100%}
@@ -347,7 +347,7 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
 .nf-children{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .nf-children{display:grid;gap:10px}.nf-children-head{margin:0;font-size:13px}
 @media(max-width:760px){.nf-strip{grid-template-columns:1fr}}
-.nf-form,.nf-form>*,.nf-strip>*{min-width:0}.story-form{display:grid;gap:12px}.story-parent{display:flex;align-items:center;gap:8px;color:var(--muted)}.story-parent select{flex:1;min-width:0}.story-row{display:grid;grid-template-columns:2fr 2fr 1fr 1fr;gap:12px}.story-row label{display:grid;gap:4px;min-width:0}.story-row select,.story-row input{width:100%}.edit-form .story-row{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.edit-note{margin:0;font-size:12px}.edit-move{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.edit-discussion{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}.edit-discussion h4{margin:0}.edit-comment-add{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}.edit-comment{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.edit-comment header{display:flex;gap:8px;align-items:baseline}.edit-comment p{margin:4px 0 0;white-space:pre-wrap}@media(max-width:760px){.story-row{grid-template-columns:1fr 1fr}.edit-comment-add{grid-template-columns:1fr}}.nf-title{width:100%}
+.nf-form,.nf-form>*,.nf-strip>*{min-width:0}.nf-group{display:grid;gap:4px;min-width:0}.nf-group input{width:100%;min-width:0}.story-form{display:grid;gap:12px}.story-parent{display:flex;align-items:center;gap:8px;color:var(--muted)}.story-parent select{flex:1;min-width:0}.story-row{display:grid;grid-template-columns:2fr 2fr 1fr 1fr;gap:12px}.story-row label{display:grid;gap:4px;min-width:0}.story-row select,.story-row input{width:100%}.edit-form .story-row{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.edit-note{margin:0;font-size:12px}.edit-move{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.edit-discussion{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}.edit-discussion h4{margin:0}.edit-comment-add{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}.edit-comment{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.edit-comment header{display:flex;gap:8px;align-items:baseline}.edit-comment p{margin:4px 0 0;white-space:pre-wrap}@media(max-width:760px){.story-row{grid-template-columns:1fr 1fr}.edit-comment-add{grid-template-columns:1fr}}.nf-title{width:100%}
 .nf-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.nf-fields label{display:grid;gap:4px;min-width:0}.nf-fields input{width:100%}
 /* BKL-63…BKL-67: New Feature on one page — the sections one under the other, divided by a line; Epic first. */
 .nf-section{display:grid;gap:12px;min-width:0}
@@ -679,7 +679,7 @@ label.formula-term{justify-content:flex-start}
   .app-shell.nav-mini{grid-template-columns:72px 1fr}
   .nav-mini .sidebar{padding:14px 8px;overflow-x:hidden}
   .nav-mini .sidebar .brand{flex-direction:column;align-items:center;gap:8px;padding:0 0 14px}
-  .nav-mini .sidebar .brand>div:nth-child(2),.nav-mini .nav-fold,.nav-mini .zoom-control{display:none}
+  .nav-mini .sidebar .brand>div:nth-child(2),.nav-mini .nav-fold{display:none}
   .nav-mini .nav-mini-toggle{margin-left:0}
   .nav-mini .nav-collapsed{display:block}
   .nav-mini .sidebar nav button,.nav-mini .sidebar nav button:not(.nav-active),.nav-mini .sidebar nav .nav-items button.nav-missing{font-size:0!important;display:grid;justify-items:center;padding:10px 4px;width:100%;position:relative}

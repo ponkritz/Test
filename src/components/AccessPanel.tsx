@@ -14,7 +14,7 @@ import { Modal, Notice, Panel, Pill, RequiredLegend, RequiredMark, WriteBlocked 
 // listed here with Remove…, and Give access by email… adds or changes one; both save through access.save (CON-131).
 // PAL-04: every save here is one commit with its entries of the People and access log; blocked: why nothing can be saved
 // now (no writable Git token, the sample, View as, the roles not loaded) — '' when it can.
-export function AccessPanel({ access, git, people, accessOnly, blocked = '' }: { access: Access; git: GitStorage; people: { email: string; name: string }[]; accessOnly: [string, Role[]][]; blocked?: string }) {
+export function AccessPanel({ access, git, people, accessOnly, teamLoading = false, blocked = '' }: { teamLoading?: boolean; access: Access; git: GitStorage; people: { email: string; name: string }[]; accessOnly: [string, Role[]][]; blocked?: string }) {
   const [draft, setDraft] = useState<AccessPolicy | null>(null)
   // CON-132 (AR-002): the policy and version (sha) the draft was made from; Save writes over that version only.
   const [draftBase, setDraftBase] = useState<AccessBase | null>(null)
@@ -58,8 +58,8 @@ export function AccessPanel({ access, git, people, accessOnly, blocked = '' }: {
     finally { setBusy(false) }
   }
 
-  const you = access.email ? <>You are <strong>{access.email}</strong> (the email on your Time Writing connection){access.policy ? <> · {access.rights.roles.length ? access.rights.roles.map((role) => <Pill key={role} tone="info">{role}</Pill>) : <Pill tone="danger">no role</Pill>}{access.policy.members[access.email] ? '' : ' (default role)'}</> : ''}.</>
-    : <>Your roles follow the email on your Time Writing connection (Admin → Streams → the connection's email field). None is set{access.policy ? ', so the default role applies' : ''}.</>
+  const you = access.email ? <>You are <strong>{access.email}</strong> (your work email, from My settings){access.policy ? <> · {access.rights.roles.length ? access.rights.roles.map((role) => <Pill key={role} tone="info">{role}</Pill>) : <Pill tone="danger">no role</Pill>}{access.policy.members[access.email] ? '' : ' (default role)'}</> : ''}.</>
+    : <>Your roles follow your work email (My settings → Your work email). None is set{access.policy ? ', so the default role applies' : ''}.</>
   return <Panel className="admin-section" eyebrow="ACCESS" title="Roles and access" info={<>What each role sees and may do, and who has which role (by work email). Roles only control this app: Azure DevOps and GitHub rights come from each person’s own token.{access.history && <> <a href={access.history} target="_blank" rel="noreferrer">History</a></>}</>}
     action={access.policy && editable ? <button type="button" className="ghost" onClick={() => { discard(); void access.reload() }}>Reload from Git</button> : undefined}>
     <Notice tone={access.email ? 'info' : 'warning'}>{you}</Notice>
@@ -76,12 +76,13 @@ export function AccessPanel({ access, git, people, accessOnly, blocked = '' }: {
       <p className="muted">Access of emails that are not in Azure DevOps, such as leavers. Remove a leaver's access here.</p>
       <div className="query-toolbar"><button type="button" className="ghost" disabled={Boolean(directBlocked)} title={directBlocked || undefined} onClick={() => { setGiving(true); setResult(null) }}>Give access by email…</button><WriteBlocked reason={directBlocked} /></div>
       <div className="azure-table"><table className="access-table access-only-table"><thead><tr><th>Email</th><th>App access roles</th><th /></tr></thead><tbody>
-        {accessOnly.map(([email, assigned]) => <tr key={email}>
+        {/* Until the team is read a member without work would be listed here as an outsider. */}
+        {!teamLoading && accessOnly.map(([email, assigned]) => <tr key={email}>
           <td><strong>{email}</strong></td>
           <td>{assigned.map((role) => <Pill key={role} tone="info">{role}</Pill>)}</td>
           <td><button type="button" className="text-button" aria-label={`Remove access of ${email}`} disabled={Boolean(directBlocked)} title={directBlocked || undefined} onClick={() => { setRemoving([email, assigned]); setResult(null) }}>Remove…</button></td>
         </tr>)}
-        {!accessOnly.length && <tr><td colSpan={3} className="muted">No app access for emails outside Azure DevOps.</td></tr>}
+        {teamLoading ? <tr><td colSpan={3} className="muted">Reading the team from Azure DevOps…</td></tr> : !accessOnly.length && <tr><td colSpan={3} className="muted">No app access for emails outside Azure DevOps.</td></tr>}
       </tbody></table></div>
       <h3>What each role sees and may do</h3>
       <p className="muted">A person with several roles gets the most any of them allows. <strong>Deny</strong> does not take away what another role allows. <strong>Not set</strong> means not allowed, unless another role allows it.</p>

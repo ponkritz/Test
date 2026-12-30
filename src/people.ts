@@ -103,7 +103,7 @@ export function profilePatch(entry: PersonEntry, form: PersonForm): Partial<Reso
 export const sameGrants = (a: readonly Action[], b: readonly Action[]) => a.length === b.length && a.every((key) => b.includes(key))
 export const sameRoles = (a: readonly Role[], b: readonly Role[]) => a.length === b.length && a.every((role) => b.includes(role))
 // A Left on before the Time tracking started is refused (the stored profile would drop it, CAP-14).
-export const formError = (form: PersonForm) => form.joinedOn && form.leftOn && form.leftOn < form.joinedOn ? 'Left on cannot be before Time tracking started.' : ''
+export const formError = (form: PersonForm, name = '') => name && form.reportsTo.trim() === name ? 'Reports to cannot be the person themselves.' : form.joinedOn && form.leftOn && form.leftOn < form.joinedOn ? 'Left on cannot be before Time tracking started.' : ''
 
 // The profiles after one change for several people (the drawer: one person; the bulk edit: everyone selected), merged
 // into what is there: only the fields given change, undefined clears a field.

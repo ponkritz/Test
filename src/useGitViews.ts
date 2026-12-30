@@ -261,13 +261,19 @@ export function useGitViews({ store, isSample, config, token, writeCheck, readCu
     if (isSample) throw new Error('Synthetic sample data is loaded. Saving to Git is disabled.')
     // CON-266 (M02-005): CON-93 before the first write — the marker alone already removes the connections everywhere.
     assertCanManageStreams()
-    const marker = siblingConfig(config, viewsResetPath)
-    await writeTextFile(marker, token, serializeViewsReset(resetAt), await fileSha(marker, token), commitMessage)
-    await writeViews(serializeViews(viewsFile([])), commitMessage)
-    let removed = 0
-    for (const entry of (await listFolder(siblingConfig(config, snapshotFolder), token)).filter((item) => item.name.endsWith('.json'))) {
-      if (await deleteFile({ ...config, path: entry.path }, token, commitMessage)) removed += 1
-    }
+    // CON-88: the marker is written last — a step that fails leaves no computer waiting for a clean-up that did not
+    // finish, and the clean-up can be started again.
+    let removed = 0, step = 'empty the shared connections'
+    try {
+      await writeViews(serializeViews(viewsFile([])), commitMessage)
+      step = 'remove the saved data'
+      for (const entry of (await listFolder(siblingConfig(config, snapshotFolder), token)).filter((item) => item.name.endsWith('.json'))) {
+        if (await deleteFile({ ...config, path: entry.path }, token, commitMessage)) removed += 1
+      }
+      step = 'tell the other computers'
+      const marker = siblingConfig(config, viewsResetPath)
+      await writeTextFile(marker, token, serializeViewsReset(resetAt), await fileSha(marker, token), commitMessage)
+    } catch (failure) { throw new Error(`The clean-up stopped at “${step}” (${removed} data files removed). Start it again to finish it. ${failure instanceof Error ? failure.message : String(failure)}`, { cause: failure }) }
     try { localStorage.removeItem(digestKey) } catch { /* only used for commit messages */ }
     return { dataFiles: removed }
   }

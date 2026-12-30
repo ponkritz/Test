@@ -255,6 +255,7 @@ test('TC-UI-39: the Tool Validations Expiry list, Master list, Tool List, a manu
   const form = page.getByRole('dialog', { name: 'New connection' })
   await form.locator('label', { hasText: /^Server/ }).locator('select').selectOption('https://dev.azure.com/example')
   await form.locator('label', { hasText: /^Project/ }).locator('input').fill('DHP')
+  await form.getByRole('radio', { name: 'Tool List' }).check()
   await form.locator('label.query-field textarea').fill("SELECT [System.Id], [System.Title], [System.AreaPath], [System.IterationPath], [Microsoft.VSTS.Scheduling.DueDate] FROM WorkItems WHERE [System.WorkItemType] = 'Document'")
   await form.getByRole('button', { name: 'Save and refresh data' }).click()
   await form.waitFor({ state: 'detached' })

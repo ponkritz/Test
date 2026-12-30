@@ -18,7 +18,7 @@ export function BuildStatus({ pending, failed, busy, preview, onBackup, details 
   const [exported, setExported] = useState(false)
   const [acknowledged, setAcknowledged] = useState(false)
   const [reloading, setReloading] = useState(false)
-  const desktop = window.location.protocol === 'file:'
+  const desktop = Boolean(window.azureDevOps)
   const updater = desktop ? window.desktopUpdate : undefined
   const [desktopCheck, setDesktopCheck] = useState<DesktopUpdateCheck | null>(null)
   const [progress, setProgress] = useState<number | null>(null)

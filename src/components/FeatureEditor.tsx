@@ -203,7 +203,7 @@ export function FeatureEditor({ mode, items, config, savedPat = '', me, canChoos
     const token = pat; setError(''); submitting.current = true; setCreating(true)
     const stop = (text: string) => { setError(text); submitting.current = false; setCreating(false) }
     const parseHours = (value: string, label: string) => { if (!value.trim()) return undefined; const hours = Number(value); if (!Number.isFinite(hours) || hours < 0 || hours > 1000000) throw new Error(`${label} must be a number from 0 to 1,000,000.`); return hours }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(assignee)) { stop(me ? 'Choose who the Feature and its children are assigned to.' : 'Configure the Feature creator email in Azure DevOps settings before creating a Feature.'); return }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(assignee)) { stop(me ? 'Choose who the Feature and its children are assigned to.' : 'Set your work email in My settings before creating a Feature.'); return }
     const feature: FeatureInput = { parentId: parent?.id ?? 0, title: title.trim(), description: needsDoD ? withFeatureDoD(dod, description, undefined, (fromFields ? fromFields.lines : fieldLines(titleFields, fieldValues))) : '', acceptanceCriteria: '', areaPath: parent?.areaPath ?? '', iterationPath, assignedTo: assignee, storyIterationPath: sprintPath, ...(isNew && startDate ? { startDate } : {}), targetDate, ...(isNew ? { priority } : {}) }
     // BKL-66: every month with the hours shown in its row (none for a future month's Completed Work); only those with
     // hours get a Task.

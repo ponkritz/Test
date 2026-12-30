@@ -20,7 +20,7 @@ export function PersonPicker({ value, people, onChange, meLabel, label, disabled
   }
   return <span className="person-picker">
     <input type="text" role="combobox" aria-label={label} aria-required={required || undefined} aria-expanded={open} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={open && options.length ? `${listId}-${active}` : undefined}
-      value={open ? query : value} placeholder={open ? 'Type to search…' : meLabel} disabled={disabled} title={title}
+      value={open ? query : value} placeholder={open ? value || 'Type to search…' : meLabel} disabled={disabled} title={title}
       onFocus={() => { setOpen(true); setQuery(''); setActive(0) }} onClick={() => { if (!open) { setOpen(true); setQuery(''); setActive(0) } }} onBlur={() => { setOpen(false); setQuery('') }}
       onChange={(event) => { setQuery(event.target.value); setOpen(true); setActive(0) }} onKeyDown={keyDown} />
     {open && <ul id={listId} role="listbox" className="person-options">

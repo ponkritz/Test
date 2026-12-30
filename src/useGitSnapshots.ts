@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import type { useAppStore } from './store'
 import { deleteFile, fileSha, GitConflictError, gitRequestCount, listFolder, readRawFile, readTextFile, siblingConfig, writeTextFile, type GitConfig } from './gitStorage'
 import { applySnapshots, parseSnapshot, serializeSnapshot, snapshotDigest, snapshotFile, snapshotFileName, snapshotFolder, type SnapshotFile, type ViewSnapshot } from './gitSnapshots'
+import { latestStamp, saveStamp } from './gitSaveQueue'
 import { formatDateTime } from './format'
 import { applyWindchillSnapshots, parseWindchillSnapshot, windchillDigest, windchillFolder, windchillSnapshotFile, type WindchillSnapshotFile, type WindchillSource } from './windchillSnapshots'
 import { loadRemovedWindchill, loadWindchillViews, notRemovedHere, saveWindchillViews, type WindchillView } from './windchillViews'
@@ -77,7 +78,10 @@ export function useGitSnapshots({ store, isSample, config, token, writeCheck, re
       try { digests = JSON.parse(localStorage.getItem(digestKey) ?? '{}') as Record<string, string> } catch { digests = {} }
       const unchanged = digests[profile.id] === digest
       note(profile.id, 'info', 'Saving to Git…')
-      const message = `${profile.viewName || profile.reason}: ${source.items.length} items fetched ${formatDateTime(source.fetchedAt)}${unchanged ? ' (data unchanged)' : ''}`
+      // The data fetched last stays: a slower computer's older fetch never replaces a newer one.
+      const fetchedAt = saveStamp(new Date(source.fetchedAt)), inGit = await latestStamp(target, token)
+      if (inGit && inGit > fetchedAt) { note(profile.id, 'info', 'Not saved to Git: newer data is already there.'); return }
+      const message = `${profile.viewName || profile.reason}: ${source.items.length} items fetched ${formatDateTime(source.fetchedAt)}${unchanged ? ' (data unchanged)' : ''} [saved ${fetchedAt}]`
       const text = serializeSnapshot(snapshotFile(profile, source))
       try { await writeTextFile(target, token, text, await fileSha(target, token), message) }
       catch (error) { if (!(error instanceof GitConflictError)) throw error; await writeTextFile(target, token, text, await fileSha(target, token), message) }

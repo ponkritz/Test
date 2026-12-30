@@ -11,6 +11,20 @@ import { stickyBarPlacement } from '../stickyScrollbar'
 export function StickyScrollbar({ target }: { target: RefObject<HTMLElement | null> }) {
   const barRef = useRef<HTMLDivElement>(null)
   const spacerRef = useRef<HTMLDivElement>(null)
+  // UI-24: a table wider than its box can be scrolled with the arrow keys — a named region in the Tab order, only then.
+  useEffect(() => {
+    const box = target.current
+    if (!box || typeof ResizeObserver === 'undefined') return
+    const mark = () => {
+      if (box.scrollWidth > box.clientWidth + 1) { box.tabIndex = 0; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Table that scrolls sideways') }
+      else for (const attribute of ['tabindex', 'role', 'aria-label']) box.removeAttribute(attribute)
+    }
+    const observer = new ResizeObserver(mark)
+    observer.observe(box)
+    if (box.firstElementChild) observer.observe(box.firstElementChild)
+    mark()
+    return () => observer.disconnect()
+  }, [target])
   useEffect(() => {
     const box = target.current, bar = barRef.current, spacer = spacerRef.current
     if (!box || !bar || !spacer || typeof ResizeObserver === 'undefined' || box.closest('[role="dialog"]')) return

@@ -49,7 +49,7 @@ export function AppSidebar({ page, meta, startView, setPage, allowed, menuMini, 
   // Expand all / Collapse all (NAV-37): every heading at once.
   const navKeys = navGroups.map(navKeyOf)
   const allCollapsed = navKeys.every((key) => collapsed.includes(key))
-  const navButton = (key: string, icon: string, label: string, active: boolean, onClick: () => void) => <button key={key} title={menuMini ? label : undefined} className={active ? 'nav-active' : ''} aria-current={active ? 'page' : undefined} onClick={onClick}><span className="nav-icon">{icon}</span>{label}</button>
+  const navButton = (key: string, icon: string, label: string, active: boolean, onClick: () => void) => <button key={key} title={label} className={active ? 'nav-active' : ''} aria-current={active ? 'page' : undefined} onClick={onClick}><span className="nav-icon">{icon}</span>{label}</button>
   const addedButtons = (groupId: string) => addedPages(groupId).map((entry) => navButton(`ondemand:${entry.id}`, placementOf(menu.layout, entry.id).icon, addedLabel(entry), page === 'ondemand' && onDemandPage?.id === entry.id, () => openOnDemand(entry.id)))
   return (
     <aside className="sidebar" id="primary-navigation">

@@ -86,8 +86,8 @@ export interface VersionRelease { version: string; date: string; kinds: string[]
 export function versionReleases(changes: VersionChange[]): VersionRelease[] {
   const releases: VersionRelease[] = []
   for (const change of changes) {
-    let last = releases[releases.length - 1]
-    if (!last || last.version !== change.version) { last = { version: change.version, date: change.date, kinds: [], changes: [], ...(change.pr ? { pr: change.pr } : {}), ...(change.author ? { author: change.author } : {}), order: releases.length }; releases.push(last) }
+    let last = releases.find((entry) => entry.version === change.version)
+    if (!last) { last = { version: change.version, date: change.date, kinds: [], changes: [], ...(change.pr ? { pr: change.pr } : {}), ...(change.author ? { author: change.author } : {}), order: releases.length }; releases.push(last) }
     last.changes.push(change)
     if (change.kind && !last.kinds.includes(change.kind)) last.kinds.push(change.kind)
   }

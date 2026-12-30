@@ -97,7 +97,7 @@ async function open(role = 'Tool Owner') {
 // Ticks options of a MultiSelect in a filter row, then closes its list.
 async function tick(page, group, label, options) {
   await group.getByRole('button', { name: new RegExp(`^${label}:`) }).click()
-  const list = page.getByRole('listbox', { name: label })
+  const list = page.getByRole('group', { name: label })
   for (const option of options) await list.getByRole('checkbox', { name: option, exact: true }).check()
   await page.keyboard.press('Escape')
   await list.waitFor({ state: 'detached' })
@@ -184,10 +184,10 @@ test('TC-OND-94: the Tool Owner publishes CoNQ cut to Q3 and QRE; the file holds
   await file.locator('.ins-scope', { hasText: '4 of 4 rows of this file shown.' }).waitFor()
   assert.equal(await text(card(file, 'Rows').locator('.od-kpi strong')), '4')
   await row.getByRole('button', { name: /^Department:/ }).click()
-  assert.deepEqual(await file.getByRole('listbox', { name: 'Department' }).getByRole('checkbox').evaluateAll((list) => list.map((box) => box.closest('label')?.textContent?.trim())).then((names) => names.filter((name) => name !== 'Select all')), ['QRE'])
+  assert.deepEqual(await file.getByRole('group', { name: 'Department' }).getByRole('checkbox').evaluateAll((list) => list.map((box) => box.closest('label')?.textContent?.trim())).then((names) => names.filter((name) => name !== 'Select all')), ['QRE'])
   await file.keyboard.press('Escape')
   await row.getByRole('button', { name: /^Year:/ }).click()
-  assert.deepEqual(await file.getByRole('listbox', { name: 'Year' }).getByRole('checkbox').evaluateAll((list) => list.map((box) => box.closest('label')?.textContent?.trim())).then((names) => names.filter((name) => name !== 'Select all')), [String(year)])
+  assert.deepEqual(await file.getByRole('group', { name: 'Year' }).getByRole('checkbox').evaluateAll((list) => list.map((box) => box.closest('label')?.textContent?.trim())).then((names) => names.filter((name) => name !== 'Select all')), [String(year)])
   await file.keyboard.press('Escape')
   const bars = panel(file, 'Cost by category')
   assert.match(await bars.locator('svg[role="img"] title').first().textContent(), /^Cost by category: Scrap 1,500, Rework 105/)

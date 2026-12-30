@@ -50,7 +50,7 @@ export const noOwnerLabel = 'No Product Owner'
 // The options: every Product Owner set in the Epic setup (by name, each email once), then No Product Owner.
 export function ownerOptions(file: EpicSetupFile | null | undefined): [string, string][] {
   const byEmail = new Map<string, string>()
-  for (const entry of file?.epics ?? []) if (entry.productOwner && !byEmail.has(entry.productOwner.email)) byEmail.set(entry.productOwner.email, ownerName(entry.productOwner) || entry.productOwner.email)
+  for (const entry of file?.epics ?? []) if (entry.productOwner && !byEmail.has(entry.productOwner.email)) byEmail.set(entry.productOwner.email, ownerName(entry.productOwner).replace('—', '') || entry.productOwner.email)
   const named = [...byEmail].sort((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]))
   return named.length ? [...named, [noOwnerKey, noOwnerLabel]] : []
 }

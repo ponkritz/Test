@@ -138,9 +138,9 @@ test('ACT-46: Keep editing changes nothing; Discard changes clears what was type
 
 test('ACT-46, ACT-47, ACT-51: App opens a page, changes the month and the person and starts Take the tour through the leave guard (TC-ACT-40)', () => {
   // A page (the menu, Home, a link on a page): the page already shown is not asked for.
-  assert.match(app, /const setPage = \(asked: Page\) => \{ const next = pageFor\(asked\) \?\? 'home'; if \(next === requested\) setPageNow\(next\); else guarded\(\(\) => setPageNow\(next\), 'page'\) \}/)
+  assert.match(app, /const setPage = \(asked: Page\) => \{ const next = pageFor\(asked\) \?\? 'home'; if \(next === page\) setPageNow\(next\); else guarded\(\(\) => setPageNow\(next\), 'page'\) \}/)
   // The header's Month: asked before anything changes; the same month is no change.
-  assert.match(app, /const setMonth = \(value: string \| \(\(current: string\) => string\)\) => \{ const next = typeof value === 'function' \? value\(month\) : value; if \(next !== month\) guarded\(\(\) => setMonthNow\(next\), 'month'\) \}/)
+  assert.match(app, /const setMonth = \(value: string \| \(\(current: string\) => string\)\) => \{ const next = typeof value === 'function' \? value\(monthNow\.current\) : value; if \(next !== month\) guarded\(\(\) => \{ monthNow\.current = next; setMonthNow\(next\) \}, 'month'\) \}/)
   // The Person picker: the value shown stays the name in use until Discard changes.
   assert.match(app, /<PersonPicker label="Person" value=\{my\.chosenName\} people=\{my\.people\} onChange=\{\(name\) => \{ if \(name !== my\.chosenName\) guarded\(\(\) => my\.setName\(name\), 'person'\) \}\}/)
   assert.equal(count(app, 'my.setName('), 1, 'the person is changed in one place')
@@ -159,7 +159,7 @@ test('ACT-46, ACT-47, ACT-51: App opens a page, changes the month and the person
   // Exit View as for a person changes the person shown: asked as a change of the person; for a role nothing is typed for anyone else.
   assert.match(app, /onClick=\{\(\) => viewAs\?\.kind === 'person' \? guarded\(\(\) => setViewAs\(null\), 'person'\) : setViewAs\(null\)\}>Exit View as</)
   // Nothing else changes the page or the month: every raw setter is inside guarded(…), or one of the app's own (ACT-51).
-  const own = ['const [requested, setPageNow] = useState', 'if (next === requested) setPageNow(next)', 'const endTour = () => { if (tour) setPageNow(tour.from)', 'const openTourPage = useCallback((next: Page) => setPageNow(next), [])']
+  const own = ['const [requested, setPageNow] = useState', 'if (next === page) setPageNow(next)', 'const endTour = () => { if (tour) setPageNow(tour.from)', 'const openTourPage = useCallback((next: Page) => setPageNow(next), [])']
   for (const piece of own) assert.equal(count(app, piece), 1, piece)
   const rawPage = app.split('\n').filter((line) => /\bsetPageNow\(/.test(line))
   for (const line of rawPage) assert.ok(/guarded\(\(\) => [^\n]*setPageNow\(/.test(line) || own.some((piece) => line.includes(piece)), `a page change outside the guard: ${line.trim().slice(0, 160)}`)
@@ -200,7 +200,7 @@ test('ACT-46, ACT-51: no page, month, person or View-as change in App goes aroun
     'setViewAs RAW {access.viewingAs && <div className="view-as-banner" role="status"><sp',
   ])
   // … the first of them only for the same page, the last only for a role.
-  assert.match(app, /if \(next === requested\) setPageNow\(next\); else guarded\(/)
+  assert.match(app, /if \(next === page\) setPageNow\(next\); else guarded\(/)
   assert.match(app, /viewAs\?\.kind === 'person' \? guarded\(\(\) => setViewAs\(null\), 'person'\) : setViewAs\(null\)\}>Exit View as</)
   // The guarded calls, by setter and cause: thirteen page changes (setPage, switchView, openView, openUserGuide,
   // openOnDemand, openWindchill, openSettings, starting View as, PIR-214's openMyPiReview, PIR-231's openPiReviewSummary, BRD-14's broadcast page link, HLP-06's openDocAt, NAV-105's openPageTab), one month, one person, View as started and ended.

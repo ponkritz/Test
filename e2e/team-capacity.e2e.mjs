@@ -693,7 +693,7 @@ test('TC-UI-34: a filter list opened over a short or empty table is shown whole,
   await toggleFilter(page, 'Status', 'Plan: Planning not completed')
   await page.getByText('No people match the selected filters.').first().waitFor()
   await page.getByRole('button', { name: /^Status: / }).click()
-  const list = page.getByRole('listbox', { name: 'Status', exact: true })
+  const list = page.getByRole('group', { name: 'Status', exact: true })
   await list.waitFor()
   const last = list.getByRole('checkbox').last()
   await last.scrollIntoViewIfNeeded()
@@ -702,7 +702,7 @@ test('TC-UI-34: a filter list opened over a short or empty table is shown whole,
   // Every option of the list can be seen and clicked (on top of what follows), the last one included.
   for (let at = 0; at < seen.shown.length; at += 1) {
     await list.getByRole('checkbox').nth(at).scrollIntoViewIfNeeded()
-    assert.equal(await list.getByRole('checkbox').nth(at).evaluate((option) => { const r = option.getBoundingClientRect(); return option.closest('[role="listbox"]').contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }), true, `option ${at + 1} visible`)
+    assert.equal(await list.getByRole('checkbox').nth(at).evaluate((option) => { const r = option.getBoundingClientRect(); return option.closest('[role="group"]').contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }), true, `option ${at + 1} visible`)
   }
   await last.click()
   assert.equal(await last.isChecked(), true)

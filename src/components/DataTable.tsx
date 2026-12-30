@@ -244,7 +244,7 @@ export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName
   // UI-56: the Filter by column row starts shown when Design defaults → Tabs & filters says so (each table's own Hide filters wins).
   const [filterRow, setFilterRow] = useState(defaults.filterRowOpen)
   const [savingView, setSavingView] = useState<{ collapsed: boolean; choice?: ColumnChoice } | null>(null)
-  const setFilter = (id: string, text: string) => { const next = { ...filters }; if (text.trim()) next[id] = text; else delete next[id]; setLayout({ filters: next }) }
+  const setFilter = (id: string, text: string) => { const next = { ...layout.filters, ...filters }; if (text.trim()) next[id] = text; else delete next[id]; setLayout({ filters: next }) }
   const regroup = (next: string[]) => setLayout({ groupBy: next })
 
   const shownKeys = selection ? visible.filter((row) => !selection.blocked?.(row)).map(keyOf) : []
@@ -264,6 +264,9 @@ export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName
   const density: TableDensity = defaults.densityToggle ? layout.density ?? defaults.defaultDensity : defaults.defaultDensity
 
   const drawn = shownRows.slice(0, limit)
+  const drawnAt = new Map(drawn.map((row, index) => [row, index]))
+  // Rows in a closed group are not drawn, so they do not count against the limit.
+  const drawable = groups ? visible.length : shownRows.length
 
   const toggleSort = (column: DataColumn<T>) => {
     if (column.sortable === false || !column.value) return
@@ -416,9 +419,9 @@ export function DataTable<T>({ id, columns: ownColumns, rows, rowKey, exportName
         ? <select aria-label={`Filter ${column.label}`} value={uniqueOptions(column.filterOptions).find((option) => groupValueKey(option) === groupValueKey(filters[column.id] ?? '')) ?? filters[column.id] ?? ''} onChange={(event) => setFilter(column.id, event.target.value)}><option value="">All</option>{filters[column.id] && !column.filterOptions.some((option) => groupValueKey(option) === groupValueKey(filters[column.id])) && <option value={filters[column.id]}>Contains “{filters[column.id]}”</option>}{uniqueOptions(column.filterOptions).map((option) => <option key={option} value={option}>{option}</option>)}</select>
         : <input type="search" aria-label={`Filter ${column.label}`} placeholder="Filter…" value={filters[column.id] ?? ''} onChange={(event) => setFilter(column.id, event.target.value)} />)}</th>)}</tr>}
       </thead>
-      <tbody>{groups ? groupBody() : group ? group(drawn, (row) => rowLines(row, drawn.indexOf(row)), shownColumns.length) : drawn.flatMap((row, index) => rowLines(row, index))}{!shownRows.length && rows.length > 0 && <tr className="data-table-no-match"><td colSpan={shownColumns.length} className="muted">No row matches the column filters.</td></tr>}{totals && <tr className="matrix-total">{shownColumns.map((column, index) => <td key={column.id} className={column.align ? `align-${column.align}` : undefined}>{column.id in totals.values ? totals.values[column.id] : index === shownColumns.findIndex((entry) => !(entry.id in totals.values)) ? totals.label ?? 'Total' : ''}</td>)}</tr>}{footer}</tbody>
+      <tbody>{groups ? groupBody() : group ? group(drawn, (row) => rowLines(row, drawnAt.get(row) ?? -1), shownColumns.length) : drawn.flatMap((row, index) => rowLines(row, index))}{!shownRows.length && rows.length > 0 && <tr className="data-table-no-match"><td colSpan={shownColumns.length} className="muted">No row matches the column filters.</td></tr>}{totals && <tr className="matrix-total">{shownColumns.map((column, index) => <td key={column.id} className={column.align ? `align-${column.align}` : undefined}>{column.id in totals.values ? totals.values[column.id] : index === shownColumns.findIndex((entry) => !entry.fixed && !(entry.id in totals.values)) ? totals.label ?? 'Total' : ''}</td>)}</tr>}{footer}</tbody>
     </table></div><StickyScrollbar target={scrollBox} /></> : empty}
-    {shownRows.length > limit && <p className="muted">Showing the first {formatInteger(limit)} of {formatInteger(shownRows.length)} rows; search or filter to narrow{exportName ? ', or Export for all' : ''}.</p>}
+    {drawable > limit && <p className="muted">Showing the first {formatInteger(limit)} of {formatInteger(drawable)} rows; search or filter to narrow{exportName ? ', or Export for all' : ''}.</p>}
     {savingView && <Modal title="Save view for everyone" eyebrow="VIEW FOR EVERYONE" onClose={() => setSavingView(null)}>
       <p>{what}: everyone who has not changed it starts with this view; people with their own view keep theirs (saved to the shared views defaults in Git).</p>
       <ul className="data-table-save-summary">

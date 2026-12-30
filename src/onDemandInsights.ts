@@ -237,7 +237,7 @@ export function bucketsOf(column: OnDemandColumn, value: OnDemandRow['cells'][st
   if (hasOptions(column.type)) {
     const known = [...new Set(values.filter((entry) => column.options.includes(entry)))]
     const out = known.map((entry) => ({ key: entry, label: optionLabel(column, entry) }))
-    return !values.length || known.length < values.length ? [...out, none] : out
+    return !values.length || known.length < new Set(values).size ? [...out, none] : out
   }
   return values.length ? [{ key: values.join(', '), label: values.join(', ') }] : [none]
 }

@@ -73,6 +73,7 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
   // The last status of each connection, readable at once after a fetch (QV-63: the Release page's ↻ and Load from Git
   // turn it into their Background jobs entry).
   const lastStatus = useRef<Record<string, ConnectionStatus>>({})
+  const forgetStatus = (id: string) => { const rest = { ...lastStatus.current }; delete rest[id]; lastStatus.current = rest }
   const statusFor = (id: string, status: ConnectionStatus) => { lastStatus.current = { ...lastStatus.current, [id]: status }; setConnectionStatus((current) => ({ ...current, [id]: status })) }
   const [server, setServer] = useState<Pick<AzureConfig, 'baseUrl' | 'apiVersion'>>(first ? { baseUrl: first.baseUrl, apiVersion: first.apiVersion } : {})
   const [busy, setBusy] = useState(false)
@@ -139,7 +140,9 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
 
   async function refresh() {
     if (activeConnectionProfileId && connectionProfiles.some((profile) => profile.id === activeConnectionProfileId && profile.role === 'time-tracking')) { await fetchConnection(activeConnectionProfileId); return }
-    if (fetching.current) return
+    await oneAtATime('', refreshNow)
+  }
+  async function refreshNow(): Promise<boolean> {
     fetching.current = true; setError(''); setMessage(''); setBusy(true)
     try {
       const parsed = connectionConfig({ url: projectUrl, ...server })
@@ -153,7 +156,8 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
       const kept = autoSave(result)
       setLastRefreshed(new Date().toISOString()); setFetchProblem(null)
       fetchResult('refresh', `Refresh from Azure · ${result.scope.team || result.scope.project}`, `${kept || `${result.items.length} work items fetched from ${result.scope.team}'s Epic backlog and saved.`}${tokenWarning}`, Boolean(kept || tokenWarning))
-    } catch (failure) { const text = failure instanceof Error ? failure.message : 'Unable to fetch Azure DevOps data.'; setError(text); setFetchProblem(text) }
+      return true
+    } catch (failure) { const text = failure instanceof Error ? failure.message : 'Unable to fetch Azure DevOps data.'; setError(text); setFetchProblem(text); return false }
     finally { fetching.current = false; setBusy(false) }
   }
 
@@ -187,6 +191,8 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
   function rememberPat(value = pat) {
     if (!config) { setError('Enter a valid Azure DevOps project URL first.'); return }
     setPat(value.trim()); setError('')
+    // The PAT already saved for this connection: nothing to save and nothing to say (each save of a work item passes here).
+    if (value.trim() && activeConnectionProfileId && loadAzureConnectionProfile(activeConnectionProfileId)?.token === value.trim()) return
     try {
       const reason = connectionProfiles.find((profile) => profile.id === activeConnectionProfileId)?.reason
       if (activeConnectionProfileId && reason) saveAzureConnectionProfile({ ...loadAzureConnectionProfile(activeConnectionProfileId), id: activeConnectionProfileId, url: projectUrl, reason, role, token: value, ...server })
@@ -222,8 +228,9 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
     store.update((draft) => {
       draft.azureWorkItems = mergeAzureWorkItems(draft.azureWorkItems ?? [], incoming)
       if (draft.azureBacklogScope && sameAzureScope(draft.azureBacklogScope, config)) draft.azureBacklogScope.itemKeys = [...new Set([...draft.azureBacklogScope.itemKeys, ...incoming.map((item) => item.key)])]
-      const feature = incoming.find((item) => item.workItemType === 'Feature')
-      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Save verified hierarchy', entity: 'AzureDevOps Feature', entityId: String(feature?.id ?? ''), detail: `${incoming.length} verified source records saved for Feature #${feature?.id ?? 'unknown'}. Check the operation result for completion status.` })
+      // The entry names what was saved: the Feature, else the first item (a User Story or Task under an existing one).
+      const main = incoming.find((item) => item.workItemType === 'Feature') ?? incoming[0]
+      if (main) draft.audits.unshift({ id: crypto.randomUUID(), timestamp: new Date().toISOString(), actor: auditActor(), action: 'Save verified hierarchy', entity: `AzureDevOps ${main.workItemType}`, entityId: String(main.id), detail: `${incoming.length} verified source records saved for ${main.workItemType} #${main.id}. Check the operation result for completion status.` })
       return draft
     })
   }
@@ -298,6 +305,7 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
   // announced in Git, so this computer does not apply it again at its next start.
   function removeAllConnectionsHere(resetAt?: string) {
     const removed = removeAllConnections()
+    lastStatus.current = {}
     if (resetAt) markResetApplied(resetAt)
     const ids = removed.map((profile) => profile.id)
     forgetSpeedOf(ids)
@@ -311,7 +319,7 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
     const name = connectionProfiles.find((profile) => profile.id === id)?.reason ?? 'Connection'
     forgetAzureConnectionProfile(id)
     // SPD-03: its measurements, class and override on this computer go with it.
-    forgetSpeedOf([id]); fetchFailed(id, null)
+    forgetSpeedOf([id]); fetchFailed(id, null); forgetStatus(id)
     const profiles = listAzureConnectionProfiles()
     setConnectionProfiles(profiles)
     if (id === activeConnectionProfileId) { const next = profiles.find((profile) => profile.role === 'time-tracking'); if (next) selectConnectionProfile(next.id); else { setActiveConnectionProfileId(''); setPat('') } }
@@ -323,13 +331,18 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
   // document and reference connections are stored with the app data straight away. Nothing is written to Azure.
   // Only one Time Writing fetch runs at a time: a second request (↻, Fetch, Fetch all, the fetch at start, Use as Time
   // Writing) joins the one already running and gets its result, instead of failing.
-  const timeWritingRun = useRef<Promise<boolean> | null>(null)
+  // A request for another connection waits for the running one: two fetches never store their result at the same time.
+  const timeWritingRun = useRef<{ id: string; run: Promise<boolean> } | null>(null)
+  function oneAtATime(id: string, work: () => Promise<boolean>): Promise<boolean> {
+    const now = timeWritingRun.current
+    if (now?.id === id) return now.run
+    const run = (now ? now.run.catch(() => false).then(work) : work()).finally(() => { if (timeWritingRun.current?.run === run) timeWritingRun.current = null })
+    timeWritingRun.current = { id, run }
+    return run
+  }
   function fetchConnection(id: string): Promise<boolean> {
     if ((loadAzureConnectionProfile(id)?.role ?? 'reference') !== 'time-tracking') return fetchConnectionNow(id)
-    if (timeWritingRun.current) return timeWritingRun.current
-    const run = fetchConnectionNow(id).finally(() => { if (timeWritingRun.current === run) timeWritingRun.current = null })
-    timeWritingRun.current = run
-    return run
+    return oneAtATime(id, () => fetchConnectionNow(id))
   }
   async function fetchConnectionNow(id: string): Promise<boolean> {
     const profile = loadAzureConnectionProfile(id)
@@ -455,6 +468,7 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
   async function testConnection(id: string) {
     const profile = loadAzureConnectionProfile(id)
     if (!profile) return
+    if (!profile.token.trim()) { statusFor(id, { state: 'error', message: 'No PAT in this browser for this server: add it in My settings → Connections.' }); return }
     statusFor(id, { state: 'busy', message: 'Testing…' })
     try {
       const config = connectionConfig(profile)
@@ -488,11 +502,11 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
     setError(''); setMessage('')
     const id = activeTimeWriting()
     if (!id) { setError('No Time Writing connection is set up here (My settings → Connections).'); return false }
-    if (timeWritingRun.current) await timeWritingRun.current.catch(() => false)
+    if (timeWritingRun.current) await timeWritingRun.current.run.catch(() => false)
     const ok = await fetchConnection(id)
     // The entry names the connection; a failure keeps its reason (also shown as the error notice above the page).
     const name = connectionProfiles.find((entry) => entry.id === id)?.reason ?? 'Time Writing'
-    fetchResult('fetch-time-writing', `Fetch Time Writing · ${name}`, ok ? 'Time Writing fetched from Azure DevOps and saved.' : `Not fetched: ${lastStatus.current[id]?.message ?? 'the fetch failed.'} Previously loaded data has been retained.`, !ok)
+    fetchResult('fetch-time-writing', `Fetch Time Writing · ${name}`, ok ? 'Time Writing fetched from Azure DevOps and saved.' : lastStatus.current[id]?.state === 'ok' ? `Not fetched from Azure DevOps. The data saved to Git is shown: ${lastStatus.current[id].message}` : `Not fetched: ${lastStatus.current[id]?.message ?? 'the fetch failed.'} Previously loaded data has been retained.`, !ok)
     return ok
   }
 
@@ -595,12 +609,15 @@ export function useAzureWorkspace(store: PageProps['store'], onFetched?: { curre
     // SPD-03: measurements of connections that are not on this computer any more are deleted.
     keepSpeedOf(profiles.map((profile) => profile.id))
     if (profiles.some((profile) => profile.id === activeConnectionProfileId && profile.role === 'time-tracking')) selectConnectionProfile(activeConnectionProfileId)
-    else { const next = profiles.find((profile) => profile.role === 'time-tracking'); if (next) selectConnectionProfile(next.id) }
+    else { const next = profiles.find((profile) => profile.role === 'time-tracking'); if (next) selectConnectionProfile(next.id); else { setActiveConnectionProfileId(''); setPat('') } }
   }
 
   // Makes a connection (e.g. a backlog view of the same project that loads) the only Time Writing connection; the
   // replaced ones are removed here. Its separate view data is dropped: it is fetched as Time Writing from now on.
   function makeTimeWriting(id: string) {
+    // CON-82: Time Writing writes, and an on-premises server is read-only.
+    const place = loadAzureConnectionProfile(id)?.baseUrl
+    if (place && !isCloudBase(place)) throw new Error('Time Writing works on dev.azure.com only: on-premises servers are read-only.')
     const replaced = promoteToTimeWriting(id)
     forgetSpeedOf(replaced.map((entry) => entry.id))
     store.update((draft) => { draft.azureSources = (draft.azureSources ?? []).filter((source) => source.connectionId !== id && !replaced.some((entry) => entry.id === source.connectionId)); return draft })

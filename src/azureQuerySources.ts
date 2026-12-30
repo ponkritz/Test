@@ -229,7 +229,8 @@ export async function readSavedQuery(ref: AzureQueryRef, pat: string, transport:
   const listed = Array.isArray(result.workItems) ? result.workItems.map((entry) => entry.id) : (result.workItemRelations ?? []).flatMap((link) => [link.source?.id, link.target?.id]).filter((id) => id != null)
   const ids = [...new Set(listed)]
   if (ids.some((id) => typeof id !== 'number' || !Number.isSafeInteger(id) || id < 1)) throw new Error('Unexpected query response. Nothing was read.')
-  const more = ids.length > maxQueryRows
+  // Links: Azure DevOps cuts the list of links, so its length is what says that it was cut.
+  const more = ids.length > maxQueryRows || Math.max(result.workItems?.length ?? 0, result.workItemRelations?.length ?? 0) > maxQueryRows
   const wantedIds = (ids as number[]).slice(0, maxQueryRows)
   const columns = (result.columns ?? []).flatMap((column) => typeof column.referenceName === 'string' && /^[\w.@-]{1,128}$/.test(column.referenceName) ? [{ ref: column.referenceName, name: typeof column.name === 'string' ? column.name.slice(0, 80) : '' }] : [])
   const info = await readFieldInfo(() => request('fields'))

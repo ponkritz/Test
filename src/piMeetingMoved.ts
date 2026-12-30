@@ -18,7 +18,7 @@ import { comparePiNumbers, piParts, piText } from './piReviewPost.ts'
 import type { HistoryUpdate } from './closedHistory.ts'
 import { piSpanOf } from './piSpan.ts'
 import type { AzureIteration } from './azureRead.ts'
-import type { AzureRequest } from './azureClient.ts'
+import { readAllUpdates, type AzureRequest } from './azureClient.ts'
 import type { AzureWorkItem } from './domain'
 
 const lower = (value: string) => value.trim().toLowerCase()
@@ -92,9 +92,9 @@ export async function readHistories(items: readonly AzureWorkItem[], read: Histo
   const byId = new Map(items.filter((item) => !histories.has(historyKey(item))).map((item) => [item.id, item]))
   if (!byId.size) return { read: 0, failed: 0, unread: [], stopped: '' }
   return readDiscussions([...byId.keys()], async (id) => {
-    const page = await read('updates', { workItemId: id }) as { value?: HistoryUpdate[] }
-    if (!Array.isArray(page?.value)) throw new Error('Azure DevOps did not return the history.')
-    return historyPis(page.value)
+    const updates = await readAllUpdates<HistoryUpdate>((skip) => read('updates', { workItemId: id, ...(skip ? { skip } : {}) }))
+    if (!updates) throw new Error('Azure DevOps did not return the history.')
+    return historyPis(updates)
   }, { ...options, onResult: (id, pis) => { histories.set(historyKey(byId.get(id)!), pis) } })
 }
 

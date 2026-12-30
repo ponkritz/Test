@@ -1229,13 +1229,13 @@ test('TC-OV-15: Team Capacity — one period and one filter row above the tabs, 
   assert.equal(await monthButton.getAttribute('aria-label'), 'Month: All')
   // Q1 only: Month offers Jan–Mar.
   await quarter.click()
-  const quarters = page.getByRole('listbox', { name: 'Quarter' })
+  const quarters = page.getByRole('group', { name: 'Quarter' })
   await quarters.getByRole('button', { name: 'All', exact: true }).click()
   await quarters.getByRole('checkbox', { name: 'Q1' }).check()
   await period.getByRole('button', { name: 'Quarter: Q1' }).waitFor()
   await page.keyboard.press('Escape')
   await monthButton.click()
-  const monthList = page.getByRole('listbox', { name: 'Month' })
+  const monthList = page.getByRole('group', { name: 'Month' })
   await monthList.getByRole('checkbox', { name: 'Mar' }).waitFor()
   assert.deepEqual((await monthList.locator('.multi-option').allInnerTexts()).map((label) => label.trim()), ['Jan', 'Feb', 'Mar'], 'Month depends on Quarter')
   await monthList.getByRole('checkbox', { name: 'Mar' }).check()
@@ -1256,7 +1256,7 @@ test('TC-OV-15: Team Capacity — one period and one filter row above the tabs, 
   await page.keyboard.press('Escape')
   // OV-16: no year ticked = the current year (UTC); Quarter still offers that year's four quarters.
   await year.click()
-  await page.getByRole('listbox', { name: 'Year' }).getByRole('button', { name: 'All', exact: true }).click()
+  await page.getByRole('group', { name: 'Year' }).getByRole('button', { name: 'All', exact: true }).click()
   await page.keyboard.press('Escape')
   await period.getByRole('button', { name: 'Year: All' }).waitFor()
   const thisYear = new Date().toISOString().slice(0, 4)
@@ -1266,7 +1266,7 @@ test('TC-OV-15: Team Capacity — one period and one filter row above the tabs, 
   await page.keyboard.press('Escape')
   // CAP-123: the same period and filters on every tab.
   await filters.getByRole('button', { name: /^Region: / }).click()
-  await page.getByRole('listbox', { name: 'Region' }).getByRole('checkbox', { name: 'India' }).check()
+  await page.getByRole('group', { name: 'Region' }).getByRole('checkbox', { name: 'India' }).check()
   await page.keyboard.press('Escape')
   for (const tab of ['Team members', 'Workload', 'Streams', 'Plan quality', 'Utilization']) {
     await tabRow.getByRole('tab', { name: tab, exact: true }).click()
@@ -1772,7 +1772,7 @@ test('TC-QV-38: Stream mapping → Epics to match Features in — per stream, ch
   await panel.locator('.multi-option input').first().check()
   await panel.getByRole('button', { name: /^Epics to match Features in:/ }).click()
   assert.match(await text(panel), /1 Epic chosen/)
-  await dialog.getByRole('button', { name: 'Done' }).click()
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   await dialog.waitFor({ state: 'detached' })
   assert.match(await text(dpRow), /1 Epic\b/, 'the row shows the Epics chosen')
   await dpRow.getByRole('button', { name: 'Epics to match Digital Platform Features in' }).click()

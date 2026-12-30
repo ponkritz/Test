@@ -46,9 +46,10 @@ function azureReadRequest(input) {
   } else if (input.operation === 'updates') {
     // Owner decision 10: one work item's history, read only, to find when it was finished.
     if (!Number.isSafeInteger(input.workItemId) || input.workItemId < 1) throw new Error('Invalid work item.')
+    if (input.skip != null && (!Number.isSafeInteger(input.skip) || input.skip < 0 || input.skip > 2000)) throw new Error('Invalid page.')
     endpoint = `_apis/wit/workItems/${input.workItemId}/updates`
   } else throw new Error('Only read operations are supported.')
-  return { url: `${base}/${endpoint}?api-version=${apiVersion(input)}${input.operation === 'query' ? `&$top=${/\bFROM\s+WorkItemLinks\b/i.test(input.query) ? 20000 : 1000}` : ''}${input.operation === 'iteration-tree' ? '&$depth=10' : ''}${input.operation === 'updates' ? '&$top=200' : ''}${input.operation === 'saved-query' ? '&$top=5001' : ''}${input.operation === 'saved-queries' ? '&$depth=2' : ''}`, options: {
+  return { url: `${base}/${endpoint}?api-version=${apiVersion(input)}${input.operation === 'query' ? `&$top=${/\bFROM\s+WorkItemLinks\b/i.test(input.query) ? 20000 : 1000}` : ''}${input.operation === 'iteration-tree' ? '&$depth=10' : ''}${input.operation === 'updates' ? `&$top=200${input.skip ? `&$skip=${input.skip}` : ''}` : ''}${input.operation === 'saved-query' ? '&$top=5001' : ''}${input.operation === 'saved-queries' ? '&$depth=2' : ''}`, options: {
     method: body ? 'POST' : 'GET', redirect: 'error',
     headers: { Authorization: `Basic ${Buffer.from(`:${input.pat.trim()}`).toString('base64')}`, Accept: 'application/json', 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,

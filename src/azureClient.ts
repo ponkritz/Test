@@ -40,6 +40,8 @@ export interface AzureRequest extends AzureConfig {
   validateOnly?: boolean
   workItemType?: 'User Story' | 'Task'
   workItemId?: number
+  // updates: how many to leave out (the next page).
+  skip?: number
   planHours?: number
   actualHours?: number
   tags?: string
@@ -169,13 +171,13 @@ async function requestComments(request: AzureRequest) {
   let response: Response
   try {
     response = await fetch(url, { method: updating ? 'PATCH' : adding ? 'POST' : 'GET', redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(45000),
-      headers: { Authorization: `Basic ${btoa(`:${request.pat}`)}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { Authorization: `Basic ${btoa(`:${request.pat.trim()}`)}`, 'Content-Type': 'application/json', Accept: 'application/json' },
       ...(adding ? { body: JSON.stringify({ text: request.htmlComment ? request.comment! : htmlText(request.comment!) }) } : {}) })
   } catch { throw new Error(adding ? `The comment on #${request.workItemId} could not be confirmed. Check the Discussion in Azure DevOps before retrying.` : 'Azure DevOps could not be reached. Check your network/VPN.') }
   if (response.status === 401) throw new Error('The PAT was rejected or has expired. Check your PAT.')
   if (response.status === 403) throw new Error(`Access denied. Check project access and PAT Work Items (${adding ? 'Read & Write' : 'Read'}) scope.`)
   if (response.status === 429) throw new Error(`${rateLimitMessage(response.headers.get('Retry-After'))}${adding ? ' The comment was not added: post it again later.' : ''}`)
-  if (!response.ok) { const detail = await response.json().catch(() => ({})) as { message?: string }; throw new Error(`Azure DevOps ${updating ? 'did not update the comment' : adding ? 'did not add the comment' : 'did not return the Discussion'} (${response.status})${detail.message ? `: ${detail.message.replaceAll(request.pat.trim(), '[redacted]').slice(0, 600)}` : '.'}`) }
+  if (!response.ok) { const detail = await response.json().catch(() => ({})) as { message?: string }; throw new Error(`Azure DevOps ${updating ? 'did not update the comment' : adding ? 'did not add the comment' : 'did not return the Discussion'} (${response.status})${detail.message ? `: ${detail.message.replaceAll(request.pat.trim() || '\u0000', '[redacted]').slice(0, 600)}` : '.'}`) }
   if (!(response.headers.get('content-type') ?? '').includes('application/json')) throw new Error('Azure DevOps returned a sign-in page. Check the PAT and organization access.')
   return response.json()
 }
@@ -188,6 +190,18 @@ export const countedTransport = (counter: { count: number }): AzureTransport => 
 // most 5,001 ids back, so a result over the 5,000-row cap is known; the list of saved queries is two folder levels deep.
 export const savedQueryId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const savedQueryTop = 5001
+// A work item's history, page by page (200 updates each, at most 2,000), so the old changes of a long history count too.
+export const maxUpdates = 2000
+export async function readAllUpdates<T>(read: (skip: number) => Promise<unknown>): Promise<T[] | undefined> {
+  const all: T[] = []
+  for (let skip = 0; skip < maxUpdates; skip += 200) {
+    const page = await read(skip) as { value?: T[] }
+    if (!Array.isArray(page?.value)) return undefined
+    all.push(...page.value)
+    if (page.value.length < 200) break
+  }
+  return all
+}
 
 declare global {
   interface Window { azureDevOps?: { request: AzureTransport } }
@@ -278,6 +292,7 @@ export async function requestAzure(request: AzureRequest, counter?: { count: num
   if ((request.operation === 'update-work-item' || request.operation === 'update-time-writing-effort') && (!Number.isSafeInteger(request.rev) || request.rev! < 1)) throw new Error('The revision of the work item is not known. Nothing was changed.')
   if (request.operation === 'edit-work-item') { const problem = !Number.isSafeInteger(request.workItemId) || request.workItemId! < 1 || !Number.isSafeInteger(request.rev) || request.rev! < 1 ? 'Invalid work item or revision.' : editProblem(request.edit ?? {}); if (problem) throw new Error(`${problem} Nothing was changed.`) }
   if ((request.operation === 'comments' || review || request.operation === 'updates') && (!Number.isSafeInteger(request.workItemId) || request.workItemId! < 1)) throw new Error('Invalid work item.')
+  if (request.skip != null && (!Number.isSafeInteger(request.skip) || request.skip < 0 || request.skip > maxUpdates)) throw new Error('Invalid page.')
   if (request.operation === 'saved-query' && !savedQueryId.test(request.queryId ?? '')) throw new Error('Invalid saved query id.')
   if (request.queryId != null && request.operation !== 'saved-query') throw new Error('Invalid saved query id.')
   const tokenProblem = continuationTokenProblem(request)
@@ -297,11 +312,11 @@ export async function requestAzure(request: AzureRequest, counter?: { count: num
   let response: Response | undefined
   for (const [attempt, version] of versions.entries()) {
     try {
-      const url = request.operation === 'team-members' ? `${collectionUrl(request)}/_apis/projects/${encodeURIComponent(request.project)}/teams/${encodeURIComponent(request.team)}/members?api-version=${version}&$top=1000` : `${base}/${endpoint}?api-version=${version}${request.operation === 'query' ? `&$top=${/\bFROM\s+WorkItemLinks\b/i.test(request.query ?? '') ? 20000 : 1000}` : ''}${request.operation === 'iteration-tree' ? '&$depth=10' : ''}${request.operation === 'updates' ? '&$top=200' : ''}${request.operation === 'saved-query' ? `&$top=${savedQueryTop}` : ''}${request.operation === 'saved-queries' ? '&$depth=2' : ''}${create ? `&validateOnly=${request.validateOnly === true}` : ''}`
+      const url = request.operation === 'team-members' ? `${collectionUrl(request)}/_apis/projects/${encodeURIComponent(request.project)}/teams/${encodeURIComponent(request.team)}/members?api-version=${version}&$top=1000` : `${base}/${endpoint}?api-version=${version}${request.operation === 'query' ? `&$top=${/\bFROM\s+WorkItemLinks\b/i.test(request.query ?? '') ? 20000 : 1000}` : ''}${request.operation === 'iteration-tree' ? '&$depth=10' : ''}${request.operation === 'updates' ? `&$top=200${request.skip ? `&$skip=${request.skip}` : ''}` : ''}${request.operation === 'saved-query' ? `&$top=${savedQueryTop}` : ''}${request.operation === 'saved-queries' ? '&$depth=2' : ''}${create ? `&validateOnly=${request.validateOnly === true}` : ''}`
       if (counter) counter.count += 1
       response = await fetch(url, {
         method: readingMetadata ? 'GET' : updating ? 'PATCH' : 'POST', redirect: 'error', credentials: 'omit',
-        headers: { Authorization: `Basic ${btoa(`:${request.pat}`)}`, 'Content-Type': writing ? 'application/json-patch+json' : 'application/json', Accept: 'application/json' },
+        headers: { Authorization: `Basic ${btoa(`:${request.pat.trim()}`)}`, 'Content-Type': writing ? 'application/json-patch+json' : 'application/json', Accept: 'application/json' },
         body: readingMetadata ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(45000),
       })
     } catch {
@@ -324,12 +339,12 @@ export async function requestAzure(request: AzureRequest, counter?: { count: num
   if (updating && (response.status === 412 || response.status === 409)) throw new Error(request.operation === 'edit-work-item' ? conflictMessage(request.workItemId!) : staleMessage(request.workItemId!))
   if (writing && (response.status === 400 || response.status === 422)) {
     const detail = await response.json().catch(() => ({})) as { message?: string }
-    throw new Error(`Azure DevOps rejected the work item: ${(detail.message ?? 'Check required fields and project rules.').replaceAll(request.pat.trim(), '[redacted]').slice(0, 1200)}`)
+    throw new Error(`Azure DevOps rejected the work item: ${(detail.message ?? 'Check required fields and project rules.').replaceAll(request.pat.trim() || '\u0000', '[redacted]').slice(0, 1200)}`)
   }
   if (response.status === 404) throw new Error(`Not found at ${projectApiBase(request).replace(/^https:\/\//, '')}. Check the organization / collection, project and team names.`)
   if (!response.ok && response.status === 400) {
     const detail = await response.json().catch(() => ({})) as { message?: string }
-    if (detail.message) throw new Error(`Azure DevOps refused the request: ${detail.message.replaceAll(request.pat.trim(), '[redacted]').slice(0, 600)}`)
+    if (detail.message) throw new Error(`Azure DevOps refused the request: ${detail.message.replaceAll(request.pat.trim() || '\u0000', '[redacted]').slice(0, 600)}`)
   }
   if (!response.ok) throw new Error(updating ? `Update of #${request.workItemId} returned ${response.status}. Check it in Azure DevOps.` : writing && !request.validateOnly ? `Create request returned ${response.status}. Check the backlog before retrying to avoid duplicates.` : `Azure DevOps request failed (${response.status}). No data was imported.`)
   if (!(response.headers.get('content-type') ?? '').includes('application/json')) throw new Error('Azure DevOps returned a sign-in page. Check the PAT and organization access.')

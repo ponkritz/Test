@@ -93,7 +93,7 @@ import { usedServers } from './setupServers'
 import { connectionPresets, presetsVersion, subscribePresets } from './connectionPresets'
 import { markTourSeen, readTourFlag, tourStartsByItself, tourSteps } from './guidedTour'
 import { pageDraws } from './pageSpeed'
-import { capacityContext, setAccessRoles, setAzureEmails } from './capacity'
+import { capacityContext, profileOf, setAccessRoles, setAzureEmails } from './capacity'
 import { hasServerPat, savedCloudOrganizations, loadServerPat } from './azureCredentials'
 import { ListCatalogContext, useSharedLists } from './useSharedLists'
 import { StoryHoursContext, useStoryHours } from './useStoryHours'
@@ -170,7 +170,7 @@ export default function App() {
   setWindchillSetupViews(windchill.views.filter((entry) => entry.exportFile && entry.showInMenu))
   // Every fresh fetch of on-prem data (desktop app, or the browser where the server is reachable) is saved to Git
   // storage automatically, so everyone sees it.
-  onFetched.current = (profile, source) => { if (git.connected && !git.readOnly && !azure.isSample && sharedThroughGit(profile)) void git.pushSnapshot(profile, source) }
+  onFetched.current = (profile, source) => { if (git.connected && !git.readOnly && !azure.isSample && !access.viewingAs && sharedThroughGit(profile)) void git.pushSnapshot(profile, source) }
   // GIT-24, GIT-47, KB-38, PGB-21, SPD-33: the start-up reads of Git, the start-up fetch and the on-prem views' data (useStartupSync.ts).
   const { setupSynced, teamPeople } = useStartupSync(store, git, azure, windchill)
   // View as (CON-89…CON-92): an Admin sees the app as a person or a role, read-only, for this page load only.
@@ -196,7 +196,7 @@ export default function App() {
   // GIT-29…GIT-38: Load everything and Load latest Release Details, and the Streams update prompt (useLoadJobs.ts).
   const { startJob, streamsRun, setStreamsRun, loadRunning, streamsSkipped, setStreamsSkipped, streamsDue } = useLoadJobs({ git, azure, windchill, access, setupSynced, startersRef, reloadFeatureSetup: () => featureSetup.reload(), reloadCustomStreams: () => customStreams.reload(true) })
   // MYD-06…MYD-09: each person's sections, menu and filters, in Git per person.
-  const personalViews = usePersonalViews(git, viewedPerson?.email ?? azure.creatorEmail, access.rights.roles, access.viewingAs?.kind === 'role')
+  const personalViews = usePersonalViews(git, viewedPerson?.email ?? azure.creatorEmail, access.rights.roles, access.viewingAs?.kind === 'role', Boolean(access.viewingAs))
   // Historical hours (HIS-05): the report pages (and Team Capacity, CAP-79) read the Azure DevOps items with the history
   // merged in before its cut-off month; every other page (and every write) keeps the Azure DevOps items only.
   const history = useHistory(git)
@@ -300,13 +300,16 @@ export default function App() {
   // Every page change asked for by the person passes here (the page already shown: nothing to ask); the app's own
   // page changes use setPageNow (ACT-51).
   // PIR-261: a key of a retired page opens the page that took its place (PI Review Testing → PI Review).
-  const setPage = (asked: Page) => { const next = pageFor(asked) ?? 'home'; if (next === requested) setPageNow(next); else guarded(() => setPageNow(next), 'page') }
+  const setPage = (asked: Page) => { const next = pageFor(asked) ?? 'home'; if (next === page) setPageNow(next); else guarded(() => setPageNow(next), 'page') }
   const switchView = (next: StartView) => guarded(() => { setStartView(saveStartView(next)); setPageNow(startPageOf(next)) }, 'page')
   const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null)
   // The selected month starts on the current month in UTC (NAV-11, NAV-51), the same for every viewer.
   const [month, setMonthNow] = useState(() => utcMonthKey()!)
   // ACT-47: the header's Month asks first; the control shows the month in use until Discard changes.
-  const setMonth = (value: string | ((current: string) => string)) => { const next = typeof value === 'function' ? value(month) : value; if (next !== month) guarded(() => setMonthNow(next), 'month') }
+  // The month asked for last is kept in a ref, so two steps in one event (‹ pressed twice) count from each other.
+  const monthNow = useRef(month)
+  useEffect(() => { monthNow.current = month }, [month])
+  const setMonth = (value: string | ((current: string) => string)) => { const next = typeof value === 'function' ? value(monthNow.current) : value; if (next !== month) guarded(() => { monthNow.current = next; setMonthNow(next) }, 'month') }
   // The Monthly pack is for the month before the header month (the month presented in the following month's call).
   const monthlyPack = useMonthlyPack(git, previousMonth(month))
 
@@ -345,7 +348,9 @@ export default function App() {
   // NAV-45: count the page opened, only when the person turned My page usage on (this browser only).
   // TOUR-08: the pages the guided tour opens are not counted as visits.
   const touring = useRef(false)
-  useEffect(() => { if (!touring.current) recordVisit(page) }, [page])
+  // The page shown while the access roles are still read is a stand-in: not counted.
+  const accessRead = access.loaded
+  useEffect(() => { if (accessRead && !touring.current) recordVisit(page) }, [page, accessRead])
   const meta = pageMeta(page)
   // Windchill exports, each in the sidebar under Release Details ('' = the import page).
   const windchillViews = windchill.views.filter((entry) => entry.exportFile && entry.showInMenu)
@@ -383,6 +388,14 @@ export default function App() {
   const { menuMini, toggleMenuMini, collapsed, setCollapsed, saveCollapsed, toggleNav } = useSidebarState()
   useEffect(() => { setNavOpen(false) }, [page, viewId, windchillId, onDemandId])
   useEffect(() => { if (!navOpen) return; const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setNavOpen(false) }; window.addEventListener('keydown', close); return () => window.removeEventListener('keydown', close) }, [navOpen])
+  // The phone menu takes the focus when it opens and gives it back to ☰ when it closes (the guided tour keeps its own).
+  const menuButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!navOpen || touring.current) return
+    const button = menuButton.current
+    const frame = requestAnimationFrame(() => document.querySelector<HTMLElement>('.sidebar nav button')?.focus())
+    return () => { cancelAnimationFrame(frame); const at = document.activeElement; if (!at || at === document.body || at.closest('.sidebar')) button?.focus() }
+  }, [navOpen])
   // PGB-04: the menu groups — the built-in ones, with the custom groups of the menu layout after On-Demand (PGB-44: in
   // the order the Tool Owner set).
   const customGroups = menuGroups(menu.layout).filter((group) => !group.builtIn)
@@ -438,11 +451,12 @@ export default function App() {
   useSyncExternalStore(subscribePresets, presetsVersion)
   const gitPlace = { ...defaultGitRepository, ...git.config }
   const connectionRows = setupRows(store.state.setupLinks?.connections, usedServers(azure.connectionProfiles, connectionPresets), { where: `${gitPlace.owner}/${gitPlace.repo}` }, { github: 'https://github.com/settings/personal-access-tokens/new', ...(azure.config?.organization ? { azure: `https://dev.azure.com/${encodeURIComponent(azure.config.organization)}/_usersSettings/tokens` } : {}), ...store.state.setupLinks })
+  const ownProfile = my.me.name ? profileOf(my.me.name, capacityContext(store.state)) : undefined
   const steps = setupSteps({
     gitConnected: git.connected, gitReadOnly: git.readOnly,
     connections: connectionRows, tokens: connectionRows.filter((row) => row.type === 'ado' && (hasServerPat(row.key) || (row.timeWriting && Boolean(azure.pat.trim())))).map((row) => row.key), email: azure.creatorEmail.trim(),
     fetched: azure.items.length > 0 && !azure.isSample, sample: azure.isSample,
-    region: my.me.name ? capacityContext(store.state).profiles?.[my.me.name]?.region : undefined, canManage: access.can('people.edit'),
+    region: ownProfile?.role ? ownProfile.region : undefined, canManage: access.can('people.edit'),
     fetchProblem: azure.fetchProblem?.kind, organizations: savedCloudOrganizations(),
   })
   // NAV-103: a token saved before its connection was known is taken over once when the connection (or its preset) arrives,
@@ -758,7 +772,7 @@ export default function App() {
     {searchOpen && <Suspense fallback={null}><SettingsSearch places={[...pages.filter((entry) => !entry.hidden && entry.id !== 'admin' && allowed(entry.id)).map((entry) => ({ page: entry.id, label: builtInMenuLabel(entry.id), words: entry.detail })), ...pageTabList.filter(tabAllowed).map((entry) => ({ ...entry, words: entry.words ?? '' }))]} pageName={builtInMenuLabel} onOpenPlace={(target, tab) => tab ? openPageTab(target, tab) : setPage(target)} allowed={(entry) => (entry.tab === 'my' || entry.tab === 'look' || settingsPageAllowed(entry.tab)) && sectionAllowed(entry.tab, entry.section, (action) => access.can(action) || (action === 'lists.manage' && ownsAPage(menu.layout, viewedEmail)))} onOpen={openSettings} added={extraPlaces(homeTiles)} workItems={searchableItems} {...(allowed('docs') ? { help: { ask: (question: string) => { setAskFirst(question); setAskOpen(true) }, openGuide: (anchor: string) => openDocAt('USER-GUIDE.md', anchor) } } : {})} onClose={() => setSearchOpen(false)} /></Suspense>}
     {menuEditor && <Suspense fallback={null}><MenuCustomizer pages={inMenuOrder([...pages.filter((item) => !item.hidden && item.id !== 'admin' && allowed(item.id)).map((item) => ({ id: item.id, label: builtInMenuLabel(item.id), group: editableBuiltIn(item.id) ? groupNameOf(builtInGroupOfPage(menu.layout, item)) : item.group as string })), ...releasePins({ windchillViews, profiles: azure.connectionProfiles, views, others, sees: access.sees }).map((entry) => ({ id: entry.id, label: entry.label, group: entry.group, pinOnly: true, notSetUp: !entry.target })), ...(allowed('ondemand') ? onDemand.pages.filter((entry) => !isHidden(menu.layout, entry.id)).map((entry) => ({ id: `ondemand:${entry.id}`, label: entry.name, group: groupNameOf(placementOf(menu.layout, entry.id).group) })) : [])])} menu={personalViews.menu} onChange={personalViews.setMenu} onClose={() => setMenuEditor(false)} /></Suspense>}
     <main>
-      <header className="topbar" ref={topbarRef}><button type="button" className="menu-button" aria-label={navOpen ? 'Close menu' : 'Open menu'} aria-expanded={navOpen} aria-controls="primary-navigation" onClick={() => setNavOpen((open) => !open)}>{navOpen ? '✕' : '☰'}</button><h1 title={page === 'ondemand' && onDemandPage ? onDemandPage.description || `${onDemandPage.name}, in ${groupNameOf((privatePage ? playgroundGroup : placementOf(menu.layout, onDemandPage.id).group))}` : meta.detail}>{page === 'board' ? labelForView(view.name) : page === 'windchill' && windchillView ? labelForView(windchillView.name, 'windchill') : page === 'admin' ? settingsLabel(settingsTab) : page === 'ondemand' && onDemandPage ? onDemandPage.name : builtInMenuLabel(meta.id)}</h1><button type="button" className="topbar-search" aria-label="Search the app (Ctrl K)" onClick={() => setSearchOpen(true)}><span>Search the app…</span><kbd>Ctrl K</kbd></button><div className="topbar-slot" ref={setHeaderSlot} /><div className="topbar-actions">{openSteps > 0 && <button type="button" className="ghost setup-button" title="What to configure and how" onClick={() => setGuideOpen(true)}>Setup · {steps.filter((step) => step.required && step.state === 'done').length}/{steps.filter((step) => step.required).length}</button>}{allowed('docs') && <button type="button" className="ghost ask-button" onClick={() => { setAskFirst(''); setAskOpen(true) }}>Ask the app</button>}<JobsIndicator />{meta.usesMonth && !ownMonth.has(page) && <label className="month-picker"><span className="sr-only">Month</span><input type="month" aria-label="Month" value={month} onChange={(event) => /^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value) && setMonth(event.target.value)} /></label>}{personPage && <label className="topbar-person">Person<PersonPicker label="Person" value={my.chosenName} people={my.people} onChange={(name) => { if (name !== my.chosenName) guarded(() => my.setName(name), 'person') }} meLabel={azure.creatorEmail.trim() ? 'Me' : 'Choose a person…'} /></label>}</div><TopbarMore><DataStatus azure={azure} /><ThemeToggle /><ProfileMenu name={my.self.me.name ?? ''} email={azure.creatorEmail.trim()} actions={profileActions} /></TopbarMore></header>
+      <header className="topbar" ref={topbarRef}><button ref={menuButton} type="button" className="menu-button" aria-label={navOpen ? 'Close menu' : 'Open menu'} aria-expanded={navOpen} aria-controls="primary-navigation" onClick={() => setNavOpen((open) => !open)}>{navOpen ? '✕' : '☰'}</button><h1 title={page === 'ondemand' && onDemandPage ? onDemandPage.description || `${onDemandPage.name}, in ${groupNameOf((privatePage ? playgroundGroup : placementOf(menu.layout, onDemandPage.id).group))}` : meta.detail}>{page === 'board' ? labelForView(view.name) : page === 'windchill' && windchillView ? labelForView(windchillView.name, 'windchill') : page === 'admin' ? settingsLabel(settingsTab) : page === 'ondemand' && onDemandPage ? onDemandPage.name : builtInMenuLabel(meta.id)}</h1><button type="button" className="topbar-search" aria-label="Search the app (Ctrl K)" onClick={() => setSearchOpen(true)}><span>Search the app…</span><kbd>Ctrl K</kbd></button><div className="topbar-slot" ref={setHeaderSlot} /><div className="topbar-actions">{openSteps > 0 && <button type="button" className="ghost setup-button" title="What to configure and how" onClick={() => setGuideOpen(true)}>Setup · {steps.filter((step) => step.required && step.state === 'done').length}/{steps.filter((step) => step.required).length}</button>}{allowed('docs') && <button type="button" className="ghost ask-button" onClick={() => { setAskFirst(''); setAskOpen(true) }}>Ask the app</button>}<JobsIndicator />{meta.usesMonth && !ownMonth.has(page) && <label className="month-picker"><span className="sr-only">Month</span><input type="month" aria-label="Month" value={month} onChange={(event) => /^\d{4}-(0[1-9]|1[0-2])$/.test(event.target.value) && setMonth(event.target.value)} onBlur={(event) => { event.target.value = month }} /></label>}{personPage && <label className="topbar-person">Person<PersonPicker label="Person" value={my.chosenName} people={my.people} onChange={(name) => { if (name !== my.chosenName) guarded(() => my.setName(name), 'person') }} meLabel={azure.creatorEmail.trim() ? 'Me' : 'Choose a person…'} /></label>}</div><TopbarMore><DataStatus azure={azure} /><ThemeToggle /><ProfileMenu name={my.self.me.name ?? ''} email={azure.creatorEmail.trim()} actions={profileActions} /></TopbarMore></header>
       {access.viewingAs && <div className="view-as-banner" role="status"><span>👁 Viewing as <strong>{viewAsLabel(access.viewingAs)}</strong>{access.viewingAs.kind === 'role' ? '' : access.rights.roles.length ? ` (${access.rights.roles.join(', ')})` : ' (default role)'} — read only: nothing is saved to Azure DevOps or Git.</span><button type="button" className="ghost" onClick={() => setViewAsOpen(true)}>Change</button><button type="button" className="primary" onClick={() => viewAs?.kind === 'person' ? guarded(() => setViewAs(null), 'person') : setViewAs(null)}>Exit View as</button></div>}
       {askOpen && <Suspense fallback={null}><AskTheApp nav={askNav} first={askFirst} sources={askSources} currentKey={pageKey} onClose={() => setAskOpen(false)} /></Suspense>}
       {viewAsOpen && <Suspense fallback={null}><ViewAsDialog current={access.viewingAs} people={viewAsPeople(azure.items, access.policy)} onStart={(next) => guarded(() => { setViewAs(next); setViewAsOpen(false); setPageNow(startPageOf(startView)) }, 'page')} onClose={() => setViewAsOpen(false)} /></Suspense>}

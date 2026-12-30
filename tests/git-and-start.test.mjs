@@ -5,7 +5,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { DamagedStateError, indexedStateRepository, keepDamaged, legacyStateKey, loadBrowserState, rawText } from '../src/browserState.ts'
 import { stampMessage, stampOf } from '../src/gitSaveQueue.ts'
 import { GitConflictError, loadGitToken, removeGitToken, saveGitToken, saverOf, signMessage, withoutTags } from '../src/gitStorage.ts'
-import { savePersonalViews } from '../src/personalViewSave.ts'
+import { changedSince, savePersonalViews } from '../src/personalViewSave.ts'
 import { emptyViews, parseViews, serializeViews } from '../src/personalViews.ts'
 import { removeViewInGit } from '../src/viewRemoval.ts'
 import { fetchedAs, viewSource } from '../src/viewSources.ts'
@@ -42,6 +42,10 @@ test('TC-GIT-71: views changed on two computers are joined; the whole older file
   assert.deepEqual([saved.sha, writes], ['newer', ['old', 'new']])
   assert.deepEqual(parseViews(file.text).menu.pinned, ['hours', 'risks'])
   assert.deepEqual(saved.views.menu.pinned, ['hours', 'risks'])
+  // What was changed here and never reached Git is made again on the newer views, and nothing else.
+  const before = { ...emptyViews(), filters: { a: 1, b: 1 } }, after = { ...emptyViews(), filters: { a: 2, b: 1 } }
+  assert.deepEqual(changedSince(before, after)({ ...emptyViews(), filters: { b: 9, c: 3 } }).filters, { b: 9, c: 3, a: 2 })
+  assert.equal(changedSince(before, before), null)
   await assert.rejects(savePersonalViews(emptyViews(), [], 'old', { ...files, write: async () => { throw new Error('offline') } }), /offline/)
   assert.match(source('usePersonalViews.ts'), /setMine\(own\); latest\.current = own; sha\.current = null; edits\.current = \[\]/, 'another person starts afresh')
 })
