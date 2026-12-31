@@ -6138,8 +6138,8 @@
     {
       "type": "library",
       "name": "https-proxy-agent",
-      "version": "5.0.1",
-      "purl": "pkg:npm/https-proxy-agent@5.0.1",
+      "version": "5.0.2",
+      "purl": "pkg:npm/https-proxy-agent@5.0.2",
       "scope": "excluded",
       "licenses": [
         {
@@ -6151,7 +6151,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "7457008e94d0160a0b3330b657053e0bf09b4bbb912f49569b10c84e6aa6ec2fbb17439d9a3eacf65e9a95973a0042d786b9e080cd827964971c639d5f662dc0"
+          "content": "c805f236cc7d5fceead4d6a6ca0f5af4b61935431de8cf70143e62aef8374e8a39212bbcb3d22cd1151ca7ceb6b580621e67b83e06ba85ca6423d005531206ca"
         }
       ],
       "properties": [
@@ -6558,8 +6558,8 @@
     {
       "type": "library",
       "name": "js-yaml",
-      "version": "4.3.2",
-      "purl": "pkg:npm/js-yaml@4.3.2",
+      "version": "4.3.3",
+      "purl": "pkg:npm/js-yaml@4.3.3",
       "scope": "excluded",
       "licenses": [
         {
@@ -6571,7 +6571,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "48534ebd227e0e07fff409fdd38631f828129483c2908a5aa38aa8e7596979edb94c845e8dd1f7ae1478119306a0dc77fd33f73bec335ae893165e2ca9b96dcc"
+          "content": "05af2a0ac357c6f7e7189c84c5bab0b2d9f9205c2af170b61e4cd69896acb6d0f2d01fb00cf859e827f0712a5251c8230a189cf1504f406d32ba6161a1f4f4ad"
         }
       ],
       "properties": [
