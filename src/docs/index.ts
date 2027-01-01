@@ -1,4 +1,4 @@
-// The project documents shown on the Documentation page. They are bundled from docs/ at build time, so the page always
+// The project documents shown on the Tool Documentation page. They are bundled from docs/ at build time, so the page always
 // shows the documents of the running build. The user guide comes first (DOC-12), the Quick start second (DOC-16).
 import userGuide from '../../docs/USER-GUIDE.md?raw'
 import quickStart from '../../docs/QUICK-START.md?raw'

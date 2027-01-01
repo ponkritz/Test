@@ -9,7 +9,7 @@
 | Regulatory position | The tool is software used in the quality management system, not part of a medical device. **QA should confirm this position.** |
 | Status | For approval (§5) |
 
-Every document of the package lives in `docs/`, is versioned with the code, is bundled into each build and is shown on the Documentation page of the running app, so the package always describes the build that shows it. The traceability matrix is generated from the other documents and checked by the test suite, so the chain from user need to test result cannot silently break.
+Every document of the package lives in `docs/`, is versioned with the code, is bundled into each build and is shown on the Tool Documentation page of the running app, so the package always describes the build that shows it. The traceability matrix is generated from the other documents and checked by the test suite, so the chain from user need to test result cannot silently break.
 
 ## 1. Documents of the package
 
@@ -33,7 +33,7 @@ Every document of the package lives in `docs/`, is versioned with the code, is b
 | 11 | [PROJECT-PLAN.md](PROJECT-PLAN.md) | — | Objective, phases, dependencies, project risks, operating ownership, backlog (with the [Code Review Backlog](CODE-REVIEW-BACKLOG.md)) | ISO 13485 §7.3.2 |
 | 11a | [UI-STANDARDS.md](UI-STANDARDS.md) | UIS-DPH-001 | One way for each component type (pages, panels, forms, pop-ups, tables, buttons, tabs, messages, KPI tiles and charts, Release pages, colours and type) and the UI defaults; checked by the UI/UX reviewer | Design control (usability, consistency) |
 | 12 | [azure-devops-connection.md](azure-devops-connection.md) | — | Set-up guide for the Azure DevOps connections | User documentation |
-| 12a | [USER-GUIDE.md](USER-GUIDE.md) | UG-DPH-001 | The user guide: tasks with steps for every area, with screenshots and short clips made from synthetic data by `scripts/user-guide-shots.mjs`; the first document on the Documentation page | User documentation |
+| 12a | [USER-GUIDE.md](USER-GUIDE.md) | UG-DPH-001 | The user guide: tasks with steps for every area, with screenshots and short clips made from synthetic data by `scripts/user-guide-shots.mjs`; the first document on the Tool Documentation page | User documentation |
 | 13 | [README.md](https://github.com/ponkritz/Test/blob/main/README.md) (repository root) | — | User-facing description of every feature, storage model and roles | User documentation |
 | 14 | [TECHNICAL-DESIGN.md](TECHNICAL-DESIGN.md) | TDS-DPH-001 | How the app does what the requirements say: the architecture overview, then the detail of each requirement area (labels, texts, layout, formats, algorithms, code names) under the requirement's ID | Design outputs |
 | 14a | [HANDOVER.md](HANDOVER.md) | HO-DPH-001 | The app in short, the changes by version, what is pending, what to set up again, and how a coding agent keeps the app and its UI the same (CI-17, DOC-32) | Design transfer |
@@ -44,7 +44,7 @@ Every document of the package lives in `docs/`, is versioned with the code, is b
 
 ### 1.1 V-model map
 
-The documents are arranged in numbered phases. Each phase names the ISO 13485 design-control element it serves. Files keep their names and places. The Documentation page shows the same phases in the same order (DOC-17).
+The documents are arranged in numbered phases. Each phase names the ISO 13485 design-control element it serves. Files keep their names and places. The Tool Documentation page shows the same phases in the same order (DOC-17).
 
 | Phase | Document | What it proves | Design-control element |
 |---|---|---|---|
@@ -76,7 +76,7 @@ The documents are arranged in numbered phases. Each phase names the ISO 13485 de
 | 7 Release and transfer | QUICK-START.md, USER-GUIDE.md, README.md | Users can learn and use the app | Design transfer |
 | Reference | CP_Release_Reporting_Implementation.md | How one feature works today | — |
 
-The Documentation page shows the User guide and the Quick start first, under **Start here**, so that users find them (DOC-12, DOC-16). They still belong to phase 7.
+The Tool Documentation page shows the User guide and the Quick start first, under **Start here**, so that users find them (DOC-12, DOC-16). They still belong to phase 7.
 
 **The V pairs.** Each design level on the left side of the V is checked by a test level on the right side:
 

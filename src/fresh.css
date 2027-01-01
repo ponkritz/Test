@@ -1164,7 +1164,7 @@ div.chart-grid:not(.od-insights){margin-bottom:18px}
 .od-insights-head{padding:10px 16px;margin-bottom:10px}.od-insights-head .panel-heading{align-items:center;margin-bottom:8px}.od-insights-head .panel-heading:last-child{margin-bottom:0}.od-insights-head .panel-heading h2{margin:2px 0 0}
 .od-insight.panel{padding:14px 16px}.od-insight .panel-heading{margin-bottom:8px}.chart-panel .panel-heading>div:first-child{min-width:0;flex:1}.chart-panel .panel-heading>div:first-child>.muted{margin:2px 0 0}
 .chart-filtered .pill{padding:3px 8px;font-size:11px}.od-insight-warning{font-size:12px;color:var(--warning-text);margin:0 0 6px}
-.ins-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:10px}.ins-bar>.dash-filters{margin:0}.ins-bar>.dsh-scope{margin:0 0 0 auto;font-size:12px}
+.ins-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:10px}.ins-bar>.dash-filters{margin:0}.ins-bar>.filter-bar{flex:1 1 100%}.ins-bar>.dsh-scope{margin:0 0 0 auto;font-size:12px}
 .compact-filters{gap:8px;align-items:center}.compact-filters .multi-select{display:flex;align-items:center;gap:6px}.compact-filters .multi-button{min-width:110px;padding:6px 8px}.compact-filters .dash-select{display:flex;align-items:center;gap:6px}.compact-filters .dash-select input,.compact-filters .dash-select select{padding:6px 8px}
 /* QV-134: the month beside Period in a Release page's row looks as Period does. */
 .compact-filters .dash-select :is(input,select){font-size:13px;letter-spacing:0;text-transform:none}

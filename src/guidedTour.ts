@@ -23,7 +23,7 @@ export interface TourStep {
 // points: nothing is clicked or saved (TOUR-08).
 export const tourSteps: TourStep[] = [
   { id: 'home', page: 'home', target: '.home', title: 'Home', text: 'Home starts with the pages that matter most for your role. Every other page is in the groups under them. The search box filters pages as you type.' },
-  { id: 'menu', target: '.sidebar nav', menu: true, title: 'The menu', text: 'The menu on the left groups the pages: Data Insights, My Work, Release Details, On-Demand, Data & governance and Admin. You see only what your roles may open.' },
+  { id: 'menu', target: '.sidebar nav', menu: true, title: 'The menu', text: 'The menu on the left groups the pages: Data Insights, My Work, Release Details, On-Demand, Documentation and Admin. You see only what your roles may open.' },
   { id: 'refresh', target: '.topbar .icon-refresh', title: '↻ Refresh', text: 'Click ↻ Refresh to fetch your data from Azure DevOps again. The data status next to it says how fresh the data is.' },
   { id: 'setup', target: '.topbar .setup-button', title: 'Setup · n/3', text: 'Until everything is set up, Setup · n/3 opens Get started: connect the Git storage, Save PAT, then Fetch now.' },
   { id: 'jobs', target: '.jobs-indicator', title: 'Background jobs', text: 'Saves run in the background, so you can keep working. Once one has started, the top bar shows ⟳ n running, then the result; click it for the details of each job.' },

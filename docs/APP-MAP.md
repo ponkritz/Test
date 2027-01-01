@@ -50,7 +50,7 @@ number is a row of the table below it.
 - **To find where a number comes from:** start at the page that shows it and follow its arrows to the left.
 - **To see what a change affects:** start at the page you change and follow its arrows to the right.
 - **Risks, Improvements, AI Initiatives** are three pages that work the same way. **Release details** are all stream pages.
-- **Not in the chart:** BRITE (no data yet), Table (Query) pages (one Azure DevOps query each), People, Documentation and
+- **Not in the chart:** BRITE (no data yet), Table (Query) pages (one Azure DevOps query each), People, Role Guides, Tool Documentation and
   My Playground.
 
 ## 2. Every part and its connections
@@ -154,12 +154,13 @@ code, and its requirement areas.
 | Table (Query) pages | A query or WIQL, read only | ⚙ on the page | `QueryTablePage.tsx` | PGB |
 | My Playground | Private pages of one person | On the page | `playground.ts` | PGB |
 
-### Data and governance
+### Documentation and backlog checks
 
 | Part | Connected to | Set up in | Code | Requirements |
 |---|---|---|---|---|
 | Backlog Health | Open work, missing DoD | — | `BacklogHealthPage.tsx`, `backlogHealth.ts` | CON |
-| Documentation | The documents of this build | `src/docs/list.ts` | `DocsPage.tsx` | DOC |
+| Role Guides | What each role does | `docs/roles/ROLE-GUIDES.md` | `RoleGuidesPage.tsx`, `roleGuides.ts` | DOC |
+| Tool Documentation | The documents of this build | `src/docs/list.ts` | `DocsPage.tsx` | DOC |
 
 ## 3. The files in Git storage
 

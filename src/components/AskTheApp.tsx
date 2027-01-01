@@ -17,7 +17,7 @@ export interface AskNav {
   launch: Record<NonNullable<import('../settingsTabs').AdminCommand['launch']>, () => void>
   canOpen: (target: AskTarget) => boolean
   open: (target: AskTarget) => void
-  // Absent when the person cannot open the Documentation page.
+  // Absent when the person cannot open the Tool Documentation page.
   openDoc?: (file: string, anchor: string) => void
 }
 interface Turn { id: number; question: string; reply: AskAnswer | { kind: 'actions' } }
@@ -87,7 +87,7 @@ export function AskTheApp({ nav, onClose, sources, currentKey, first = '' }: { f
             <button type="button" className="text-button" onClick={() => ask('App actions')}>App actions</button>
           </article>
         </>}
-        {turn.reply.kind === 'none' && <EmptyState title="Nothing in the documents of this build matches your question." detail={openDoc ? 'Try other words, e.g. the name of the page or the button, or read the User guide and find the words on the Documentation page (Ctrl F).' : 'Try other words, e.g. the name of the page or the button.'} />}
+        {turn.reply.kind === 'none' && <EmptyState title="Nothing in the documents of this build matches your question." detail={openDoc ? 'Try other words, e.g. the name of the page or the button, or read the User guide and find the words on the Tool Documentation page (Ctrl F).' : 'Try other words, e.g. the name of the page or the button.'} />}
         {turn.reply.kind === 'none' && openDoc && <div className="button-row ask-links"><button type="button" className="text-button" onClick={() => { onClose(); openDoc('USER-GUIDE.md', '') }}>Open the User guide →</button></div>}
       </section>)}
     </div>
@@ -188,7 +188,7 @@ function PassageCard({ entry, nav, go, onClose }: { entry: AskHit; nav: AskNav; 
     {(longer || places.length > 0 || openDoc) && <div className="button-row ask-links">
       {longer && <button type="button" className="text-button" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show less' : 'Show all'}</button>}
       {places.map(target => <TargetActions key={target.label} target={target} nav={nav} go={go} onClose={onClose} />)}
-      {openDoc && <button type="button" className="text-button" onClick={() => { onClose(); openDoc(entry.passage.file, entry.passage.anchor) }}>Open in Documentation →</button>}
+      {openDoc && <button type="button" className="text-button" onClick={() => { onClose(); openDoc(entry.passage.file, entry.passage.anchor) }}>Open in Tool Documentation →</button>}
     </div>}
   </article>
 }

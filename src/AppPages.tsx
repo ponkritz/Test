@@ -41,7 +41,7 @@ import type { useLoadJobs } from './useLoadJobs'
 import type { useToolValidationsEnv } from './useToolValidationsEnv'
 import { sharedSettingsWait } from './planningLock'
 import type { SnapshotBase } from './pulseSnapshotSave'
-import { AdminPage, BacklogHealthPage, BoardPage, BritePage, CustomDashboardPage, DashboardPage, HomeAddRow, DocsPage, MyActivitiesPage, MyDashboardPage, MyPiReviewPage, MyWorkPage, OnDemandPage, PagesMenuPage, PiReviewPage, PulseCheckPage, QueryTablePage, RecordsPage, SprintCheckPage, TeamCapacityPage, WindchillExportImport, WindchillPage, isRecordsPage } from './appModules'
+import { AdminPage, BacklogHealthPage, BoardPage, BritePage, CustomDashboardPage, DashboardPage, HomeAddRow, DocsPage, RoleGuidesPage, MyActivitiesPage, MyDashboardPage, MyPiReviewPage, MyWorkPage, OnDemandPage, PagesMenuPage, PiReviewPage, PulseCheckPage, QueryTablePage, RecordsPage, SprintCheckPage, TeamCapacityPage, WindchillExportImport, WindchillPage, isRecordsPage } from './appModules'
 
 type WindchillView = WindchillWorkspace['views'][number]
 type RecordKind = 'risks' | 'improvements' | 'initiatives'
@@ -110,6 +110,7 @@ export function AppPages({ snapshotBase, actualsMonth, askedRow, closeAskedRow, 
     {page === 'admin' && <AdminPage my={my} windchill={windchill} roleHome={roleHome} personalViews={personalViews} adminDraft={adminDraft} clearAdminDraft={clearAdminDraft} linkPages={linkPages} pageNameOf={pageNameOf} listsOwner={ownsAPage(menu.layout, viewedEmail)} pagesMenu={<PagesMenuPage duplicates={duplicateNames} git={git} store={onDemand} menu={menu} viewer={viewer} onOpen={openOnDemand} onAddPage={(group) => setAddPageFor(group ?? '')} />} look={{ startView, onStartView: switchView, onCustomizeMenu: () => setMenuEditor(true) }} key={`${settingsTab}:${settingsVisit}`} tab={settingsTab} onOpenTab={openSettings} {...pageProps} azure={azure} git={git} access={access} featureSetup={featureSetup} epicSetup={epicSetup} sharedLists={listsEnv} setupSteps={steps} onSearch={() => setSearchOpen(true)} monthlyPack={monthlyPack} history={history} loadEverything={() => startJob('everything')} onOpenBoard={() => setPage('board')} />}
     {/* CAP-120: Admin → People & access → People as a page of its own: the same list, editor and rights. */}
     {page === 'people' && <AdminPage alone="people" key="people" tab="resources" onOpenTab={openSettings} {...pageProps} azure={azure} git={git} access={access} featureSetup={featureSetup} epicSetup={epicSetup} monthlyPack={monthlyPack} history={history} loadEverything={() => startJob('everything')} onOpenBoard={() => setPage('board')} />}
+    {page === 'roles' && <RoleGuidesPage key={`roles-${pageVisit}`} roles={access.rights.roles} />}
     {page === 'docs' && <DocsPage key={docsVisit} at={docsAt} />}
     <PageDrawMark key={drawKey} pageKey={drawKey} />
     </Fragment></Suspense>

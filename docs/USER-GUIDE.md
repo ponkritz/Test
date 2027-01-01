@@ -264,7 +264,7 @@ A card shows the figure of its page: your hours booked, your open items, the peo
 
 ![Home with the synthetic sample loaded](user-guide/images/home.png)
 
-The menu on the left groups the pages: **Data Insights**, **My Work** (ending with the QMS-0025 backlog), **Release Details**, **Other views** (your own read-only views and the other Windchill exports, when you have any), **On-Demand**, **Data & governance** (with **Backlog Health** before Documentation) and **Admin**.
+The menu on the left groups the pages: **Data Insights**, **My Work** (ending with the QMS-0025 backlog), **Release Details**, **Other views** (your own read-only views and the other Windchill exports, when you have any), **On-Demand**, **Documentation** (**Role Guides** and **Tool Documentation**) and **Admin**. The Tool Owner can move a page to another group, for example Backlog Health, so your menu can differ.
 
 ![The menu](user-guide/images/menu.png)
 
@@ -346,7 +346,7 @@ Ask “concept of Time Writing”, “what is Pulse Check”, “how does Tool V
 1. Choose **Ask the app** in the top bar. A panel opens on the right.
 2. Type your question in **Your question** and press **Ask** (or Enter).
 3. Read the answer: the best match in short, with its screenshot when the User guide has one and where it comes from (for example "User guide › Reports › Backlog Health"). **Show all** shows the whole passage; **More answers** shows up to two more.
-4. Choose **Go to … →** under a passage to open the page or the Settings section it names, or **Open in Documentation →** to read the whole section on the Documentation page.
+4. Choose **Go to … →** under a passage to open the page or the Settings section it names, or **Open in Tool Documentation →** to read the whole section on the Tool Documentation page.
 
 - "What can the app do?" lists the areas of the app.
 - When nothing matches, the panel says so: try the name of the page or the button, or read the User guide.
@@ -1127,17 +1127,27 @@ The desktop app is the same app as in the browser, installed on Windows or macOS
 - **Your data:** kept in your user profile on this computer, as are your tokens.
 - **On-premises servers:** it reads them itself on the company network, also where a server refuses requests from a browser.
 
-So on-premises data works there even when the browser is blocked; what changed per version is under **Documentation**.
+So on-premises data works there even when the browser is blocked; what changed per version is under **Tool Documentation**.
 
-### Documentation concept
+### Role Guides concept
 
-**Documentation** holds the project documents of the version you use, listed on the left in groups.
+**Role Guides** tells each role what to do in the app.
 
-- **User guide:** how to do each task, with pictures.
-- **Quick start:** the first steps on two pages.
+- **Activities:** what the role does, for example enter planned hours.
+- **When:** every day, Sprint, month or PI, or when needed.
+- **Where in the app:** the menu path of each activity.
+- **Who may do what:** the starting rights of all six roles side by side.
+
+So a new team member, or someone who takes over a role, sees at once what is expected.
+
+### Tool Documentation concept
+
+**Tool Documentation** holds the project documents of the version you use, listed on the left in groups.
+
+- **User guide and Quick start:** how to do each task, with pictures.
 - **Requirements and tests:** what the app must do and how it is checked.
 - **Version history:** every version with its date, changes and author.
-- **Open in Documentation →:** the link of Ask the app to the section an answer comes from.
+- **Open in Tool Documentation →:** the link of Ask the app to the section an answer comes from.
 
 So what you read always matches the app you have open.
 
@@ -1151,7 +1161,7 @@ Ask the app, in the top bar, answers questions from the documents of the version
 - **Comparisons:** ask for the difference between two things to see both.
 - **App actions:** opens pages and forms your role may use.
 
-So you find a step without reading the whole User guide; read the full text on **Documentation**.
+So you find a step without reading the whole User guide; read the full text on **Tool Documentation**.
 
 ### Admin and My settings concept
 
@@ -1798,7 +1808,7 @@ Example: 20 weekdays at 8 h is 160 h. Less 8 h regional holiday and 16 h standar
 
 ### Backlog Health
 
-**Data & governance → Backlog Health** lists what needs attention in the backlog, for everyone:
+**Backlog Health** lists what needs attention in the backlog, for everyone:
 
 - **In older Sprints** — open work whose Sprint has ended.
 - **Features without DoD** — Features whose Description does not mention a DoD.
@@ -2943,7 +2953,7 @@ The notice is then gone. Someone still on an older app version that shows QE Map
 
 **Look & feel** (profile menu) has the tabs **Page layout**, **Theme and zoom**, **Start view and menu** and **Tabs and filters**; they are yours, on this computer. **Remember my tabs and filters** (on at first) opens a page on the tab, period and filters you used last; switched off, every visit starts fresh. Until you change a margin or the border, Page layout shows **Team default**: the margins an Admin set in **Admin → Design defaults → Page layout**. Change a value and it becomes **Your own layout**; **Use the team default** goes back.
 
-The team's shared design is the Admin page **Design defaults** (after Pages & reports). It has a tab for each kind of component, from Page layout to UI defaults. A tab with values shows them as a summary. **Edit…** opens them with a preview; **Save** shares them with everyone. **How it looks** shows the saved values on samples. Each tab also lists its **Fixed rules**, and **Read § n in Documentation →** opens the UI standards. **Alternating row colours** (Tables → Edit…) tints every second row. **Reset to the built-in defaults…** asks first. What you change for yourself still wins.
+The team's shared design is the Admin page **Design defaults** (after Pages & reports). It has a tab for each kind of component, from Page layout to UI defaults. A tab with values shows them as a summary. **Edit…** opens them with a preview; **Save** shares them with everyone. **How it looks** shows the saved values on samples. Each tab also lists its **Fixed rules**, and **Read § n in Tool Documentation →** opens the UI standards. **Alternating row colours** (Tables → Edit…) tints every second row. **Reset to the built-in defaults…** asks first. What you change for yourself still wins.
 
 ![Look & feel](user-guide/images/look-and-feel.png)
 
@@ -3043,11 +3053,11 @@ The desktop app checks for a newer build at start and every four hours. **Update
 
 ## About this guide
 
-What changed in each version is in **Documentation → Version history** and in [RELEASE-NOTES.md](RELEASE-NOTES.md).
+What changed in each version is in **Tool Documentation → Version history** and in [RELEASE-NOTES.md](RELEASE-NOTES.md).
 
-This guide is `docs/USER-GUIDE.md`, bundled with every build and shown first on **Data & governance → Documentation** (also **User guide** in the profile menu). The **Version history** tab on the same page, right before Release notes, lists every version of the app with its date, kind of change and changes, newest first; filter it by **Kind**, search it or export it. Its pictures are in `docs/user-guide/images/` and its clips in `docs/user-guide/media/`.
+This guide is `docs/USER-GUIDE.md`, bundled with every build and shown first on **Documentation → Tool Documentation** (also **User guide** in the profile menu). The **Version history** tab on the same page, right before Release notes, lists every version of the app with its date, kind of change and changes, newest first; filter it by **Kind**, search it or export it. Its pictures are in `docs/user-guide/images/` and its clips in `docs/user-guide/media/`.
 
-![This guide on the Documentation page](user-guide/images/documentation.png)
+![This guide on the Tool Documentation page](user-guide/images/documentation.png)
 
 The screenshots and clips are made by a script from the built app, with synthetic data only:
 
@@ -3057,8 +3067,20 @@ The screenshots and clips are made by a script from the built app, with syntheti
 
 `node scripts/user-guide-shots.mjs --only home,people` remakes some of them. The script stops if anything other than made-up data — a real server, organisation or repository name, a token or an email outside `example.com` — would be captured.
 
+### Role Guides
+
+**Documentation → Role Guides** shows what each role does in the app, when, and where. It opens on your own role.
+
+1. Choose a role: **Team Member**, **Scrum Master**, **Product Owner**, **People Manager**, **Admin** or **Tool Owner**.
+2. Read its activities in the order of the month or the PI.
+3. Choose **Who may do what** to compare the starting rights of all roles.
+
+**Download .md** saves the guides as a file.
+
+*DOC-35, NAV-117*
+
 ### Mind map of the app
 
-To see what the app holds and what is connected to what, open **Data & governance → Documentation → Mind map**. It shows which page feeds which: follow the arrows to the left to find where a number comes from, and to the right to see what a change affects. Each arrow has a number, explained in the table below the chart. More tables name every page, Admin page, data source and shared function: where each part is set up, its code and its requirements, and which file in Git storage holds what.
+To see what the app holds and what is connected to what, open **Documentation → Tool Documentation → Mind map**. It shows which page feeds which: follow the arrows to the left to find where a number comes from, and to the right to see what a change affects. Each arrow has a number, explained in the table below the chart. More tables name every page, Admin page, data source and shared function: where each part is set up, its code and its requirements, and which file in Git storage holds what.
 
 *DOC-33*

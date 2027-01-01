@@ -62,7 +62,7 @@ function DesignTabView({ tab, current, canEdit, reason, onSave }: { tab: DesignT
       <DesignPreview defaults={current} parts={editor.preview} />
     </Panel>}
     <Panel className="admin-section design-rules-panel" eyebrow="FIXED RULES" title="Fixed rules" detail={editor ? 'The same for everyone, never a setting.' : 'Nothing here is a setting: these rules are the same for everyone.'}
-      action={<button type="button" className="text-button" onClick={() => openDocs('UI-STANDARDS.md', slug(tab.heading))}>Read §{tab.heading.split('.')[0]} in Documentation →</button>}>
+      action={<button type="button" className="text-button" onClick={() => openDocs('UI-STANDARDS.md', slug(tab.heading))}>Read §{tab.heading.split('.')[0]} in Tool Documentation →</button>}>
       <ul className="design-rules">{tab.rules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
     </Panel>
     {editing && editor && <EditTab tab={tab} editor={editor} current={current} onClose={() => setEditing(false)} onSave={(next, detail) => { onSave(next, detail); setEditing(false) }} />}

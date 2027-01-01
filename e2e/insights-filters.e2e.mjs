@@ -163,6 +163,10 @@ test('TC-OND-45: a viewer without the setup right sees Filters… disabled with 
   const button = page.getByRole('button', { name: 'Filters…' })
   assert.equal(await button.isDisabled(), true)
   assert.match(await button.getAttribute('title'), /Your role does not allow “Set up On-Demand pages/)
+  // KB-418: the filters have the whole row, so they stand on one line; the text of what applies is under them.
+  const bar = await row(page).boundingBox(), said = await scope(page).boundingBox()
+  assert.ok(bar.height < 60 && said.y >= bar.y + bar.height, `one line of filters (${bar.height} px), the text below`)
+  assert.ok(await row(page).getByText('Year', { exact: true }).isVisible())
   // A filter on a removed column is left out with a note; the rest of the row works.
   await page.locator('.notice', { hasText: 'Filter row: A filter’s column is no longer on the page (removed): the filter is left out.' }).waitFor()
   await tick(page, 'Category', ['Rework'])

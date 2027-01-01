@@ -51,7 +51,7 @@ The process is **incremental**: every change goes through the whole life cycle i
 | Configuration management | 8 | 4.2.4, 7.3.10 (file) | Git (`main` protected by CI), semantic version in `package.json`, frozen lockfile, build number and revision in every build, tagged releases | Repository; `build-info.json` |
 | Problem resolution | 9 | 8.3, 8.5.2 | KNOWN-ISSUES.md (known bugs KB, open issues OI, accepted limitations LIM) with severity, status and the fixing pull request; fixed ones in FIXED-ISSUES.md | KNOWN-ISSUES.md; FIXED-ISSUES.md; pull requests |
 | Design review | — | 7.3.5 | The pull request review before merge covers code, documents, traceability and the risk documents; CI must be green | Review and merge record on GitHub |
-| Design and development file | — | 7.3.10 | The Validation Package: all documents in `docs/`, bundled with the build and shown in the app | The Documentation page of the running build |
+| Design and development file | — | 7.3.10 | The Validation Package: all documents in `docs/`, bundled with the build and shown in the app | The Tool Documentation page of the running build |
 
 ## 4. Change procedure (one pull request)
 
@@ -128,7 +128,7 @@ The full plan is [CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md); the
 - **Identification:** semantic version `x.y.z` in `package.json`, set by CI from each pull request's change note in `docs/changes/`, with its release-notes entry, in the release commit after the merge (CI-09, CI-11; `scripts/release-changes.mjs`, checked by `scripts/verify-version.mjs`, `tests/release-notes.test.mjs` and `tests/release-changes.test.mjs`), CI build number and Git revision in `build-info.json`, in the app footer and in the Force Update dialog; `latest.json` carries the build number per platform.
 - **Dependencies:** `pnpm-lock.yaml` pins every package; CI installs with `--frozen-lockfile`; updates come through the daily check as pull requests.
 - **Releases:** `desktop-latest` (installers, SHA256SUMS, `latest.json`; each installer updated only where its variable `BUILD_WINDOWS_INSTALLER` or `BUILD_MACOS_INSTALLER` is `true`, CI-14) and tagged releases `vX.Y.Z`, created by CI on the release commit of every version merged to main (CI-10, CI-11); GitHub Pages for the web app.
-- **Documents:** in `docs/`, versioned with the code, bundled into the build, shown on the Documentation page; the traceability matrix is generated and checked.
+- **Documents:** in `docs/`, versioned with the code, bundled into the build, shown on the Tool Documentation page; the traceability matrix is generated and checked.
 
 ## 9. Problem resolution
 
@@ -164,7 +164,7 @@ Product owner's decision, 18 Dec 2026: "Write documents in Simple English. Preci
 
 ### 12.2 Where each document belongs
 
-The documents follow the V-model and the design-control elements of ISO 13485. [VALIDATION-PACKAGE.md](VALIDATION-PACKAGE.md) §1.1 shows the map. The Documentation page groups the documents by the same phases (DOC-17).
+The documents follow the V-model and the design-control elements of ISO 13485. [VALIDATION-PACKAGE.md](VALIDATION-PACKAGE.md) §1.1 shows the map. The Tool Documentation page groups the documents by the same phases (DOC-17).
 
 | Phase | Documents | Design-control element | What the text holds |
 |---|---|---|---|

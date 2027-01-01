@@ -1,6 +1,7 @@
 import type { Action } from './access.ts'
 import { docEntries } from './docs/list.ts'
 import type { Page } from './pages/registry.ts'
+import { roleGuideTabs } from './roleGuides.ts'
 
 // UI-63, NAV-105: the tabs of the built-in pages, by name, so that Search (Ctrl K), Ask the app and Home's search find each.
 // The pages draw their own tab rows; tests/page-tab-list.test.mjs compares the names. A view of the same content (Data ·
@@ -25,5 +26,6 @@ export const pageTabList: PageTabEntry[] = [
   { page: 'health', tab: 'sprints', label: 'In older Sprints' },
   { page: 'health', tab: 'dod', label: 'Features without DoD' },
   { page: 'health', tab: 'unassigned', label: 'Unassigned' },
+  ...roleGuideTabs.map((tab): PageTabEntry => ({ page: 'roles', tab: tab.key, label: `Role guide: ${tab.label}`, words: 'role guide activities responsibilities' })),
   ...docEntries.map((entry): PageTabEntry => ({ page: 'docs', tab: entry.file, label: entry.label, words: `document ${entry.phase.replace(/^\d /, '')}` })),
 ]

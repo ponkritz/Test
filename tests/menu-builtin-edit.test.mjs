@@ -39,7 +39,7 @@ test('PGB-50, PGB-51: the menu name (unique, empty = as built) and hidden; Admin
   assert.equal(layout.builtInPages, undefined, 'back to the built name: nothing kept')
   layout = editBuiltInPage(layout, 'docs', { hidden: true })
   assert.equal(builtInHidden(layout, 'docs'), true)
-  assert.equal(ids(layout, 'data-governance').includes('docs'), true, 'still listed (hidden only from the menu)')
+  assert.equal(ids(layout, 'documentation').includes('docs'), true, 'still listed (hidden only from the menu)')
   for (const id of ['admin', 'home', 'board', 'ondemand', 'brite', 'windchill']) { assert.equal(editableBuiltIn(id), false, id); assert.ok(editBuiltInReason(id)); assert.throws(() => editBuiltInPage(emptyLayout(), id, { hidden: true })) }
   // Unknown pages and bad groups in the file are dropped.
   const read = parseMenuLayout(JSON.stringify({ schema: 1, kind: 'menu-layout', groups: {}, pages: {}, builtInPages: { admin: { hidden: true }, pulse: { group: 'release-details', name: '  Pulse  ' }, nothing: { hidden: true } } }))

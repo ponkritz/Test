@@ -52,7 +52,7 @@ export function homeTilesOf({ allowed, setPage, access, azure, my, onDemand, men
     // NAV-53: My Work ends with the Time Writing backlog (QMS-0025), as in the menu.
     tileOf({ key: 'mywork', title: 'My Work', detail: `Your dashboard, Time Writing, your tasks, the Sprint check and your PI reviews.`, open: firstAllowed('activities', 'mywork'), links: [...groupLinks('my-work'), ...addedLinks('my-work')], ...(my.known && azure.items.length ? { badge: `${my.pending.length} open` } : {}) }),
     tileOf({ key: 'qms', title: timeWriting.name, detail: 'The Time Writing backlog: Epics, Features, User Stories and Tasks.', open: access.sees('board') ? () => openView(timeWriting.id) : undefined, links: [] }),
-    tileOf({ key: 'insights', title: 'Team Insights', detail: 'Team Capacity, Pulse Check and PI Review; the risks, improvements and AI initiatives recorded.', links: [...groupLinks('data-insights'), ...addedLinks('data-insights')] }),
+    tileOf({ key: 'insights', title: 'Team Insights', detail: 'Team Capacity, Pulse Check, PI Review and Backlog Health; the risks, improvements and AI initiatives recorded.', links: [...groupLinks('data-insights'), ...addedLinks('data-insights')] }),
     // NAV-53: I&D Board has no page of its own: its tile is shown only while it (or Other views) holds added pages.
     tileOf({ key: 'board', title: 'I&D Board', detail: 'Pages added to I&D Board and Other views.', links: [...addedLinks('i-d-board'), ...addedLinks('other-views')] }),
     tileOf({ key: 'release', title: 'Release Details', detail: 'The releases of each stream: Digital Platform, Clinical Platform, Interoperability, Content, Tool Validations and the Windchill exports.', links: [...streamLinks, ...addedLinks('release-details')] }),
@@ -61,14 +61,14 @@ export function homeTilesOf({ allowed, setPage, access, azure, my, onDemand, men
     tileOf({ key: 'ondemand', title: 'On-Demand', detail: 'Tables the team sets up itself: CoNQ (Cost of Non-Quality) and more.', links: addedLinks('on-demand') }),
     // PGB-04: a tile for each group of your own, with its pages.
     ...customGroups.map((group) => tileOf({ key: `group:${group.id}`, title: group.name, detail: `Pages added to ${group.name}.`, links: [...groupLinks(group.id), ...addedLinks(group.id)] })),
-    // NAV-53: Backlog Health is linked here, before Documentation (its menu group is Data & governance).
-    tileOf({ key: 'records', title: 'Data & Documents', detail: 'Backlog Health and the project documents of this build.', links: [...groupLinks('data-governance'), ...addedLinks('data-governance')] }),
+    // NAV-117: the role guides and the documents of the tool.
+    tileOf({ key: 'records', title: 'Documentation', detail: 'What each role does, and the documents of the tool.', links: [...groupLinks('documentation'), ...addedLinks('documentation')] }),
     tileOf({ key: 'admin', title: 'Admin', detail: 'Streams, Feature setup, PO and team mapping, people and roles, capacity, pages and reports, data and history.', open: () => openSettings('home'), links: settingsLinks }),
     tileOf({ key: 'my', title: mySettingsLabel, detail: 'Your work email, servers and tokens, your views, bulk creation Epics and naming patterns.', open: () => openSettings('my'), links: [] }),
   ]
   // PGB-44: once the Tool Owner has set the order of the menu groups, the area tiles follow it (each tile by its menu
   // group; Admin and My settings stay last); until then Home keeps its own order (My Work first).
-  const groupOfTile: Record<string, string> = { mywork: 'my-work', qms: 'my-work', insights: 'data-insights', board: 'i-d-board', release: 'release-details', planning: 'data-governance', 'resource-mapping': 'on-demand', ondemand: 'on-demand', records: 'data-governance' }
+  const groupOfTile: Record<string, string> = { mywork: 'my-work', qms: 'my-work', insights: 'data-insights', board: 'i-d-board', release: 'release-details', 'resource-mapping': 'on-demand', ondemand: 'on-demand', records: 'documentation' }
   const order = menuGroups(menu.layout).map((group) => group.id)
   const rank = (key: string) => { const at = order.indexOf(key.startsWith('group:') ? key.slice('group:'.length) : groupOfTile[key] ?? ''); return at < 0 ? order.length : at }
   const ordered = hasGroupOrder(menu.layout) ? tiles.map((tile, index) => ({ tile, index })).sort((a, b) => (a.tile ? rank(a.tile.key) : 0) - (b.tile ? rank(b.tile.key) : 0) || a.index - b.index).map(({ tile }) => tile) : tiles

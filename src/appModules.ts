@@ -4,7 +4,7 @@ import type { Page } from './pages/registry'
 // The app shell's on-demand code (split from App.tsx, no change in behaviour): every page, pop-up and module below is
 // its own chunk, loaded when first used (NFR-08).
 // Pages load on demand (their own chunk), so the first download is the shell and the start page only; the
-// Documentation page brings the bundled documents with it.
+// Tool Documentation page brings the bundled documents with it.
 // Dialogs open on a click (or once at the first start), so their code loads when first shown.
 export const MenuCustomizer = lazy(() => import('./components/PersonalLayout').then((module) => ({ default: module.MenuCustomizer })))
 export const PublishPageButton = lazy(() => import('./components/PublishPageButton').then((module) => ({ default: module.PublishPageButton })))
@@ -36,6 +36,7 @@ export const DashboardPage = lazy(() => import('./pages/DashboardPage').then((mo
 export const MyActivitiesPage = lazy(() => import('./pages/MyActivitiesPage').then((module) => ({ default: module.MyActivitiesPage })))
 export const TeamCapacityPage = lazy(() => import('./pages/TeamCapacityPage').then((module) => ({ default: module.TeamCapacityPage })))
 export const AdminPage = lazy(() => import('./pages/AdminPage').then((module) => ({ default: module.AdminPage })))
+export const RoleGuidesPage = lazy(() => import('./pages/RoleGuidesPage').then((module) => ({ default: module.RoleGuidesPage })))
 export const DocsPage = lazy(() => import('./pages/DocsPage').then((module) => ({ default: module.DocsPage })))
 export const BoardPage = lazy(() => import('./pages/BoardPage').then((module) => ({ default: module.BoardPage })))
 export const BacklogHealthPage = lazy(() => import('./pages/BacklogHealthPage').then((module) => ({ default: module.BacklogHealthPage })))

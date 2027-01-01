@@ -29,19 +29,19 @@ test('page registry has unique ids, known groups and header text for every page'
   for (const page of pages) { assert.ok(pageGroups.includes(page.group) || (['home', 'board'].includes(page.id) && page.group === 'Home'), page.id); assert.ok(page.label.trim() && page.detail.trim(), page.id) }
   assert.equal(pageMeta('teamcapacity').label, 'Team Capacity')
   assert.deepEqual(pages.filter((page) => page.usesMonth).map((page) => page.id), ['teamcapacity', 'pulse', 'mydash', 'activities', 'windchill', 'admin'])
-  assert.deepEqual(pages.filter((page) => page.group === 'Data Insights').map((page) => page.id), ['teamcapacity', 'pulse', 'pireview', 'people', 'risks', 'improvements', 'initiatives'], 'REC-01: Risks, Improvements and AI Initiatives after PI Review and People (CAP-120)')
+  assert.deepEqual(pages.filter((page) => page.group === 'Data Insights').map((page) => page.id), ['teamcapacity', 'pulse', 'pireview', 'health', 'people', 'risks', 'improvements', 'initiatives'], 'REC-01: Risks, Improvements and AI Initiatives after PI Review and People (CAP-120)')
   assert.deepEqual(pages.filter((page) => page.group === 'My Work').map((page) => page.label), ['My dashboard', 'Time Writing', 'Actuals', 'My Tasks [Board]', 'Sprint check', 'My PI Review'], 'NAV-58: My dashboard leads My Work; QMS-0025 is under Home')
 })
-test('NAV-53, NAV-58: QMS-0025 under Home (in no group), My dashboard in My Work, Backlog Health sits before Documentation in Data & governance, I&D Board holds no page and its remembered collapsed state is forgotten (TC-NAV-53, TC-NAV-58)', () => {
+test('NAV-53, NAV-58: QMS-0025 under Home (in no group), My dashboard in My Work, Backlog Health in Data Insights, I&D Board holds no page and its remembered collapsed state is forgotten (TC-NAV-53, TC-NAV-58)', () => {
   assert.equal(pageMeta('board').group, 'Home', 'NAV-58: the Time Writing backlog sits under Home, in no group')
   assert.ok(!pageGroups.includes('Home'))
   assert.equal(pageMeta('mydash').group, 'My Work', 'NAV-58: My dashboard is in My Work')
-  assert.equal(pageMeta('health').group, 'Data & governance')
-  assert.deepEqual(pages.filter((page) => page.group === 'Data & governance').map((page) => page.id), ['health', 'docs'], 'Backlog Health right before Documentation')
+  assert.equal(pageMeta('health').group, 'Data Insights')
+  assert.deepEqual(pages.filter((page) => page.group === 'Documentation').map((page) => page.id), ['roles', 'docs'], 'NAV-117: Role Guides, then Tool Documentation')
   assert.deepEqual(pages.filter((page) => page.group === 'I&D Board'), [], 'no built-in page in I&D Board')
   assert.ok(pageGroups.includes('I&D Board'), 'the group stays for the pages added to it (PGB-02)')
   // The collapsed state: I&D Board's old key and the old Release Details sub-lists are dropped; the others are kept, once each.
-  assert.deepEqual(readCollapsedNav(JSON.stringify(['My Work', 'I&D Board', 'release:ads', 'release:windchill', 'Data & governance', 'My Work', 3])), ['My Work', 'Data & governance'])
+  assert.deepEqual(readCollapsedNav(JSON.stringify(['My Work', 'I&D Board', 'release:ads', 'release:windchill', 'Data & governance', 'Documentation', 'My Work', 3])), ['My Work', 'Documentation'])
   assert.deepEqual(readCollapsedNav(null), [])
   assert.deepEqual(readCollapsedNav('not json'), [])
   assert.deepEqual(readCollapsedNav('{"a":1}'), [])

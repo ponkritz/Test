@@ -1,6 +1,6 @@
 // Single source for navigation labels, header text and grouping so the sidebar and page header always agree.
-export type Page = 'home' | 'mydash' | 'activities' | 'actuals' | 'teamcapacity' | 'pulse' | 'pireview' | 'people' | 'risks' | 'improvements' | 'initiatives' | 'mywork' | 'bulk' | 'mypireview' | 'board' | 'health' | 'windchill' | 'brite' | 'ondemand' | 'admin' | 'docs'
-export type PageGroup = 'Home' | 'Data Insights' | 'My Work' | 'I&D Board' | 'Release Details' | 'Other views' | 'On-Demand' | 'Data & governance' | 'My Playground' | 'Settings'
+export type Page = 'home' | 'mydash' | 'activities' | 'actuals' | 'teamcapacity' | 'pulse' | 'pireview' | 'people' | 'risks' | 'improvements' | 'initiatives' | 'mywork' | 'bulk' | 'mypireview' | 'board' | 'health' | 'windchill' | 'brite' | 'ondemand' | 'admin' | 'roles' | 'docs'
+export type PageGroup = 'Home' | 'Data Insights' | 'My Work' | 'I&D Board' | 'Release Details' | 'Other views' | 'On-Demand' | 'Documentation' | 'My Playground' | 'Settings'
 
 // hidden: kept in the build but not offered in the menu.
 export interface PageMeta { id: Page; label: string; icon: string; group: PageGroup; detail: string; usesMonth: boolean; hidden?: boolean }
@@ -12,6 +12,8 @@ export const pages: PageMeta[] = [
   // OV-17: Team overview was retired (product owner, 24 Dec 2026): its tabs are on Team Capacity, which its old key opens (pageFor).
   { id: 'pulse', label: 'Pulse Check', icon: '∿', group: 'Data Insights', detail: 'Last month’s releases and analysis, ongoing activities, and the current month’s releases.', usesMonth: true },
   { id: 'pireview', label: 'PI Review', icon: '◈', group: 'Data Insights', detail: 'The Features of a PI and their Discussions, read from Azure DevOps.', usesMonth: false },
+  // NAV-53: Backlog Health is in Data Insights, after PI Review.
+  { id: 'health', label: 'Backlog Health', icon: '✚', group: 'Data Insights', detail: 'What the Scrum Master needs from the backlog, for everyone in Time Writing: open work in Sprints that have ended, Features without DoD, unassigned work; each list as CSV.', usesMonth: false },
   // CAP-120: the People list of Admin → People & access as a page of its own, which the Tool Owner can move to any group.
   { id: 'people', label: 'People', icon: '☺', group: 'Data Insights', detail: 'The people of the team — region, role, reporting line, start and leave dates, access — in the same list and editor as Admin → People & access.', usesMonth: false },
   // REC-01: the shared records, each a page of its own at the end of Data Insights (after PI Review).
@@ -35,10 +37,10 @@ export const pages: PageMeta[] = [
   { id: 'ondemand', label: 'On-Demand', icon: '▦', group: 'On-Demand', detail: 'Blank tables the team sets up itself — CoNQ (Cost of Non-Quality) and the pages added there: columns of text, numbers, dates, drop-downs and multi-selects, rows added and edited here, shared through Git.', usesMonth: false },
   // NAV-100: Snapshots was removed and Git history is a section of Admin → Data & history (product owner, 24 Dec 2026); a
   // pin, page count or remembered page of either is left out.
-  // NAV-53: Backlog Health is in Data & governance, before Documentation.
-  { id: 'health', label: 'Backlog Health', icon: '✚', group: 'Data & governance', detail: 'What the Scrum Master needs from the backlog, for everyone in Time Writing: open work in Sprints that have ended, Features without DoD, unassigned work; each list as CSV.', usesMonth: false },
   { id: 'admin', label: 'Settings', icon: '⚙', group: 'Settings', detail: 'Azure DevOps connections, Git storage, capacity, periods, resources, master data and audit.', usesMonth: true },
-  { id: 'docs', label: 'Documentation', icon: '☰', group: 'Data & governance', detail: 'Requirements, test plan and the other project documents of this build.', usesMonth: false },
+  // NAV-117: the group Documentation — what each role does (DOC-35), then the documents of the tool.
+  { id: 'roles', label: 'Role Guides', icon: '☷', group: 'Documentation', detail: 'What each role does in the app, when and where, and who may do what.', usesMonth: false },
+  { id: 'docs', label: 'Tool Documentation', icon: '☰', group: 'Documentation', detail: 'Requirements, test plan and the other project documents of this build.', usesMonth: false },
 ]
 
 // The Time Writing backlog is under My Work; the default streams' views (cloud or on-prem) under Release Details with the
@@ -53,7 +55,7 @@ export const pages: PageMeta[] = [
 // or count of it names no page any more and is skipped where it is read, and a key of it asked for opens PI Review (pageFor).
 // On-Demand (OND-01): the pages the team sets up itself, each listed by its name.
 // PGB-90: My Playground (each person's own private pages, src/playground.ts) is last before Admin.
-export const pageGroups: PageGroup[] = ['Data Insights', 'My Work', 'I&D Board', 'Release Details', 'Other views', 'On-Demand', 'Data & governance', 'My Playground', 'Settings']
+export const pageGroups: PageGroup[] = ['Data Insights', 'My Work', 'I&D Board', 'Release Details', 'Other views', 'On-Demand', 'Documentation', 'My Playground', 'Settings']
 export const pageMeta = (id: Page) => pages.find((page) => page.id === id)!
 // PGB-50: the names in the menu the Tool Owner gave the pages of the tool (menu-layout.json builtInPages), set by the app
 // from the layout it shows; the menu, Home and the top bar use menuLabel. Empty: the page's own label.
@@ -69,7 +71,7 @@ export const pageFor = (key: string): Page | null => pages.some((page) => page.i
 // (NAV-53), whose key is new so that a state remembered while it held QMS-0025 and Backlog Health is forgotten with the
 // removed sub-lists of Release Details (NAV-52); Expand all / Collapse all then see only the headings in the menu.
 export const navKeyOf = (group: string) => group === 'I&D Board' ? 'group:i-d-board' : group
-export const retiredNavKeys = ['release:ads', 'release:windchill', 'I&D Board', 'Testing']
+export const retiredNavKeys = ['release:ads', 'release:windchill', 'I&D Board', 'Testing', 'Data & governance']
 export function readCollapsedNav(text: string | null): string[] {
   try { const saved = JSON.parse(text ?? '[]'); return Array.isArray(saved) ? [...new Set(saved.filter((key): key is string => typeof key === 'string' && !retiredNavKeys.includes(key)))] : [] } catch { return [] }
 }

@@ -80,7 +80,7 @@ test('TC-NAV-65: no Baselines in the menu, on Home, in the page search or Role r
   // Step 1: the pins come from the personal views in Git: Backlog Health shows, the Baselines pin falls away.
   await page.locator('.sidebar .nav-pinned button', { hasText: 'Backlog Health' }).waitFor()
   assert.deepEqual(await labels(page, 'PINNED'), ['Backlog Health'], 'the Baselines pin falls away')
-  assert.deepEqual(await labels(page, 'DATA & GOVERNANCE'), ['Backlog Health', 'Documentation'])
+  assert.deepEqual(await labels(page, 'DOCUMENTATION'), ['Role Guides', 'Tool Documentation'])
   assert.equal(await page.locator('.sidebar nav button', { hasText: 'Baselines' }).count(), 0)
   await shoot(page, 'menu-without-baselines')
   // An old reminder link to Baselines does not open anything: it says the page is no longer in the app.
@@ -91,7 +91,7 @@ test('TC-NAV-65: no Baselines in the menu, on Home, in the page search or Role r
   await page.locator('.sidebar nav button', { hasText: 'Home' }).first().click()
   await page.locator('.home-tile-title').first().waitFor()
   const titles = (await page.locator('.home-tile-title').allInnerTexts()).map((entry) => entry.trim())
-  assert.ok(titles.includes('Data & Documents') && !titles.some((title) => /baseline/i.test(title)), `no Baselines tile: ${titles.join(', ')}`)
+  assert.ok(titles.includes('Documentation') && !titles.some((title) => /baseline/i.test(title)), `no Baselines tile: ${titles.join(', ')}`)
   await page.getByLabel('Search pages').fill('baselines')
   assert.match(await text(page.locator('.home')), /Nothing matches “baselines”/)
   await page.getByLabel('Search pages').fill('')

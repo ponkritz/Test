@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Software Bill of Materials (SWBOM): every third-party component of the app, read from pnpm-lock.yaml (the exact
 // versions CI installs), with its licence, integrity hash, how it is used and whether it ships.
-// - docs/SWBOM.md: the readable list (also on the Documentation page);
+// - docs/SWBOM.md: the readable list (also on the Tool Documentation page);
 // - docs/swbom.cdx.json: the same in CycloneDX 1.5 JSON, for tools.
 // Scope: "runtime" = shipped in the web app and the desktop app (the dependencies of package.json and everything they
 // pull in); "desktop runtime" = Electron (shipped in the desktop app, with its own Chromium and Node.js); "build / test"

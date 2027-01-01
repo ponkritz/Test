@@ -4,7 +4,7 @@ import { MultiSelect } from './MultiSelect'
 import { TablePanel } from './ui'
 import { changeText, versionHistory, versionReleases, type VersionRelease } from '../versionHistory'
 
-// DOC-15: the Version history on the Documentation page — one row per release (Date, Version, Kind, Changes, Author, PR),
+// DOC-15: the Version history on the Tool Documentation page — one row per release (Date, Version, Kind, Changes, Author, PR),
 // newest first, read from the release notes of this build. Its Changes cell lists the changes'
 // titles, separated by "; " (the full text in search and Export). Kind filter and search narrow it.
 const columns: DataColumn<VersionRelease>[] = [

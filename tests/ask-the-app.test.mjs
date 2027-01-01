@@ -29,14 +29,14 @@ test('HLP-03: words of a question — lower case, no common words, the same ligh
   assert.deepEqual(terms('how do I'), [], 'nothing left: no question to search')
 })
 
-test('HLP-02: a document → passages at headings, bold lead-ins and requirement rows; anchors are the Documentation page\'s heading ids; Contents left out (TC-HLP-02)', () => {
+test('HLP-02: a document → passages at headings, bold lead-ins and requirement rows; anchors are the Tool Documentation page\'s heading ids; Contents left out (TC-HLP-02)', () => {
   const guide = splitDocument(doc(['# Guide', '', '## Contents', '', '- [Reminders](#reminders)', '', '## Reminders', '', '**Admin → Pages & reports → Reminders** holds the list.', '', '1. Choose **＋ Add reminder…**.', '', '**End a reminder** [BRD-05]', '', 'Choose End now.', '', '## Reminders', '', 'A second heading of the same name.', '', '![A picture](user-guide/images/x.png)'].join('\n')))
   assert.deepEqual(guide.map((entry) => [entry.title, entry.anchor]), [['Reminders', 'reminders'], ['End a reminder', 'reminders'], ['Reminders', 'reminders-1']], 'the lead-in sentence stays with its heading; a title-only lead-in starts a passage; ids as parseMarkdown gives them')
   assert.equal(guide[0].text, 'Admin → Pages & reports → Reminders holds the list.\n1. Choose ＋ Add reminder….', 'plain text, list lines numbered')
   assert.deepEqual(guide[1].trail, ['Reminders', 'End a reminder'])
   assert.ok(!guide.some((entry) => /Contents/.test(entry.title)), 'the Contents list is left out')
   assert.ok(!guide[2].text.includes('picture') && !guide[2].text.includes('png'), 'images are left out')
-  // The anchors are the ids the Documentation page gives its headings (the whole document parsed at once).
+  // The anchors are the ids the Tool Documentation page gives its headings (the whole document parsed at once).
   const ids = new Set(parseMarkdown(sources[0].source).filter((block) => block.kind === 'heading').map((block) => block.id))
   for (const entry of index.passages.filter((one) => one.file === 'USER-GUIDE.md')) assert.ok(ids.has(entry.anchor), `${entry.title}: #${entry.anchor}`)
   // A requirement row is a passage of its own, titled by its ID and its bold lead-in.
@@ -48,9 +48,9 @@ test('HLP-02: a document → passages at headings, bold lead-ins and requirement
   const readme = splitDocument({ ...doc(['## Current baseline', '', '- **Backlog Health** (what the Scrum Master needs)', '- **People & access** holds the roles'].join('\n')), file: 'README.md', label: 'README', inDocs: false })
   assert.deepEqual(readme.map((entry) => entry.title), ['Backlog Health', 'People & access'])
   // In the User guide a list of bold-led items stays with the sentence that introduces it.
-  const list = splitDocument(doc(['## Backlog Health', '', '**Data & governance → Backlog Health** lists:', '', '- **In older Sprints** — open work.', '- **Unassigned** — nobody.'].join('\n')))
+  const list = splitDocument(doc(['## Backlog Health', '', '**Data Insights → Backlog Health** lists:', '', '- **In older Sprints** — open work.', '- **Unassigned** — nobody.'].join('\n')))
   assert.deepEqual(list.map((entry) => entry.title), ['Backlog Health'])
-  assert.equal(list[0].text, 'Data & governance → Backlog Health lists:\n• In older Sprints — open work.\n• Unassigned — nobody.')
+  assert.equal(list[0].text, 'Data Insights → Backlog Health lists:\n• In older Sprints — open work.\n• Unassigned — nobody.')
 })
 
 test('HLP-04: ranking — the User guide first for "how do I add a reminder"; at least half of the words; at most three; best first (TC-HLP-03)', () => {
@@ -85,7 +85,7 @@ test('HLP-04: ranking — the User guide first for "how do I add a reminder"; at
 test('HLP-05: the places a passage names — Admin → Settings page → section and bold pages of the menu, in order, at most three, never a hidden page (TC-HLP-04)', () => {
   assert.deepEqual(targetsOf('As an Admin open **Admin → Pages & reports → Reminders** and choose **＋ Add reminder…**.'), [{ kind: 'settings', tab: 'pages', section: 'broadcasts', label: 'Pages & reports → Reminders' }])
   assert.deepEqual(targetsOf('Settings → People & access lists them.'), [{ kind: 'settings', tab: 'resources', label: 'People & access' }])
-  assert.deepEqual(targetsOf('**Data & governance → Backlog Health** lists, then **Time Writing**.').map((target) => target.label), ['Backlog Health', 'Time Writing'])
+  assert.deepEqual(targetsOf('**Data Insights → Backlog Health** lists, then **Time Writing**.').map((target) => target.label), ['Backlog Health', 'Time Writing'])
   assert.deepEqual(targetsOf('**KPI tracker** is hidden; **Risks** is not.').map((target) => target.label), ['Risks'], 'hidden pages are never offered')
   assert.deepEqual(targetsOf('**Risks**, **Improvements**, **AI Initiatives** and **Backlogs**').length, 3, 'at most three')
   assert.deepEqual(targetsOf('Backlog Health without bold, and **Backlog Health** twice: **Backlog Health**').length, 1, 'once each, only in bold')
@@ -138,7 +138,7 @@ test('HLP-09: in the browser only — the answer code makes no request and holds
   // HLP-01: shown with the User guide's condition; the drawer never asks to discard.
   assert.match(shell, /\{allowed\('docs'\) && <button type="button" className="ghost ask-button" onClick=\{\(\) => \{ setAskFirst\(''\); setAskOpen\(true\) \}\}>Ask the app<\/button>\}/)
   assert.match(read('src/components/AskTheApp.tsx'), /<Drawer eyebrow="HELP · DOCUMENTS OF THIS BUILD" title="Ask the app" onClose=\{onClose\} guard=\{false\}/)
-  // HLP-05, HLP-06: only places the person may open; the Documentation link only with the Documentation page.
+  // HLP-05, HLP-06: only places the person may open; the Documentation link only with the Tool Documentation page.
   assert.match(shell, /canOpen: \(target: AskTarget\) => target\.kind === 'page' \? allowed\(target\.page\) : settingsPageAllowed\(target\.tab\)/)
   assert.match(shell, /\.\.\.\(allowed\('docs'\) \? \{ openDoc: openDocAt \} : \{\}\)/)
 })
@@ -154,7 +154,7 @@ test('HLP-06, HLP-10: the short form — lead line and numbered steps, at most 3
     assert.doesNotMatch(top.brief, /\*\*|!\[|\]\(/)
   }
   // Pictures: the passage's own image, else its section's first; only from the User guide; the alt text of the document.
-  const pictures = splitDocument(doc(['## Backlog Health', '', '**Data & governance → Backlog Health** lists:', '', '![Backlog Health](user-guide/images/backlog-health.png)', '', '**Fix Time Writing titles…** renames them.', '', '## Other', '', 'No picture here.'].join('\n')))
+  const pictures = splitDocument(doc(['## Backlog Health', '', '**Data Insights → Backlog Health** lists:', '', '![Backlog Health](user-guide/images/backlog-health.png)', '', '**Fix Time Writing titles…** renames them.', '', '## Other', '', 'No picture here.'].join('\n')))
   assert.deepEqual(pictures.map((entry) => entry.image), [{ alt: 'Backlog Health', src: 'user-guide/images/backlog-health.png' }, { alt: 'Backlog Health', src: 'user-guide/images/backlog-health.png' }, undefined])
   assert.equal(splitDocument({ ...doc('## A\n\n![x](user-guide/images/home.png)\n\nText.'), file: 'README.md', label: 'README', inDocs: false })[0].image, undefined, 'README passages have no pictures')
   const health = search(index, 'where do I find Backlog Health')[0]

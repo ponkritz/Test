@@ -55,12 +55,12 @@ test('PGB-03: the menu layout file is validated when read — bad groups, ids, e
 
 test('PGB-02, PGB-04: the menu groups — built-in ones in menu order (Settings not configurable, On-Demand accepting pages by default), then custom ones by their order; pages of a group by order then name (TC-PGB-03)', () => {
   const groups = menuGroups(emptyLayout())
-  assert.deepEqual(groups.map((group) => group.name), ['Data Insights', 'My Work', 'I&D Board', 'Release Details', 'Other views', 'On-Demand', 'Data & governance', 'My Playground'])
+  assert.deepEqual(groups.map((group) => group.name), ['Data Insights', 'My Work', 'I&D Board', 'Release Details', 'Other views', 'On-Demand', 'Documentation', 'My Playground'])
   assert.deepEqual(groups.filter((group) => group.acceptsPages).map((group) => group.id), ['on-demand', 'my-playground'], 'My Playground: everyone’s own pages (PGB-90)')
   assert.equal(builtInGroups.some((group) => group.name === 'Settings'), false)
   let { layout: next, quality } = layout()
   const second = addGroup(next, 'Audits'); next = second.layout
-  assert.deepEqual(menuGroups(next).map((group) => group.name), ['Data Insights', 'My Work', 'I&D Board', 'Release Details', 'Other views', 'On-Demand', 'Quality', 'Audits', 'Data & governance', 'My Playground'], 'groups of your own follow On-Demand, as in the menu')
+  assert.deepEqual(menuGroups(next).map((group) => group.name), ['Data Insights', 'My Work', 'I&D Board', 'Release Details', 'Other views', 'On-Demand', 'Quality', 'Audits', 'Documentation', 'My Playground'], 'groups of your own follow On-Demand, as in the menu')
   next = moveGroup(next, second.id, -1)
   assert.deepEqual(menuGroups(next).map((group) => group.name).slice(6, 8), ['Audits', 'Quality'], 'reordered')
   assert.deepEqual(pagesOfGroup(next, pages, quality).map((page) => page.id), ['supplier-issues'])
@@ -220,14 +220,14 @@ test('PGB-15, PGB-16: page names are compared ignoring case, spaces and width fo
   assert.equal(normalPageName('Co​NQ'), 'conq', 'zero-width characters')
   assert.equal(normalPageName('Ｑｕａｌｉｔｙ　Ｄａｓｈ'), 'quality dash', 'an ideographic space')
   const taken = [
-    { key: 'page:health', name: 'Backlog Health', group: 'Data & governance' },
+    { key: 'page:health', name: 'Backlog Health', group: 'Data Insights' },
     { key: 'admin:pages', name: 'Pages & menu', group: 'Admin' },
     { key: 'stream:DP', name: 'DP', group: 'Release Details' },
     { key: 'ondemand:conq', name: 'CoNQ', group: 'On-Demand' },
     { key: 'ondemand:audits', name: 'Audits', group: 'Quality' },
   ]
   assert.equal(pageNameError('conq', taken), 'There is already a page named “CoNQ” (in On-Demand). Choose another name.')
-  assert.equal(pageNameError(' BACKLOG HEALTH ', taken), 'There is already a page named “Backlog Health” (in Data & governance). Choose another name.', 'a built-in page')
+  assert.equal(pageNameError(' BACKLOG HEALTH ', taken), 'There is already a page named “Backlog Health” (in Data Insights). Choose another name.', 'a built-in page')
   assert.equal(pageNameClash('dp', taken)?.key, 'stream:DP', 'a release stream')
   assert.equal(pageNameClash('AUDITS', taken)?.group, 'Quality', 'in any group')
   assert.equal(pageNameError('CoNQ', taken, 'ondemand:conq'), '', 'a rename keeping its own name')

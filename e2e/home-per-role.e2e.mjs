@@ -86,11 +86,11 @@ test('TC-NAV-75: a person chooses their own Home cards and their order; they sur
   assert.ok(await dialog.getByRole('button', { name: 'Save', exact: true }).isDisabled(), 'nothing changed yet')
   await dialog.getByRole('button', { name: `Move ${before[1]} up` }).click()
   await dialog.getByRole('button', { name: `Remove ${before[6]}` }).click()
-  await add(dialog, 'Add a card', 'Documentation')
+  await add(dialog, 'Add a card', 'Tool Documentation')
   await shot(page, 'home-customize')
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   await dialog.waitFor({ state: 'detached' })
-  const mine = [before[1], before[0], ...before.slice(2, 6), 'Documentation']
+  const mine = [before[1], before[0], ...before.slice(2, 6), 'Tool Documentation']
   assert.deepEqual(await cards(page), mine)
   await until(() => gh.files()[`personal-views/${member}.json`]?.includes('home-cards'), 'the choice in Git')
   await page.reload()

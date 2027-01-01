@@ -1,4 +1,4 @@
-// DOC-01, DOC-17: the documents of the Documentation page — name and V-model phase, without their text (src/docs/index.ts
+// DOC-01, DOC-17: the documents of the Tool Documentation page — name and V-model phase, without their text (src/docs/index.ts
 // bundles that), so the search and Home can find a document by name without loading any (NAV-105).
 // The phases are those of the V-model (VALIDATION-PACKAGE.md §1.1), in this order. The User guide and the Quick start come
 // first, under Start here (DOC-12, DOC-16); they belong to phase 7.

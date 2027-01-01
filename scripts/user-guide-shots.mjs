@@ -33,7 +33,9 @@ const only = (args[args.indexOf('--only') + 1] ?? '').split(',').filter((name) =
 const ffmpeg = spawnSync('ffmpeg', ['-version']).status === 0
 
 // ── Synthetic data ──────────────────────────────────────────────────────────────────────────────────────────────────
-const year = new Date().getUTCFullYear()
+// Every picture shows the same day, whatever the day it is taken on (GUIDE_DATE=2026-11-26 to change it).
+const today = new Date(`${process.env.GUIDE_DATE ?? '2026-11-26'}T09:00:00Z`)
+const year = today.getUTCFullYear()
 const owner = 'ana.costa@example.com'
 const people = { 'ana.costa@example.com': 'Ana Costa', 'ben.okafor@example.com': 'Ben Okafor', 'chen.wei@example.com': 'Chen Wei', 'diya.sharma@example.com': 'Diya Sharma' }
 const columns = [
@@ -173,7 +175,7 @@ async function check(page, name) {
 // kind 'sample': the synthetic sample, the roles cached in this browser (everyone in `role`), "me" = a sample person.
 // kind 'git': Git storage on a fake GitHub with the pages above and access.json (the viewer is `email`).
 const openContexts = new Set()
-async function open(app, { kind = 'sample', width = 1440, height = 900, theme = 'light', guide = false, role = 'Admin', name = 'Chen Wei', email = owner, gh, record, extra } = {}) {
+async function open(app, { kind = 'sample', width = 1440, height = 900, theme = 'light', guide = false, role = 'Admin', name = 'Chen Wei', email = owner, gh, record, extra, ownClock = false } = {}) {
   const context = await app.browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, acceptDownloads: true, colorScheme: theme === 'dark' ? 'dark' : 'light',
     ...(record ? { recordVideo: { dir: record, size: { width, height } } } : {}) })
   const started = Date.now()
@@ -191,6 +193,7 @@ async function open(app, { kind = 'sample', width = 1440, height = 900, theme = 
       localStorage.setItem('demand-planning-work-email-v1', email)
     }
   }, { guide, theme, kind, name: kind === 'sample' ? name : '', email, roles: kind === 'sample' && role ? (() => { const value = defaultPolicy(); value.defaultRole = role; return serializeAccess(value) })() : '' })
+  if (!ownClock) await context.clock.setFixedTime(today)
   if (extra) await context.addInitScript(extra)
   await context.route('https://dev.azure.com/**', (route) => route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }))
   if (gh) await context.route('https://api.github.com/**', gh.route)
@@ -203,7 +206,7 @@ async function open(app, { kind = 'sample', width = 1440, height = 900, theme = 
     await page.addLocatorHandler(fetchGuide, async () => { await fetchGuide.getByRole('button', { name: 'Close', exact: true }).last().click() })
   }
   await page.goto(app.url)
-  await page.locator('.sidebar nav').waitFor()
+  await page.locator('.sidebar nav').waitFor({ state: width < 600 ? 'attached' : 'visible' })
   if (kind === 'sample') {
     await page.getByRole('button', { name: 'Load synthetic sample' }).first().click()
     await page.locator('.notice', { hasText: 'synthetic sample dataset' }).first().waitFor()
@@ -318,8 +321,8 @@ const shots = {
   },
   async 'newer-data'(app) {
     const gh = fakeGitHub({ owner: 'example-team', repo: 'planning-data', files: files() })
-    const { page, context } = await open(app, { kind: 'git', gh, extra: () => { window.__guideClock = true } })
-    await page.clock.install()
+    const { page, context } = await open(app, { kind: 'git', gh, ownClock: true })
+    await page.clock.install({ time: today })
     await page.reload()
     await page.locator('.sidebar nav').waitFor()
     await navigate(page, 'CoNQ')
@@ -757,7 +760,7 @@ const shots = {
   },
   async docs(app) {
     const { page, context } = await open(app)
-    await navigate(page, 'Documentation')
+    await navigate(page, 'Tool Documentation')
     await page.locator('.section-index-item', { hasText: 'User guide' }).click()
     await page.locator('.docs-panel h2, .docs-panel h3').first().waitFor()
     // Scrolled to a section with a screenshot, as it shows in the app.

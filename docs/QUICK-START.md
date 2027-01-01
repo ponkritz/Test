@@ -38,7 +38,7 @@ More: [Getting started](USER-GUIDE.md#getting-started).
 ![Home with the synthetic sample](user-guide/images/home.png)
 
 - **Home** starts with the pages that matter most for your role. Every other page is in the groups under them. The search box at the top filters pages as you type.
-- **The menu** on the left groups the pages: Data Insights, My Work, Release Details, On-Demand, Data & governance and Admin. You see only what your roles may open.
+- **The menu** on the left groups the pages: Data Insights, My Work, Release Details, On-Demand, Documentation and Admin. You see only what your roles may open.
 
 The top bar, from left to right:
 

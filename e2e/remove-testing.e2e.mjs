@@ -26,16 +26,16 @@ test('TC-NAV-56: no Testing heading, Planning Overview or Capacity vs Actual in 
   await page.locator('.sidebar .nav-pinned button', { hasText: 'Backlog Health' }).waitFor()
   assert.deepEqual(await labels(page, 'PINNED'), ['Backlog Health'], 'only the pin of a page that still exists')
   const headings = (await page.locator('.sidebar nav .nav-group').allInnerTexts()).map((entry) => entry.replace(/[▾▸]/g, '').replace(/\s+/g, ' ').trim().toUpperCase())
-  assert.ok(headings.includes('MY WORK') && headings.includes('DATA & GOVERNANCE'), `the other headings are there: ${headings.join(', ')}`)
+  assert.ok(headings.includes('MY WORK') && headings.includes('DOCUMENTATION'), `the other headings are there: ${headings.join(', ')}`)
   assert.equal(headings.some((entry) => /TESTING/.test(entry)), false, `no Testing heading: ${headings.join(', ')}`)
   assert.equal(await page.locator('.sidebar nav button', { hasText: removed }).count(), 0, 'neither page in the menu')
-  assert.match(await text(page.locator('.sidebar nav')), /Time Writing.*Backlog Health.*Documentation/s, 'the rest of the menu is there')
+  assert.match(await text(page.locator('.sidebar nav')), /Backlog Health.*Time Writing.*Tool Documentation/s, 'the rest of the menu is there')
   // The Testing heading folded by an earlier version is forgotten: nothing is folded, so Expand all has nothing to do.
   assert.equal(await page.getByRole('group', { name: 'Menu headings' }).getByRole('button', { name: 'Expand all', exact: true }).isDisabled(), true)
-  // Step 2: Home (the start page) — the tile Data & Documents stays, with Backlog Health as its first link.
-  const tile = page.locator('.home-tile[aria-label="Data & Documents"]')
+  // Step 2: Home (the start page) — the tile Documentation stays, with Role Guides as its first link.
+  const tile = page.locator('.home-tile[aria-label="Documentation"]')
   await tile.waitFor()
-  assert.equal((await tile.locator('.home-link').evaluateAll((list) => list.map((link) => link.getAttribute('aria-label'))))[0], 'Backlog Health')
+  assert.equal((await tile.locator('.home-link').evaluateAll((list) => list.map((link) => link.getAttribute('aria-label'))))[0], 'Role Guides')
   assert.doesNotMatch(await text(page.locator('.home')), removed, 'no tile or link names the removed pages')
   assert.doesNotMatch(await text(page.locator('.home')), /being tried out/)
   for (const words of ['planning overview', 'capacity vs actual']) {

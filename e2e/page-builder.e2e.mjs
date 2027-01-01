@@ -266,7 +266,7 @@ test('TC-PGB-12: a page name already in the menu — another case, extra spaces,
   await name.fill('ＣｏＮＱ')
   assert.equal(await text(error), 'There is already a page named “CoNQ” (in On-Demand). Choose another name.', 'full-width letters are the same name')
   await name.fill('backlog health')
-  assert.equal(await text(error), 'There is already a page named “Backlog Health” (in Data & governance). Choose another name.', 'a built-in page')
+  assert.equal(await text(error), 'There is already a page named “Backlog Health” (in Data Insights). Choose another name.', 'a built-in page')
   await name.fill('Supplier audits')
   await error.waitFor({ state: 'detached' })
   assert.equal(await add.getByRole('button', { name: 'Add page' }).isDisabled(), false)

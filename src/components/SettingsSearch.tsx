@@ -15,7 +15,7 @@ interface SearchProps {
   allowed: (entry: SettingsEntry) => boolean; onOpen: (tab: SettingsTab, section?: string) => void
   places: SearchPlace[]; pageName: (page: Page) => string; onOpenPlace: (page: Page, tab?: string) => void
   added: PlaceLink[]; workItems: readonly AzureWorkItem[]
-  // Absent when the person may not open the Documentation page.
+  // Absent when the person may not open the Tool Documentation page.
   help?: { ask: (question: string) => void; openGuide: (anchor: string) => void }
   onClose: () => void
 }
@@ -28,9 +28,11 @@ export function SettingsSearch({ allowed, onOpen, places, pageName, onOpenPlace,
   useEffect(() => { let live = true; void import('../docs').then(({ projectDocs }) => { if (live) setEntries(faqOf(projectDocs.find((doc) => doc.file === 'USER-GUIDE.md')?.source ?? '')) }).catch(() => { /* the other results stay */ }); return () => { live = false } }, [])
   const asked = query.trim()
   const settings = settingsIndex.filter(allowed).map((entry) => ({ label: entry.label, page: entry.page, words: entry.words, open: () => onOpen(entry.tab, entry.section) }))
-  const named = places.map((entry) => ({ label: entry.label, page: entry.tab ? pageName(entry.page) : 'Page', words: entry.words, open: () => onOpenPlace(entry.page, entry.tab) }))
+  const placed = (list: SearchPlace[]) => list.map((entry) => ({ label: entry.label, page: entry.tab ? pageName(entry.page) : 'Page', words: entry.words, open: () => onOpenPlace(entry.page, entry.tab) }))
   const own = added.map((entry) => ({ label: entry.label, page: entry.group, words: '', open: entry.open }))
-  const found = asked ? searchByName(query, [...named, ...own, ...settings]) : settings
+  // DOC-35: a role guide comes after a setting of the same name (Product Owner: the Product Owners first).
+  const isGuide = (entry: SearchPlace) => entry.page === 'roles' && Boolean(entry.tab)
+  const found = asked ? searchByName(query, [...placed(places.filter((entry) => !isGuide(entry))), ...own, ...settings, ...placed(places.filter(isGuide))]) : settings
   const items = findWorkItems(workItems, query)
   const questions = help ? findQuestions(entries, query) : []
   const open = (entry: { open: () => void }) => { onClose(); entry.open() }

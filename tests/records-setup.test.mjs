@@ -221,7 +221,7 @@ test('REC-01, REC-06, REC-08, REC-09: the three pages after People, shown only w
   const { pages } = await import('../src/pages/registry.ts')
   const insights = pages.filter((page) => page.group === 'Data Insights').map((page) => page.id)
   // PIR-261: the preview PI Review Testing is retired: the three pages follow PI Review again.
-  assert.deepEqual(insights.slice(insights.indexOf('pireview'), insights.indexOf('pireview') + 5), ['pireview', 'people', 'risks', 'improvements', 'initiatives'])
+  assert.deepEqual(insights.slice(insights.indexOf('pireview'), insights.indexOf('pireview') + 6), ['pireview', 'health', 'people', 'risks', 'improvements', 'initiatives'])
   assert.deepEqual(pages.filter((page) => recordKeys.includes(page.id)).map((page) => page.label), ['Risks', 'Improvements', 'AI Initiatives'])
   const app = appShellSource()
   assert.match(app, /const RecordsPage = lazy\(\(\) => import\('\.\/pages\/RecordsPage'\)/, 'NFR-08: loaded on demand')

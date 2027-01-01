@@ -8,7 +8,7 @@ import { abbreviations, comparison, nearest, readPhrases, synonyms } from './ask
 // HLP-01…HLP-10: Ask the app — answers to "how do I…", "where do I find…" and "what can the app do?" from the app's own
 // documents of this build (the User guide first, then the README and the requirements), found by their words in the
 // browser. Nothing leaves the computer: no server, no AI model, no key. An answer is the documents' own passages as
-// plain text (never HTML), each with where it comes from, the section of the Documentation page it opens and the pages
+// plain text (never HTML), each with where it comes from, the section of the Tool Documentation page it opens and the pages
 // of the app it names.
 
 export interface AskSource { file: string; label: string; source: string; weight: number; inDocs: boolean }
@@ -89,7 +89,7 @@ export const isRetired = (raw: string, title = '') => /^\s*(?:\*\(retired\b|[*_]
 
 // HLP-02: a document → passages. A passage starts at a heading or at a paragraph that begins with a bold lead-in
 // (and, in the README, at each item of a list with bold-led items), and holds the paragraphs, lists and tables that follow; its anchor
-// is its heading's id on the Documentation page (the same ids, the whole document parsed at once). The User guide's
+// is its heading's id on the Tool Documentation page (the same ids, the whole document parsed at once). The User guide's
 // Contents is left out (a list of links that would match every question); a requirements row is a passage of its own.
 export function splitDocument(doc: AskSource): Passage[] {
   const blocks: Block[] = parseMarkdown(doc.source)
@@ -425,7 +425,7 @@ export function targetsOf(raw: string, limit = maxHits): AskTarget[] {
   }
   const menu = pages.filter((entry) => !entry.hidden && entry.id !== 'admin')
   for (const match of raw.matchAll(/\*\*([^*]+?)\*\*/g)) {
-    // "**Backlog Health**", or a path "**Data & governance → Backlog Health**" whose last part is a page of the menu.
+    // "**Backlog Health**", or a path "**Data Insights → Backlog Health**" whose last part is a page of the menu.
     const bold = plain(match[1]).replace(/[.:]$/, '')
     const last = bold.split(' → ').pop() ?? bold
     const entry = menu.find((page) => page.label === last && (last === bold || !/^(Admin|Settings)$/.test(bold.split(' → ')[0])))

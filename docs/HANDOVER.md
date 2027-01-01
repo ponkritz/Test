@@ -83,7 +83,7 @@ Windchill exports (OI-20, OI-21), the old planning file in Git (OI-23), old Powe
 
 - **The code and the rules.** `CLAUDE.md` holds the working rules; `AGENTS.md` points every other coding agent to them.
 - **The documents.** The Validation Package ([VALIDATION-PACKAGE.md](VALIDATION-PACKAGE.md)) lists every document and its
-  V-model phase. The app shows the documents of its own build on the Documentation page.
+  V-model phase. The app shows the documents of its own build on the Tool Documentation page.
 - **The UI rules.** [UI-STANDARDS.md](UI-STANDARDS.md) is the rule book. The UI design skills
   (`.claude/skills/ui-*/SKILL.md`) say how to apply it, with building blocks, patterns and checklists (CI-13).
 - **The checks.** `pnpm test` runs the unit tests, the traceability check, the skill check (CI-13) and the UI lint

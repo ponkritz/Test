@@ -16,7 +16,7 @@ test('TC-NAV-56: the registry has no Testing group and neither Planning Overview
   assert.equal(pages.some((page) => removed.includes(page.id) || /planning overview|capacity vs actual/i.test(page.label)), false, 'not in the registry the menu, Home, pins, Customize menu and Ctrl K are built from')
   assert.equal(pages.some((page) => page.group === 'Testing'), false, 'no page in a Testing group')
   assert.equal(pageGroups.includes('Testing'), false, 'no Testing heading')
-  assert.deepEqual(pageGroups, ['Data Insights', 'My Work', 'I&D Board', 'Release Details', 'Other views', 'On-Demand', 'Data & governance', 'My Playground', 'Settings'])
+  assert.deepEqual(pageGroups, ['Data Insights', 'My Work', 'I&D Board', 'Release Details', 'Other views', 'On-Demand', 'Documentation', 'My Playground', 'Settings'])
   assert.equal(builtInGroups.some((group) => group.id === 'testing' || group.name === 'Testing'), false, 'not a built-in group of the page builder')
   // The pages with a ⚙, their item ⚙s and the "Also used by …" lines no longer name them (SET-46, SET-50, SET-52).
   for (const id of removed) {
@@ -38,7 +38,7 @@ test('TC-NAV-56: a stale pin, hidden entry or usage count of a removed page is l
   // … and the menu resolves each entry against the registry, so the removed pages give no pin and hide nothing.
   const known = (id) => pages.find((page) => page.id === id)
   assert.deepEqual(views.menu.pinned.flatMap((id) => known(id) ? [known(id).label] : []), ['Backlog Health'], 'the other pin shows as before')
-  assert.deepEqual(views.menu.hidden.flatMap((id) => known(id) ? [known(id).label] : []), ['Documentation'])
+  assert.deepEqual(views.menu.hidden.flatMap((id) => known(id) ? [known(id).label] : []), ['Tool Documentation'])
   // The page counts of NAV-45 in this browser: a count of a removed page is dropped, the others kept.
   const stored = { [usageKey]: JSON.stringify({ enabled: true, since: '2026-11-01', counts: { planover: 7, capactual: 3, board: 2 } }) }
   const storage = { getItem: (key) => stored[key] ?? null, setItem: (key, value) => { stored[key] = value }, removeItem: (key) => { delete stored[key] } }

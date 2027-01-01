@@ -4,7 +4,7 @@ import { openPage, startApp } from './helpers.mjs'
 
 // HLP-01…HLP-10 (TC-HLP-07, TC-HLP-08, UAT): Ask the app in the top bar opens a drawer that answers from the documents
 // of this build, in the browser — a User guide passage as plain text with where it comes from, "Go to … →" to the page it
-// names and "Open in Documentation →" at its section; a question the documents do not answer says so. No request
+// names and "Open in Tool Documentation →" at its section; a question the documents do not answer says so. No request
 // leaves the page for an answer. Synthetic data only; every step waits for what it needs, never for a time.
 let app
 before(async () => { app = await startApp() })
@@ -51,7 +51,7 @@ test('TC-HLP-07: "how do I add a reminder" answers with a User guide passage as 
   await turn.getByRole('button', { name: 'More answers (2)' }).click()
   await turn.locator('.ask-passage').nth(2).waitFor()
   assert.equal(await turn.locator('.ask-passage').count(), 3, 'at most three passages')
-  assert.equal(await first.getByRole('button', { name: 'Open in Documentation →' }).count(), 1)
+  assert.equal(await first.getByRole('button', { name: 'Open in Tool Documentation →' }).count(), 1)
 
   // HLP-05: Go to … → closes the drawer and opens the Settings page and its section the passage names.
   await first.getByRole('button', { name: 'List reminders' }).click()
@@ -72,7 +72,7 @@ test('TC-HLP-07: "how do I add a reminder" answers with a User guide passage as 
   await context.close()
 })
 
-test('TC-HLP-08: "What can the app do?" lists the README areas; Open in Documentation → opens the User guide at the passage\'s section', async () => {
+test('TC-HLP-08: "What can the app do?" lists the README areas; Open in Tool Documentation → opens the User guide at the passage\'s section', async () => {
   const { page, context, errors } = await openPage(app, { roles: true })
   const drawer = await askPanel(page)
   const capabilities = await ask(drawer, 'What can the app do?')
@@ -92,7 +92,7 @@ test('TC-HLP-08: "What can the app do?" lists the README areas; Open in Document
   const src = await picture.evaluate((element) => element.currentSrc || element.src)
   assert.ok(src.startsWith('data:') || new URL(src).origin === new URL(app.url).origin, `served by the app itself: ${src.slice(0, 60)}`)
   assert.equal(await first.locator('a.ask-image').getAttribute('target'), '_blank')
-  await first.getByRole('button', { name: 'Open in Documentation →' }).click()
+  await first.getByRole('button', { name: 'Open in Tool Documentation →' }).click()
   await drawer.waitFor({ state: 'detached' })
   await page.locator('.section-index-item[aria-current]', { hasText: 'User guide' }).waitFor()
   // HLP-06: the section is scrolled into view (its heading in the window).

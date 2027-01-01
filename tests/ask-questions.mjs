@@ -37,7 +37,7 @@ const all = [
   q('where', 'Where are user story templates?', 'your-own-user-story-templates', 'settings:epics:templates'),
   q('where', 'where can I see stories without an owner', 'backlog-health', 'c:Backlog Health'),
   q('where', 'Where do I record a risk?', 'risks-improvements-and-ai-initiatives', 'c:Risks, Improvements and AI Initiatives', 'page:risks'),
-  q('where', 'where do I see what changed in the last version', 'about-this-guide', 'c:Documentation'),
+  q('where', 'where do I see what changed in the last version', 'about-this-guide', 'c:Tool Documentation'),
   q('where', 'where is my data stored', ...faq, 'updates-of-the-desktop-app', 'connect-git-storage', 'three-things-to-know', 'c:Git storage and shared setup'),
   // Why …
   q('why', 'Why is the save button greyed out?', 'why-is-a-button-greyed-out', 'page:activities', 'local'),
@@ -199,7 +199,7 @@ const fresh = [
   q('how', 'How do I connect to GitHub?', 'connect-git-storage', 'c:Git storage and shared setup', 'c:PAT and GitHub token'),
   q('how', 'how do I plan the features of a stream for the coming PI in bulk', 'release-pages-per-stream', 'c:Feature setup and bulk creation'),
   q('where', 'Where do I find which month is locked?', 'capacity--time', 'c:Periods and month locks', 'settings:capacity:locks'),
-  q('where', 'where can I read the user guide', 'about-this-guide', 'c:Documentation', 'page:docs'),
+  q('where', 'where can I read the user guide', 'about-this-guide', 'c:Tool Documentation', 'page:docs'),
   q('where', 'Where do I see my own hours?', 'my-dashboard', 'write-your-time-time-writing', 'c:My dashboard', 'page:mydash', 'page:activities'),
   q('where', 'where is the list of initiatives', 'risks-improvements-and-ai-initiatives', 'c:Risks, Improvements and AI Initiatives', 'page:initiatives'),
   q('where', 'Where do I set the order of the columns?', 'column-options-show-hide-and-move-columns', 'set-up-columns', 'save-view-for-everyone'),

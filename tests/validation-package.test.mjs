@@ -76,7 +76,7 @@ test('the package index lists every document in docs/, and the app bundles them 
   const bundled = readFileSync(new URL('../src/docs/index.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   for (const file of Object.keys(sections)) {
     if (file !== 'VALIDATION-PACKAGE.md') assert.ok(index.includes(`[${file}](${file})`), `VALIDATION-PACKAGE.md lists ${file}`)
-    assert.ok(bundled.includes(`docs/${file}?raw`), `${file} is bundled for the Documentation page`)
+    assert.ok(bundled.includes(`docs/${file}?raw`), `${file} is bundled for the Tool Documentation page`)
   }
 })
 
@@ -90,7 +90,7 @@ test('TECHNICAL-DESIGN.md has a section for every requirement area prefix', () =
   for (const prefix of prefixes) assert.match(design, new RegExp(String.raw`^### .+ \(${prefix}\)`, 'm'), `TECHNICAL-DESIGN.md has a section for ${prefix}`)
 })
 
-// DOC-17 (TC-DOC-07): the Documentation page groups the documents by the phases of the V-model map, in its order.
+// DOC-17 (TC-DOC-07): the Tool Documentation page groups the documents by the phases of the V-model map, in its order.
 test('DOC-17: every bundled document has a phase, in the order of the V-model map (TC-DOC-07)', () => {
   const bundled = readFileSync(new URL('../src/docs/list.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   const phases = JSON.parse(/export const docPhases = (\[[^\]]+\])/.exec(bundled)[1].replaceAll("'", '"'))

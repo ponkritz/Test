@@ -19,9 +19,9 @@ after(async () => { await app.stop() })
 // UI-63: every closed group of the section index opened.
 const openGroups = async (nav) => { await nav.waitFor(); const closed = nav.locator('.section-index-group[aria-expanded="false"]'); while (await closed.count()) await closed.first().click() }
 
-test('TC-DOC-01: the Documentation page has one tab per document in docs/, each rendered without raw Markdown', async () => {
+test('TC-DOC-01: the Tool Documentation page has one tab per document in docs/, each rendered without raw Markdown', async () => {
   const { page, context, errors } = await openPage(app)
-  await navigate(page, 'Documentation')
+  await navigate(page, 'Tool Documentation')
   const files = readdirSync(new URL('../docs/', import.meta.url)).filter((file) => file.endsWith('.md'))
   // DOC-15, DOC-17: one entry per document, and the Version history (a table read from the release notes, TC-DOC-05). Above
   // 20 entries only the group of the document shown is open (UI-63).
@@ -49,9 +49,9 @@ test('TC-DOC-01: the Documentation page has one tab per document in docs/, each 
   await context.close()
 })
 
-test('TC-DOC-07: Documentation groups the document tabs under the V-model phases, in order', async () => {
+test('TC-DOC-07: Tool Documentation groups the document tabs under the V-model phases, in order', async () => {
   const { page, context, errors } = await openPage(app)
-  await navigate(page, 'Documentation')
+  await navigate(page, 'Tool Documentation')
   const nav = page.getByRole('navigation', { name: 'Documents', exact: true })
   await nav.waitFor()
   await openGroups(nav)
@@ -66,7 +66,7 @@ test('TC-DOC-07: Documentation groups the document tabs under the V-model phases
   // UI-63: a closed group stays closed for the person after a reload; the filter finds a document in any group.
   await nav.getByRole('button', { name: 'Reference' }).click()
   await page.reload()
-  await navigate(page, 'Documentation')
+  await navigate(page, 'Tool Documentation')
   await nav.getByRole('button', { name: 'Reference', expanded: false }).waitFor()
   await nav.getByRole('button', { name: '5 Verification', expanded: true }).waitFor()
   await nav.getByRole('searchbox').fill('known')
@@ -75,9 +75,9 @@ test('TC-DOC-07: Documentation groups the document tabs under the V-model phases
   await context.close()
 })
 
-test('TC-DOC-05: Documentation → Version history — date, version and changes, one row per release, newest first; filter by kind and search', async () => {
+test('TC-DOC-05: Tool Documentation → Version history — date, version and changes, one row per release, newest first; filter by kind and search', async () => {
   const { page, context, errors } = await openPage(app)
-  await navigate(page, 'Documentation')
+  await navigate(page, 'Tool Documentation')
   await openGroups(page.getByRole('navigation', { name: 'Documents', exact: true }))
   const tabs = indexItems(page, 'Documents')
   const labels = (await tabs.allInnerTexts()).map((label) => label.trim())
@@ -113,7 +113,7 @@ test('TC-DOC-05: Documentation → Version history — date, version and changes
 
 test('TC-DOC-02: a link to another document opens it at the linked section, and Download .md downloads the document', async () => {
   const { page, context, errors } = await openPage(app)
-  await navigate(page, 'Documentation')
+  await navigate(page, 'Tool Documentation')
   await openIndexItem(page, 'Documents', 'Requirements')
   await page.locator('.docs-panel a', { hasText: 'TEST-PLAN.md §7' }).first().click()
   assert.equal(await text(page.locator('.section-index-item[aria-current]')), 'Test plan')
@@ -128,7 +128,7 @@ test('TC-DOC-02: a link to another document opens it at the linked section, and 
 
 test('TC-DOC-14, TC-DOC-18: the Data flow and the Mind map show their chart from the build', async () => {
   const { page, context, errors } = await openPage(app)
-  await navigate(page, 'Documentation')
+  await navigate(page, 'Tool Documentation')
   for (const [name, rows] of [['Data flow', 10], ['Mind map', 34]]) {
   await openIndexItem(page, 'Documents', name)
   await page.locator('.docs-panel img.markdown-image[alt^="' + (rows === 10 ? 'Data flow' : 'Flow between the views:') + '"]').waitFor()
@@ -146,7 +146,7 @@ test('TC-DOC-14, TC-DOC-18: the Data flow and the Mind map show their chart from
 
 test('TC-DOC-04: the user guide is the first tab and the profile menu\'s User guide opens it; its screenshots load from the build and its clips play from the build', async () => {
   const { page, context, errors } = await openPage(app)
-  await navigate(page, 'Documentation')
+  await navigate(page, 'Tool Documentation')
   // Another document is chosen first, so that the profile menu has to bring the guide back.
   await openIndexItem(page, 'Documents', 'Requirements')
   await profileItem(page, 'User guide')

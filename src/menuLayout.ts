@@ -63,6 +63,9 @@ export const emptyLayout = (): MenuLayout => ({ schema: 1, kind: 'menu-layout', 
 // A group as the menu shows it.
 export interface MenuGroup { id: string; name: string; builtIn: boolean; order: number; acceptsPages: boolean; owners: string[] }
 
+// NAV-117: the group Data & governance became Documentation; what a layout keeps under the old id — its place, its co-owners,
+// the pages in it — goes there. A layout that has both keeps the new one.
+const groupId = (value: unknown) => value === 'data-governance' ? 'documentation' : value
 const cleanName = (name: string, max = maxGroupName) => name.trim().replace(/\s+/g, ' ').slice(0, max)
 // PGB-08: co-owners are work emails, lower case, each once, at most 50.
 export function ownersOf(value: unknown): string[] {
@@ -82,8 +85,11 @@ export function parseMenuLayout(raw: string): MenuLayout {
   if (!file || typeof file !== 'object' || Array.isArray(file) || file.kind !== 'menu-layout' || file.schema !== 1) throw new Error(`${menuLayoutFile} is not a menu layout (schema 1, kind menu-layout).`)
   const record = (value: unknown) => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, Record<string, unknown> | null> : {}
   const groups: Record<string, GroupSettings> = {}
-  for (const [id, entry] of Object.entries(record(file.groups))) {
+  const savedGroups = record(file.groups)
+  for (const [savedId, entry] of Object.entries(savedGroups)) {
     if (!entry || typeof entry !== 'object') continue
+    const id = groupId(savedId) as string
+    if (id !== savedId && savedGroups[id]) continue
     const builtIn = builtInGroups.some((group) => group.id === id)
     if (!builtIn && !customIdPattern.test(id)) continue
     const name = typeof entry.name === 'string' ? cleanName(entry.name) : ''
@@ -99,7 +105,8 @@ export function parseMenuLayout(raw: string): MenuLayout {
     if (!entry || typeof entry !== 'object' || !pageIdPattern.test(id) || Object.keys(pages).length >= maxLayoutPages) continue
     const type = typeof entry.type === 'string' && /^[a-z][a-z-]{0,29}$/.test(entry.type) ? entry.type : defaultKind
     // PGB-97: a shared page is never placed in My Playground (only private pages are shown there): it shows in On-Demand.
-    const group = typeof entry.group === 'string' && entry.group !== playgroundGroup && (customIdPattern.test(entry.group) || builtInGroups.some((item) => item.id === entry.group)) ? entry.group : onDemandGroup
+    const asked = groupId(entry.group)
+    const group = typeof asked === 'string' && asked !== playgroundGroup && (customIdPattern.test(asked) || builtInGroups.some((item) => item.id === asked)) ? asked : onDemandGroup
     const icon = pageIcons.some((item) => item.icon === entry.icon) ? entry.icon as string : defaultIcon
     const owners = ownersOf(entry.owners)
     pages[id] = { type, group, order: number(entry.order) ?? 0, icon, owners, ...optional({ hidden: entry.hidden === true, home: entry.home === true, homeLabel: entry.homeLabel }), ...fromList(owners, entry.ownersFromList), ...contributing(entry.contribute, entry.contributors), ...(entry.sharedRows === true ? { sharedRows: true as const } : {}) }
@@ -121,7 +128,8 @@ function parseBuiltInPages(value: unknown): Record<string, BuiltInPageEdit> {
   for (const [id, raw] of Object.entries(value as Record<string, unknown>)) {
     if (!editableBuiltIn(id) || !raw || typeof raw !== 'object' || Array.isArray(raw)) continue
     const entry = raw as Record<string, unknown>
-    const group = typeof entry.group === 'string' && (customIdPattern.test(entry.group) || moveTargetsBuiltIn.includes(entry.group)) ? entry.group : ''
+    const asked = groupId(entry.group)
+    const group = typeof asked === 'string' && (customIdPattern.test(asked) || moveTargetsBuiltIn.includes(asked)) ? asked : ''
     const name = typeof entry.name === 'string' ? cleanName(entry.name) : ''
     const edit: BuiltInPageEdit = { ...(group ? { group } : {}), ...(name ? { name } : {}), ...(entry.hidden === true ? { hidden: true } : {}) }
     if (Object.keys(edit).length) out[id] = edit
@@ -211,17 +219,17 @@ export function defaultGroupOrder(layout: MenuLayout): string[] {
   const unordered = { ...layout, groups: Object.fromEntries(Object.entries(layout.groups).map(([id, group]) => [id, group.name == null ? { ...group, order: undefined } : group])) }
   return menuGroups(unordered).map((group) => group.id)
 }
-// PGB-45: the built-in pages of a built-in group whose pages are listed one by one (Data Insights, My Work, Data &
-// governance — not Release Details, whose streams are A–Z, NAV-52, nor Other views), in the order kept in pageOrder,
+// PGB-45: the built-in pages of a built-in group whose pages are listed one by one (Data Insights, My Work,
+// Documentation — not Release Details, whose streams are A–Z, NAV-52, nor Other views), in the order kept in pageOrder,
 // then the others in the order of the build. A page of another group or unknown to this build is never in pageOrder.
 const orderable = (page: PageMeta) => !page.hidden && page.id !== 'board' && page.id !== 'ondemand' && page.id !== 'admin' && page.group !== 'Release Details' && page.group !== 'Home'
 // PGB-49: the built-in pages whose menu entry the Tool Owner may edit (group, name, hidden): the ordered pages of Data
-// Insights, My Work and Data & governance — not Home, the Backlogs, Release Details' stream pages, On-Demand or Admin, whose
+// Insights, My Work and Documentation — not Home, the Backlogs, Release Details' stream pages, On-Demand or Admin, whose
 // places are fixed by the app (NAV-42, NAV-52, NAV-58, SET-14).
 export const editableBuiltIn = (id: string) => registryPages.some((page) => page.id === id && orderable(page))
 export const editBuiltInReason = (id: string) => editableBuiltIn(id) ? '' : id === 'home' ? 'Home is always first in the menu.' : id === 'admin' ? 'Admin is always last in the menu.' : id === 'board' ? 'The Backlogs are always under Home (NAV-58).' : id === 'ondemand' ? 'On-Demand lists the added pages themselves.' : 'A page of Release Details follows its stream (NAV-52).'
 // PGB-49: the groups a built-in page may be moved to — the built-in groups that list pages one by one, and the groups of your own.
-export const moveTargetsBuiltIn = ['data-insights', 'my-work', 'i-d-board', 'data-governance']
+export const moveTargetsBuiltIn = ['data-insights', 'my-work', 'i-d-board', 'documentation']
 export const builtInTargets = (layout: MenuLayout) => menuGroups(layout).filter((group) => !group.builtIn || moveTargetsBuiltIn.includes(group.id))
 // PGB-49: the group a built-in page is shown in — its edit's group while that group is in the menu, else its own.
 export function builtInGroupOfPage(layout: MenuLayout, page: PageMeta): string {

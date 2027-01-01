@@ -1,6 +1,6 @@
 // DOC-15: the release notes of
 // this build (docs/RELEASE-NOTES.md, written by CI's release commit, CI-11) as rows — one per change of a version (versionReleases groups them by release), newest
-// first — for the Version history on the Documentation page. Pure: no DOM, Git or network.
+// first — for the Version history on the Tool Documentation page. Pure: no DOM, Git or network.
 
 export interface VersionChange {
   // The version without its "v" (e.g. "15.5.0"), or the range of the versions released without notes.

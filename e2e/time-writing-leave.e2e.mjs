@@ -457,7 +457,7 @@ test('TC-ACT-40: the profile menu, Search the app and View as ask the same quest
   await tile.waitFor()
   const still = async (how) => assert.deepEqual([await text(heading), await actual(a).inputValue(), (await look(a)).word], ['Time Writing', '5', 'Unsaved'], how)
 
-  // The profile menu: User guide opens the Documentation page — asked first; Keep editing leaves the stored tab alone.
+  // The profile menu: User guide opens the Tool Documentation page — asked first; Keep editing leaves the stored tab alone.
   const docsTab = () => page.evaluate(() => localStorage.getItem('demand-planning-docs-tab-v1'))
   const tabBefore = await docsTab()
   await profileItem(page, 'User guide')

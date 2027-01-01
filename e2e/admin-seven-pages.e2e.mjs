@@ -349,7 +349,7 @@ test('TC-CAP-80: People is a page of its own with the list and editor of Admin â
   assert.deepEqual(errors, [])
   await context.close()
   const member = await withGit(gh, 'member@example.com')
-  await member.page.locator('.sidebar nav button', { hasText: 'Documentation' }).waitFor({ state: 'attached' })
+  await member.page.locator('.sidebar nav button', { hasText: 'Tool Documentation' }).waitFor({ state: 'attached' })
   assert.equal(await member.page.locator('.sidebar nav button', { hasText: /^\W*People$/ }).count(), 0, 'not without the right')
   await member.context.close()
 })

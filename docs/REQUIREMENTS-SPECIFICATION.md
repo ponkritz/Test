@@ -259,7 +259,7 @@ System requirements state what the system provides for the user requirements, on
 | SR-16 | The system shall emit build information and update the web app only to the deployed build, blocking the reload while work is unsaved. | UR-12 | UPD (§5.16) |
 | SR-17 | The system shall run as a hardened desktop app with a read-only on-premises proxy and an updater that verifies SHA-256. | UR-12, UR-19 | DSK (§5.17) |
 | SR-18 | The system shall provide a deterministic synthetic sample covering every model and shall mark sample mode. | UR-13 | SMP (§5.18) |
-| SR-19 | The system shall show the project documents of its own build — the user guide with its screenshots and clips first — on the Documentation page, rendered without HTML injection. | UR-15 | DOC (§5.19) |
+| SR-19 | The system shall show the project documents of its own build — the user guide with its screenshots and clips first — on the Tool Documentation page, rendered without HTML injection. | UR-15 | DOC (§5.19) |
 | SR-20 | The system shall provide themes, accessible controls, visible actions and the product name and mark. | UR-20 | UI (§5.20) |
 | SR-21 | The system shall be built, tested, packaged, published (installers with SHA-256 sums and `latest.json`) and deployed by CI on every pull request and push to main. | UR-14 | CI (§5.21) |
 | SR-25 | The system shall make the Monthly pack, two slides for the month before the header month, as text and as a .pptx file. | UR-21 | PCK (§5.23) |
@@ -339,7 +339,7 @@ The detailed requirements are grouped by functional area. Each group heading nam
 | NAV-50 | **Page margins** — Pages shall use the full width, with margins from 0 to 64 px that each person can change. | T | S | UC-01 |
 | NAV-51 | **Business time** — The app shall decide every month, Sprint, lock and "today" by UTC. | T | M | UC-01, UC-04, UC-08 |
 | NAV-52 | **Release Details** — The menu shall list BRITE and then all release streams from A to Z under Release Details. | T | S | UC-01 |
-| NAV-53 | **Data & governance** — The menu shall list Backlog Health and Documentation under Data & governance. | T | S | UC-01, UC-21 |
+| NAV-53 | **Backlog Health in Data Insights** — The menu shall list Backlog Health in Data Insights, unless the Tool Owner moved it. | T | S | UC-01, UC-21 |
 | NAV-54 | **No QE Mapping** — The app shall have no QE Mapping page, and ignore old pins and links to it. | T | M | UC-01, UC-21 |
 | NAV-55 | **Resource Mapping on Home** — Home shall show a tile for the page Resource Mapping when the person may open it. | T | S | UC-21 |
 | NAV-56 | **No Testing group** — The app shall have no Testing group, and move the pages of an old one to On-Demand. | T | M | UC-01 |
@@ -366,6 +366,7 @@ The detailed requirements are grouped by functional area. Each group heading nam
 | NAV-114 | **Search a work item** — The search shall find at most 8 work items by number or title, only those the person may see. | T | M | UC-01 |
 | NAV-115 | **Troubleshooting** — The app shall list common problems with their solutions, and show at most 5 matching ones in the search. | T | M | UC-59 |
 | NAV-116 | **Active people only** — Every list a person is picked from shall offer active people only; a person already chosen shall stay in the list. | T | M | UC-01 |
+| NAV-117 | **Documentation group** — The menu shall have a group Documentation with the pages Role Guides and Tool Documentation, which keeps the saved settings of the group it replaces. | T | M | UC-01, UC-20 |
 | NAV-63 | **Tool Validations sources under Release Details** — The menu shall list a source of Tool Validations directly after Tool Validations. | T | S | UC-08 |
 | OV-11 | **Tabs over a period** — The tabs of Team Capacity, except Team members, shall count the one period and the filters of the page. | T | S | UC-01 |
 | OV-12 | **Rebalancing** — Rebalancing shall move overload only to free hours of the same role in the same current or future month. | T | S | UC-01 |
@@ -1113,7 +1114,7 @@ OVR-01 to OVR-08 are [retired](RETIRED-REQUIREMENTS.md): OV-11 to OV-14 replaced
 
 | ID | Requirement | Ver. | Pri. | Trace |
 |---|---|---|---|---|
-| DOC-01 | The Documentation page shall show each Markdown document in `docs/` as one entry of its section index (UI-63). | T | M | UC-20 |
+| DOC-01 | The Tool Documentation page shall show each Markdown document in `docs/` as one entry of its section index (UI-63). | T | M | UC-20 |
 | DOC-02 | The page shall show the documents bundled with the running build. | I | M | UC-20 |
 | DOC-03 | The page shall render headings, paragraphs, nested lists, tables, rules, inline code, bold, italic and links as formatted text. It shall not inject HTML from the documents. | T, I | M | UC-20 |
 | DOC-04 | A link to another bundled document shall open that document in the page, at the linked section when an anchor is given. A link to a section shall scroll to it. | T, D | M | UC-20 |
@@ -1127,9 +1128,9 @@ OVR-01 to OVR-08 are [retired](RETIRED-REQUIREMENTS.md): OV-11 to OV-14 replaced
 | DOC-12 | **User guide** — The User guide shall describe every task a user does in the running version, step by step. | T, I | S | UC-20 |
 | DOC-13 | **Pictures and clips** — Pictures and clips of the guide shall be files of the app, each with a text for who cannot see it. | T | S | UC-20 |
 | DOC-14 | **Pictures with synthetic data only** — Pictures and clips shall be made from synthetic data only. | T, I | S | UC-20 |
-| DOC-15 | **Version history** — The Documentation page shall list every version with its date, kind, changes, author and pull request. | T, I | S | UC-20 |
+| DOC-15 | **Version history** — The Tool Documentation page shall list every version with its date, kind, changes, author and pull request. | T, I | S | UC-20 |
 | DOC-16 | **Quick start** — The Quick start shall lead a new person through set-up, finding their way and daily work. | T, I | S | UC-20 |
-| DOC-17 | The Documentation page shall group the documents of its index under the phases of the V-model map in VALIDATION-PACKAGE.md §1.1, in phase order. | T | M | UC-20 |
+| DOC-17 | The Tool Documentation page shall group the documents of its index under the phases of the V-model map in VALIDATION-PACKAGE.md §1.1, in phase order. | T | M | UC-20 |
 | DOC-28 | Retired requirements, with the test cases and design that cover only them, shall be kept in `docs/RETIRED-REQUIREMENTS.md`, not in the documents in force. | T | M | UC-20 |
 | DOC-29 | **Data flow** — `docs/DATA-FLOW.md` shall show where the data comes from, where it is kept and where it goes. | T | S | UC-20 |
 | DOC-30 | Fixed, closed, retired and resolved issues shall be kept in `docs/FIXED-ISSUES.md`, with their ID and the change that closed them; `docs/KNOWN-ISSUES.md` shall list only what is open or accepted, with the count of both. | T | M | UC-20 |
@@ -1137,6 +1138,7 @@ OVR-01 to OVR-08 are [retired](RETIRED-REQUIREMENTS.md): OV-11 to OV-14 replaced
 | DOC-32 | `docs/HANDOVER.md` shall name the main change of every major version, every open issue of `docs/KNOWN-ISSUES.md`, and only issues that are still open. | T | M | UC-20 |
 | DOC-33 | **Mind map** — `docs/APP-MAP.md` shall show every page, data source and file, and how they are connected. | T | M | UC-20 |
 | DOC-34 | Failure modes, risks and mitigations of a removed function shall be kept in `docs/RETIRED-REQUIREMENTS.md`, not in the DFMEA or the security assessment. | T | M | UC-20 |
+| DOC-35 | **Role guides** — Role Guides shall show for each of the six roles what it does, when and where, and a table of who may do what, and open on the person's own role. | T | M | UC-20 |
 
 ### 5.20 User interface (UI)
 

@@ -327,10 +327,10 @@ export default function App() {
   const [viewId, setViewId] = useState(loadBacklogTab)
   const view = views.find((entry) => entry.id === viewId) ?? views[0] ?? timeWriting
   const openView = (id: string) => guarded(() => { setViewId(id); saveBacklogTab(id); setPageNow('board') }, 'page')
-  // DOC-12: the profile menu's User guide opens the Documentation page on the user guide (a new mount picks the tab).
+  // DOC-12: the profile menu's User guide opens the Tool Documentation page on the user guide (a new mount picks the tab).
   const [docsVisit, setDocsVisit] = useState(0)
   const openUserGuide = () => guarded(() => { try { pageMemory.setItem('demand-planning-docs-tab-v1', 'USER-GUIDE.md') } catch { /* the guide is the first tab anyway */ } setDocsVisit((visit) => visit + 1); setPageNow('docs') }, 'page')
-  // HLP-06: Ask the app's "Open in Documentation →" opens a document at its section (the heading's anchor), for that visit only.
+  // HLP-06: Ask the app's "Open in Tool Documentation →" opens a document at its section (the heading's anchor), for that visit only.
   const [docsAt, setDocsAt] = useState({ visit: 0, anchor: '' })
   const openDocAt = (file: string, anchor: string) => guarded(() => { try { pageMemory.setItem('demand-planning-docs-tab-v1', file) } catch { /* this visit only */ } setDocsAt({ visit: docsVisit + 1, anchor }); setDocsVisit((visit) => visit + 1); setPageNow('docs') }, 'page')
   // HLP-01: the Ask the app drawer, loaded with its first opening (NFR-08).
@@ -341,7 +341,7 @@ export default function App() {
   const openOnDemand = (id: string) => guarded(() => { setOnDemandId(id); try { localStorage.setItem('demand-planning-on-demand-page-v1', id) } catch { /* this visit only */ } setPageNow('ondemand') }, 'page')
   // Access roles: each menu entry belongs to an area; Settings is always there (each person's own connections and tokens).
   // A page the viewer's roles do not include falls back to the first one they do.
-  const areaOf = (id: Page): Area | null => id === 'admin' || id === 'home' || id === 'people' ? null : id === 'board' ? (view.onPrem ? 'release' : 'board') : id === 'windchill' || id === 'brite' ? 'release' : id === 'teamcapacity' || id === 'pulse' || id === 'pireview' ? 'insights' : id === 'mydash' ? 'overview' : id === 'activities' || id === 'actuals' ? 'monthly' : id === 'mypireview' ? 'mywork' : id
+  const areaOf = (id: Page): Area | null => id === 'admin' || id === 'home' || id === 'people' ? null : id === 'board' ? (view.onPrem ? 'release' : 'board') : id === 'windchill' || id === 'brite' ? 'release' : id === 'teamcapacity' || id === 'pulse' || id === 'pireview' ? 'insights' : id === 'mydash' ? 'overview' : id === 'activities' || id === 'actuals' ? 'monthly' : id === 'mypireview' ? 'mywork' : id === 'roles' ? 'docs' : id
   // REC-06: a kind turned off has no page — not in the menu, not on Home, not opened by a link or a remembered choice.
   // CAP-120: the page People needs the right to edit people, as its place in Admin does.
   // ACT-55, ACT-58: last month's actuals, while open and not marked as done; '' hides the page and the message. Not before
@@ -379,7 +379,7 @@ export default function App() {
   const teamLayout = JSON.stringify(tableDesign.pageLayout)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- applied again when the team default changes
   useEffect(() => { applyPageLayout(effectivePageLayout(loadOwnPageLayout(), tableDesign.pageLayout)) }, [teamLayout])
-  // UI-59: a Documentation link (a fixed rule of Design defaults) opens the Documentation page on its section, as Ask the
+  // UI-59: a Documentation link (a fixed rule of Design defaults) opens the Tool Documentation page on its section, as Ask the
   // app's does (openDocAt, HLP-06: through the leave guard).
   useEffect(() => { const go = (event: Event) => { const { file, section } = (event as CustomEvent<DocsTarget>).detail; openDocAt(file, section) }; window.addEventListener(openDocsEvent, go); return () => window.removeEventListener(openDocsEvent, go) })
   const openWindchill = (id: string, stream = '') => guarded(() => { setWindchillId(id); setWindchillFor(id ? '' : stream); setPageNow('windchill') }, 'page')

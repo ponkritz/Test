@@ -155,7 +155,7 @@ test('ACT-46, ACT-47, ACT-51: App opens a page, changes the month and the person
   for (const name of ['openView', 'openOnDemand', 'openWindchill', 'switchView', 'openUserGuide', 'openDocAt', 'openMyPiReview', 'openPiReviewSummary']) assert.match(app, new RegExp(`const ${name} = \\([^)]*\\) => guarded\\(\\(\\) => \\{[^\\n]*setPageNow\\([^\\n]*\\}, 'page'\\)`), `${name} asks first`)
   assert.match(app, /const openSettings = [^\n]*if \(tab === piSetupTab\) openPageTab\([^\n]*; else guarded\(\(\) => \{[^\n]*setPageNow\('admin'\) \}, 'page'\) \}/, 'openSettings asks first')
   assert.match(app, /const openPageTab = [^\n]*openDocAt\(tab, ''\) : guarded\(\(\) => \{[^\n]*setPageNow\(target\) \}, 'page'\)/, 'openPageTab asks first (NAV-105)')
-  // The user guide: the stored Documentation tab is written inside the guarded action too, so Keep editing changes nothing (DF-836).
+  // The user guide: the stored Tool Documentation tab is written inside the guarded action too, so Keep editing changes nothing (DF-836).
   const guide = lineWith(app, 'const openUserGuide = ')
   assert.match(guide, /^\s*const openUserGuide = \(\) => guarded\(\(\) => \{ try \{ pageMemory\.setItem\('demand-planning-docs-tab-v1', 'USER-GUIDE\.md'\) \} catch \{[^}]*\} setDocsVisit\(\(visit\) => visit \+ 1\); setPageNow\('docs'\) \}, 'page'\)$/)
   assert.match(app, /<ViewAsDialog [^\n]*onStart=\{\(next\) => guarded\(\(\) => \{ setViewAs\(next\); setViewAsOpen\(false\); setPageNow\(startPageOf\(startView\)\) \}, 'page'\)\}/)
@@ -166,7 +166,7 @@ test('ACT-46, ACT-47, ACT-51: App opens a page, changes the month and the person
   for (const piece of own) assert.equal(count(app, piece), 1, piece)
   const rawPage = app.split('\n').filter((line) => /\bsetPageNow\(/.test(line))
   for (const line of rawPage) assert.ok(/guarded\(\(\) => [^\n]*setPageNow\(/.test(line) || own.some((piece) => line.includes(piece)), `a page change outside the guard: ${line.trim().slice(0, 160)}`)
-  assert.equal(count(app.replace(/\/\/[^\n]*/g, ''), 'setPageNow'), 18, 'the declaration, the same page, fourteen guarded ways (ACT-58: Mark as done on Actuals; NAV-105: a tab asked for by name; PIR-214: Open My PI Review of the PI review reminder; PIR-231: Open PI Review of the completion pop-up; BRD-14: a reminder\'s page link; HLP-06: Ask the app\'s Open in Documentation), the tour\'s step and its return')
+  assert.equal(count(app.replace(/\/\/[^\n]*/g, ''), 'setPageNow'), 18, 'the declaration, the same page, fourteen guarded ways (ACT-58: Mark as done on Actuals; NAV-105: a tab asked for by name; PIR-214: Open My PI Review of the PI review reminder; PIR-231: Open PI Review of the completion pop-up; BRD-14: a reminder\'s page link; HLP-06: Ask the app\'s Open in Tool Documentation), the tour\'s step and its return')
   assert.equal(count(app, 'setMonthNow'), 2, 'the declaration and the guarded change')
   // The pages get the guarded ones, never the raw setters.
   assert.match(app, /const pageProps = \{ store, month, setMonth \}/)
