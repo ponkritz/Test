@@ -159,7 +159,7 @@ code, and its requirement areas.
 | Part | Connected to | Set up in | Code | Requirements |
 |---|---|---|---|---|
 | Backlog Health | Open work, missing DoD | — | `BacklogHealthPage.tsx`, `backlogHealth.ts` | CON |
-| Role Guides | What each role does | `docs/roles/ROLE-GUIDES.md` | `RoleGuidesPage.tsx`, `roleGuides.ts` | DOC |
+| Role Guides | What each role does | `docs/roles/ROLE-GUIDES.md`, `docs/roles/kits/` | `RoleGuidesPage.tsx`, `roleGuides.ts`, `roleKits.ts` | DOC |
 | Tool Documentation | The documents of this build | `src/docs/list.ts` | `DocsPage.tsx` | DOC |
 
 ## 3. The files in Git storage
