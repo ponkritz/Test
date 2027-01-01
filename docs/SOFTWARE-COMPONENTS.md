@@ -1306,7 +1306,7 @@ Direct dependencies from `package.json`, with the exact version resolved by `pnp
 | electron | 45.8.3 | MIT | runtime (desktop) | Desktop shell: Chromium and Node.js runtime, IPC, window. Bundles its own Chromium and Node versions. | Desktop app fails to start or a sandbox weakness; web app unaffected. |
 | vite | 8.3.5 | MIT | build | Bundler and dev server; emits `build-info.json`. | Build fails in CI (no release). |
 | @vitejs/plugin-react | 6.1.2 | MIT | build | JSX transform for Vite (the automatic runtime, mapped to `preact/jsx-runtime`, NFR-10) and fast refresh in the dev server. | Build fails in CI. |
-| typescript | 6.0.3 | Apache-2.0 | build | Type checking (`tsc -b`). | Type errors go unnoticed; lint and tests still run. |
+| typescript | 7.1.2 | Apache-2.0 | build | Type checking (`tsc -b`); its parser reads the help texts in `tests/help-texts.test.mjs`. | Type errors go unnoticed; lint and tests still run. |
 | oxlint | 1.90.0 | MIT | build | Static analysis (`pnpm lint`). | Lint findings go unnoticed. |
 | electron-builder | 26.18.0 | MIT | build | Packages the NSIS installer and the macOS disk image. | No installer is produced; CI fails. |
 | playwright | 1.56.1 | Apache-2.0 | test | Drives Chromium for the end-to-end suite (`pnpm test:e2e`); the browser is installed by `playwright install chromium`. | End-to-end tests cannot run; unit tests and the build are unaffected. |
