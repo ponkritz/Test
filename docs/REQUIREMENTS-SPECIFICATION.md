@@ -907,7 +907,11 @@ OVR-01 to OVR-08 are [retired](RETIRED-REQUIREMENTS.md): OV-11 to OV-14 replaced
 | CAP-136 | **Full day per holiday** — Each calendar day shall take off one full working day (8 h by default), and 0 h on a Saturday or Sunday. | T | M | UC-09, UC-14 |
 | CAP-137 | **Day from the date** — The app shall work out the day of the week of each calendar day from its date, in the list, the form and the Excel file. | T | S | UC-14 |
 | CAP-138 | **Type is a label** — The type of a calendar day shall be any text of up to 60 characters or empty, and shall change no hours, Task or upload. | T | M | UC-14 |
-| CAP-139 | **A calendar per region** — The Holiday calendar tab shall show one calendar for each region of the app with its holidays marked, by month or by year. | T, I | M | UC-14 |
+| CAP-139 | **A calendar per region** — The page Holiday Calendar shall show one calendar for each region of the app with its holidays marked, by month or by year. | T, I | M | UC-14 |
+| CAP-140 | **Holiday Calendar** — The app shall offer the holiday calendar as the page Holiday Calendar in My Work, by default for every role. | T, I | M | UC-09, UC-14 |
+| CAP-141 | **Who may change the holidays** — Only a person with the right "Holiday Calendar: add, change, remove and upload days" shall change the calendar (default: every role). | T | M | UC-14 |
+| CAP-142 | **Holidays saved at once** — Each change of the calendar shall be saved to Git at once, and shall keep the days that another person saved meanwhile. | T | M | UC-14 |
+| CAP-143 | **List of holidays in the Task** — Update Tasks shall write the month's holidays into the description of each ticked holiday Task, and keep all other text there. | T | M | UC-14 |
 | CAP-92 | **One count over a period** — A figure over several months shall be the sum of its months, and a date range shall count whole months only. | T | M | UC-09 |
 | CAP-93 | **The period said** — Team Capacity shall name the period and the days that it leaves out. | T | S | UC-09 |
 | CAP-120 | **People as a page of its own** — The app shall offer the People list as a page in the menu for each person who may edit people. | T | S | UC-14 |

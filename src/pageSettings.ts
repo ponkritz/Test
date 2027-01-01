@@ -67,7 +67,7 @@ export const settingsCatalogue: Record<SettingId, SettingDef> = {
   npra: def('npra', 'NPRA maximum', 'capacity', 'capacity', ['capacity.settings'], ['npraHoursPerMonth']),
   profiles: def('profiles', 'Calculation profiles', 'capacity', 'profiles', ['capacity.settings'], ['calculationProfiles', 'defaultProfileId', 'profileTerms'], { wide: true }),
   bucketRules: def('bucketRules', 'Hour classification', 'capacity', 'classification', ['capacity.rules'], ['bucketRules'], { wide: true }),
-  sharedTime: def('sharedTime', 'Holidays and common activities', 'capacity', 'classification', ['capacity.time'], ['sharedTime', 'holidayCalendar'], { wide: true }),
+  sharedTime: def('sharedTime', 'Holidays and common activities', 'capacity', 'classification', ['capacity.time'], ['sharedTime'], { wide: true }),
   capacityRoles: def('capacityRoles', 'Capacity roles', 'capacity', 'capacity', ['people.capacityRoles'], ['capacityRoles'], { wide: true }),
   'thr:forecast': insight('thr:forecast'),
   'thr:accuracy': insight('thr:accuracy'),

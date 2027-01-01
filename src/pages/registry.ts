@@ -1,5 +1,5 @@
 // Single source for navigation labels, header text and grouping so the sidebar and page header always agree.
-export type Page = 'home' | 'mydash' | 'activities' | 'actuals' | 'teamcapacity' | 'pulse' | 'pireview' | 'people' | 'risks' | 'improvements' | 'initiatives' | 'mywork' | 'bulk' | 'mypireview' | 'board' | 'health' | 'windchill' | 'brite' | 'ondemand' | 'admin' | 'docs'
+export type Page = 'home' | 'mydash' | 'activities' | 'actuals' | 'holidays' | 'teamcapacity' | 'pulse' | 'pireview' | 'people' | 'risks' | 'improvements' | 'initiatives' | 'mywork' | 'bulk' | 'mypireview' | 'board' | 'health' | 'windchill' | 'brite' | 'ondemand' | 'admin' | 'docs'
 export type PageGroup = 'Home' | 'Data Insights' | 'My Work' | 'I&D Board' | 'Release Details' | 'Other views' | 'On-Demand' | 'Data & governance' | 'My Playground' | 'Settings'
 
 // hidden: kept in the build but not offered in the menu.
@@ -22,6 +22,8 @@ export const pages: PageMeta[] = [
   { id: 'activities', label: 'Time Writing', icon: '✎', group: 'My Work', detail: 'Your activities for the month: add this month’s tasks, enter planned and actual hours, and see what is left before the deadline.', usesMonth: true },
   // ACT-55: last month on a page of its own, in the menu only while its actuals are open and not marked as done.
   { id: 'actuals', label: 'Actuals', icon: '◷', group: 'My Work', detail: 'Your activities of last month: complete the actual hours before they are locked, then mark them as done.', usesMonth: false },
+  // CAP-140: the holiday calendar on a page of its own, which the Tool Owner can move to any group.
+  { id: 'holidays', label: 'Holiday Calendar', icon: '▣', group: 'My Work', detail: 'The public holidays and wellness days of each region, by month, year or as a list.', usesMonth: false },
   { id: 'mywork', label: 'My Tasks [Board]', icon: '☑', group: 'My Work', detail: 'Your pending Azure DevOps items; finish them with Resolved or Closed.', usesMonth: false },
   { id: 'bulk', label: 'Sprint check', icon: '⇉', group: 'My Work', detail: 'Move your User Stories from past Sprints to the current one, and check the states of your Features and User Stories.', usesMonth: false },
   // PIR-17: the Features assigned to me in a PI and my review of each (Write review…).

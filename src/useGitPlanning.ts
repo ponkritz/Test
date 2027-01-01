@@ -183,5 +183,5 @@ export function useGitPlanning({ store, isSample, config, token, setConfig, setT
     setConfig(null); setToken(''); setSynced(null); setStatus('off'); setMessage('Git storage disconnected in this browser. The data stays in the app and in the repository.'); base.current = emptyBase(); setPlanningMode('none')
   }
 
-  return { status, message, setMessage, commitUrl, planningMode, dirty, load, startReadEnded, connect, save, disconnect, adoptPeopleCommit, unsavedChanges, saveParts, replacedValues }
+  return { status, message, setMessage, commitUrl, planningMode, dirty, load, startReadEnded, connect, save, disconnect, adoptPeopleCommit, unsavedChanges, saveParts, loadedCalendar: () => loadedData()?.capacitySettings?.holidayCalendar ?? [], replacedValues }
 }

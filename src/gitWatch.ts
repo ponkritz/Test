@@ -116,7 +116,7 @@ export function pagesOfFile(path: string, planningPath: string, dashboardsReadin
   const folder = folderOf(planningPath)
   const name = folder && path.startsWith(`${folder}/`) ? path.slice(folder.length + 1) : path
   // GIT-41: the planning data's part files (setup/ next to the data file) and, while there are none, the single file.
-  if (isPlanningPath(path, planningPath)) return { pages: ['admin:*', 'people'], quiet: 'planning', loader: 'planning' }
+  if (isPlanningPath(path, planningPath)) return { pages: ['admin:*', 'people', 'holidays'], quiet: 'planning', loader: 'planning' }
   // OND-31: a row-file page's page.json and rows folder are the page's data; its locks (OND-35, on the branch `locks`, or
   // in the folder locks/ of the data branch) never raise a notice.
   if (/^locks\//.test(name)) return { pages: [], loader: 'none' }

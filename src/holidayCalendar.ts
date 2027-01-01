@@ -27,6 +27,16 @@ export function normalizeHolidayCalendar(value: unknown): CalendarDay[] {
   return [...days.values()].sort((a, b) => calendarKey(a) < calendarKey(b) ? -1 : 1).slice(0, maxCalendarDays)
 }
 
+// CAP-142: my change over the newest calendar, day by day (date and region): a day changed here wins, every other day is
+// as Git has it. base: the calendar my change was made from.
+export function mergeDays(base: readonly CalendarDay[], mine: readonly CalendarDay[], theirs: readonly CalendarDay[]): CalendarDay[] {
+  const by = (days: readonly CalendarDay[]) => new Map(days.map((day) => [calendarKey(day), day]))
+  const was = by(base), now = by(mine), out = by(theirs)
+  const same = (a?: CalendarDay, b?: CalendarDay) => a === b || Boolean(a && b) && a!.name === b!.name && a!.type === b!.type
+  for (const key of new Set([...was.keys(), ...now.keys()])) if (!same(was.get(key), now.get(key))) { const day = now.get(key); if (day) out.set(key, day); else out.delete(key) }
+  return normalizeHolidayCalendar([...out.values()])
+}
+
 export const isWeekend = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay() % 6 === 0
 // Each day takes off one full working day (Funded hours per day), a weekend day nothing; two on one date count once.
 export function countedDays(days: readonly CalendarDay[], hoursPerDay: number): CountedDay[] {

@@ -70,7 +70,6 @@ export const adminSections: Record<AdminTab, AdminSection[]> = {
     { key: 'profiles', label: 'Calculation profiles', scope: 'everyone', actions: 'catalogue', needs: ['capacity.settings'] },
     // Bucket rules and Holidays and common activities.
     { key: 'classification', label: 'Hour classification', scope: 'everyone', actions: 'catalogue', needs: ['capacity.rules', 'capacity.time'] },
-    { key: 'holidays', label: 'Holiday calendar', scope: 'everyone', actions: [{ label: 'Edit holidays', needs: ['capacity.time'] }], needs: ['capacity.time'] },
     { key: 'thresholds', label: 'Thresholds', scope: 'everyone', actions: 'catalogue', needs: ['capacity.rules'] },
     { key: 'locks', label: 'Month locks', scope: 'everyone', actions: 'catalogue', needs: ['capacity.periods'] },
   ],

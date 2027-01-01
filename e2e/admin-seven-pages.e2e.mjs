@@ -83,7 +83,7 @@ test('TC-SET-13: Admin has nine pages in order, opening on the Overview; old key
   await openAdmin(page, 'Feature setup')
   assert.deepEqual(await tabs(page), ['Setup per Epic', 'Lists', 'User Story templates', 'Hours per User Story'])
   await openAdmin(page, 'Capacity & time')
-  assert.deepEqual(await tabs(page), ['Capacity', 'Calculation profiles', 'Hour classification', 'Holiday calendar', 'Thresholds', 'Month locks'])
+  assert.deepEqual(await tabs(page), ['Capacity', 'Calculation profiles', 'Hour classification', 'Thresholds', 'Month locks'])
   await page.getByRole('tab', { name: 'Capacity', exact: true }).click()
   await page.getByRole('heading', { name: 'Capacity roles' }).waitFor()
   assert.ok(await alternating(page) >= 2, 'UI-42: Capacity & time → Capacity alternates its panels')

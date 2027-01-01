@@ -41,7 +41,7 @@ import type { useLoadJobs } from './useLoadJobs'
 import type { useToolValidationsEnv } from './useToolValidationsEnv'
 import { sharedSettingsWait } from './planningLock'
 import type { SnapshotBase } from './pulseSnapshotSave'
-import { AdminPage, BacklogHealthPage, BoardPage, BritePage, CustomDashboardPage, DashboardPage, HomeAddRow, DocsPage, MyActivitiesPage, MyDashboardPage, MyPiReviewPage, MyWorkPage, OnDemandPage, PagesMenuPage, PiReviewPage, PulseCheckPage, QueryTablePage, RecordsPage, SprintCheckPage, TeamCapacityPage, WindchillExportImport, WindchillPage, isRecordsPage } from './appModules'
+import { AdminPage, BacklogHealthPage, BoardPage, BritePage, CustomDashboardPage, DashboardPage, HomeAddRow, DocsPage, HolidayCalendarPage, MyActivitiesPage, MyDashboardPage, MyPiReviewPage, MyWorkPage, OnDemandPage, PagesMenuPage, PiReviewPage, PulseCheckPage, QueryTablePage, RecordsPage, SprintCheckPage, TeamCapacityPage, WindchillExportImport, WindchillPage, isRecordsPage } from './appModules'
 
 type WindchillView = WindchillWorkspace['views'][number]
 type RecordKind = 'risks' | 'improvements' | 'initiatives'
@@ -95,6 +95,7 @@ export function AppPages({ snapshotBase, actualsMonth, askedRow, closeAskedRow, 
     {/* PGB-24: a Table (Query) page — its rows read from a saved Azure DevOps query with the viewer's own PAT, read only. */}
     {page === 'ondemand' && onDemandPage && kindOf(menu.layout, onDemandPage.id) !== 'dashboard' && onDemandPage.source && <QueryTablePage key={onDemandPage.id} git={git} store={onDemand} pageId={onDemandPage.id} onOpen={openOnDemand} kind={kindOf(menu.layout, onDemandPage.id)} menu={menu} viewer={viewer} addPageReason={addPageReason(viewer, menu.layout, placementOf(menu.layout, onDemandPage.id).group)} onAddPage={() => setAddPageFor(placementOf(menu.layout, onDemandPage.id).group)} views={personalViews} azure={dashboardAzure} />}
     {page === 'ondemand' && onDemandPage && kindOf(menu.layout, onDemandPage.id) !== 'dashboard' && !onDemandPage.source && <OnDemandPage key={onDemandPage.id} git={git} store={onDemand} pageId={onDemandPage.id} me={azure.isSample ? '' : azure.creatorEmail.trim().toLowerCase() || my.self.me.name?.trim() || ''} onOpen={openOnDemand} kind={kindOf(menu.layout, onDemandPage.id)} menu={menu} viewer={viewer} addPageReason={addPageReason(viewer, menu.layout, placementOf(menu.layout, onDemandPage.id).group)} onAddPage={() => setAddPageFor(placementOf(menu.layout, onDemandPage.id).group)} views={personalViews} dataMode={dataMode} publisherName={publisherName} startFile={startFile?.pageId === onDemandPage.id ? startFile.file : undefined} onStartFileUsed={startFileUsed} />}
+    {page === 'holidays' && <HolidayCalendarPage store={store} month={month} azure={azure} git={git} access={access} />}
     {page === 'mywork' && <MyWorkPage azure={azure} store={store} my={my} month={month} onOpenActivities={() => setPage('activities')} assign={assign} featureSetup={featureSetup.setups} />}
     {page === 'bulk' && <SprintCheckPage azure={azure} store={store} my={my} />}
     {page === 'mypireview' && <MyPiReviewPage key={myPirVisit} azure={azure} my={my} store={store} git={git} history={history} />}

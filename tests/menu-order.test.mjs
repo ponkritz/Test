@@ -72,7 +72,7 @@ test('PGB-44, GIT-17: two saves that move groups are merged field by field; a sa
 test('PGB-45: the pages of the tool in a built-in group move among themselves (Team Capacity, Pulse Check …); the order is kept per group, unknown ids dropped (TC-PGB-36)', () => {
   const ids = (layout, group) => builtInPagesOf(layout, group).map((page) => page.id)
   assert.deepEqual(ids(emptyLayout(), 'data-insights'), ['teamcapacity', 'pulse', 'pireview', 'people', 'risks', 'improvements', 'initiatives'])
-  assert.deepEqual(ids(emptyLayout(), 'my-work'), ['mydash', 'activities', 'actuals', 'mywork', 'bulk', 'mypireview'])
+  assert.deepEqual(ids(emptyLayout(), 'my-work'), ['mydash', 'activities', 'actuals', 'holidays', 'mywork', 'bulk', 'mypireview'])
   assert.deepEqual(ids(emptyLayout(), 'release-details'), [], 'Release Details keeps its streams A–Z (NAV-52)')
   let layout = moveBuiltInPage(emptyLayout(), 'data-insights', 'pulse', -1)
   assert.deepEqual(ids(layout, 'data-insights').slice(0, 3), ['pulse', 'teamcapacity', 'pireview'])

@@ -35,7 +35,7 @@ This is the short list. The User guide has the steps, and the [technical design]
 ### Team Capacity
 
 - Capacity, planned and actual hours, and utilization for a month, quarter, year, PI or date range (CAP).
-- A holiday calendar per region, from Excel or typed: each person loses only the public holidays and wellness days between their first and last day (CAP-132).
+- A holiday calendar per region, from Excel or typed: each person loses only the public holidays and wellness days between their first and last day (CAP-132). Every role can change it on the page Holiday Calendar, and it writes the hours and the list of holidays to the holiday Tasks (CAP-140…CAP-143).
 - The Tool Owner can edit, size, move or hide every visual, and add tabs (CAP-127…CAP-130, PGB-41).
 
 ### Pulse Check

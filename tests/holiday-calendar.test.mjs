@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { capacityModel, defaultCapacitySettings, normalizeCapacitySettings } from '../src/capacity.ts'
-import { countedDays, normalizeHolidayCalendar } from '../src/holidayCalendar.ts'
-import { calendarDate, calendarRows, holidayTaskRows, mergeCalendar, monthCells, readCalendarFile, regionDays } from '../src/holidayCalendarFile.ts'
+import { defaultPolicy, parseAccess, rightsFor, roles } from '../src/access.ts'
+import { countedDays, mergeDays, normalizeHolidayCalendar } from '../src/holidayCalendar.ts'
+import { calendarDate, calendarRows, holidayTaskRows, mergeCalendar, monthCells, readCalendarFile, regionDays, withHolidayList } from '../src/holidayCalendarFile.ts'
 import { holidaysFor } from '../src/regionalHolidays.ts'
 import { teamCapacity } from '../src/teamCapacity.ts'
 
@@ -111,4 +112,36 @@ test('CAP-139: each region’s calendar has its own days and everyone’s, on th
   assert.deepEqual(regionDays(all, 'Netherlands', '2027').map((entry) => entry.name), ['Kings Day', 'Bridge day', 'Shutdown'])
   assert.deepEqual(regionDays(all, 'US', '2027').map((entry) => entry.name), ['Shutdown'])
   assert.deepEqual(regionDays(all, 'India', '2027-01').length, 4)
+})
+
+test('CAP-140, CAP-141: every role sees and changes the calendar, also with an older access.json; a Deny wins (TC-CAP-97)', () => {
+  const policy = defaultPolicy('lead@example.com')
+  for (const role of roles) assert.ok(policy.roles[role].areas.includes('holidays') && policy.roles[role].actions.includes('holidays.edit'), role)
+  const older = JSON.stringify({ schema: 1, permissions: 19, defaultRole: 'Team Member', roles: { 'Team Member': { areas: ['overview'], actions: ['work.hours'] }, 'Scrum Master': { areas: ['overview'], actions: ['holidays.edit'], deny: ['holidays.edit'] } }, members: { 'sam@example.com': ['Scrum Master'] } })
+  const read = parseAccess(older)
+  assert.deepEqual(read.roles['Team Member'], { areas: ['overview', 'holidays'], actions: ['work.hours', 'holidays.edit'] })
+  assert.deepEqual([rightsFor(read, 'tom@example.com').actions.has('holidays.edit'), rightsFor(read, 'sam@example.com').actions.has('holidays.edit')], [true, false])
+  const taken = parseAccess(older.replace('"permissions":19', '"permissions":20'))
+  assert.ok(!taken.roles['Team Member'].actions.includes('holidays.edit'), 'a file of this version is taken as written')
+})
+
+test('CAP-142: two people change the calendar at once — each day changed here wins, every other day stays (TC-CAP-97)', () => {
+  const [year, harvest, founders, republic] = january, moved = { ...harvest, name: 'Harvest feast' }, dutch = day('2027-04-27', 'King’s Day', 'Netherlands')
+  assert.deepEqual(mergeDays(january, [year, moved, republic], [...january, dutch]), [year, moved, republic, dutch], 'one renamed and one removed here, one added there')
+  assert.deepEqual(mergeDays(january, january, [year]), [year], 'nothing changed here: as Git has it')
+  assert.deepEqual(mergeDays([], [founders], []), [founders], 'the first day')
+})
+
+test('CAP-143: the holidays of the month in the description — added, replaced in place, other text kept, formatted text left alone (TC-CAP-98)', () => {
+  const list = 'Holidays in January 2027, India:\n1 January 2027 (Friday): New Year\n15 January 2027 (Friday): Harvest'
+  const days = january.slice(0, 2), write = (text, given = days) => withHolidayList(text, '2027-01', 'India', given)
+  assert.equal(write(''), list)
+  assert.equal(write('Plan of the region.'), `Plan of the region.\n\n${list}`)
+  assert.equal(write(`Before\n\n${list}\n\nAfter`), null, 'the same: nothing to write')
+  assert.equal(write(`Before\n\n${list.replaceAll('\n', '\n\n')}\n\nAfter`), null, 'the same, with the line breaks of the Azure DevOps editor')
+  assert.equal(write(`Before\n\n${list}\n\nAfter`, [days[0]]), `Before\n\n${list.split('\n').slice(0, 2).join('\n')}\n\nAfter`, 'replaced in its place')
+  const row = (description) => { const { list: missing, formatted, same } = holidayTaskRows(items.map((entry) => entry.id === 10 ? { ...entry, completedWork: 32, description } : entry), settings(january), new Date('2027-01-04T10:00:00Z'))[0]; return [same, missing, formatted] }
+  assert.deepEqual(row(''), [true, true, false], 'right hours, the list is missing')
+  assert.deepEqual(row(write('Note', january).replaceAll('\n', '<br>')), [true, false, false])
+  assert.deepEqual(row('<ul><li>Agreed</li></ul>'), [true, false, true], 'formatting would be lost')
 })

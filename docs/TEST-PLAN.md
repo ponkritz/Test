@@ -1733,10 +1733,14 @@ browser check: group the one-member Time Writing table by Type: each group row s
 
 **TC-CAP-96 A calendar per region** — Req CAP-139 — L1 `holiday-calendar.test.mjs` ("CAP-139: each region’s calendar has its own days and everyone’s, on the right weekday (TC-CAP-96)") ; E2E `holiday-calendar.e2e.mjs` (TC-CAP-94). Expected: one calendar for each region, by month and by year; each day on its own region's calendar, a day for everyone on all of them; a marked day opens it.
 
-**TC-CAP-94 Holiday calendar from upload to Time Writing** — Req CAP-132, CAP-133, CAP-134, CAP-135, CAP-136, CAP-137, CAP-139 — **UAT** — L1 `holiday-calendar.test.mjs` ("CAP-135: Time Writing lists the calendar days that count for the person, and those that do not (TC-CAP-94)") ; E2E `holiday-calendar.e2e.mjs` ("TC-CAP-94: the holiday calendar — uploaded in Admin, written to the ticked holiday Task, and a person who leaves loses only the holidays before their last day")
+**TC-CAP-97 Who changes the holidays, and two people at once** — Req CAP-140, CAP-141, CAP-142 — L1 `holiday-calendar.test.mjs` ("CAP-140, CAP-141: every role sees and changes the calendar, also with an older access.json; a Deny wins (TC-CAP-97)", "CAP-142: two people change the calendar at once — each day changed here wins, every other day stays (TC-CAP-97)"). Expected: an `access.json` from before gives both rights to each role it lists.
+
+**TC-CAP-98 The list of holidays in the Task** — Req CAP-143 — L1 `holiday-calendar.test.mjs` ("CAP-143: the holidays of the month in the description — added, replaced in place, other text kept, formatted text left alone (TC-CAP-98)") ; E2E `holiday-calendar.e2e.mjs` (TC-CAP-94).
+
+**TC-CAP-94 Holiday calendar from upload to Time Writing** — Req CAP-132, CAP-133, CAP-134, CAP-135, CAP-136, CAP-137, CAP-139, CAP-140, CAP-142, CAP-143 — **UAT** — L1 `holiday-calendar.test.mjs` ("CAP-135: Time Writing lists the calendar days that count for the person, and those that do not (TC-CAP-94)") ; E2E `holiday-calendar.e2e.mjs` ("TC-CAP-94: the holiday calendar — uploaded on its page, written to the ticked holiday Task, and a person who leaves loses only the holidays before their last day")
   1. In Admin → People & access, set your region to India and Left on to 8 January 2027. Choose January 2027.
-  2. Open Admin → Capacity & time → Holiday calendar. Upload a file with India holidays on 1, 15, 25 and 26 January 2027. Expected: the pop-up says "India 2027: 4 days"; Save calendar adds them. The calendar of India marks the four days; the calendars of the Netherlands and US stay empty. Year shows the whole year.
-  3. Choose Update holiday Tasks…, tick January 2027, India and choose Update Tasks. Expected: only that Task gets 32 h.
+  2. Open My Work → Holiday Calendar. Upload a file with India holidays on 1, 15, 25 and 26 January 2027. Expected: the pop-up says "India 2027: 4 days"; Save calendar adds them. The calendar of India marks the four days; the calendars of the Netherlands and US stay empty. Year shows the whole year.
+  3. Choose Update holiday Tasks…, tick January 2027, India and choose Update Tasks. Expected: only that Task gets 32 h, and its description names the four holidays under the text that was there.
   4. Open Time Writing. Expected: 8 h of public holidays; 1 January is named as counted and the other three as not taken off.
 
 **TC-CAP-61 Team Capacity over a period adds up its months** — Req CAP-92, CAP-91 — L1 `team-capacity-period.test.mjs` ("CAP-92: a range of whole months is the sum of its months, per person, in the total and in the tiles"; "CAP-92: utilization and the statuses are worked out again from the sums, and the status filters apply after the sums"; "CAP-92: whole months only — a month only partly in a Date range is left out, not pro-rated (TC-CAP-61)"; "CAP-92: a Date range without a whole month counts nothing and says so (TC-CAP-61)"; "CAP-92: a PI counts its whole months, the same as their sum"; "CAP-91: Selected month stays as before — one whole month is that month exactly"; "CAP-92: Actuals not completed over a period — a person flagged in a month of the period whose check is open")
@@ -7674,6 +7678,10 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CAP-137 | TC-CAP-92, TC-CAP-94 |
 | CAP-138 | TC-CAP-93, TC-CAP-95 |
 | CAP-139 | TC-CAP-94, TC-CAP-96 |
+| CAP-140 | TC-CAP-94, TC-CAP-97 |
+| CAP-141 | TC-CAP-97 |
+| CAP-142 | TC-CAP-94, TC-CAP-97 |
+| CAP-143 | TC-CAP-94, TC-CAP-98 |
 | GIT-01 | TC-GIT-01 |
 | GIT-03, GIT-04, GIT-08 | TC-GIT-02, TC-GIT-05 |
 | GIT-02…04, GIT-06, GIT-08, GIT-12 | TC-GIT-02, TC-GIT-70, TC-GIT-72 |
@@ -9165,7 +9173,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-09 | TC-OV-11…15, TC-CAP-91, TC-CAP-94, TC-CAP-82, TC-CAP-83, TC-CAP-84, TC-CAP-85, TC-CAP-86, TC-CAP-87, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32, TC-UI-33, TC-CAP-54, TC-CAP-55, TC-UI-34, TC-CAP-56, TC-CAP-57, TC-UI-66 |
 | UC-10 | TC-OV-11 (Months, Streams) |
 | UC-12 | TC-GIT-62, TC-GIT-69…73, TC-GIT-63, TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44, TC-GIT-45, TC-GIT-47, TC-PERF-04, TC-GIT-65, TC-CON-171, TC-GIT-66, TC-GIT-67, TC-GIT-68 |
-| UC-14 | TC-CAP-92, TC-CAP-93, TC-CAP-94, TC-CAP-80, TC-SET-46, TC-SET-47, TC-SET-50, TC-SET-01, TC-SET-03…06, TC-SET-41, TC-CAP-02, TC-CAP-03, TC-NAV-34, TC-CAP-07, TC-CAP-09, TC-CAP-30, TC-CAP-31, TC-CAP-32, TC-CAP-33, TC-CAP-34, TC-UI-15…17, TC-UI-41, TC-UI-42, TC-UI-45, TC-UI-46, TC-UI-47…55, TC-UI-20, TC-SET-09, TC-SET-10, TC-SET-11, TC-SET-12, TC-SET-13, TC-SET-14, TC-SET-15, TC-SET-16, TC-SET-17…20 (retired), TC-SET-21…24, TC-SET-27, TC-SET-28, TC-SET-26, TC-SET-31…40, TC-SET-42, TC-SET-43, TC-SPD-04, TC-UI-64, TC-UI-65, TC-UI-60 |
+| UC-14 | TC-CAP-97, TC-CAP-98, TC-CAP-92, TC-CAP-93, TC-CAP-94, TC-CAP-80, TC-SET-46, TC-SET-47, TC-SET-50, TC-SET-01, TC-SET-03…06, TC-SET-41, TC-CAP-02, TC-CAP-03, TC-NAV-34, TC-CAP-07, TC-CAP-09, TC-CAP-30, TC-CAP-31, TC-CAP-32, TC-CAP-33, TC-CAP-34, TC-UI-15…17, TC-UI-41, TC-UI-42, TC-UI-45, TC-UI-46, TC-UI-47…55, TC-UI-20, TC-SET-09, TC-SET-10, TC-SET-11, TC-SET-12, TC-SET-13, TC-SET-14, TC-SET-15, TC-SET-16, TC-SET-17…20 (retired), TC-SET-21…24, TC-SET-27, TC-SET-28, TC-SET-26, TC-SET-31…40, TC-SET-42, TC-SET-43, TC-SPD-04, TC-UI-64, TC-UI-65, TC-UI-60 |
 | UC-15 | TC-STO-01…08, TC-NFR-01 |
 | UC-16 | TC-UPD-01, TC-UPD-02, TC-UPD-03 |
 | UC-17 | TC-DSK-01…06, TC-INS-02, TC-CON-174 |

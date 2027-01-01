@@ -1,5 +1,5 @@
 // CAP-133, CAP-134: the holiday calendar as a file (read from and written to Excel / CSV) and the hours it gives the
-// monthly holiday Tasks. Pure: no DOM, Git or network; loaded with Admin only.
+// monthly holiday Tasks. Pure: no DOM, Git or network; loaded with the page Holiday Calendar only.
 import type { AzureWorkItem } from './domain.ts'
 import { timeWritingMonth } from './azureInsights.ts'
 import { isOpenState } from './workStates.ts'
@@ -9,6 +9,8 @@ import { calendarKey, countedDays, isCalendarDate, maxCalendarDays, maxTypeLengt
 import { holidayEffort } from './regionalHolidays.ts'
 import { actualsLocked, planningLocked } from './planningLock.ts'
 import { activeFigureLock } from './calculationProfiles.ts'
+import { monthName } from './format.ts'
+import { editableText } from './workItemEdit.ts'
 import type { WorkbookSheet } from './xlsx.ts'
 
 // CAP-137: the day of the week, always worked out from the date (never read from a file).
@@ -70,9 +72,22 @@ export function mergeCalendar(current: readonly CalendarDay[], uploaded: readonl
   }
 }
 
+// CAP-143: the holidays of the month as text in the Task's description. The app's own block (its heading and day lines) is
+// replaced where it stands, else added at the end; every other line stays. null: the text is the same already.
+const dayLine = (day: CalendarDay) => `${Number(day.date.slice(8))} ${monthName(day.date.slice(0, 7))} (${weekday(day.date, 'long')}): ${day.name}`
+export function withHolidayList(text: string, month: string, scope: SharedTimeScope, days: readonly CalendarDay[]): string | null {
+  const block = [`Holidays in ${monthName(month)}, ${scopeLabel(scope)}:`, ...days.map(dayLine)].join('\n')
+  const own = /^Holidays in \p{L}+ \d{4}, [^\n]*:(?:\n+\d{1,2} \p{L}+ \d{4} \(\p{L}+\): [^\n]*)*/mu
+  const found = own.exec(text)
+  const next = found ? text.slice(0, found.index) + block + text.slice(found.index + found[0].length) : [text.trim(), block].filter(Boolean).join('\n\n')
+  return next.replace(/\n{2,}/g, '\n') === text.replace(/\n{2,}/g, '\n') ? null : next
+}
+// Formatting (bold, lists, links) that saving the description as text would remove: such a description is left alone.
+export const hasFormatting = (html: string) => /<(?!\/?(?:div|p|br|span)\b)[a-z]/i.test(html)
+
 // CAP-134: one row per month and region: every calendar day, whatever its type, goes to the Public Holidays Task. blocked: why it is not
 // written; same: nothing to write.
-export interface HolidayTaskRow { key: string; month: string; scope: SharedTimeScope; hours: number; task?: AzureWorkItem; effort?: { plan?: number; actual?: number }; blocked: string; same: boolean }
+export interface HolidayTaskRow { key: string; month: string; scope: SharedTimeScope; hours: number; task?: AzureWorkItem; effort?: { plan?: number; actual?: number }; blocked: string; same: boolean; days: CalendarDay[]; list: boolean; formatted: boolean }
 export function holidayTaskRows(items: readonly AzureWorkItem[], settings: CapacitySettings, now = new Date()): HolidayTaskRow[] {
   const index = itemIndex(items), tasks: { task: AzureWorkItem; month: string; scope: SharedTimeScope; named: boolean }[] = []
   for (const task of items) {
@@ -85,10 +100,11 @@ export function holidayTaskRows(items: readonly AzureWorkItem[], settings: Capac
   return [...new Set(calendar.map((day) => `${day.date.slice(0, 7)}|${day.scope}`))].sort().map((group) => {
     const [month, scope] = group.split('|') as [string, SharedTimeScope]
     const own = tasks.filter((entry) => entry.month === month && entry.scope === scope), named = own.filter((entry) => entry.named), found = named.length ? named : own, task = found.length === 1 ? found[0].task : undefined
-    const hours = countedDays(calendar.filter((day) => day.scope === scope && day.date.startsWith(month)), settings.hoursPerDay).reduce((sum, day) => sum + day.hours, 0)
+    const days = calendar.filter((day) => day.scope === scope && day.date.startsWith(month))
+    const hours = countedDays(days, settings.hoursPerDay).reduce((sum, day) => sum + day.hours, 0)
     const effort = task && holidayEffort({ actual: task.completedWork }, hours, { planLocked: planningLocked(settings, month, now), later: month > now.toISOString().slice(0, 7) })
     const blocked = !found.length ? 'No holiday Task' : !task ? `${found.length} holiday Tasks: keep one` : !isOpenState(task.state) ? `The Task is ${task.state}` : activeFigureLock(settings, month) || actualsLocked(settings, month, now) ? 'The month is locked' : ''
-    return { key: group, month, scope, hours, ...(task ? { task, effort } : {}), blocked, same: Boolean(task && effort) && (effort!.plan == null || effort!.plan === task!.originalEstimate) && (effort!.actual == null || effort!.actual === task!.completedWork) }
+    return { key: group, month, scope, hours, ...(task ? { task, effort } : {}), blocked, days, formatted: hasFormatting(task?.description ?? ''), list: Boolean(task) && !hasFormatting(task!.description ?? '') && withHolidayList(editableText(task!.description), month, scope, days) != null, same: Boolean(task && effort) && (effort!.plan == null || effort!.plan === task!.originalEstimate) && (effort!.actual == null || effort!.actual === task!.completedWork) }
   })
 }
 // CAP-139: the cells of a month's calendar, Monday first: null before the 1st.
