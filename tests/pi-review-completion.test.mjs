@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { formatDate } from '../src/format.ts'
 import { builtInFormSetup } from '../src/piReviewSetup.ts'
 import { piReviewSummaryOf } from '../src/piReviewSummary.ts'
 import { defaultPolicy, rightsFor } from '../src/access.ts'
@@ -297,8 +298,8 @@ test('PIR-231: the pop-up\'s words (TC-PIR-325)', () => {
   assert.equal(completionPersonLine({ person: 'Jordan Lee', pending: 1, unassigned: false }), 'Jordan Lee — 1 Feature')
   assert.equal(completionPersonLine({ person: 'Unassigned', pending: 3, unassigned: true }), 'Unassigned — 3 Features')
   assert.equal(completionAllReviewed('Q\\PI 26.4'), 'Every Feature of PI 26.4 has its review.')
-  assert.equal(completionMeeting('2026-12-15', 1), 'PI Review meeting on December 15, 2026 — in 1 day.')
-  assert.equal(completionMeeting('2026-12-15', 5), 'PI Review meeting on December 15, 2026 — in 5 days.')
+  assert.equal(completionMeeting('2026-12-15', 1), `PI Review meeting on ${formatDate('2026-12-15')} — in 1 day.`)
+  assert.equal(completionMeeting('2026-12-15', 5), `PI Review meeting on ${formatDate('2026-12-15')} — in 5 days.`)
   assert.equal(notReviewedHeading, 'Not reviewed yet')
 })
 
