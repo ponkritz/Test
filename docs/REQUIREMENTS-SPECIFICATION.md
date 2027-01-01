@@ -2534,6 +2534,11 @@ The options are one implementation for the Insights tab of the table pages (OND-
 | BRD-20 | **Own mark only** — An assignee shall be able to change only their own Done mark. | T | M | UC-57 |
 | BRD-21 | **Pages to link to** — A link shall be able to open every page of the menu. | T | S | UC-57 |
 | BRD-37 | **Search the pages** — The list of pages for a link shall have a search and show the group of each page. | T | S | UC-57 |
+| BRD-38 | **Repeat** — A broadcast shall repeat weekly, monthly, quarterly, half-yearly or yearly when chosen, until an optional last day. | T | M | UC-57 |
+| BRD-39 | **Day of a repeat** — A repeat by month shall start on the day of the start date, or on the last day of a shorter month. | T | M | UC-57 |
+| BRD-40 | **Dismiss one repeat** — A dismissed broadcast shall show again at its next repeat. | T | M | UC-57 |
+| BRD-41 | **Done per repeat** — A repeating task shall be open again at each repeat and keep its earlier Done marks (the last 60 repeats). | T | M | UC-57 |
+| BRD-42 | **Repeats in the list** — The list of broadcasts shall show how often each one repeats and the start of its next repeat. | T | S | UC-57 |
 
 ### 5.61 Who adds Insights on Risks, Improvements and AI initiatives (RIN) — UC-49
 

@@ -50,7 +50,9 @@ export function nextVersion(version, kinds) {
 export const prOf = (subject) => /\(#(\d+)\)\s*$/.exec(subject ?? '')?.[1]
 
 // DOC-15: the author's name of that commit (never an email); without markdown signs, so the entry stays one line of text.
-export const byAuthor = (name) => { const clean = (name ?? '').replace(/[^\p{L}\p{N} .'’-]/gu, ' ').replace(/\s+/g, ' ').trim().replace(/\.+$/, '').slice(0, 80); return clean ? ` by ${clean}` : '' }
+// The app's author merges with these GitHub accounts: the documents name the person, not the account.
+const authorOf = { ponkritz: 'Krithikha', 'neurolooom-eng': 'Krithikha' }
+export const byAuthor = (account) => { const name = Object.hasOwn(authorOf, account ?? '') ? authorOf[account] : account; const clean = (name ?? '').replace(/[^\p{L}\p{N} .'’-]/gu, ' ').replace(/\s+/g, ' ').trim().replace(/\.+$/, '').slice(0, 80); return clean ? ` by ${clean}` : '' }
 
 // The new entry goes above the newest "## vX.Y.Z — date" heading; each note ends with its PR unless it names it.
 export function withEntry(notes, version, date, changes) {

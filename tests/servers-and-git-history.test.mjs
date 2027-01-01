@@ -100,6 +100,8 @@ test('GIT-67: read only, 100 at a time, everything or one file beside the planni
 test('DOC-15, CI-11: the release entry names the author, never an email; the Version history reads it (TC-DOC-13)', () => {
   assert.equal(byAuthor('Ana *Costa* <ana@example.com>'), ' by Ana Costa ana example.com', 'markdown signs and @ are left out')
   assert.equal(byAuthor(''), '')
+  assert.equal(byAuthor('ponkritz'), ' by Krithikha', 'the person, not the GitHub account')
+  assert.doesNotMatch(readFileSync(new URL('../docs/RELEASE-NOTES.md', import.meta.url), 'utf8'), /^PR #\d+ by ponkritz/m)
   const notes = withEntry('# Release notes\n\n## v1.0.0 — 2026-12-01\n\n- Old.\n\nPR #3.\n', '1.1.0', '2026-12-02', [
     { body: '- One.', pr: '4', author: 'Ana Costa' }, { body: '- Two.', pr: '5', author: 'Ben J. Ode' }, { body: '- Three.', pr: '6', author: 'Ana Costa' }])
   assert.match(notes, /PR #4 by Ana Costa\.\n\n- Two\.\n\nPR #5 by Ben J\. Ode\./)

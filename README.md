@@ -76,7 +76,7 @@ This is the short list. The User guide has the steps, and the [technical design]
 
 ### Broadcasts
 
-- An Admin or the Tool Owner shows the team a notice, with links to pages or web pages (BRD).
+- An Admin or the Tool Owner shows the team a notice, with links to pages or web pages, once or repeated every week to every year (BRD).
 
 ### Ask the app
 

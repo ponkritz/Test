@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { Role } from '../access'
 import { recordJob } from '../backgroundJobs'
-import { broadcastsNow, dismissedFor, dismissFor, emptyBroadcasts, isTask, maxShown, parseBroadcasts, setBroadcasts, shownBroadcasts, subscribeBroadcasts, type Broadcast, type BroadcastLink } from '../broadcasts'
+import { broadcastsNow, dismissedFor, dismissId, dismissFor, emptyBroadcasts, isTask, maxShown, occurrence, parseBroadcasts, setBroadcasts, shownBroadcasts, subscribeBroadcasts, type Broadcast, type BroadcastLink } from '../broadcasts'
 import { utcToday } from '../businessTime'
 import { freeStartSlot, startSlotHolder, subscribeStartSlot, takeStartSlot } from '../piReviewMove'
 import { useNow } from '../useNow'
@@ -65,7 +65,8 @@ export function BroadcastBanner({ git, roles, person, me, nav, waiting, onShown 
   useEffect(() => { onShown?.(open) }, [open, onShown])
   if (!shown.length) return null
   const blocked = git.isSample ? 'Synthetic sample data is loaded: nothing is saved to Git.' : git.readOnly ? 'Your Git storage token can only read: ask for one that can write.' : !me.trim() ? 'Your name in Azure DevOps is not known.' : ''
-  const dismiss = (id: string) => { setOwn({ person, ids: dismissFor(person, id, Object.keys(file.broadcasts)) }); if (shown.length < 2) setAll(false) }
+  // BRD-40: a repeating broadcast is dismissed for this occurrence only.
+  const dismiss = (entry: Shown) => { setOwn({ person, ids: dismissFor(person, dismissId(entry.id, entry), Object.entries(file.broadcasts).map(([id, other]) => dismissId(id, occurrence(other, today)))) }); if (shown.length < 2) setAll(false) }
   async function done(entry: Shown) {
     if (blocked || saving) return
     setSaving(entry.id); setFailure('')
@@ -78,7 +79,7 @@ export function BroadcastBanner({ git, roles, person, me, nav, waiting, onShown 
   }
   const doneButton = (entry: Shown) => <button type="button" className="ghost" disabled={Boolean(blocked) || Boolean(saving)} title={blocked || undefined} aria-label={`Mark “${entry.message.slice(0, 60)}” as done`} onClick={() => void done(entry)}>{saving === entry.id ? 'Saving…' : 'Mark as done'}</button>
   const item = (entry: Shown) => <Notice key={entry.id} tone={entry.severity} className="broadcast"><span className="broadcast-text">{entry.message}</span> <Links links={entry.links} nav={nav} onOpen={() => setAll(false)} />{' '}
-    {isTask(entry) ? <>{doneButton(entry)}{blocked && <small className="muted"> {blocked}</small>}</> : <button type="button" className="text-button" aria-label={`Dismiss the broadcast “${entry.message.slice(0, 60)}”`} onClick={() => dismiss(entry.id)}>Dismiss</button>}</Notice>
+    {isTask(entry) ? <>{doneButton(entry)}{blocked && <small className="muted"> {blocked}</small>}</> : <button type="button" className="text-button" aria-label={`Dismiss the broadcast “${entry.message.slice(0, 60)}”`} onClick={() => dismiss(entry)}>Dismiss</button>}</Notice>
   return <section className="data-notices broadcasts" aria-label="Broadcasts">
     {shown.slice(0, maxShown).map(item)}
     {shown.length > maxShown && <button type="button" className="text-button" onClick={() => setAll(true)}>＋{shown.length - maxShown} more</button>}

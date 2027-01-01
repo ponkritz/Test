@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { cleanLink, doneBy, doneCount, isCompleted, markDone, safeUrl } from '../src/broadcasts.ts'
 import { assertCanMarkBroadcastDone, setBroadcastDoneGuard } from '../src/accessSave.ts'
+import * as lib from '../src/broadcasts.ts'
 import { addBroadcast, addDays, broadcastProblem, cleanMessage, dismissedFor, dismissFor, emptyBroadcasts, endBroadcast, endOf, mergeBroadcastsText, parseBroadcasts, removeBroadcast, serializeBroadcasts, shownBroadcasts, statusOf, visibleTo } from '../src/broadcasts.ts'
 import { defaultPolicy, parseAccess, rightsFor, serializeAccess } from '../src/access.ts'
 import { assertCanManageBroadcasts, setBroadcastsGuard } from '../src/accessSave.ts'
@@ -231,4 +232,67 @@ test('BRD-37: the Page field offers every page of the menu — Admin pages too �
   assert.match(panel, /<SearchSelect label="Page" listLabel="Pages of the menu"/, 'the shared searchable select')
   assert.match(panel, /hint: page\.group/, 'each page with its menu group')
   assert.doesNotMatch(panel, /<optgroup/, 'no plain select any more')
+})
+
+// BRD-38…BRD-42: repeating broadcasts. Synthetic names only.
+const series = (extra = {}) => ({ message: 'Enter your planned hours.', severity: 'info', start: '2027-02-01', days: 5, audience: [], by: 'Tina Owner', at: '2027-01-20T08:00:00.000Z', repeat: 'monthly', ...extra })
+const inFile = (entry) => ({ schema: 1, kind: 'broadcasts', broadcasts: { 'b-1': entry } })
+const shownOn = (entry, day) => lib.shownBroadcasts(inFile(entry), day, [], [], 'Ana Costa').length === 1
+
+test('BRD-38, BRD-39: a broadcast repeats weekly to yearly from its start day, month ends and leap years included (TC-BRD-26)', () => {
+  const starts = (start, repeat, count) => Array.from({ length: count }, (_, n) => lib.repeatStart(start, repeat, n))
+  assert.deepEqual(starts('2026-12-28', 'weekly', 3), ['2026-12-28', '2027-01-04', '2027-01-11'])
+  assert.deepEqual(starts('2027-01-31', 'monthly', 4), ['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30'], 'the last day of a shorter month, then the 31st again')
+  assert.deepEqual(starts('2026-11-30', 'quarterly', 3), ['2026-11-30', '2027-02-28', '2027-05-30'])
+  assert.deepEqual(starts('2026-08-31', 'halfyearly', 3), ['2026-08-31', '2027-02-28', '2027-08-31'])
+  assert.deepEqual(starts('2028-02-29', 'yearly', 5), ['2028-02-29', '2029-02-28', '2030-02-28', '2031-02-28', '2032-02-29'])
+  for (const [day, shown] of [['2027-01-31', false], ['2027-02-01', true], ['2027-02-05', true], ['2027-02-06', false], ['2027-02-28', false], ['2027-03-01', true], ['2028-07-05', true], ['2028-07-06', false]]) assert.equal(shownOn(series(), day), shown, day)
+  // Against a plain count: every day of two years, for every repeat and a start day at a month end.
+  for (const repeat of Object.keys(lib.repeats)) for (const start of ['2027-01-31', '2027-02-10']) {
+    const days = 4, entry = series({ repeat, start, days }), expected = new Set(starts(start, repeat, 110).flatMap((first) => Array.from({ length: days }, (_, n) => lib.addDays(first, n))))
+    for (let n = -5; n < 730; n++) { const day = lib.addDays(start, n); assert.equal(shownOn(entry, day), expected.has(day), `${repeat} from ${start}: ${day}`) }
+  }
+  // The last day for a repeat, and End now: between two repeats, during one, and before the first.
+  assert.equal(shownOn(series({ until: '2027-03-01' }), '2027-03-05'), true, 'the repeat that starts on the last day is shown in full')
+  assert.equal(shownOn(series({ until: '2027-03-01' }), '2027-04-01'), false)
+  assert.equal(shownOn(series({ ended: '2027-03-03' }), '2027-03-02'), true)
+  for (const day of ['2027-03-03', '2027-04-01', '2030-01-01']) assert.equal(shownOn(series({ ended: '2027-03-03' }), day), false, `ended: ${day}`)
+  assert.equal(lib.statusOf(lib.occurrence(series({ ended: '2027-01-25' }), '2027-02-01'), '2027-02-01'), 'ended')
+})
+
+test('BRD-38: a repeat is shorter than its interval; a wrong one read from Git is shown once (TC-BRD-27)', () => {
+  const input = { message: 'Hours', days: 7, start: '2027-02-01' }
+  assert.equal(lib.broadcastProblem({ ...input, repeat: 'weekly' }, '2027-01-20'), '')
+  assert.match(lib.broadcastProblem({ ...input, days: 8, repeat: 'weekly' }, '2027-01-20'), /at most 7 for a weekly broadcast/)
+  assert.match(lib.broadcastProblem({ ...input, days: 29, repeat: 'monthly' }, '2027-01-20'), /at most 28 for a monthly broadcast/)
+  assert.match(lib.broadcastProblem({ ...input, repeat: 'yearly', until: '2027-01-31' }, '2027-01-20'), /before the start date/)
+  const added = lib.addBroadcast(lib.emptyBroadcasts(), 'b-1', { ...input, severity: 'info', audience: [], repeat: 'halfyearly', until: '2028-12-31' }, 'Tina Owner', '2027-01-20T08:00:00Z')
+  assert.deepEqual(lib.parseBroadcasts(lib.serializeBroadcasts(added)), added, 'read back the same')
+  const read = (entry) => lib.parseBroadcasts(JSON.stringify(inFile(entry))).broadcasts['b-1']
+  for (const wrong of [{ repeat: 'hourly' }, { repeat: 'toString' }, { repeat: 'weekly', days: 8 }, { until: '31/12/2027' }, { until: '2027-01-01' }]) { const entry = read(series(wrong)); assert.equal(entry.repeat, undefined, JSON.stringify(wrong)); assert.equal(entry.until, undefined) }
+})
+
+test('BRD-40, BRD-41: Dismiss and Done hold for one occurrence; earlier Done marks are kept, two saves joined (TC-BRD-28)', () => {
+  const current = (day, entry = series()) => lib.dismissId('b-1', lib.occurrence(entry, day))
+  assert.equal(lib.shownBroadcasts(inFile(series()), '2027-02-02', [], [current('2027-02-02')]).length, 0)
+  assert.equal(lib.shownBroadcasts(inFile(series()), '2027-03-02', [], [current('2027-02-02')]).length, 1, 'back with the next repeat')
+  assert.equal(lib.dismissId('b-1', { ...series(), repeat: undefined }), 'b-1')
+  const task = inFile(series({ people: ['Ana Costa', 'Ben Okafor'] }))
+  const ana = lib.markDone(task, 'b-1', 'ana costa', '2027-02-02T09:00:00Z'), ben = lib.markDone(task, 'b-1', 'Ben Okafor', '2027-02-03T09:00:00Z')
+  const both = lib.parseBroadcasts(lib.mergeBroadcastsText(lib.serializeBroadcasts(task), lib.serializeBroadcasts(ana), lib.serializeBroadcasts(ben), true)), entry = both.broadcasts['b-1']
+  assert.deepEqual(entry.doneOn, { '2027-02-01': { 'Ana Costa': '2027-02-02T09:00:00.000Z', 'Ben Okafor': '2027-02-03T09:00:00.000Z' } })
+  assert.equal(lib.statusOf(lib.occurrence(entry, '2027-02-04'), '2027-02-04'), 'completed')
+  assert.equal(lib.shownBroadcasts(both, '2027-03-01', [], [], 'Ana Costa').length, 1, 'to do again the next month')
+  const march = lib.markDone(both, 'b-1', 'Ana Costa', '2027-03-02T09:00:00Z')
+  assert.deepEqual(Object.keys(march.broadcasts['b-1'].doneOn), ['2027-02-01', '2027-03-01'])
+  assert.deepEqual(Object.keys(lib.markDone(task, 'b-1', 'Ana Costa', '2027-02-20T09:00:00Z').broadcasts['b-1'].doneOn), ['2027-02-01'], 'never a repeat still to come')
+})
+
+test('BRD-42: the list shows the current or next occurrence and the one after it (TC-BRD-29)', () => {
+  const at = (day, entry = series()) => [lib.occurrence(entry, day).start, lib.statusOf(lib.occurrence(entry, day), day), lib.nextStart(entry, day)]
+  assert.deepEqual(at('2027-01-20'), ['2027-02-01', 'scheduled', '2027-03-01'])
+  assert.deepEqual(at('2027-02-03'), ['2027-02-01', 'active', '2027-03-01'])
+  assert.deepEqual(at('2027-02-10'), ['2027-03-01', 'scheduled', '2027-04-01'])
+  assert.deepEqual(at('2027-03-03', series({ until: '2027-03-31' })), ['2027-03-01', 'active', ''])
+  assert.deepEqual(at('2027-06-01', series({ until: '2027-03-31' })), ['2027-03-01', 'ended', ''])
 })

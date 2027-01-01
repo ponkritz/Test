@@ -901,6 +901,7 @@ A broadcast is a notice at the top of every page, for the whole team or for some
 
 - **Message:** plain text of up to 300 characters, as Info or Warning.
 - **Days:** shown from its start date for 1 to 30 days (7 by default), then gone by itself.
+- **Repeat:** once, or every week, month, quarter, half-year or year.
 - **Audience:** the roles that see it; empty means everyone.
 - **Links:** up to three buttons to a page of the app or a web address.
 - **Task:** assign it to people; the list shows who marked it done.
@@ -2605,7 +2606,7 @@ A tab page (of Tool Validations or of another page) is shown under its page, wit
 
 ### Broadcasts
 
-A broadcast is a notice for the whole team, or some roles, at the top of every page for a set number of days [BRD-01…BRD-21, BRD-37]. You need the right **Broadcasts: add, end and remove notices shown to the team** (Admin and Tool Owner by default).
+A broadcast is a notice for the whole team, or some roles, at the top of every page for a set number of days [BRD-01…BRD-21, BRD-37…BRD-42]. You need the right **Broadcasts: add, end and remove notices shown to the team** (Admin and Tool Owner by default).
 
 **Add a broadcast**
 
@@ -2614,11 +2615,21 @@ A broadcast is a notice for the whole team, or some roles, at the top of every p
 3. Set the **Start date** (today) and the **Number of days** (7; 1 to 30), and the **Audience** (empty: everyone).
 4. To add a button, choose **＋ Add link** (up to 3): **A page of the app** and the page, or **A web link** (https://). Type in **Page** to find any page of the menu by its name or its group (for example "Admin"); the group is shown next to each page.
 5. To make it a task for a few people, open **Assign to people** and tick them.
-6. Choose **Add broadcast**. It is saved to Git.
+6. To repeat it, choose **Weekly**, **Monthly**, **Quarterly**, **Half-yearly** or **Yearly** in **Repeat**. Set **Repeat until**, or leave it empty. The next three start days are shown below.
+7. Choose **Add broadcast**. It is saved to Git.
+
+**Repeat a broadcast**
+
+- **Example:** start date 1 February, 5 days, Monthly: it shows on day 1 to 5 of every month.
+- **Month end:** a repeat from the 31st starts on the last day of a shorter month.
+- **Days:** at most 7 for weekly and 28 for monthly.
+- **Dismiss** hides it until the next repeat.
+- **Task:** it is open again at each repeat; earlier Done marks are kept.
+- The **Repeats** column shows how often, and when it starts next.
 
 **End or remove a broadcast**
 
-In the list, **End now** stops it today and **Remove** deletes it; both ask first. The **Done** column shows who marked a task done.
+In the list, **End now** stops it today, with all its repeats, and **Remove** deletes it; both ask first. The **Done** column shows who marked a task done.
 
 ### People & access
 

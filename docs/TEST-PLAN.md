@@ -7113,6 +7113,19 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 - Expected: the streams are grouped as in the menu and saved by their menu keys; the banner's link says "not set up on this computer"; a key outside the pattern is dropped when read.
 
 **TC-BRD-25 Every menu page in a searchable Page field, an Admin page as a link** — Req BRD-37, BRD-21, BRD-14 — L1 `broadcasts.test.mjs` ("BRD-37: the Page field offers every page of the menu — Admin pages too — in menu order, searchable, and an Admin page opens as from the menu (TC-BRD-25)"); E2E `broadcast-tasks.e2e.mjs` ("TC-BRD-25: a link to an Admin page — found by typing, opens it for the Tool Owner; a Team Member without the right sees that their role cannot open it"). Pre: the synthetic sample on a mocked Git repository; access.json with Emil Novak a Tool Owner and everyone else a Team Member (no Design defaults right). Steps: 1. As Emil open Admin → Pages & reports → Broadcasts, ＋ Add broadcast…, ＋ Add link, type "Admin" in Page; type "Design def" and pick Design defaults; Add broadcast. 2. Open Data & history → Changes and click Design defaults → in the notice. 3. As Chen (Team Member) open the app. Expected: (1) typing a group's name lists its pages with the group beside each (Overview, Streams, People & access, Pages & reports, Design defaults, Data & history among them; "Release Details" lists only that group's pages, TC-BRD-14); broadcasts.json holds the link `admin:design` labelled Design defaults; (2) Design defaults opens; (3) the notice shows "Design defaults: your role cannot open this page" and no button; no page errors.
+
+**TC-BRD-26 Repeats: the days shown** — Req BRD-38, BRD-39, BRD-06 — L1 `broadcasts.test.mjs` ("BRD-38, BRD-39: a broadcast repeats weekly to yearly from its start day, month ends and leap years included (TC-BRD-26)"). Expected: 31 Jan repeats on 28 Feb and 31 Mar; every day of two years matches a plain count for each repeat; the last day and End now stop the later repeats.
+
+**TC-BRD-27 Repeats: validation and reading** — Req BRD-38 — L1 `broadcasts.test.mjs` ("BRD-38: a repeat is shorter than its interval; a wrong one read from Git is shown once (TC-BRD-27)"). Expected: 8 days weekly, 29 days monthly and a last day before the start are refused with the reason; a file written is read back the same.
+
+**TC-BRD-28 Dismiss and Done per repeat** — Req BRD-40, BRD-41 — L1 `broadcasts.test.mjs` ("BRD-40, BRD-41: Dismiss and Done hold for one occurrence; earlier Done marks are kept, two saves joined (TC-BRD-28)"). Expected: dismissed in February, shown in March; done by both in February is Completed, open again in March; the February marks stay.
+
+**TC-BRD-29 Repeats in the list** — Req BRD-42 — L1 `broadcasts.test.mjs` ("BRD-42: the list shows the current or next occurrence and the one after it (TC-BRD-29)"). Expected: the start day, status and next start before, during and after a repeat, and after the last one.
+
+**TC-BRD-30 A monthly broadcast** — Req BRD-38…BRD-42, BRD-05 — **UAT** (UC-57) — E2E `broadcast-notices.e2e.mjs` ("TC-BRD-30: a monthly broadcast is shown each month, a Dismiss holds for that month only, and End now stops the repeats"). Pre: a Tool Owner and a Team Member with Git storage.
+
+- Steps: 1. Add a broadcast for 5 days with Repeat Monthly. 2. As the Team Member, dismiss it. 3. Open the app in the next month. 4. As the Tool Owner, choose End now.
+- Expected: 1. The dialog names the next three start days; the list shows Monthly and the next start. 2. It is gone for this month. 3. It is shown again. 4. Its status is Ended and it is not shown in later months.
 **TC-MOV-01 The app-location file and the links** — Req MOV-01, MOV-03, MOV-04 — L1 `app-location.test.mjs` ("MOV-01, MOV-02: app-location.json is read strictly — https addresses and GitHub owner/name only; written and read back (TC-MOV-01)", "MOV-03, MOV-04: the notice shows away from the new address; the desktop links follow the repository, else the built-in one (TC-MOV-01)").
 - Pre: L1 none.
 - Expected: only https addresses and GitHub owner/name are kept; anything else is ignored; the notice shows on an old address and in the desktop app, not at the new address; the download links are today's until a repository is set.
@@ -9035,6 +9048,11 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | BRD-20 | TC-BRD-12 |
 | BRD-21 | TC-BRD-14, TC-BRD-25 |
 | BRD-37 | TC-BRD-25 |
+| BRD-38 | TC-BRD-26, TC-BRD-27, TC-BRD-30 |
+| BRD-39 | TC-BRD-26, TC-BRD-30 |
+| BRD-40 | TC-BRD-28, TC-BRD-30 |
+| BRD-41 | TC-BRD-28 |
+| BRD-42 | TC-BRD-29, TC-BRD-30 |
 | MOV-01 | TC-MOV-01, TC-MOV-03 |
 | MOV-02 | TC-MOV-03 |
 | MOV-03 | TC-MOV-01, TC-MOV-03 |
@@ -9125,7 +9143,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-54 | TC-PAL-01…14, TC-CAP-31, TC-CAP-32, TC-CAP-37 |
 | UC-55 | TC-QFC-01…18, TC-OND-203…208 |
 | UC-56 | TC-PIS-01…20, TC-PIS-22…27, TC-CHT-77 |
-| UC-57 | TC-BRD-01…09, TC-BRD-10, TC-BRD-11, TC-BRD-12, TC-BRD-13, TC-SET-13, TC-BRD-14, TC-BRD-25 |
+| UC-57 | TC-BRD-01…09, TC-BRD-10, TC-BRD-11, TC-BRD-12, TC-BRD-13, TC-SET-13, TC-BRD-14, TC-BRD-25, TC-BRD-26…30 |
 | UC-58 | TC-PGR-01, TC-PGR-02, TC-PGR-03, TC-PGR-04, TC-PGR-06, TC-PGR-07 |
 | UC-60 | TC-MOV-01, TC-MOV-02, TC-MOV-03, TC-MOV-05 |
 | UC-59 | TC-HLP-01…09, TC-HLP-10…22, TC-NAV-77 |

@@ -96,7 +96,7 @@ test('TC-DOC-05: Documentation → Version history — date, version and changes
   // #49 brought v15.5.0, one row with its two changes (Added and Changed); the Kind filter keeps it for Added, not for Fixed.
   await page.getByRole('searchbox', { name: 'Search the version history' }).fill('#49')
   await count.filter({ hasText: /^1 of / }).waitFor()
-  assert.match(await text(table.locator('tbody tr').first()), /v15\.5\.0\s+Added, Changed\s+Calculation v3 with standard deductions; Calculation versions\s+ponkritz\s+#49$/)
+  assert.match(await text(table.locator('tbody tr').first()), /v15\.5\.0\s+Added, Changed\s+Calculation v3 with standard deductions; Calculation versions\s+Krithikha\s+#49$/)
   await toggleFilter(page, 'Kind', 'Added')
   await count.filter({ hasText: /^1 of / }).waitFor()
   await toggleFilter(page, 'Kind', 'Added')
