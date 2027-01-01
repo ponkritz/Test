@@ -119,7 +119,8 @@ test('TC-PGB-33: someone who is not a co-owner sees Team Capacity’s tab, read 
   assert.match(await add.getAttribute('title'), /Only the Tool Owner and the co-owners of Team Capacity add and change its tabs/)
   assert.equal(await menu.getByRole('menuitem', { name: 'Tabs…' }).isDisabled(), true)
   await page.keyboard.press('Escape')
-  assert.equal(writes.length, 0, 'nothing saved')
+  // PSN-01: the app's own monthly Pulse Check snapshot may be due at this start; it is not a change of this person.
+  assert.deepEqual(writes.map((write) => write.path).filter((path) => !path.startsWith('pulse-snapshots/')), [], 'nothing saved')
   assert.deepEqual(errors, [])
   await context.close()
 })

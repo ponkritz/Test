@@ -21,7 +21,8 @@ after(async () => { await app.stop() })
 
 const email = 'po@example.com'
 // The fake Time Writing data: month Tasks of this month under a "… - Time Writing" User Story of each Feature.
-const today = new Date()
+// A fixed day in the last month of a quarter: in its first month there is nothing to compare month on month.
+const today = new Date('2026-12-15T10:00:00Z')
 const month = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const raw = (id, type, title, parent, who, fields = {}) => ({ id, rev: 1, fields: { 'System.TeamProject': 'Quality', 'System.WorkItemType': type, 'System.Title': title, 'System.State': 'Active', 'System.AreaPath': 'Quality', 'System.IterationPath': 'Quality\\PI 1', ...(parent ? { 'System.Parent': parent } : {}), ...(who ? { 'System.AssignedTo': { displayName: who, uniqueName: `${who.toLowerCase().replace(/ /g, '.')}@example.com` } } : {}), ...fields } })
 const task = (id, parent, who, plan, done) => raw(id, 'Task', `${month} | Work`, parent, who, { 'Microsoft.VSTS.Scheduling.OriginalEstimate': plan, 'Microsoft.VSTS.Scheduling.CompletedWork': done })
@@ -103,13 +104,11 @@ const fakeGit = (git) => (route) => {
 
 test('TC-PUB-13: Schedule Team Capacity, published the next time it is opened', async () => {
   const git = { publish: true }
-  const { page, context, errors } = await openPage(app, { init, initArg: { work: email, list: [connection] } })
+  const { page, context, errors } = await openPage(app, { init, initArg: { work: email, list: [connection] }, routes: (context) => context.clock.install({ time: today }) })
   await context.route('https://dev.azure.com/**', fakeAzure)
   const failed = page.getByRole('dialog').filter({ hasText: 'Could not fetch from Azure DevOps' })
   await page.addLocatorHandler(failed, () => failed.getByRole('button', { name: 'Close', exact: true }).last().click())
   await context.route('https://api.github.com/**', fakeGit(git))
-  // The page's clock from the 15th of this month, 10:00 (so the synthetic month Tasks stay this month's).
-  await page.clock.install({ time: new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 15, 10, 0)) })
   await page.reload()
   await page.locator('.sidebar nav').waitFor()
   const dialog = page.getByRole('dialog', { name: 'Publish interactive HTML' })
@@ -241,12 +240,12 @@ test('TC-PUB-13: Schedule Team Capacity, published the next time it is opened', 
 })
 
 test('TC-PUB-14: a due schedule waits for the fetch; a schedule removed in another tab stays removed', async () => {
-  const { page, context, errors } = await openPage(app, { init, initArg: { work: email, list: [connection] } })
+  const { page, context, errors } = await openPage(app, { init, initArg: { work: email, list: [connection] }, routes: (context) => context.clock.setFixedTime(today) })
   let open = () => {}, gate = Promise.resolve()
   await context.route('https://dev.azure.com/**', async (route) => { await gate; return fakeAzure(route) })
   await context.route('https://api.github.com/**', fakeGit({ publish: true }))
   const id = reportTargetId('teamcapacity'), key = 'demand-planning-publish-schedule-v1'
-  const due = { mode: 'daily', day: 1, time: '00:00', setAt: new Date(Date.now() - 3 * 86_400_000).toISOString() }
+  const due = { mode: 'daily', day: 1, time: '00:00', setAt: new Date(today.getTime() - 3 * 86_400_000).toISOString() }
   // The data of a first visit is kept in this browser; at the next start the page shows it while the fetch still runs.
   await page.reload()
   await page.locator('.sidebar nav').waitFor()
