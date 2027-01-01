@@ -1081,7 +1081,7 @@ OVR-01 to OVR-08 are [retired](RETIRED-REQUIREMENTS.md): OV-11 to OV-14 replaced
 | DSK-04 | **Operations of the desktop proxy** — The desktop proxy shall allow only its listed read operations and four write operations of Azure DevOps. | T | M | UC-17 |
 | DSK-05 | The desktop proxy shall try API versions 7.1, 6.0 and 5.0 on a version error, and shall remember the working one per collection. | T | M | UC-17 |
 | DSK-06 | The desktop proxy shall not follow redirects. It shall report a redirect as a sign-in problem. | T | M | UC-17 |
-| DSK-07 | "Check for updates" shall read `latest.json` from `https://github.com/ponkritz/Test/releases/download/desktop-latest/` and report an update only when its buildNumber is greater than the installed one. | T | M | UC-17 |
+| DSK-07 | "Check for updates" shall read `latest.json` from the `desktop-latest` release of the app's repository (MOV-09) and report an update only when its buildNumber is greater than the installed one. | T | M | UC-17 |
 | DSK-08 | The desktop updater shall download only the installer named for this OS from that fixed address. It shall install it only when its size and SHA-256 equal `latest.json`, and shall delete it otherwise. | T | M | UC-17 |
 | DSK-09 | On Windows the updater shall start the verified installer and close the app. On macOS it shall open the verified disk image. | D | M | UC-17 |
 | DSK-10 | The desktop app shall check quietly 5 s after start and every 4 hours. It shall show "Update available" with "Update now" and "Later". "Later" shall hide the notice until a newer build appears. | D | S | UC-17 |
@@ -1245,7 +1245,7 @@ OVR-01 to OVR-08 are [retired](RETIRED-REQUIREMENTS.md): OV-11 to OV-14 replaced
 | CI-14 | **Installers can be switched off** — The Windows and the macOS installer shall each be built only when their Actions variable is `true`. | T, I | M | UC-19 |
 | CI-15 | **Desktop app check** — Every pull request and push shall start the packaged desktop app on Windows and fail when it does not open, render or stay isolated. | T, I | M | UC-19 |
 | CI-16 | **UI lint** — Tests shall fail when a source file gains a breach of the five counted UI rules. | T | S | UC-19 |
-| CI-17 | **Handover document** — `docs/HANDOVER.md` shall name every file with the built-in repository name and every Actions variable, and hold no secret. | T | S | UC-19 |
+| CI-17 | **Handover document** — `docs/HANDOVER.md` shall name every Actions variable, and hold no secret and not the current repository name. | T | S | UC-19 |
 | CI-24 | **Only the scenarios of what changed** — A pull request shall run the end-to-end scenarios of the changed areas and a fixed core, and all of them when shared code changes. | T | S | UC-19 |
 
 ### 5.23 Monthly pack (PCK) — UC-24
@@ -2639,6 +2639,7 @@ The options are one implementation for the Insights tab of the table pages (OND-
 | MOV-04 | **Dynamic desktop links** — The desktop download links shall lead to the repository of the app address, or else to the built-in one. | T | M | UC-60 |
 | MOV-05 | **The desktop updater follows only with the person's consent** — The desktop app shall take updates from a new repository only after the person agrees in its own dialog. | T | M | UC-60 |
 | MOV-06 | **A repository switch** — The update source shall be changeable only in builds that allow it (off by default). | T | M | UC-60 |
+| MOV-09 | **Repository name of the build** — Each build shall take its GitHub repository name from where it is built; no source file names it. | T | M | UC-60 |
 | MOV-08 | **A guide for the move** — `docs/MOVE-GUIDE.md` shall give every step of a move, its undo and a checklist, and hold no secret. | T | S | UC-60 |
 
 ### 5.65 The monthly snapshot of Pulse Check (PSN) — UC-24

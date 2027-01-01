@@ -24,8 +24,8 @@ export function AppLocationPanel({ git, canEdit, by }: { git: Pick<GitStorage, '
   return <Panel className="admin-section" eyebrow="SHARED · TOOL OWNER" title="App address" info="Set the new address when the app moves. Every copy then says “This app has moved to …” with a link." action={<button type="button" className="ghost" disabled={Boolean(canEdit)} title={canEdit || undefined} onClick={() => setEditing(true)}>Edit…</button>}>
     <SettingsSummary rows={[
       ['Web address', location.webUrl ? <a href={location.webUrl} target="_blank" rel="noopener noreferrer">{location.webUrl}</a> : `Not moved (this copy: ${currentWebUrl() || 'the desktop app'})`],
-      ['GitHub repository', location.repo ? location.repo : `${builtInRepo} (built in)`],
-      ['Desktop installers', <a href={links.checksums} target="_blank" rel="noopener noreferrer">{repo} · desktop-latest</a>],
+      ['GitHub repository', location.repo ? location.repo : builtInRepo ? `${builtInRepo} (built in)` : 'Not known in this build'],
+      ['Desktop installers', links ? <a href={links.checksums} target="_blank" rel="noopener noreferrer">{repo} · desktop-latest</a> : 'None'],
       ['Desktop updates follow it', updaterAllowed() ? 'Yes (each computer confirms once)' : 'No — off in this build (ALLOW_UPDATE_SOURCE_CHANGE)'],
       ...(location.by ? [['Last set', `${location.by}${location.at ? `, ${formatShortDate(location.at)}` : ''}`] as [string, string]] : []),
     ]} />

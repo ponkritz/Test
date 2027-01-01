@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { openPage, openSection, startApp } from './helpers.mjs'
@@ -16,15 +17,18 @@ const policy = () => { const value = defaultPolicy(); value.defaultRole = 'Team 
 const open = (gh, email) => openPage(app, { git: { repo: gh, email } })
 const until = async (check, what) => { for (const end = Date.now() + 60000; Date.now() < end;) { if (await check()) return; await new Promise((resolve) => setTimeout(resolve, 50)) } assert.fail(`timed out waiting for ${what}`) }
 
+// MOV-09: the repository this build was made in.
+const builtFrom = JSON.parse(readFileSync(new URL('../dist/build-info.json', import.meta.url), 'utf8')).repository
+
 test('TC-MOV-03: the Tool Owner sets the new web address and repository; every copy says the app has moved and the desktop links follow; a Team Member cannot set it', async () => {
   const gh = fakeGitHub({ files: { 'access.json': policy() } })
   const owner = await open(gh, 'owner@example.com')
   await openSection(owner.page, 'Pages & reports', 'App address')
   const panel = owner.page.locator('.panel', { has: owner.page.getByRole('heading', { name: 'App address' }) })
-  await panel.getByText('ponkritz/Test (built in)').waitFor()
+  await panel.getByText(`${builtFrom} (built in)`).waitFor()
   await panel.getByRole('button', { name: 'Edit…' }).click()
   const dialog = owner.page.getByRole('dialog', { name: 'Where the app lives' })
-  assert.equal(await dialog.getByLabel('GitHub repository').inputValue(), 'ponkritz/Test', 'starts with today\'s repository')
+  assert.equal(await dialog.getByLabel('GitHub repository').inputValue(), builtFrom, 'starts with today\'s repository')
   assert.equal(await dialog.getByRole('button', { name: 'Save to Git' }).isDisabled(), true, 'nothing changed yet')
   await dialog.getByLabel('Web address').fill('https://new-owner.github.io/DemandPlanning/')
   await dialog.getByLabel('GitHub repository').fill('new-owner/DemandPlanning')

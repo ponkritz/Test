@@ -3,6 +3,7 @@ import { build, defineConfig, type Plugin } from 'vite'
 import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import { repositoryOfBuild } from './src/appLocation.ts'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
 if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(pkg.version)) throw new Error('App version must be x.y.z with no prefix in package.json.')
@@ -13,9 +14,13 @@ try { revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', 
 const builtAt = new Date().toISOString()
 let buildNumber = Number(process.env.GITHUB_RUN_NUMBER) || 0
 if (!buildNumber) { try { buildNumber = Number(execFileSync('git', ['rev-list', '--count', 'HEAD'], { encoding: 'utf8' }).trim()) || 0 } catch { /* Builds outside Git carry build number 0. */ } }
+// MOV-09: the GitHub repository this build is made in; the download links and the desktop updater use it.
+let remote = ''
+try { remote = execFileSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }) } catch { /* Builds outside Git know no repository. */ }
+const repository = repositoryOfBuild(process.env.GITHUB_REPOSITORY, remote)
 // MOV-06: allowUpdateSourceChange — the repository variable ALLOW_UPDATE_SOURCE_CHANGE (true) baked into this build: only
 // then may Admin → App address change where the desktop app takes its updates from.
-const metadata = { app: 'demandplanning', formatVersion: 1, version: pkg.version, buildId: process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_RUN_ID}.${process.env.GITHUB_RUN_ATTEMPT || '1'}` : `local-${revision.slice(0, 8)}-${builtAt.replace(/[^\d]/g, '')}`, builtAt, revision, buildNumber, allowUpdateSourceChange: process.env.ALLOW_UPDATE_SOURCE_CHANGE === 'true' }
+const metadata = { app: 'demandplanning', formatVersion: 1, version: pkg.version, buildId: process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_RUN_ID}.${process.env.GITHUB_RUN_ATTEMPT || '1'}` : `local-${revision.slice(0, 8)}-${builtAt.replace(/[^\d]/g, '')}`, builtAt, revision, buildNumber, repository, allowUpdateSourceChange: process.env.ALLOW_UPDATE_SOURCE_CHANGE === 'true' }
 
 // SEC-CSP (NFR-09): the built page carries a Content-Security-Policy. Scripts only from the app itself (file: for the
 // desktop app, which loads dist/index.html from disk); requests to any https host (dev.azure.com, on-premises servers,

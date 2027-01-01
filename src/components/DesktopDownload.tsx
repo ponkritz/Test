@@ -13,16 +13,16 @@ export function DesktopDownload() {
     <button type="button" className="download-link" onClick={() => setOpen(true)}>⬇ Desktop app</button>
     {open && <Modal title="Download the desktop app" eyebrow="WINDOWS · MAC" form={false} onClose={() => setOpen(false)}>
       <p className="muted">Like this site, but it can also reach on-premises servers (on VPN). Your data and PATs stay on your computer.</p>
-      <div className="download-grid">
+      {desktopDownloads ? <div className="download-grid">
         <a className={`download-card ${os === 'windows' ? 'download-recommended' : ''}`} href={desktopDownloads.windows}>
           <strong>Windows</strong><span>Installer (.exe)</span>{os === 'windows' && <em>Recommended for this computer</em>}
         </a>
         <a className={`download-card ${os === 'mac' ? 'download-recommended' : ''}`} href={desktopDownloads.mac}>
           <strong>macOS</strong><span>Disk image (.dmg) · Intel and Apple silicon</span>{os === 'mac' && <em>Recommended for this computer</em>}
         </a>
-      </div>
+      </div> : <Notice tone="warning">This copy does not know its GitHub repository, so it has no download link. Ask your Tool Owner to set it in Admin → Pages &amp; reports → App address.</Notice>}
       <Notice tone="warning">The installers are not code-signed. <strong>Windows:</strong> choose <em>More info → Run anyway</em>. <strong>macOS:</strong> <em>right-click → Open</em>; if it says the app is damaged, run <code>xattr -cr "/Applications/Demand Planning Hub.app"</code> in Terminal. Your IT policy may block unsigned apps.</Notice>
-      <p className="muted">Always the latest build from main. Checksums (SHA-256) and release notes: <a href={desktopDownloads.checksums} target="_blank" rel="noreferrer">desktop-latest release</a>.</p>
+      {desktopDownloads && <p className="muted">Always the latest build from main. Checksums (SHA-256) and release notes: <a href={desktopDownloads.checksums} target="_blank" rel="noreferrer">desktop-latest release</a>.</p>}
       <div className="modal-actions"><button type="button" className="ghost" onClick={() => setOpen(false)}>Close</button></div>
     </Modal>}
   </>

@@ -49,9 +49,23 @@ export function hasMoved(location: AppLocation, here: string): boolean {
   const at = `${current.origin}${current.pathname}`
   return !(at === location.webUrl || at === base || at.startsWith(base))
 }
-// MOV-04: the desktop installers of a repository — its fixed desktop-latest release (the file names never change).
-export const builtInRepo = 'ponkritz/Test'
-export function desktopDownloadsFor(repo: string) {
-  const release = `https://github.com/${isRepo(repo) ? repo : builtInRepo}/releases`
+// MOV-09: the repository a build belongs to — the one GitHub Actions builds (GITHUB_REPOSITORY), else the GitHub remote
+// of the folder it is built in; '' when neither names one. vite.config.ts bakes it into the build and build-info.json,
+// so no source file names a repository and a copy or transfer needs no change in the code.
+export function repositoryOfBuild(environment: string | undefined, remote: string): string {
+  if (isRepo(environment)) return environment
+  const found = /^(?:https:\/\/(?:[^/@]+@)?github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])([^/]+\/[^/]+?)(?:\.git)?\/?$/.exec(remote.trim())?.[1]
+  return isRepo(found) ? found : ''
+}
+declare const __APP_BUILD__: { repository?: string } | undefined
+const builtFrom = typeof __APP_BUILD__ === 'undefined' ? '' : __APP_BUILD__?.repository
+export const builtInRepo = isRepo(builtFrom) ? builtFrom : ''
+
+// MOV-04: the desktop installers of a repository — its fixed desktop-latest release (the file names never change); null
+// when neither App address nor the build names a repository.
+export function desktopDownloadsFor(repo: string, builtIn = builtInRepo) {
+  const source = isRepo(repo) ? repo : builtIn
+  if (!source) return null
+  const release = `https://github.com/${source}/releases`
   return { windows: `${release}/download/desktop-latest/Demand-Planning-Hub-Setup.exe`, mac: `${release}/download/desktop-latest/Demand-Planning-Hub-mac.dmg`, checksums: `${release}/tag/desktop-latest` }
 }

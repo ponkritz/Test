@@ -1,4 +1,4 @@
-export interface BuildInfo { app: 'demandplanning'; formatVersion: 1; version: string; buildId: string; builtAt: string; revision: string; buildNumber?: number }
+export interface BuildInfo { app: 'demandplanning'; formatVersion: 1; version: string; buildId: string; builtAt: string; revision: string; buildNumber?: number; repository?: string }
 export function validateBuildInfo(value: unknown): BuildInfo {
   if (!value || typeof value !== 'object') throw new Error('Invalid build metadata.')
   const info = value as BuildInfo

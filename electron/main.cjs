@@ -5,7 +5,7 @@ const { pathToFileURL } = require('url')
 const { spawn } = require('child_process')
 const { requestAzureDevOps } = require('./azure-devops.cjs')
 const { checkForUpdate, downloadUpdate } = require('./desktop-update.cjs')
-const { isRepo, readSource, releaseBaseOf, writeSource } = require('./update-source.cjs')
+const { builtInRepo, isRepo, readSource, releaseBaseOf, writeSource } = require('./update-source.cjs')
 const { savePdf } = require('./pdf-export.cjs')
 const { publishTargets } = require('./html-publish.cjs')
 const distDir = path.join(__dirname, '..', 'dist')
@@ -34,7 +34,7 @@ ipcMain.handle('desktop-update:check', async (event) => {
 function updateSourceChangeAllowed() {
   try { return JSON.parse(require('fs').readFileSync(path.join(distDir, 'build-info.json'), 'utf8')).allowUpdateSourceChange === true } catch { return false }
 }
-const updateSource = () => updateSourceChangeAllowed() ? readSource(app.getPath('userData')) : 'ponkritz/Test'
+const updateSource = () => updateSourceChangeAllowed() ? readSource(app.getPath('userData')) : builtInRepo()
 ipcMain.handle('desktop-update:source', async (event) => {
   if (!trustedSender(event)) throw new Error('Untrusted update request.')
   return updateSource()
@@ -50,7 +50,7 @@ ipcMain.handle('desktop-update:set-source', async (event, repo) => {
   const answer = await dialog.showMessageBox(window, {
     type: 'question', buttons: ['Take updates from the new place', 'Not now'], defaultId: 1, cancelId: 1, noLink: true,
     title: 'The app has moved', message: `Take this app's updates from github.com/${repo}?`,
-    detail: `Your Tool Owner set that the app is now released from the GitHub repository ${repo} (its desktop-latest release). Allow this only if your team told you the app has moved. Each update is still checked against the SHA-256 published with it.\n\nUntil now: github.com/${readSource(dir)}`,
+    detail: `Your Tool Owner set that the app is now released from the GitHub repository ${repo} (its desktop-latest release). Allow this only if your team told you the app has moved. Each update is still checked against the SHA-256 published with it.\n\nUntil now: ${readSource(dir) ? `github.com/${readSource(dir)}` : 'none'}`,
   })
   if (answer.response !== 0) return { source: readSource(dir), changed: false }
   writeSource(dir, repo)
