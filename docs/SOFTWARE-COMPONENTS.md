@@ -366,7 +366,8 @@ This document lists every software component of the system: the in-house source 
 | actualsPage | `src/actualsPage.ts` | The month of the page Actuals and the mark per person (ACT-55, ACT-58). | ACT |
 | activePeople | `src/activePeople.ts` | Who is active, for every list a person is picked from (NAV-116). | NAV |
 | windchillGuideGit | `src/windchillGuideGit.ts` | The reminder file and the guide's pictures read from and saved to Git (CON-272, CON-276). | CON |
-| windchillReplace | `src/windchillReplace.ts` | The question before a newer file replaces an export, and the import (CON-108, CON-277). | CON |
+| windchillReplace | `src/windchillReplace.ts` | The question before a newer file is added to an export or replaces it, and the import (CON-108, CON-277, CON-279). | CON |
+| windchillMerge | `src/windchillMerge.ts` | Adds a file to the rows of an export by Number and revision (CON-279). | CON |
 | guidePicture | `src/guidePicture.ts` | A picture drawn again as a smaller JPEG (CON-276). | CON |
 | askActions | `src/askActions.ts` | App action discovery, current viewer permissions and task search. | HLP |
 | pageCommands | `src/pageCommands.ts` | One-use request for an existing page control after navigation. | HLP |
@@ -963,6 +964,7 @@ This document lists every software component of the system: the in-house source 
 | regional-holidays.test | `tests/regional-holidays.test.mjs` | The holidays listed for a person on Time Writing: everyone's and their region's, other regions not, without a region only everyone's (TC-CAP-43). | CAP |
 | holiday-calendar.test | `tests/holiday-calendar.test.mjs` | The holiday calendar: the days between a person's first and last day, a full working day each, weekends, wellness days, the file, the Task hours and the days listed on Time Writing (TC-CAP-91…TC-CAP-96). | CAP |
 | windchill-reminder.test | `tests/windchill-reminder.test.mjs` | The Windchill reminder: the month's state, who is reminded, the file, picture names and old files (TC-CON-181…TC-CON-185). | CON |
+| windchill-merge.test | `tests/windchill-merge.test.mjs` | Adding a file of one period to an export (TC-CON-188). | CON |
 | actuals-page.test | `tests/actuals-page.test.mjs` | The month of Actuals, its lock and the mark (TC-ACT-49, TC-ACT-50). | ACT |
 | active-people.test | `tests/active-people.test.mjs` | Active people only (TC-NAV-79, TC-NAV-80). | NAV |
 | standard-deductions.test | `tests/standard-deductions.test.mjs` | The standard deductions taken off by the v3 calculation profile, pro-rated by the working days employed, on every capacity figure and Team Capacity; the calculation versions v1–v3 (TC-CAP-44, TC-CAP-45). | CAP |

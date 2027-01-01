@@ -612,9 +612,11 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-CON-185 An old file** — Req CON-277 — L1 `windchill-reminder.test.mjs` ("CON-277: a file whose newest document is older than last month looks like an old export (TC-CON-185)"). Expected: a date ahead of today is not counted.
 
-**TC-CON-186 The monthly Windchill export** — Req CON-272…CON-277 — **UAT** (UC-08) — E2E `windchill-reminder.e2e.mjs` ("TC-CON-186: the guide with a picture is set up in Admin; the reminder shows until the file is uploaded"). Steps: on day 4 close the pop-up; add a filter, a step and a picture in Admin → Pages & reports → Reminders; open the guide from the notice; upload an old file, cancel; upload the new file. Expected: the pop-up and the notice show until the upload; the old file is asked about; the next month after day 7 says overdue.
+**TC-CON-186 The monthly Windchill export** — Req CON-272…CON-279 — **UAT** (UC-08) — E2E `windchill-reminder.e2e.mjs` ("TC-CON-186: the guide with a picture is set up in Admin; the reminder shows until the file is uploaded"). Steps: on day 4 close the pop-up; add a filter, a step and a picture in Admin → Pages & reports → Reminders; see the Audience column; open the guide from the notice and click its picture twice; upload an old file, cancel; upload the new file with Add to the results. Expected: a document of an earlier year stays; the picture uses the window, is twice as wide after a click and fits again; the pop-up and the notice show until the upload; the old file is asked about; the next month after day 7 says overdue.
 
 **TC-CON-187 No reminder without the right** — Req CON-274 — E2E `windchill-reminder.e2e.mjs` ("TC-CON-187: a person without the right to import is not reminded"). Expected: no pop-up and no notice.
+
+**TC-CON-188 Add a file of one period** — Req CON-279 — L1 `windchill-merge.test.mjs` ("CON-279: a file of one period is added by Number and revision (TC-CON-188)", "CON-279: rows without a number match only when they are the same; without the column nothing is added (TC-CON-188)"). Expected: a later iteration replaces, an earlier revision stays; the same file twice adds nothing; the results so far are not changed.
 
 **TC-CON-111 "Also save a copy to Git" for Download HTML in Conduct** — Req CON-151, PIR-188, PIR-47 — L1 `pi-meeting-arrange.test.mjs` ("CON-151 (D5): Download HTML in Conduct asks before the Git copy — \"Also save a copy to Git\", ticked by default, off and disabled with the reason where the copy cannot be saved (TC-CON-111)"): the box applies to Download HTML only, not to Download .pptx; the copy is written only when ticked; E2E `pi-meeting-arrange.e2e.mjs` (TC-PIR-187: ticked by default, that download keeps one copy in Git; unticked, the next download saves none and the page says "No copy saved to Git (“Also save a copy to Git” was not ticked).") ; browser check: in View as or without Git storage the box is unticked and disabled, with the reason next to it.
 
@@ -8731,6 +8733,8 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CON-275 | TC-CON-186 |
 | CON-276 | TC-CON-184, TC-CON-186 |
 | CON-277 | TC-CON-185, TC-CON-186 |
+| CON-278 | TC-CON-186 |
+| CON-279 | TC-CON-186, TC-CON-188 |
 | GIT-29 | TC-GIT-24 |
 | GIT-30 | TC-GIT-25, TC-CON-79 |
 | GIT-31 | TC-GIT-26 |

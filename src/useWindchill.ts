@@ -90,10 +90,10 @@ export function useWindchill(store: PageProps['store'], git: GitStorage) {
   }
   // A Windchill export (CSV) under Release Details: a new export, or a newer file for an existing one. Throws when the
   // file is not an export; returns the export's id. nameNote: what to say about the name column — given by the caller,
-  // so that reading releases stays out of the start file.
-  function importExport(text: string, fileName: string, nameNote: (columns: string[]) => string, name: string, id?: string, setup?: { logic: WindchillLogic; projectLevel?: number }) {
+  // so that reading releases stays out of the start file. merged: the file added to the results so far (CON-279).
+  function importExport(text: string, fileName: string, nameNote: (columns: string[]) => string, name: string, id?: string, setup?: { logic: WindchillLogic; projectLevel?: number }, merged?: { columns: string[]; rows: Record<string, unknown>[]; text: string }) {
     assertCanImportWindchill()
-    const { columns, rows, wide } = parseWindchillExport(text)
+    const parsed = parseWindchillExport(text), { wide } = parsed, { columns, rows } = merged ?? parsed
     const existing = id ? views.find((entry) => entry.id === id) : undefined
     const title = name.trim() || existing?.name || fileName.replace(/\.[^.]+$/, '') || 'Windchill export'
     // A new export takes the chosen setup (Standard / ECP and its project folder, CON-87); a newer file keeps its export's.
@@ -101,7 +101,7 @@ export function useWindchill(store: PageProps['store'], git: GitStorage) {
     const next = [...views.filter((entry) => entry.id !== view.id), view]
     setWindchillRemoved(view.id, false)
     saveWindchillViews(next); setViews(next)
-    const message = `${rows.length} result${rows.length === 1 ? '' : 's'} imported from ${fileName}.${wide ? ` ${wide} row${wide === 1 ? ' has' : 's have'} more values than the header has columns: the extra values are left out. Check these rows in the file.` : ''}${nameNote(columns)}`
+    const message = `${merged?.text ?? `${rows.length} result${rows.length === 1 ? '' : 's'} imported from ${fileName}.`}${wide ? ` ${wide} row${wide === 1 ? ' has' : 's have'} more values than the header has columns: the extra values are left out. Check these rows in the file.` : ''}${nameNote(columns)}`
     saveResults(view, `file:${fileName}`, rows, message)
     // A file that is not an export throws above; the caller records that (the import form also keeps it, §8).
     recordJob(`windchill:${view.id}`, `Import Windchill export · ${shownName(view)}`, { text: message })

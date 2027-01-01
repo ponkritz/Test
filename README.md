@@ -54,7 +54,8 @@ This is the short list. The User guide has the steps, and the [technical design]
 - One page per stream: Digital Platform, Clinical Platform, Interoperability, Content / Model Releases and the Windchill streams (QV-70, STR).
 - The page Actuals: last month's time, until it is locked or marked as done (ACT-55…ACT-58).
 - Lists of people offer active people only (NAV-116).
-- A monthly reminder until each Windchill export is uploaded, with a guide of filters, steps and pictures (CON-272…CON-277).
+- A monthly reminder until each Windchill export is uploaded, with a guide of filters, steps and pictures (CON-272…CON-278).
+- A Windchill file of one month or year can be added to the documents already there (CON-279).
 - The Tool Owner can add a stream, copy one, or give a stream several sources (STR-17, STR-21, STR-42).
 - **Create Features** makes Features for the releases you tick (DPF, CNB).
 - **Tool Validations** keeps the list of tools, their validations and when each one expires (TVL).

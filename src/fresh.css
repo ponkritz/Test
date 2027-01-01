@@ -1809,4 +1809,8 @@ button.holiday-mark{cursor:pointer}button.holiday-mark:focus-visible{outline:2px
 .holiday-names{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:13px}
 .windchill-guide ol,.guide-steps{display:grid;gap:16px;padding-left:20px}
 .guide-picture{display:block;max-width:100%;height:auto;margin-top:8px;border:1px solid var(--line);border-radius:8px}
+.guide-zoom{overflow:auto;max-width:100%}
+.guide-zoom>button{display:block;max-width:100%;padding:0;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:zoom-in}
+.guide-zoom>button.large{width:200%;max-width:none;cursor:zoom-out}
+.guide-zoom>button.large>.guide-picture{width:100%}
 .guide-filter{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;margin-bottom:8px}

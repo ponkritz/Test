@@ -532,13 +532,15 @@ The detailed requirements are grouped by functional area. Each group heading nam
 | CON-269 | **The shared setup files are guarded in Git storage too** — The app shall refuse to write a shared setup file to Git without the right of its page. | T | M | UC-22 |
 | CON-270 | **A recorded change names the person** — The app shall record the work email of the signed-in person with every change of the planning data. | T | M | UC-12, UC-22 |
 | CON-271 | **Rows belong to where they were fetched from** — The app shall not use the saved rows of a connection after its organization, project or query changed. | T | M | UC-08 |
-| CON-272 | **Windchill exports in Admin** — The app shall show in Admin → Pages & reports → Reminders, for each Windchill export, whether this month's file is uploaded, the last upload, the newest document, the reminder and the guide. | T | M | UC-08 |
+| CON-272 | **Windchill exports in Admin** — The app shall show in Admin → Pages & reports → Reminders, for each Windchill export, whether this month's file is uploaded, the last upload, the newest document, the reminder, its audience and the guide. | T | M | UC-08 |
 | CON-273 | **Check of the monthly upload** — The app shall count a Windchill export as uploaded only when its file was uploaded in the current month (UTC), due until the last day (default the 7th) and overdue after it. | T | M | UC-08 |
 | CON-274 | **Monthly Windchill reminder** — The app shall show, until the file is uploaded, one pop-up at each start and a notice on every page to the people who may import Windchill exports, or to those of them chosen in Admin. | T | M | UC-08 |
 | CON-275 | **How to export** — The app shall show for each Windchill export its guide: the filters to set, up to 20 steps with pictures, and the upload. | T | M | UC-08 |
-| CON-276 | **Pictures of the guide** — The app shall let a person who may import Windchill exports add pictures from their computer or the clipboard, and save each as a new JPEG picture of at most 1,600 pixels wide in the Git data repository. | T | M | UC-08 |
+| CON-276 | **Pictures of the guide** — The app shall let a person who may import Windchill exports add pictures from their computer or the clipboard, and save each as a new JPEG picture of at most 2,560 pixels wide in the Git data repository. | T | M | UC-08 |
 | CON-277 | **Old export file** — The app shall ask before an upload when the newest document of the file is dated before last month. | T | M | UC-08 |
-| CON-108 | **Upload the latest export** — The app shall replace the data of a Windchill export with a newer file and keep its page, name and setup. | T | S | UC-08 |
+| CON-278 | **Large pictures in a guide** — The app shall show a guide in a full-size pop-up and, on a click, a picture twice as wide. | T | S | UC-08, UC-57 |
+| CON-279 | **Add a file to an export** — The app shall, when chosen, add a Windchill file to the rows of an export: a row with the same Number and revision is replaced, every other row stays. | T | M | UC-08 |
+| CON-108 | **Upload the latest export** — The app shall replace, when chosen, the data of a Windchill export with a newer file and keep its page, name and setup. | T | S | UC-08 |
 | CON-102 | **Buttons without the right are disabled** — The app shall disable each button that starts an Azure DevOps change when the person lacks the right, and show why. | T | M | UC-22 |
 
 ### 5.3 Fetching and saving Azure DevOps data (FET) — UC-03

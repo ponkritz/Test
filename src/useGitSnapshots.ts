@@ -210,7 +210,7 @@ export function useGitSnapshots({ store, isSample, config, token, writeCheck, re
     if (!views.some((view) => view.id === viewId)) { try { saveWindchillViews([...views, file.view]) } catch { /* shown for this session only */ } }
     const applied = applyWindchillSnapshots(store.state.windchillSources, [file]).applied.length > 0
     if (applied) store.update((draft) => { draft.windchillSources = applyWindchillSnapshots(draft.windchillSources, [file]).sources; return draft })
-    return { applied, fetchedAt: file.source.fetchedAt }
+    return { applied, fetchedAt: file.source.fetchedAt, source: file.source }
   }
   // GIT-61: the Windchill exports in Git whose version (blob sha) differs from the one loaded here — read, applied and
   // remembered; with none loaded yet (the read at start failed or has not run) every export is read (pullWindchill).

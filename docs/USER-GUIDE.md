@@ -677,7 +677,7 @@ So the slides start from the same numbers as **Pulse Check**, and only the story
 
 - **Export file:** a CSV file saved from Windchill; the app never writes to Windchill.
 - **Releases:** read from the Location folders, or else from the document names.
-- **Upload latest export…:** replaces the data with a newer file; the page keeps its name and setup.
+- **Upload latest export…:** adds a newer file to the data or replaces the data; the page keeps its name and setup.
 - **Shared:** the import is saved to Git, so the team sees it.
 - **Remove or Delete:** Remove this export… takes it off your app; Delete this export… removes it from Git for everyone.
 
@@ -1924,6 +1924,9 @@ A Windchill search exported to CSV becomes a Release page.
 3. Choose **Period: All months** (before ↻) to see every release, not only those of the header month.
 4. To update the page with a newer export, choose **⋯ → Upload latest export…** (or ↻) and pick the new CSV: the same page keeps its name and setup.
 
+   - **Add to the results** keeps the documents of other periods, so one year or one month per file is enough. A document with the same Number and revision is updated.
+   - **Replace results** removes all earlier rows. Use it with a full export, for example once a year, to drop documents withdrawn in Windchill.
+
 This needs the right **Import Windchill exports**. Without it the buttons are greyed out and a line says why. *CON-267*
 
 In the desktop app, the first fetch from a Windchill host asks **Allow … as your Windchill host?** Choose **Allow** only for your company's Windchill. *CON-268*
@@ -1937,8 +1940,8 @@ The import is saved to Git so the team sees it; **Load from Git** reads the team
 The app checks each month whether a new file was uploaded for each Windchill stream. *CON-272…CON-277*
 
 1. From day 1, a pop-up at the start and a notice on every page name the exports that are missing. After the last day (the 7th by default) the notice says **overdue**.
-2. Choose **How to export and upload →**. The guide shows the filters to set in Windchill and the steps with pictures.
-3. Make the export in Windchill. Then choose **Upload latest export…** and pick the CSV file.
+2. Choose **How to export and upload →**. The guide shows the filters to set in Windchill and the steps with pictures. Click a picture to enlarge it.
+3. Make the export in Windchill. Then choose **Upload latest export…**, pick the CSV file and choose **Add to the results**.
 4. The reminder disappears for everyone. If the app asks **Check the file**, the newest document is dated before last month: make sure it is the new export.
 
 You also find the guide on the export's page under **⋯ → How to export…**.
@@ -1946,7 +1949,7 @@ You also find the guide on the export's page under **⋯ → How to export…**.
 **Set it up** in **Admin → Pages & reports → Reminders**, under **Automatic reminders** (right **Import Windchill exports**):
 
 - **Edit guide…**: switch the reminder on or off, and add filters, steps and pictures. Choose a picture file, or click in a step and paste a screenshot with Ctrl+V. Then choose **Save to Git**.
-- **Edit reminder…**: the last day of the month to upload, and the people to remind. Without people, everyone who may import is reminded.
+- **Edit audience and last day…**: the people to remind, and the last day of the month to upload. Without people, everyone who may import is reminded. The column **Audience** shows who it is.
 
 Pictures are saved in the Git data repository. Everyone who can read it can see them, and a removed picture stays in its history. Cut out names and confidential data first.
 
@@ -2645,7 +2648,7 @@ A reminder is a notice for the whole team, or some roles, at the top of every pa
 4. To add a button, choose **＋ Add link** (up to 3): **A page of the app** and the page, or **A web link** (https://). Type in **Page** to find any page of the menu by its name or its group (for example "Admin"); the group is shown next to each page.
 5. To make it a task for a few people, open **Assign to people** and tick them.
 6. To repeat it, choose **Weekly**, **Monthly**, **Quarterly**, **Half-yearly** or **Yearly** in **Repeat**. Set **Repeat until**, or leave it empty. The next three start days are shown below.
-7. To show how it is done, add steps under **Guide**: **＋ Add step**, a text and a picture. Readers open it with **How to do it →**.
+7. To show how it is done, add steps under **Guide**: **＋ Add step**, a text and a picture. Readers open it with **How to do it →** and click a picture to enlarge it.
 8. Choose **Add reminder**. It is saved to Git.
 
 **Repeat a reminder**

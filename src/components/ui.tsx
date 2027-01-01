@@ -315,7 +315,7 @@ export function ConfirmHost() {
   if (!question) return null
   return <Modal key={question.id} eyebrow={question.eyebrow} title={question.title} guard={false} onClose={() => question.answer(false)}>
     <div className="confirm-body">{confirmParagraphs(question.body).map((text, index) => <p key={index}>{text.split('\n').map((line, at) => <span key={at}>{at > 0 && <br />}{line}</span>)}</p>)}</div>
-    <div className="modal-actions"><button type="button" className="ghost" onClick={() => question.answer(false)}>Cancel</button><button ref={action} type="button" className={question.danger ? 'danger-button' : 'primary'} onClick={() => question.answer(true)}>{question.action}</button></div>
+    <div className="modal-actions"><button type="button" className="ghost" onClick={() => question.answer(false)}>Cancel</button>{question.other && <button type="button" className="danger-button" onClick={() => question.answer('other')}>{question.other}</button>}<button ref={action} type="button" className={question.danger ? 'danger-button' : 'primary'} onClick={() => question.answer(true)}>{question.action}</button></div>
   </Modal>
 }
 // OND-27: a drawer — one record beside the page it belongs to, sliding in from the right (about 520 px; the full width

@@ -11,7 +11,7 @@ after(async () => { await app.stop() })
 
 const columns = ['Number', 'Name', 'State', 'Last Modified']
 const view = { id: 'wc-sit', name: 'S&S IT', entitySet: '', filters: [], columns, showInMenu: true, exportFile: 'november.csv' }
-const snapshot = JSON.stringify({ schema: 1, kind: 'windchill-view-snapshot', view, source: { viewId: view.id, name: view.name, fetchedAt: '2026-12-03T08:00:00.000Z', query: '', columns, rows: [{ Number: 'DOC-1', Name: 'Widget 1.0 Report', State: 'Released', 'Last Modified': '2026-11-20' }] } })
+const snapshot = JSON.stringify({ schema: 1, kind: 'windchill-view-snapshot', view, source: { viewId: view.id, name: view.name, fetchedAt: '2026-12-03T08:00:00.000Z', query: '', columns, rows: [{ Number: 'DOC-0', Name: 'Widget 0.9 Report', State: 'Released', 'Last Modified': '2025-06-20' }, { Number: 'DOC-1', Name: 'Widget 1.0 Report', State: 'Released', 'Last Modified': '2026-11-20' }] } })
 const open = (gh, day) => openPage(app, { git: { repo: gh, email: 'owner@example.com' }, routes: async (context) => { await context.clock.setFixedTime(new Date(`${day}T09:00:00Z`)) } })
 const files = (role = 'Tool Owner') => ({ 'access.json': cachedRoles(role), 'windchill-data/wc-sit.json': snapshot })
 const notice = (page) => page.getByRole('region', { name: 'Windchill reminder' })
@@ -40,7 +40,7 @@ test('TC-CON-186: the guide with a picture is set up in Admin; the reminder show
   await editor.getByLabel('Filter 1: value').fill('Released')
   await editor.getByRole('button', { name: '＋ Add step' }).click()
   await editor.getByRole('textbox', { name: 'Step 1' }).fill('Open the saved search and set the filters.')
-  const png = Buffer.from(await page.evaluate(() => { const canvas = document.createElement('canvas'); canvas.width = 2000; canvas.height = 400; const draw = canvas.getContext('2d'); draw.fillStyle = '#4f46e5'; draw.fillRect(0, 0, 2000, 400); return canvas.toDataURL('image/png').split(',')[1] }), 'base64')
+  const png = Buffer.from(await page.evaluate(() => { const canvas = document.createElement('canvas'); canvas.width = 3000; canvas.height = 1500; const draw = canvas.getContext('2d'); draw.fillStyle = '#4f46e5'; draw.fillRect(0, 0, 3000, 1500); draw.fillStyle = "#fff"; draw.font = "36px sans-serif"; for (let line = 1; line < 24; line++) draw.fillText("Saved search - criteria row " + line, 80, line * 60); return canvas.toDataURL('image/png').split(',')[1] }), 'base64')
   await editor.getByLabel('Picture file of step 1').setInputFiles({ name: 'search.png', mimeType: 'image/png', buffer: png })
   await editor.getByRole('img', { name: 'Step 1' }).waitFor()
   await editor.getByRole('button', { name: 'Save to Git' }).click()
@@ -50,28 +50,50 @@ test('TC-CON-186: the guide with a picture is set up in Admin; the reminder show
   assert.equal(saved.remind, true)
   assert.match(saved.steps[0].picture, /^[0-9a-f]{32}\.jpg$/)
 
+  // CON-272, CON-274: the audience is shown in the table and changed in its own pop-up.
+  await row.getByText('Everyone who may import').waitFor()
+  await panel.getByRole('button', { name: 'Edit audience and last day…' }).click()
+  const audience = page.getByRole('dialog', { name: 'Edit audience and last day' })
+  await audience.getByRole('button', { name: /^Audience/ }).waitFor()
+  await audience.getByRole('button', { name: 'Cancel' }).click()
+
   // The guide from the notice: the filters, the step and its picture read from Git.
   await notice(page).getByRole('button', { name: 'Upload Service Platform →' }).click()
   const guide = page.getByRole('dialog', { name: 'How to export Service Platform' })
   await guide.getByRole('listitem').filter({ hasText: 'State is Released' }).waitFor()
   const picture = guide.getByRole('img', { name: /^Step 1: Open the saved search/ })
   await picture.waitFor()
-  await until(() => picture.evaluate((image) => image.complete && image.naturalWidth === 1600), 'the picture, made smaller')
+  await until(() => picture.evaluate((image) => image.complete && image.naturalWidth === 2560), 'the picture, made smaller')
+  // CON-278: the guide fills the window; a click shows the picture twice as wide, another click makes it fit again.
+  const width = () => picture.evaluate((image) => Math.round(image.getBoundingClientRect().width))
+  const fit = await width()
+  assert.ok(fit > 1000, `the picture uses the window (${fit})`)
+  await picture.click()
+  await until(async () => await width() > fit * 1.9, 'the picture twice as wide')
+  if (process.env.WC_SHOT) { await page.screenshot({ path: `${process.env.WC_SHOT}/wc-zoom.png` }) }
+  await picture.click()
+  await until(async () => await width() === fit, 'the picture fits again')
   if (process.env.WC_SHOT) { await page.screenshot({ path: `${process.env.WC_SHOT}/wc-guide.png` }) }
   // CON-277: a file without a document of last month is asked about; Cancel keeps the reminder.
   const upload = guide.getByLabel('Upload the export of Service Platform')
   await upload.setInputFiles(csv('2026-11-20'))
-  const replace = page.getByRole('dialog', { name: 'Replace the results of “Service Platform”?' })
+  const replace = page.getByRole('dialog', { name: 'Upload to “Service Platform”?' })
   await replace.getByText(/Check the file: its newest document is dated .*, before last month/).waitFor()
   await replace.getByRole('button', { name: 'Cancel' }).click()
   await upload.setInputFiles(csv('2026-12-18'))
   await replace.waitFor()
   assert.doesNotMatch(await text(replace), /Check the file/)
-  await replace.getByRole('button', { name: 'Replace results' }).click()
+  if (process.env.WC_SHOT) { await page.screenshot({ path: `${process.env.WC_SHOT}/wc-add.png` }) }
+  // CON-279: the file is added; a row of an earlier period stays.
+  const before = JSON.parse(gh.read('windchill-data/wc-sit.json')).source.rows
+  await replace.getByRole('button', { name: 'Add to the results' }).click()
   await guide.waitFor({ state: 'detached' })
   await notice(page).waitFor({ state: 'detached' })
   await row.getByText('Uploaded', { exact: true }).waitFor()
   await until(() => gh.read('windchill-data/wc-sit.json').includes('DOC-2'), 'the upload saved to Git')
+  const after = JSON.parse(gh.read('windchill-data/wc-sit.json')).source.rows
+  assert.deepEqual(after.map((row) => `${row.Number} ${row['Last Modified']}`), [...before.filter((row) => !['DOC-1', 'DOC-2'].includes(row.Number)).map((row) => `${row.Number} ${row['Last Modified']}`), 'DOC-1 2026-12-18', 'DOC-2 2026-12-18'], 'CON-279')
+  assert.ok(after.length > 2, 'rows of an earlier period are kept')
   if (process.env.WC_SHOT) { await panel.screenshot({ path: `${process.env.WC_SHOT}/wc-admin.png` }) }
   assert.deepEqual(errors, [])
   await context.close()

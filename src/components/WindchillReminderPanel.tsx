@@ -38,6 +38,7 @@ export function WindchillReminderPanel({ windchill, git, people }: { windchill: 
     { id: 'uploaded', label: 'Last upload', value: (row) => row.uploaded, render: (row) => row.uploaded ? formatDate(row.uploaded) : '—' },
     { id: 'newest', label: 'Newest document', value: (row) => row.newest, render: (row) => row.newest ? <>{formatDate(row.newest)}{row.old && <small className="muted"> before last month: check the file</small>}</> : '—' },
     { id: 'remind', label: 'Reminder', value: (row) => row.on ? 'On' : 'Off' },
+    { id: 'audience', label: 'Audience', value: () => file?.people.length ? file.people.join(', ') : 'Everyone who may import' },
     { id: 'guide', label: 'Guide', value: (row) => [plural(row.guide.filters.length, 'filter'), plural(row.guide.steps.length, 'step'), plural(row.guide.steps.filter((step) => step.picture).length, 'picture')].join(' · ') },
     { id: 'actions', label: 'Actions', sortable: false, export: false, render: (row) => <div className="button-row nowrap"><button type="button" className="ghost" aria-label={`Edit the guide of ${row.name}`} disabled={Boolean(blocked)} title={blocked || undefined} onClick={() => setEditing(row.view.id)}>Edit guide…</button><button type="button" className="ghost" aria-label={`Show the guide of ${row.name}`} onClick={() => setViewing(row.view.id)}>Show</button></div> },
   ]
@@ -62,7 +63,7 @@ export function WindchillReminderPanel({ windchill, git, people }: { windchill: 
   }
   const edited = rows.find((row) => row.view.id === editing), shown = rows.find((row) => row.view.id === viewing)
   const who = !file?.people.length ? 'everyone who may import Windchill exports' : file.people.join(', ')
-  return <TablePanel className="admin-section windchill-reminder" title="Automatic reminders" count={plural(rows.length, 'export')} detail={`Windchill exports, due by day ${file?.lastDay ?? 7}, and last month’s actuals`} action={<button type="button" className="ghost" disabled={Boolean(blocked)} title={blocked || undefined} onClick={() => setTiming(true)}>Edit reminder…</button>} info={<ul><li>Each month the app checks whether a new file was uploaded for each export with a reminder.</li><li>Until then a pop-up at the start and a notice on every page remind {who}. After the last day the notice says overdue.</li><li>Everyone who writes time is reminded of last month’s actuals until they mark them as done or the month is locked.</li><li>The pictures are saved in the Git data repository: everyone who can read it can see them.</li></ul>}>
+  return <TablePanel className="admin-section windchill-reminder" title="Automatic reminders" count={plural(rows.length, 'export')} detail={`Windchill exports, due by day ${file?.lastDay ?? 7}, and last month’s actuals`} action={<button type="button" className="ghost" disabled={Boolean(blocked)} title={blocked || undefined} onClick={() => setTiming(true)}>Edit audience and last day…</button>} info={<ul><li>Each month the app checks whether a new file was uploaded for each export with a reminder.</li><li>Until then a pop-up at the start and a notice on every page remind {who}. After the last day the notice says overdue.</li><li>Everyone who writes time is reminded of last month’s actuals until they mark them as done or the month is locked.</li><li>The pictures are saved in the Git data repository: everyone who can read it can see them.</li></ul>}>
     <WriteBlocked reason={blocked} />
     <DataTable id="admin:windchill-exports" columns={columns} rows={rows} rowKey={(row) => row.view.id} exportName="Windchill exports" empty={<EmptyState title="No Windchill export is imported yet" detail="Use Import Windchill export in the menu." />} />
     {timing && file && <TimingDialog file={file} people={people} onClose={() => setTiming(false)} onSave={(lastDay, chosen) => save((held) => ({ ...held, lastDay, people: chosen }), 'the reminder')} />}
@@ -75,11 +76,11 @@ function TimingDialog({ file, people, onSave, onClose }: { file: ReminderFile; p
   const [day, setDay] = useState(String(file.lastDay)), [chosen, setChosen] = useState(file.people)
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
   const valid = isLastDay(Number(day)), names = [...new Set([...people, ...file.people])].filter((name) => !name.includes('@')).sort((a, b) => a.localeCompare(b))
-  return <Modal eyebrow={eyebrow} title="Edit the reminder" onClose={() => { if (!busy) onClose() }}>
+  return <Modal eyebrow={eyebrow} title="Edit audience and last day" onClose={() => { if (!busy) onClose() }}>
     <RequiredLegend />
     <label><span className="field-label">Last day of the month to upload<RequiredMark /></span><input type="number" required min={1} max={28} step={1} value={day} onChange={(event) => setDay(event.target.value)} /><small className="muted">1 to 28. After this day the reminder says overdue.</small></label>
-    <MultiSelect label="People to remind" people options={names.map((name) => [name, name])} value={chosen} onChange={setChosen} emptyLabel="Everyone who may import" search />
-    <p className="muted">A person is reminded only with the right Import Windchill exports.</p>
+    <MultiSelect label="Audience" people options={names.map((name) => [name, name])} value={chosen} onChange={setChosen} emptyLabel="Everyone who may import" search />
+    <p className="muted">For all Windchill exports. Nobody chosen: everyone who may import is reminded. A person is reminded only with the right Import Windchill exports.</p>
     {error && <Notice tone="error">{error}</Notice>}
     <div className="modal-actions"><WriteBlocked reason={valid ? '' : 'Enter a whole number from 1 to 28.'} /><button type="button" className="ghost" disabled={busy} onClick={onClose}>Cancel</button><button type="button" className="primary" disabled={!valid || busy} onClick={() => { setBusy(true); void onSave(Number(day), chosen).then((failure) => { setBusy(false); if (failure) setError(failure); else onClose() }) }}>{busy ? 'Saving…' : 'Save'}</button></div>
   </Modal>

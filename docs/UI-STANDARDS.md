@@ -137,7 +137,8 @@ verbs for the main action; ~9 hand-built error boxes; 154 of 174 disabled button
 - **Confirmations** use a pop-up that names what will change (like the Close pop-up), **never** `window.confirm`
   (approved 2026-12-21, UI-84): a yes / no question is the shared `askConfirm` pop-up — eyebrow, the question as
   title, what will happen, **Cancel** first and the action last, a verb with its object (`danger-button` for a
-  removal); Cancel, × and Escape do nothing, a click beside it keeps it open.
+  removal); Cancel, × and Escape do nothing, a click beside it keeps it open. With two possible actions (`askChoice`),
+  the one that removes data stands between Cancel and the main action.
 
 **Today:** no `window.confirm` calls (UI-84, `pnpm test` fails on a new one); footers use three different classes; two titles in Title Case.
 

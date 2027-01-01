@@ -87,7 +87,7 @@ export function WindchillPage({ view, windchill, git, gitNote, month, setMonth, 
   // QV-48: a small main action (↻ import a newer file, or refresh a search) and the rest in a ⋯ menu.
   const importError = (text: string) => { if (text) recordJob(`windchill:${view.id}`, `Import Windchill export · ${shown}`, { text, failed: true }) }
   async function replaceWith(text: string, fileName: string) {
-    await replaceExport(windchill, view, { text, name: fileName }, Boolean(git?.connected))
+    await replaceExport(windchill, view, { text, name: fileName }, git?.connected ? () => git.pullWindchillOne(view.id) : undefined)
   }
   const primary = view.exportFile ? <ExportFileButton label="↻" title="Import newer export" blocked={blocked} className="primary" onFile={replaceWith} onError={importError} />
     : <button type="button" className="primary" aria-label={source ? 'Refresh from Windchill' : 'Fetch from Windchill'} title={source ? 'Refresh from Windchill' : 'Fetch from Windchill'} disabled={status?.state === 'busy'} onClick={() => void windchill.fetchView(view.id)}>↻{status?.state === 'busy' ? <small>Searching…</small> : null}</button>
