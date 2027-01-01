@@ -4,6 +4,7 @@ import { isRunning, runInBackground, subscribeJobs } from '../backgroundJobs'
 import { HierarchyCreationError, addTask, addUserStory, betweenSuffix, todaysIterationPairs, ensureAbsenceStoryMonthTask, ensureMonthTask, ensureStoryMonthTask, futureIterationPairs, readAzureIterations, updateAzureTimeWritingEffort, type AzureIteration } from '../azureDevOps'
 import { azureInsights, isTimeWritingStory, timeWritingMonth } from '../azureInsights'
 import { capacityContext, capacityGap, capacityModel } from '../capacity'
+import type { CountedDay } from '../holidayCalendar'
 import { holidayEditBlock, holidayEffort, holidayHoursOf, holidaysFor, type HolidayEntry } from '../regionalHolidays'
 import { closeChosen, closeTree, monthKeyNow, type CloseRow, type closeSelection } from '../closeList'
 import { CloseItemsDialog } from '../components/CloseItemsDialog'
@@ -215,6 +216,7 @@ export function MyActivitiesPage({ azure, store, my, month, scope, assign, featu
   // everyone in its scope). Those rows are shown only: their hours are read-only, never saved, closed or counted here.
   const holidayEntries = new Map((holidays?.holidays ?? []).map((entry) => [entry.id, entry]))
   const scopeText = (scope: string) => scope === 'everyone' ? 'everyone' : `everyone in ${scope}`
+  const dayList = (days: CountedDay[]) => days.map((day) => `${formatDate(day.date)} ${day.name} (${formatHours(day.hours)} h)`).join(', ')
   const ownHolidayIds = new Set(existing.map((row) => row.task!.id))
   const sharedHolidays: Row[] = (holidays?.holidays ?? []).filter((entry) => !ownHolidayIds.has(entry.id)).flatMap((entry): Row[] => {
     const task = azure.items.find((item) => item.id === entry.id)
@@ -222,7 +224,7 @@ export function MyActivitiesPage({ azure, store, my, month, scope, assign, featu
     const { feature, story } = monthTaskLinks(azure.items, task)
     return [{ key: `holiday:${entry.id}`, title: feature?.title ?? entry.name, stream: epicOf(task)?.title ?? 'No stream', kind: 'leave', task, link: feature ?? task, ...(story ? { story } : {}), absence: { label: 'Public holiday', detail: `${entry.name} · for ${scopeText(entry.scope)}` }, holiday: String(entry.scope), holidayEntry: entry, shared: true }]
   })
-  const withHoliday = (row: Row): Row => { const entry = row.holiday && row.task ? holidayEntries.get(row.task.id) : undefined; return entry ? { ...row, holidayEntry: entry, absence: { label: 'Public holiday', detail: `${entry.name} · for ${scopeText(entry.scope)}` } } : row }
+  const withHoliday = (row: Row): Row => { const entry = row.holiday && row.task ? holidayEntries.get(row.task.id) : undefined; return entry ? { ...row, holidayEntry: entry, absence: { label: 'Public holiday', detail: `${entry.name} · for ${scopeText(entry.scope)}` } } : row.holiday && holidays?.days.concat(holidays.missed).some((day) => day.scope === row.holiday) ? { ...row, absence: { label: 'Public holiday', detail: 'Your hours come from the holiday calendar' } } : row }
   function saveHolidayHours() {
     if (!holidayEdit || !holidayCheck || holidayCheck.hours == null) return
     const entry = holidayEdit.entry, why = holidayWhy(entry)
@@ -637,7 +639,10 @@ export function MyActivitiesPage({ azure, store, my, month, scope, assign, featu
                   you" is gone, its ⚙ (SET-46), its line and its total are here. */}
               <strong className="act-absence-title">Leave and holidays</strong>{gear('holidays')}
               {leaveRows.length > 0 && <> <button type="button" className="text-button act-leave-toggle" aria-expanded={leaveOpen} onClick={() => setLeaveOpen(!leaveOpen)}>{leaveOpen ? '▾' : '▸'} Leave to add ({leaveRows.length})</button> <small>— tick only what you take in {label}</small></>}
-              {holidays && <p className="act-sub act-leave-note">{holidays.holidays.length ? <>Public holidays{holidays.region ? ` · ${holidays.region}` : ''}: {formatHours(holidays.hours)} h, added for everyone{holidays.region ? ` in ${holidays.region}` : ''} and already taken off your capacity — <strong>do not add them as leave.</strong></> : `No public holidays ${holidays.region ? `for ${holidays.region} ` : ''}in ${label}.`}</p>}
+              {holidays && <p className="act-sub act-leave-note">{holidays.holidays.length || holidays.days.length ? <>Public holidays{holidays.region ? ` · ${holidays.region}` : ''}: {formatHours(holidays.hours)} h, added for everyone{holidays.region ? ` in ${holidays.region}` : ''} and already taken off your capacity — <strong>do not add them as leave.</strong></> : `No public holidays ${holidays.region ? `for ${holidays.region} ` : ''}in ${label}.`}</p>}
+              {/* CAP-135: the days of the holiday calendar that count for this person, and those that do not. */}
+              {holidays && holidays.days.length > 0 && <p className="act-sub">From the holiday calendar: {dayList(holidays.days)}.</p>}
+              {holidays && holidays.missed.length > 0 && <p className="act-sub">Not taken off, before your first or after your last day: {dayList(holidays.missed)}.</p>}
             </td></tr>,
             ...drawn.filter((row) => absenceKeys.has(row.key) && !leaveKeys.has(row.key)).flatMap(line),
             ...(leaveOpen ? drawn.filter((row) => leaveKeys.has(row.key)).flatMap(line) : [])] : []),

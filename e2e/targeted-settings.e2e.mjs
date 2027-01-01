@@ -286,7 +286,7 @@ test('TC-SET-34: the item ⚙s of Time Writing and My Tasks [Board] open Month l
   assert.equal(await text(holidaysCard.locator('.act-absence-title')), 'Leave and holidays', 'the ⚙ adds nothing to the block’s title')
   const holidays = await openSetting(page, change(holidaysCard, 'Holidays and common activities'), 'Holidays and common activities', 'Time Writing')
   await holidays.getByRole('button', { name: '＋ Map an Epic or Feature…', exact: true }).waitFor()
-  assert.deepEqual(await holidays.locator('.page-settings-body .panel-heading h2').evaluateAll((list) => list.map((heading) => heading.childNodes[0].textContent.trim())), ['Holidays and common activities'], 'that list and nothing else')
+  assert.deepEqual(await holidays.locator('.page-settings-body .panel-heading h2').evaluateAll((list) => list.map((heading) => heading.childNodes[0].textContent.trim())), ['Holiday calendar', 'Holidays and common activities'], 'the holidays and nothing else')
   assert.equal(await holidays.getByText('Bucket rules', { exact: true }).count(), 0, 'not the Hour classification of the same Admin section')
   await closeSetting(page, holidays, 'Change Holidays and common activities')
   // Step 4: three item ⚙s and the page ⚙, last in the page actions — none named "Settings for …" inside a tile.

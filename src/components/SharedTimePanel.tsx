@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { AzureWorkItem } from '../domain'
 import { capacityModel, regions, type CapacitySettings, type SharedTimeKind, type SharedTimeRule, type SharedTimeScope } from '../capacity'
+import { calendarMonth } from '../holidayCalendar'
 import { formatHours, monthName } from '../format'
 import { Modal, Notice, Panel, Pill, RequiredLegend, RequiredMark } from './ui'
 import { askConfirm } from '../confirm'
@@ -26,7 +27,7 @@ export function SharedTimePanel({ settings, items, month, onSave }: { settings: 
   // This month's effect of every mapping (hours per person in scope and how many people), from the capacity model.
   const model = capacityModel(items, month, settings)
   const effect = new Map(model.sharedTime.map((entry) => [entry.id, entry]))
-  const automatic = model.sharedTime.filter((entry) => !rules.some((rule) => rule.id === entry.id))
+  const automatic = model.sharedTime.filter((entry) => entry.item && !rules.some((rule) => rule.id === entry.id))
 
   function add(event: React.FormEvent) {
     event.preventDefault()
@@ -65,11 +66,11 @@ export function SharedTimePanel({ settings, items, month, onSave }: { settings: 
         <td>{item ? <a href={item.url} target="_blank" rel="noreferrer">#{rule.id}</a> : `#${rule.id}`} <strong className="inline">{rule.label || item?.title || 'Not in the fetched data'}</strong>{item && <small>{item.workItemType}{rule.label ? ` · ${item.title}` : ''}</small>}</td>
         <td><Pill tone={rule.kind === 'holiday' ? 'info' : 'warning'}>{rule.kind === 'holiday' ? 'Holidays' : 'Common activity'}</Pill></td>
         <td>{scopeLabel(rule.scope)}</td>
-        <td>{now ? <>{formatHours(now.hours)}h each<small>{now.tasks} Task{now.tasks === 1 ? '' : 's'} · {now.people} {now.people === 1 ? 'person' : 'people'}</small></> : <span className="muted">No Task this month</span>}</td>
+        <td>{now ? <>{formatHours(now.hours)}h each<small>{now.tasks} Task{now.tasks === 1 ? '' : 's'} · {now.people} {now.people === 1 ? 'person' : 'people'}</small></> : <span className="muted">{rule.kind === 'holiday' && calendarMonth(settings, month).some((day) => day.scope === rule.scope) ? 'From the Holiday calendar' : 'No Task this month'}</span>}</td>
         <td><div className="button-row nowrap"><button type="button" className="ghost" onClick={() => openEditor(rule)}>Edit</button><button type="button" className="text-button" onClick={() => remove(rule)}>Remove</button></div></td>
       </tr> })}
       {automatic.map((entry) => <tr key={`auto-${entry.id}`} className="muted-row">
-        <td><a href={entry.item.url} target="_blank" rel="noreferrer">#{entry.id}</a> <strong className="inline">{entry.title}</strong><small>Found by its name under the absence Epic · map it to change it</small></td>
+        <td><a href={entry.item!.url} target="_blank" rel="noreferrer">#{entry.id}</a> <strong className="inline">{entry.title}</strong><small>Found by its name under the absence Epic · map it to change it</small></td>
         <td><Pill tone="info">Holidays</Pill></td><td>{scopeLabel(entry.scope)}</td>
         <td>{formatHours(entry.hours)}h each<small>{entry.tasks} Task{entry.tasks === 1 ? '' : 's'} · {entry.people} {entry.people === 1 ? 'person' : 'people'}</small></td><td />
       </tr>)}

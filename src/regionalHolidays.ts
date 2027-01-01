@@ -5,11 +5,14 @@
 // booking them, so a person must not add them again as their own leave. Pure: no DOM, Git or network.
 import type { AzureWorkItem } from './domain'
 import { timeWritingMonth } from './azureInsights.ts'
+import { calendarCovers, calendarDaysFor, type CountedDay } from './holidayCalendar.ts'
 import { itemIndex, parentsOf } from './itemChain.ts'
 import { holidayHours, inScope, profileOf, sharedTimeOf, type CapacitySettings, type Region, type SharedTimeScope } from './capacity.ts'
 
 export interface HolidayEntry { id: number; name: string; hours: number; scope: SharedTimeScope; url: string; holder: string; plan?: number; actual?: number }
-export interface PersonHolidays { region?: Region; holidays: HolidayEntry[]; hours: number; others: number }
+// days: the days of the holiday calendar that count for the person (CAP-132); missed: those before their first or after
+// their last day, which do not.
+export interface PersonHolidays { region?: Region; holidays: HolidayEntry[]; hours: number; others: number; days: CountedDay[]; missed: CountedDay[] }
 
 // The holiday's name: the month Task's title without its month ("December 2026 | Christmas" → "Christmas").
 export const holidayName = (title: string) => title.replace(/^\s*[A-Za-z]+ \d{4}\s*[|:\-–—_]+\s*/, '').replace(/\s*[|:\-–—_]+\s*[A-Za-z]+ \d{4}\s*$/, '').trim() || title.trim()
@@ -19,7 +22,8 @@ export const holidayName = (title: string) => title.replace(/^\s*[A-Za-z]+ \d{4}
 // the holidays for everyone apply.
 export function holidaysFor(items: readonly AzureWorkItem[], month: string, settings: CapacitySettings, names: readonly string[]): PersonHolidays {
   const index = itemIndex(items)
-  const region = names.map((name) => profileOf(name, settings)?.region).find(Boolean)
+  const profiles = names.map((name) => profileOf(name, settings))
+  const region = profiles.map((profile) => profile?.region).find(Boolean)
   const holidays: HolidayEntry[] = []
   let others = 0
   for (const task of items) {
@@ -27,12 +31,15 @@ export function holidaysFor(items: readonly AzureWorkItem[], month: string, sett
     const chain = parentsOf(task, index), rule = sharedTimeOf(task, chain, settings)
     if (rule?.kind !== 'holiday') continue
     if (!inScope(rule.scope, region)) { others += 1; continue }
+    if (calendarCovers(settings, month, rule.scope, [task.title, ...chain.map((item) => item.title), rule.label])) continue
     // CAP-11: a holiday counts its Completed Work (0 too), else its Original Estimate, else one working day.
     const hours = holidayHours(task, settings.hoursPerDay)
     holidays.push({ id: task.id, name: holidayName(task.title), hours, scope: rule.scope, url: task.url, holder: rule.label || rule.source.title, ...(task.originalEstimate != null ? { plan: task.originalEstimate } : {}), ...(task.completedWork != null ? { actual: task.completedWork } : {}) })
   }
   holidays.sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id)
-  return { ...(region ? { region } : {}), holidays, hours: holidays.reduce((sum, entry) => sum + entry.hours, 0), others }
+  const days = calendarDaysFor(settings, month, region, { joinedOn: profiles.map((profile) => profile?.joinedOn).find(Boolean) ?? (settings.defaultJoinedOn || undefined), leftOn: profiles.map((profile) => profile?.leftOn).find(Boolean) })
+  const missed = calendarDaysFor(settings, month, region, {}).filter((day) => !days.some((entry) => entry.date === day.date))
+  return { ...(region ? { region } : {}), holidays, hours: [...holidays, ...days].reduce((sum, entry) => sum + entry.hours, 0), others, days, missed }
 }
 
 // CAP-76: why the hours of a listed holiday cannot be changed by this person now, or '' when they can. A holiday

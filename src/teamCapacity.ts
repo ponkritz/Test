@@ -1,3 +1,4 @@
+import { calendarDaysFor } from './holidayCalendar.ts'
 import {
   absenceKind, actualsNotUpdatedBelowOf, planningNotCompletedBelowOf, capacityModel, defaultTeamCapacityDeductions, employedDays, inScope, isNpraTask, onePerPerson, datesKeyOf, personKey, profileKeyOf, profileOf,
   regions, resourceRoles, roleExclusion, sharedTimeOf,
@@ -124,6 +125,7 @@ export function teamCapacity({ items: source, month, settings, people = [], now 
   // CAP-74: Team Capacity follows the default calculation profile.
   const profile = defaultProfile(settings), takesDeductions = profile.minusStandardDeductions === true
   const leaveKinds = profile.treatment.absence === 'deduct' ? absenceKindsOf(profile) : [], notDeducted = new Set<string>()
+  const employed = (name: string) => { const profile = profileOf(name, settings); return { joinedOn: profile?.joinedOn ?? (settings.defaultJoinedOn || undefined), leftOn: profile?.leftOn } }
   const holidays = base.sharedTime.filter((entry) => entry.kind === 'holiday')
   const live = new Map(base.people.map((person) => [person.name, person]))
   // KB-238: a profile whose dates another spelling takes (datesKeyOf) is that person too — one row, not a second one.
@@ -155,7 +157,7 @@ export function teamCapacity({ items: source, month, settings, people = [], now 
   const roster = [...names].sort((a, b) => a.localeCompare(b)).flatMap((name) => {
     const profile = profileOf(name, settings)
     if (!name.trim() || name === 'Unassigned' || profile?.removed || roleExclusion(name, settings)) return []
-    const days = live.get(name)?.employedDays ?? employedDays(month, { joinedOn: profile?.joinedOn ?? (settings.defaultJoinedOn || undefined), leftOn: profile?.leftOn })
+    const days = live.get(name)?.employedDays ?? employedDays(month, employed(name))
     return days ? [{ name, region: profile?.region, role: profile?.role, employedDays: days, ...countedFromOf(name, settings) }] : []
   })
   // CAP-70 (KB-236): profiles with a Time tracking started or Left on that no Azure DevOps name of the fetched data finds
@@ -212,7 +214,7 @@ export function teamCapacity({ items: source, month, settings, people = [], now 
     const own = live.get(person.name)?.streams ?? []
     const streams = own.filter((stream) => keepsStream(stream.key))
     const grossHours = person.employedDays * settings.hoursPerDay
-    const holidayHours = live.get(person.name)?.absenceByKind['Public holiday'] ?? holidays.reduce((hours, rule) => hours + (inScope(rule.scope, person.region) ? rule.hours : 0), 0)
+    const holidayHours = live.get(person.name)?.absenceByKind['Public holiday'] ?? [...holidays.filter((rule) => rule.item && inScope(rule.scope, person.region)), ...calendarDaysFor(settings, month, person.region, employed(person.name))].reduce((hours, rule) => hours + rule.hours, 0)
     // CAP-65: PTO, and the other leave (sick, unplanned, other absence) of the kinds the default profile takes off.
     const leaveOf = (kind: TeamCapacityTask['kind']) => tasks.reduce((hours, task) => hours + (task.kind === kind && !notDeducted.has(task.key) ? task.completedWork ?? task.originalEstimate ?? 0 : 0), 0)
     const ptoHours = leaveOf('pto'), leaveHours = leaveOf('leave')

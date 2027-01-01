@@ -43,6 +43,8 @@ import { RetiredFilesPanel } from '../components/RetiredFiles'
 import { AzureViewsGitPanel } from '../components/AzureViewsGit'
 import { AzureConnections } from '../components/AzureConnections'
 import { AccessPanel } from '../components/AccessPanel'
+import { HolidayCalendarPanel } from '../components/HolidayCalendarPanel'
+import type { CalendarDay } from '../holidayCalendar'
 import { SharedTimePanel } from '../components/SharedTimePanel'
 import { CalculationProfilesPanel } from '../components/CalculationProfilesPanel'
 import { CapacityRolesPanel } from '../components/CapacityRolesPanel'
@@ -358,6 +360,18 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
     setCapacityMessage(`${detail}. Save to Git (bar above) so everyone gets it.`)
   }
 
+  // CAP-132: the holiday calendar, saved like the holidays and common activities.
+  function saveHolidayCalendar(holidayCalendar: CalendarDay[], detail: string) {
+    if (only?.blocked) return // SET-53: View as — a ⚙ pop-up is read only, nothing is written
+    const now = new Date().toISOString()
+    store.update((draft) => {
+      draft.capacitySettings = normalizeCapacitySettings({ ...normalizeCapacitySettings(draft.capacitySettings), holidayCalendar })
+      draft.audits.unshift({ id: crypto.randomUUID(), timestamp: now, actor: auditActor(), action: 'Update', entity: 'CapacitySettings', entityId: 'holiday-calendar', detail })
+      return draft
+    })
+    setCapacityMessage(`${detail}. Save to Git (bar above) so everyone gets it.`)
+  }
+
   // One Admin page at a time (chosen in the menu, SET-14, SET-26); a page the viewer may not see opens the Overview.
   // SET-15: My settings for everyone; an older page key opens the page it moved to.
   const tab = shownSettingsTab(requested, can)
@@ -386,6 +400,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
   // SET-47: the editors of the settings that share an Admin section with others, each on its own for a ⚙ pop-up.
   const bucketRulesPanel = <BucketRulesPanel settings={capacity} items={azure.items} month={month} canEdit={can('capacity.rules')} onSave={saveBucketRules} />
   const sharedTimePanel = <SharedTimePanel settings={capacity} items={azure.items} month={month} onSave={saveSharedTime} />
+  const holidayCalendarPanel = <HolidayCalendarPanel settings={capacity} azure={azure} onSave={saveHolidayCalendar} />
   const capacityRolesPanel = <CapacityRolesPanel settings={capacity} canEdit={can('people.capacityRoles')} blocked={can('people.capacityRoles') ? capacityRolesReason : ''} onSave={saveCapacityRoles} />
   const releaseClass = only?.setting === 'releaseClass' ? only.stream : undefined
   // The panels of each Admin page by section — shown here; a page's ⚙ pop-up shows one setting's editor of them (`only`).
@@ -452,7 +467,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
         {can('people.capacityRoles') && capacityRolesPanel}</>,
       profiles: <>{gitBar}<CalculationProfilesPanel settings={capacity} canEdit={can('capacity.settings')} onSave={saveProfiles} onSaveTerms={saveProfileTerms} onSaveStandard={saveStandardHours} /></>,
       // Hour classification: the Bucket rules (CAP-46) and the Holidays and common activities.
-      classification: <>{gitBar}{can('capacity.rules') && bucketRulesPanel}{can('capacity.time') && sharedTimePanel}</>,
+      classification: <>{gitBar}{can('capacity.rules') && bucketRulesPanel}{can('capacity.time') && <>{holidayCalendarPanel}{sharedTimePanel}</>}</>,
       // Thresholds: the Insight thresholds (CAP-47); the Overloaded / Has capacity bands stay with the capacity settings.
       thresholds: <>{gitBar}<InsightThresholdsPanel settings={capacity} canEdit={can('capacity.rules')} onSave={saveInsightThresholds} />{/* SPD-05: below the Insight thresholds. */}<ConnectionSpeedThresholdsPanel settings={capacity} onSave={saveSpeedThresholds} viewingAs={Boolean(access.viewingAs)} /></>,
       // Month locks (MON-21…MON-24).
@@ -509,7 +524,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
     if (part) return <>{readOnly(gitBar)}<CapacitySettingEditor part={part} settings={capacity} stay blocked={only.blocked} onCancel={only.onCancel} onSave={(input) => saveCapacityPart(part, input)} /></>
     if (setting.groups) return readOnly(<>{gitBar}<InsightThresholdsPanel settings={capacity} canEdit={can('capacity.rules')} onSave={saveInsightThresholds} groups={setting.groups} /></>)
     if (only.setting === 'bucketRules') return readOnly(<>{gitBar}{bucketRulesPanel}</>)
-    if (only.setting === 'sharedTime') return readOnly(<>{gitBar}{sharedTimePanel}</>)
+    if (only.setting === 'sharedTime') return readOnly(<>{gitBar}{holidayCalendarPanel}{sharedTimePanel}</>)
     if (only.setting === 'capacityRoles') return readOnly(<>{gitBar}{capacityRolesPanel}</>)
     // REC-08: a page ⚙ of Risks, Improvements or AI Initiatives — its kind's setup (in View as: blocked, read only).
     // RCF-06: a page ⚙ "Fields of …" — the kind's field editor (its manage permission; in View as read only).

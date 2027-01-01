@@ -1,0 +1,120 @@
+import test, { after, before } from 'node:test'
+import assert from 'node:assert/strict'
+import { seedState } from '../src/seed.ts'
+import { defaultCapacitySettings } from '../src/capacity.ts'
+import { navigate, openPage, startApp, text } from './helpers.mjs'
+
+// CAP-132…CAP-135 (TC-CAP-94 UAT): an Admin uploads the holiday calendar, updates the month's holiday Task after ticking
+// it, and a person who leaves on 8 January loses only the holiday of 1 January. Against a mocked dev.azure.com that
+// records every PATCH, on a fixed day (4 January 2027). Synthetic data only; every step waits for what it needs.
+let app
+before(async () => { app = await startApp() })
+after(async () => { await app.stop() })
+
+const me = 'lead@example.com', absence = defaultCapacitySettings.absenceEpicId
+const raw = (id, type, title, parent, state, who, fields = {}) => ({ id, rev: 1, fields: { 'System.TeamProject': 'Quality', 'System.WorkItemType': type, 'System.Title': title, 'System.State': state, 'System.AreaPath': 'Quality', 'System.IterationPath': 'Quality\\PI 1', ...(parent ? { 'System.Parent': parent } : {}), ...(who ? { 'System.AssignedTo': { displayName: who === me ? 'Lea Lead' : who, uniqueName: who } } : {}), ...fields } })
+const hours = (plan) => ({ 'Microsoft.VSTS.Scheduling.OriginalEstimate': plan })
+const worldOf = () => [
+  raw(100, 'Epic', 'Quality stream', undefined, 'Active'),
+  raw(200, 'Feature', 'Core platform', 100, 'Active'), raw(201, 'User Story', 'Core platform - Time Writing', 200, 'Active', me), raw(202, 'Task', 'January 2027 | Core platform', 201, 'Active', me, hours(20)),
+  raw(absence, 'Epic', 'Team Holidays and Training', undefined, 'Active'),
+  raw(300, 'Feature', 'Public Holidays - India', absence, 'Active'), raw(301, 'User Story', 'Public Holidays - India - Time Writing', 300, 'Active'),
+  raw(303, 'Task', 'January 2027 | Public holidays', 301, 'Active', undefined, hours(40)),
+]
+function fakeAzure() {
+  const world = worldOf(), patches = []
+  const route = (route) => {
+    const request = route.request(), url = new URL(request.url()), path = decodeURIComponent(url.pathname)
+    const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
+    if (path.endsWith('/_apis/work/teamsettings/teamfieldvalues')) return json({ field: { referenceName: 'System.AreaPath' }, values: [{ value: 'Quality', includeChildren: true }] })
+    if (path.endsWith('/_apis/work/backlogs/Microsoft.EpicCategory/workItems')) return json({ workItems: [{ target: { id: 100 } }, { target: { id: absence } }] })
+    if (path.endsWith('/_apis/wit/workitemsbatch')) { const ids = JSON.parse(request.postData() ?? '{}').ids ?? []; return json({ value: world.filter((item) => ids.includes(item.id)) }) }
+    if (path.endsWith('/_apis/wit/wiql')) {
+      const query = JSON.parse(request.postData() ?? '{}').query ?? ''
+      const one = /\[System\.Parent\] = (\d+)/.exec(query), many = /\[System\.Parent\] IN \(([\d,\s]+)\)/.exec(query)
+      const parents = one ? [Number(one[1])] : (many?.[1] ?? '').split(',').map(Number), after = Number(/\[System\.Id\] > (\d+)/.exec(query)?.[1] ?? 0)
+      return json({ workItems: world.filter((item) => parents.includes(item.fields['System.Parent']) && item.id > after).map((item) => ({ id: item.id })) })
+    }
+    const update = /\/_apis\/wit\/workitems\/(\d+)$/.exec(path)
+    if (update && request.method() === 'PATCH') {
+      const item = world.find((entry) => entry.id === Number(update[1])), body = JSON.parse(request.postData() ?? '[]')
+      patches.push({ id: item.id, host: url.hostname, body })
+      for (const entry of body) if (entry.path?.startsWith('/fields/')) item.fields[entry.path.slice(8)] = entry.value
+      item.rev += 1
+      return json(item)
+    }
+    const single = /\/_apis\/wit\/workitems\/(\d+)$/.exec(path)
+    if (single) return json(world.find((entry) => entry.id === Number(single[1])) ?? {}, world.some((entry) => entry.id === Number(single[1])) ? 200 : 404)
+    return json({ value: [] })
+  }
+  return { route, patches }
+}
+const data = { ...seedState, resourceProfiles: { 'Lea Lead': { listed: true, region: 'India', leftOn: '2027-01-08' } }, capacitySettings: { ...defaultCapacitySettings } }
+const cloud = { id: 'tw', url: 'https://dev.azure.com/example/Quality/_backlogs/backlog/Team%20A/Epics', token: 'x'.repeat(52), reason: 'Time Writing', role: 'time-tracking', showInMenu: true, creatorEmail: me }
+
+test('TC-CAP-94: the holiday calendar — uploaded in Admin, written to the ticked holiday Task, and a person who leaves loses only the holidays before their last day', async () => {
+  const azure = fakeAzure()
+  const { page, context, errors } = await openPage(app, { width: 1440, height: 900, roles: 'Admin', routes: async (context) => { await context.clock.setFixedTime(new Date('2027-01-04T10:00:00Z')); await context.route('https://dev.azure.com/**', azure.route) }, init: ({ list, email, data }) => {
+    localStorage.setItem('demand-planning-work-email-v1', email)
+    localStorage.setItem('demand-planning-azure-connection-profiles-v1', JSON.stringify(list))
+    if (!localStorage.getItem('demand-planning-mvp-v1')) localStorage.setItem('demand-planning-mvp-v1', JSON.stringify(data))
+  }, initArg: { list: [cloud], email: me, data } })
+  const failed = page.getByRole('dialog').filter({ hasText: 'Could not fetch from Azure DevOps' })
+  await page.addLocatorHandler(failed, () => failed.getByRole('button', { name: 'Close', exact: true }).last().click())
+  await navigate(page, 'Time Writing')
+  const note = page.locator('.act-leave-note')
+  await note.filter({ hasText: 'Public holidays · India: 40 h' }).waitFor()
+
+  await navigate(page, 'Capacity & time')
+  await page.getByRole('tablist', { name: 'Sections' }).getByRole('tab', { name: 'Hour classification' }).click()
+  const panel = page.locator('.holiday-calendar')
+  await panel.getByRole('button', { name: 'Upload calendar…' }).click()
+  const upload = page.getByRole('dialog', { name: 'Upload a calendar' })
+  const file = upload.locator('input[type="file"]')
+  const csv = (rows) => ({ name: 'calendar.csv', mimeType: 'text/csv', buffer: Buffer.from(['Date,Holiday,Region,Type', ...rows].join('\n')) })
+  await file.setInputFiles(csv(['01/02/2027,New Year,India,']))
+  await upload.getByRole('alert').filter({ hasText: 'Row 2: the date “01/02/2027” is not clear' }).waitFor()
+  assert.equal(await upload.getByRole('button', { name: 'Save calendar' }).isDisabled(), true)
+  await file.setInputFiles(csv(['2027-01-01,New Year,India,', '2027-01-15,Harvest,India,', '2027-01-25,Founders,India,', '2027-01-26,Republic Day,India,']))
+  await upload.getByText('India 2027, public holidays: 4').waitFor()
+  await upload.getByRole('button', { name: 'Save calendar' }).click()
+  await upload.waitFor({ state: 'detached' })
+  await panel.getByRole('cell', { name: 'Republic Day', exact: true }).waitFor()
+
+  // A wellness day, typed.
+  await panel.getByRole('button', { name: '＋ Add day…' }).click()
+  const add = page.getByRole('dialog', { name: 'Add a day' })
+  await add.getByLabel('Date', { exact: true }).fill('2027-02-10')
+  await add.getByLabel('Holiday', { exact: true }).fill('Team wellness')
+  await add.getByLabel('Type').selectOption('wellness')
+  await add.getByLabel('Region', { exact: true }).selectOption('India')
+  await add.getByRole('button', { name: 'Add day' }).click()
+  await panel.getByRole('cell', { name: 'Wellness day', exact: true }).waitFor()
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-admin.png`, fullPage: true })
+
+  await panel.getByRole('button', { name: 'Update holiday Tasks…' }).click()
+  const tasks = page.getByRole('dialog', { name: 'Update holiday Tasks' })
+  const button = tasks.getByRole('button', { name: /^Update Tasks/ })
+  assert.equal(await button.isDisabled(), true, 'nothing is ticked first')
+  const february = tasks.getByRole('checkbox', { name: /^Select February 2027, India/ })
+  assert.equal(await february.isDisabled(), true, 'no Task for that month')
+  await tasks.getByRole('checkbox', { name: /^Select January 2027, India/ }).check()
+  assert.match(await text(tasks.getByRole('row', { name: /January 2027/ })), /#303.*40 \/ —.*32 \/ 32.*To update/, 'the hours now and new, before the write')
+  if (process.env.SHOT) { await new Promise((done) => setTimeout(done, 600)); await page.screenshot({ path: `${process.env.SHOT}-tasks.png` }) }
+  const patched = page.waitForResponse((response) => response.request().method() === 'PATCH' && response.url().includes('/workitems/303'))
+  await button.click()
+  await patched
+  await tasks.waitFor({ state: 'detached' })
+  assert.deepEqual(azure.patches.map((entry) => [entry.id, entry.host]), [[303, 'dev.azure.com']], 'only the ticked Task is written')
+  const written = Object.fromEntries(azure.patches[0].body.filter((entry) => entry.path.startsWith('/fields/Microsoft.VSTS.Scheduling.')).map((entry) => [entry.path.slice(34), entry.value]))
+  assert.deepEqual(written, { OriginalEstimate: 32, CompletedWork: 32 })
+
+  await navigate(page, 'Time Writing')
+  await note.filter({ hasText: 'Public holidays · India: 8 h' }).waitFor()
+  const block = page.locator('tr.act-absence-head')
+  assert.match(await text(block), /From the holiday calendar: .* New Year \(8 h\)\./)
+  assert.match(await text(block), /Not taken off, before your first or after your last day: .*Harvest.*Founders.*Republic Day/)
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-tw.png` })
+  assert.deepEqual(errors, [])
+  await context.close()
+})

@@ -891,6 +891,10 @@ OVR-01 to OVR-08 are [retired](RETIRED-REQUIREMENTS.md): OV-11 to OV-14 replaced
 | CAP-129 | **Columns, tiles and lines of a visual** — The app shall let a person with the right leave out columns and tiles of a visual and set its number of lines (3 to 50). | T | M | UC-09 |
 | CAP-130 | **Another chart in place** — The app shall let a person with the right replace a visual by another chart over the same hours, and bring the first one back. | T | S | UC-09 |
 | CAP-131 | **One row for period and filters** — Team Capacity shall show the period and the filters in one row. | T | M | UC-09 |
+| CAP-132 | **Holiday calendar** — The app shall take off each person's capacity only the calendar days of their region between their first and last day. | T | M | UC-09, UC-14 |
+| CAP-133 | **Upload a holiday calendar** — The app shall read up to 1,000 days from an Excel or CSV file, and save nothing when a row is not clear. | T | M | UC-14 |
+| CAP-134 | **Holiday hours to the Tasks** — The app shall write the calendar's hours per month only to the holiday Tasks that the person ticks. | T | M | UC-14 |
+| CAP-135 | **Your holidays from the calendar** — Time Writing shall name the calendar days that come off the person's capacity, and those that do not. | T | S | UC-09 |
 | CAP-92 | **One count over a period** — A figure over several months shall be the sum of its months, and a date range shall count whole months only. | T | M | UC-09 |
 | CAP-93 | **The period said** — Team Capacity shall name the period and the days that it leaves out. | T | S | UC-09 |
 | CAP-120 | **People as a page of its own** — The app shall offer the People list as a page in the menu for each person who may edit people. | T | S | UC-14 |

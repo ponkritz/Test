@@ -2752,8 +2752,20 @@ To stop it, set **Automatic updates** to **Off** and choose **Save to Git**: not
 
 - **Capacity** — Capacity and absence (who counts in the month's capacity, and why not), one row per shared setting, and the **Capacity roles** (which team roles count).
 - **Calculation profiles** — what counts as utilized and what comes off the capacity, as a sentence you change by ticking terms.
-- **Hour classification** — the **Bucket rules** (the words and tags that make an hour Absence, Training or Other NPRA) and the **Holidays and common activities**.
+- **Hour classification** — the **Bucket rules** (the words and tags that make an hour Absence, Training or Other NPRA) the **Holiday calendar** and the **Holidays and common activities**.
 - **Thresholds** (the Insight thresholds) and **Month locks** (the last day to update each month, and locking a month early).
+
+**Holiday calendar.** The calendar holds the public holidays and wellness days of each region by date. Each person loses only the days between their first and last day, so a person who leaves on 8 January does not lose a holiday on 15 January. You need the right *Holidays and common activities*.
+
+1. Open **Admin → Capacity & time → Hour classification → Holiday calendar**.
+2. Choose **Download Excel template** and fill in the dates, or choose **＋ Add day…** for one day. Write a date as 2027-01-15 or 15 Jan 2027. Leave Hours empty for a full day.
+3. Choose **Upload calendar…**, pick the file, check the counts and choose **Save calendar**. It replaces only the days of the same year, region and type.
+4. Save to Git, so everyone gets it.
+5. To put the month totals in Azure DevOps, choose **Update holiday Tasks…**, tick the Tasks and choose **Update Tasks**. Use one holiday Task per month and region.
+
+- A month with days in the calendar uses the calendar. Any other month uses its holiday Tasks as before.
+- A wellness day on a fixed date goes in the calendar with the type **Wellness day**. When each person picks their own day, they add it as leave on Time Writing.
+- **Your holidays from the calendar:** Time Writing names the days that come off your capacity, and those that do not.
 
 **Change one capacity setting.** Each setting on **Capacity** has its own **Edit…**: **Standard deductions** (Travel, Breaks and Meetings per person per month), **Funded hours per day**, **Team Holidays and Training Epic**, **Utilization bands** and **NPRA maximum**.
 
