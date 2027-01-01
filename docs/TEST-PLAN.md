@@ -467,7 +467,7 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-NAV-50 Pages fill the width inside a border, with set margins** — Req NAV-50 — L1 `page-layout.test.mjs` ("NAV-50: the page margins default to 10 / 20 / 10 / 20 px with a border"; "NAV-50: each side is kept between 0 and 64 px; anything else falls back to its default"; "NAV-50: a saved layout is read back; a broken saved value gives the defaults"; "NAV-50: applying sets one CSS variable per side and turns the border off only when asked"); E2E `shell.e2e.mjs` ("TC-NAV-50: every page fills the width beside the menu inside a border, with the margins of Look & feel, also when the menu is folded"); browser check in the desktop app: fold the menu: the page widens. Set Left to 40: the gap grows at once.
 
-**TC-NAV-45 My page usage** — Req NAV-45 — L1 `usage-counts.test.mjs` ("NAV-45: page usage is off until turned on; nothing is counted or stored while off (TC-NAV-45)"; "NAV-45: on, each opening of a page counts; off deletes the counts; most used first (TC-NAV-45)"; "NAV-45: a tampered or broken entry is read safely (TC-NAV-45)"); E2E `shell.e2e.mjs` ("TC-NAV-45: My page usage is off by default; turned on, it counts the pages opened in this browser; off deletes the counts"); inspection: an exported JSON backup and a Git snapshot contain no usage counts.
+**TC-NAV-45 My page usage** — Req NAV-45 — L1 `usage-counts.test.mjs` ("NAV-45: page usage is on by default; off deletes the counts, stays off and counts nothing (TC-NAV-45)"; "NAV-45: each opening of a page counts; most used first; start again from zero (TC-NAV-45)"; "NAV-45: the last 45 days are kept; older days are deleted; counts of an earlier version are kept 45 days (TC-NAV-45)"; "NAV-45: a tampered or broken entry is read safely (TC-NAV-45)"); E2E `shell.e2e.mjs` ("TC-NAV-45: My page usage is on by default and counts the pages opened in this browser; off deletes the counts and stays off"); inspection: an exported JSON backup and a Git snapshot contain no usage counts.
 
 **TC-NAV-36 Background jobs** — Req NAV-36 — L1 `background-jobs.test.mjs` ("background jobs: run, report progress and the result; the same job is not started twice"; "… a failed result or a thrown error marks the job; Clear finished keeps the running ones"); browser check (QMS-0025 with a saved PAT): New Feature → Create Feature closes the form at once. The top bar shows “⟳ 1 running” with its progress, then “✓ Jobs done” with “#id … Hierarchy complete”; the menu and other pages stay usable meanwhile. Bulk actions → Create month tasks and Move run the same way, and their buttons wait while the job runs. Monthly Time Writing → Save leaves a failed Task staged. Reloading while a job runs asks first.
 
@@ -1751,7 +1751,7 @@ browser check: group the one-member Time Writing table by Type: each group row s
 
 **TC-CAP-103 Leave of everyone** — Req CAP-151 — L1 `leave-calendar.test.mjs` ("CAP-151: everyone’s leave — days per type, hours without dates apart; training and public holidays left out; capacity takes the same hours (TC-CAP-103)").
 
-**TC-CAP-104 The leave calendar** — Req CAP-144, CAP-145, CAP-146, CAP-147, CAP-148, CAP-149, CAP-150, CAP-151, CAP-152, CAP-153 — **UAT** (UC-04) — E2E `leave-calendar.e2e.mjs` ("TC-CAP-104: the leave calendar — days picked and saved to the PTO Task and a new Sick Leave Task, only one’s own; a People Manager sees everyone’s dates").
+**TC-CAP-104 The leave calendar** — Req CAP-144, CAP-145, CAP-146, CAP-147, CAP-148, CAP-149, CAP-150, CAP-151, CAP-152, CAP-153, CAP-156 — **UAT** (UC-04) — E2E `leave-calendar.e2e.mjs` ("TC-CAP-104: the leave calendar — days picked and saved to the PTO Task and a new Sick Leave Task, only one’s own; a People Manager sees everyone’s dates").
 
 - Steps:
   1. As a Team Member, open Time Writing and choose Leave Calendar. Expected: a pop-up with: your own leave; no choice of person and no view Everyone.
@@ -1762,6 +1762,10 @@ browser check: group the one-member Time Writing table by Type: each group row s
   6. As a People Manager, open Admin → Holiday and Leave Calendar and choose Everyone. Expected: the days of each person per type.
 
 **TC-CAP-105 The two calendars in Admin** — Req CAP-140, CAP-152, CAP-153, CAP-154 — L1 `leave-guard.test.mjs` ("ACT-46, ACT-47, ACT-51: the question names the count and the month and ends with its cause — another page, the month, the person, the tour — in the singular and the plural (TC-ACT-40)") ; E2E `leave-calendar.e2e.mjs` ("TC-CAP-105: the page Holiday and Leave Calendar is in Admin for a Team Member, no page of My Work; another tab asks about unsaved leave days; Time Writing keeps what is typed").
+
+**TC-CAP-106 Leave row opens the calendar** — Req CAP-153, CAP-155, CAP-157 — E2E `leave-calendar.e2e.mjs` ("TC-CAP-106: the calendar buttons stand in the Leave and holidays block; a click on a leave row opens the Leave Calendar, its hours and links do not; it can fill the window").
+
+**TC-CAP-107 Planned leave hours after the planning lock** — Req CAP-158, MON-26 — L1 `leave-calendar.test.mjs` ("CAP-158: only the save of leave days may change the estimate of an ad-hoc Task; a planned Task stays locked (TC-CAP-107)"); E2E `leave-calendar.e2e.mjs` ("TC-CAP-107: a leave Task made after the planning lock — its day removed, Original Estimate goes to 0").
 
 - Steps:
   1. Look at the menu. Expected: Holiday and Leave Calendar under Admin; no Holiday Calendar and no Leave Calendar under My Work.
@@ -7735,8 +7739,12 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CAP-150 | TC-CAP-99, TC-CAP-104 |
 | CAP-151 | TC-CAP-103, TC-CAP-104 |
 | CAP-152 | TC-CAP-104, TC-CAP-105 |
-| CAP-153 | TC-CAP-94, TC-CAP-104, TC-CAP-105 |
+| CAP-153 | TC-CAP-94, TC-CAP-104, TC-CAP-105, TC-CAP-106 |
 | CAP-154 | TC-CAP-99, TC-CAP-105 |
+| CAP-155 | TC-CAP-106 |
+| CAP-156 | TC-CAP-104 |
+| CAP-157 | TC-CAP-106 |
+| CAP-158 | TC-CAP-102, TC-CAP-107 |
 | GIT-01 | TC-GIT-01 |
 | GIT-03, GIT-04, GIT-08 | TC-GIT-02, TC-GIT-05 |
 | GIT-02…04, GIT-06, GIT-08, GIT-12 | TC-GIT-02, TC-GIT-70, TC-GIT-72 |

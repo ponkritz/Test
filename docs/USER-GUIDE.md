@@ -352,6 +352,14 @@ Ask “concept of Time Writing”, “what is Pulse Check”, “how does Tool V
 - When nothing matches, the panel says so: try the name of the page or the button, or read the User guide.
 - It searches the words of your question in the documents, in your browser. It does not understand the question as a person would, and answers only what the documents say. Nothing you type leaves your computer, and your questions are gone when you close the panel.
 
+### My page usage
+
+**My settings → My page usage** shows how often you opened each page in the last 45 days. *NAV-45*
+
+- It is on by default. Untick **Count the pages I open** to stop; this also deletes the counts.
+- Only you can see it. The counts stay in this browser.
+- **Start again from zero** clears the list.
+
 ### Theme and zoom
 
 - The theme button cycles **Auto** (follows your computer), **Light** and **Dark**. **Look & feel → Theme and zoom** sets the same.
@@ -1244,7 +1252,7 @@ The page also disappears when the actuals are locked (by default after day 4). A
 
 ### Holiday Calendar
 
-**Holiday Calendar** on **Time Writing** opens a pop-up with the public holidays and wellness days of each region. The same calendar is in **Admin → Holiday and Leave Calendar**. By default every role can change it. *CAP-132…CAP-143*
+**Holiday Calendar**, in the block **Leave and holidays** of **Time Writing**, opens a pop-up with the public holidays and wellness days of each region. The same calendar is in **Admin → Holiday and Leave Calendar**. By default every role can change it. *CAP-132…CAP-143*
 
 Each person loses only the days between their first and last day. A person who leaves on 8 January does not lose a holiday on 15 January.
 
@@ -1267,14 +1275,16 @@ Each person loses only the days between their first and last day. A person who l
 
 ### Leave Calendar
 
-**Leave Calendar** on **Time Writing** opens a pop-up with your own leave. You pick the days; the app fills in your leave Task. The same calendar is in **Admin → Holiday and Leave Calendar**. *CAP-144…CAP-152*
+**Leave Calendar**, in the block **Leave and holidays** of **Time Writing**, opens a pop-up with your own leave. A click on one of your leave rows opens it too. You pick the days; the app fills in your leave Task. The same calendar is in **Admin → Holiday and Leave Calendar**. *CAP-144…CAP-152, CAP-155*
 
 1. Go to the month with **‹** and **›**.
 2. Choose the type: **PTO** (Planned Time Off, chosen first), **Sick Leave** or **Unplanned Leave**. Choose **Full day** or **Half day**.
 3. Choose the days. Choose a day again to remove it. Weekend days and public holidays cannot be chosen.
-4. Choose **Save leave**. The app asks whether to add the hours to Actual. Choose **Save and add to Actual** when you have taken the leave, otherwise **Save planned only**.
+4. Choose **Save leave**. The app asks whether to add the hours to Actual. Choose **Save and add to Actual** when you have taken the leave, otherwise **Save planned only**. On **Time Writing** the calendar closes once the leave is saved. It stays open when a save fails. *CAP-156*
 5. Check **Jobs done**. The hours (8 h per day by default) and the dates go to your leave Task of each month. The app creates a missing Task.
 
+- **Leave added late:** when you add or remove days after the plan is closed, Original Estimate follows only on a leave Task made since then. On other leave Tasks only the actual hours follow. *CAP-158*
+- **Full screen**, left of **✕**, shows the calendar on the whole window; **Smaller window** goes back. *CAP-157*
 - **Marks in the calendar:** PTO, SICK and U (Unplanned Leave); ½ is a half day.
 - **The dates are in the description of the Task.** Everyone who can open the Task in Azure DevOps can read them, also sick days. Other text in the description stays.
 - **Hours without dates:** when your Task already has hours, the page says so. Pick the days; Save replaces the hours.

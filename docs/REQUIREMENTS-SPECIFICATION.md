@@ -331,7 +331,7 @@ The detailed requirements are grouped by functional area. Each group heading nam
 | NAV-42 | **Home** — The app shall open on Home, with a search, cards, Record buttons and a tile for each area. | T | M | UC-01 |
 | NAV-43 | **Tiles on Home** — A tile shall link to at most 6 pages of its area, only those the person may open. | T | M | UC-01 |
 | NAV-44 | **Search on Home** — The search on Home shall show only the tiles, pages and tabs that contain every typed word. | T | S | UC-01 |
-| NAV-45 | **My page usage** — The app shall count a person's page opens only when they switch it on, and only on their computer. | T | C | UC-01 |
+| NAV-45 | **My page usage** — The app shall count the pages a person opens by default, keep the last 45 days only on their computer, and stop when they switch it off. | T | C | UC-01 |
 | NAV-46 | **Classic or tile view** — The app shall let each person choose whether it opens on Home or on My dashboard. | T | S | UC-01 |
 | NAV-47 | **Person picker** — The header shall let a person choose whose work to show on Time Writing, My Tasks [Board] and Sprint check. | T | S | UC-01 |
 | NAV-48 | **Profile menu** — The profile menu shall hold the person's name, settings, view choice, View as, search, tour and help. | T | S | UC-01 |
@@ -611,7 +611,7 @@ The detailed requirements are grouped by functional area. Each group heading nam
 | MON-23 | **Period control** — Period control shall show whether plan and actuals are open, and let holders of the right change the last day or lock early with a reason. | T | M | UC-14 |
 | MON-24 | **Where the locks are kept** — The lock days, dates and reasons shall be kept in Git with the shared settings. | T | M | UC-14 |
 | MON-25 | **Month locks enforced where hours are written** — Every write of planned or actual hours shall be refused when its month is locked, whatever page it comes from. | T | M | UC-04 |
-| MON-26 | **An ad-hoc Task may get an Original Estimate at creation** — An ad-hoc Task shall take planned hours when it is created, and not afterwards. | T | M | UC-04, UC-07, UC-28, UC-32 |
+| MON-26 | **An ad-hoc Task may get an Original Estimate at creation** — An ad-hoc Task shall take planned hours when it is created, and not afterwards, except a leave Task (CAP-158). | T | M | UC-04, UC-07, UC-28, UC-32 |
 
 ### 5.6 My Tasks [Board] (ATM) — UC-06
 
@@ -924,6 +924,10 @@ OVR-01 to OVR-08 are [retired](RETIRED-REQUIREMENTS.md): OV-11 to OV-14 replaced
 | CAP-151 | **Leave of everyone** — The view Everyone shall list each person's leave days of the month per type, with their hours, read only. | T | M | UC-09 |
 | CAP-152 | **Unsaved leave days** — The app shall ask before it discards leave days that are not saved. | T | M | UC-04 |
 | CAP-153 | **Calendars on Time Writing** — Time Writing shall open the Leave Calendar and the Holiday Calendar in a pop-up each, and keep what is typed on the page. | T, I | M | UC-04, UC-14 |
+| CAP-155 | **Leave row opens the calendar** — A click on a person's own leave row on Time Writing shall open the Leave Calendar on that month. | T, I | M | UC-04 |
+| CAP-156 | **Leave Calendar closes when saved** — The Leave Calendar pop-up shall close once every leave Task is saved, and stay open with the picked days when a save fails. | T | M | UC-04 |
+| CAP-157 | **Leave Calendar on full screen** — The Leave Calendar pop-up shall switch between its normal size and the whole app window, and keep the days picked. | T, I | S | UC-04 |
+| CAP-158 | **Planned leave hours after the planning lock** — Until the actuals of the month are locked, Save shall set the planned hours of an ad-hoc leave Task to its leave days, 0 h without days. | T | M | UC-04 |
 | CAP-92 | **One count over a period** — A figure over several months shall be the sum of its months, and a date range shall count whole months only. | T | M | UC-09 |
 | CAP-93 | **The period said** — Team Capacity shall name the period and the days that it leaves out. | T | S | UC-09 |
 | CAP-120 | **People as a page of its own** — The app shall offer the People list as a page in the menu for each person who may edit people. | T | S | UC-14 |

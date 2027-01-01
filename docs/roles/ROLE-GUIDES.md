@@ -97,7 +97,7 @@ Owns the app itself: its streams, menu, releases and documents. This role can al
 | When needed | Build or change On-Demand dashboards | The dashboard's own page |
 | When needed | Set up the PI Review form and the meeting presentation | PI Review → Setup |
 | When needed | Read the requirements, known issues and release notes | Documentation → Tool Documentation |
-| When the app moves | Set the new address | Admin → App address |
+| When the app moves | Set the new address | Admin → Pages & reports → App address |
 
 ### Checklist for a new Tool Owner
 
