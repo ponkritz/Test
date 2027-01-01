@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { emptyReminder, isReminded, looksOld, mergeReminderText, newestDocument, parseReminder, pictureName, picturesOf, remindsFor, serializeReminder, uploadState } from '../src/windchillReminder.ts'
+import { pictureName } from '../src/guideSteps.ts'
+import { emptyReminder, isReminded, looksOld, mergeReminderText, newestDocument, parseReminder, picturesOf, remindsFor, serializeReminder, uploadState } from '../src/windchillReminder.ts'
 import { pagesOfFile } from '../src/gitWatch.ts'
 
 // CON-272…CON-277: the monthly Windchill reminder. Synthetic data only.

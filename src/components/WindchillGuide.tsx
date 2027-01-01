@@ -5,6 +5,7 @@ import type { GitStorage } from '../useGitStorage'
 import type { WindchillWorkspace } from '../useWindchill'
 import { labelForView } from '../streams'
 import { readExportFile } from '../windchillExport'
+import type { GuideStep } from '../guideSteps'
 import { emptyReminder, parseReminder, type ExportGuide, type ReminderFile } from '../windchillReminder'
 import { replaceExport } from '../windchillReplace'
 import type { WindchillView } from '../windchillViews'
@@ -44,7 +45,13 @@ export function GuidePicture({ name, alt, git }: { name: string; alt: string; gi
   return shown.error ? <Notice tone="warning">{shown.error}</Notice> : <img className="guide-picture" src={shown.url} alt={alt} />
 }
 
-const noGuide = 'No steps yet. Add them in Admin → Streams → Windchill exports.'
+export const GuideStepsList = ({ steps, git }: { steps: readonly GuideStep[]; git: GuideGit }) => <ol>{steps.map((step, index) => <li key={index}>{step.text && <p>{step.text}</p>}{step.picture && <GuidePicture name={step.picture} alt={`Step ${index + 1}${step.text ? `: ${step.text}` : ''}`} git={git} />}</li>)}</ol>
+// BRD-43: the guide of a reminder a person added.
+export function ReminderGuideDialog({ message, steps, git, onClose }: { message: string; steps: readonly GuideStep[]; git: GuideGit; onClose: () => void }) {
+  return <Modal wide eyebrow="REMINDER · GUIDE" title="How to do it" form={false} onClose={onClose}><p><strong>{message}</strong></p><div className="windchill-guide"><GuideStepsList steps={steps} git={git} /></div><div className="modal-actions"><button type="button" className="ghost" onClick={onClose}>Close</button></div></Modal>
+}
+
+const noGuide = 'No steps yet. Add them in Admin → Pages & reports → Reminders.'
 // CON-275: how to make one export — the filters to set in Windchill, the steps with their pictures — and the upload.
 export function WindchillGuideDialog({ view, guide, windchill, git, onClose }: { view: WindchillView; guide?: ExportGuide; windchill: WindchillWorkspace; git: GuideGit; onClose: () => void }) {
   const shown = labelForView(view.name, 'windchill'), blocked = useWriteBlock().why('windchill.import')
@@ -60,7 +67,7 @@ export function WindchillGuideDialog({ view, guide, windchill, git, onClose }: {
   return <Modal wide eyebrow="WINDCHILL · EXPORTS" title={`How to export ${shown}`} form={false} onClose={onClose}>
     <div className="windchill-guide">
       {guide?.filters.length ? <><h3>Filters in Windchill</h3><ul>{guide.filters.map((row, index) => <li key={index}><strong>{row.field}</strong> {row.condition} <strong>{row.value}</strong></li>)}</ul></> : null}
-      {guide?.steps.length ? <><h3>Steps</h3><ol>{guide.steps.map((step, index) => <li key={index}>{step.text && <p>{step.text}</p>}{step.picture && <GuidePicture name={step.picture} alt={`Step ${index + 1}${step.text ? `: ${step.text}` : ''}`} git={git} />}</li>)}</ol></> : <p className="muted">{noGuide}</p>}
+      {guide?.steps.length ? <><h3>Steps</h3><GuideStepsList steps={guide.steps} git={git} /></> : <p className="muted">{noGuide}</p>}
     </div>
     {error && <Notice tone="error">{error}</Notice>}
     <div className="modal-actions"><WriteBlocked reason={blocked} /><button type="button" className="ghost" onClick={onClose}>Close</button><FileButton label="Upload latest export…" inputLabel={`Upload the export of ${shown}`} className="primary" accept=".csv,.txt,text/csv,text/plain" disabled={Boolean(blocked)} title={blocked || undefined} onFile={(file) => void upload(file)} /></div>

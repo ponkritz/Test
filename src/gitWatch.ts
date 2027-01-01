@@ -43,7 +43,7 @@ const fileNames: [RegExp, string][] = [
   [/(^|\/)personal-views-defaults\.json$/, 'Default views'],
   [/(^|\/)personal-views\/[^/]+\.json$/, 'Your views'],
   [/(^|\/)history-hours\.json$/, 'Historical hours'],
-  [/(^|\/)broadcasts\.json$/, 'Broadcasts'],
+  [/(^|\/)broadcasts\.json$/, 'Reminders'],
   [/(^|\/)windchill-(reminder\.json$|guide\/)/, 'Windchill reminder and guide'],
   [/(^|\/)tool-validations\.json$/, 'Tool Validations master list'],
   [/(^|\/)pi-review-form\.json$/, 'PI Review form'],

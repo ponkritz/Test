@@ -31,7 +31,6 @@ export const adminSections: Record<AdminTab, AdminSection[]> = {
     // SET-71: the shared Epics and each person's own, in one table for everyone.
     { key: 'bulk', label: 'Bulk creation', scope: 'both', actions: [{ label: 'Edit bulk creation', needs: ['streams.options'] }] },
     // CON-272: the monthly reminder and the export guide.
-    { key: 'windchill', label: 'Windchill exports', scope: 'everyone', actions: [{ label: 'Edit Windchill reminder', needs: ['windchill.import'] }], needs: ['windchill.import'] },
   ],
   epics: [
     // Everyone who creates Features keeps their own version of the Feature setup here ("Use my own version").
@@ -81,8 +80,9 @@ export const adminSections: Record<AdminTab, AdminSection[]> = {
     // NAV-109: the Home cards and the pinned pages of each access role.
     { key: 'rolehome', label: 'Home & pins per role', scope: 'everyone', actions: [{ label: 'Edit Home & pins per role', needs: ['layout.defaults'] }], needs: ['layout.defaults'] },
     { key: 'pack', label: 'Monthly pack', scope: 'everyone', actions: 'catalogue', needs: ['pack.setup'] },
-    // BRD-02: the team's broadcasts — only for the holders of broadcast.manage (Tool Owner and Admin by default).
-    { key: 'broadcasts', label: 'Broadcasts', viewLabel: 'List broadcasts', scope: 'everyone', actions: [{ label: '＋ Add broadcast…', needs: ['broadcast.manage'], launch: 'broadcastDraft' }], needs: ['broadcast.manage'] },
+    // BRD-02, CON-272: the reminders — the team's own for the holders of broadcast.manage (Tool Owner and Admin by default),
+    // the automatic ones for those who may import Windchill exports.
+    { key: 'broadcasts', label: 'Reminders', viewLabel: 'List reminders', scope: 'everyone', actions: [{ label: '＋ Add reminder…', needs: ['broadcast.manage'], launch: 'broadcastDraft' }], needs: ['broadcast.manage', 'windchill.import'] },
     // MOV-02: where the app lives (it has moved) — the Tool Owner.
     { key: 'location', label: 'App address', scope: 'everyone', actions: [{ label: 'Edit app address', needs: ['pages.manage'] }], needs: ['pages.manage'] },
     // REC-08: per kind (SET-43) its On / Off — "Shared setup in Git …" (no new permission).
@@ -181,7 +181,7 @@ const moved: Record<string, { tab: SettingsTab; section?: string; follow?: true 
   // SET-28 (11 pages → 7): Stream options is part of Streams.
   options: { tab: 'connections', section: 'mapping' }, 'options:epics': { tab: 'connections', section: 'mapping' },
   // SET-70: the Release counts page is removed.
-  'options:counts': { tab: 'connections', section: 'mapping' }, 'connections:counts': { tab: 'connections', section: 'mapping' }, 'my:bulk': { tab: 'connections', section: 'bulk' }, 'options:bulk': { tab: 'connections', section: 'bulk' },
+  'options:counts': { tab: 'connections', section: 'mapping' }, 'connections:counts': { tab: 'connections', section: 'mapping' }, 'my:bulk': { tab: 'connections', section: 'bulk' }, 'connections:windchill': { tab: 'pages', section: 'broadcasts' }, 'options:bulk': { tab: 'connections', section: 'bulk' },
   // SET-42: the old section PI Review form of Feature setup opens the Review form of PI Review → Setup; the old
   // Groups of PO & Team mapping opens its Groups tab.
   'epics:pireview': { tab: 'pireview', section: 'form' },

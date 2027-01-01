@@ -77,9 +77,9 @@ This is the short list. The User guide has the steps, and the [technical design]
 
 - Export tables as CSV and charts as PDF. Publish a page as one offline HTML file (OND-90, PUB).
 
-### Broadcasts
+### Reminders
 
-- An Admin or the Tool Owner shows the team a notice, with links to pages or web pages, once or repeated every week to every year (BRD).
+- An Admin or the Tool Owner shows the team a notice, with links to pages or web pages, once or repeated every week to every year, and a guide with pictures (BRD).
 
 ### Ask the app
 

@@ -107,7 +107,7 @@ export const actions = [
   { key: 'storage.shared', group: 'Reports and sharing', label: 'Shared setup in Git, master data, audit', legacy: 'settings.manage' },
   // BRD-02 (permissions 16): add, end and remove the team's broadcasts (broadcasts.json in Git). The starting matrix: Tool
   // Owner and Admin. A file older than permissions 16 gives it as the starting matrix does to the roles it lists.
-  { key: 'broadcast.manage', group: 'Reports and sharing', label: 'Broadcasts: add, end and remove notices shown to the team', legacy: 'broadcast.manage', since: 16 },
+  { key: 'broadcast.manage', group: 'Reports and sharing', label: 'Reminders: add, end and remove reminders shown to the team', legacy: 'broadcast.manage', since: 16 },
   // CON-103 (permissions 4): the On-Demand pages' setup and their rows — a group of their own, as they are their own
   // menu area and their own data (not release data). A file older than permissions 4 gives them as the starting matrix
   // does (Tool Owner and Admin) to the roles it lists; nobody had them before (no older permission covered them).

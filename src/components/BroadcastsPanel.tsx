@@ -10,9 +10,11 @@ import { useWriteBlock } from '../useCan'
 import type { GitStorage } from '../useGitStorage'
 import { useNow } from '../useNow'
 import { DataTable, type DataColumn } from './DataTable'
+import { GuideStepsEditor, useGuideSteps } from './GuideStepsEditor'
+import { stepPictures } from '../guideSteps'
 import { MultiSelect } from './MultiSelect'
 import { SearchSelect } from './SearchSelect'
-import { Modal, Notice, Pill, RequiredLegend, RequiredMark, TablePanel, WriteBlocked, type Tone } from './ui'
+import { EmptyState, Modal, Notice, Pill, RequiredLegend, RequiredMark, TablePanel, WriteBlocked, type Tone } from './ui'
 
 // BRD-42: a repeating broadcast is listed as its current or next occurrence; next — the start day of the one after it.
 type Row = { id: string; status: BroadcastStatus; next: string } & Broadcast
@@ -42,7 +44,7 @@ export function BroadcastsPanel({ draft, clearDraft, viewingAs, git, by, people,
   const [adding, setAdding] = useState(false)
   const [asking, setAsking] = useState<{ row: Row; kind: 'end' | 'remove' } | null>(null)
   const { noteFor } = useWriteBlock()
-  const blocked = viewingAs ? 'View as is read-only. Exit View as to save.' : git.isSample ? 'Synthetic sample data is loaded: broadcasts are not saved to Git.' : !git.connected ? 'Connect Git storage (My settings → Connections) to add broadcasts.' : git.readOnly ? 'Your Git storage token can only read: ask for one that can write to add broadcasts.' : noteFor('in Git', 'broadcast.manage')
+  const blocked = viewingAs ? 'View as is read-only. Exit View as to save.' : git.isSample ? 'Synthetic sample data is loaded: reminders are not saved to Git.' : !git.connected ? 'Connect Git storage (My settings → Connections) to add reminders.' : git.readOnly ? 'Your Git storage token can only read: ask for one that can write to add reminders.' : noteFor('in Git', 'broadcast.manage')
   // A capability opens the draft. Storage availability only affects submission.
   const [loaded, setLoaded] = useState(false)
   useEffect(() => {
@@ -61,7 +63,7 @@ export function BroadcastsPanel({ draft, clearDraft, viewingAs, git, by, people,
   async function save(next: BroadcastsFile, message: string, job: string) {
     const result = await git.writeBroadcasts(serializeBroadcasts(next), message)
     setBroadcasts(parseBroadcasts(result.text))
-    recordJob(`broadcasts:${Date.now()}`, 'Broadcasts', { text: job })
+    recordJob(`broadcasts:${Date.now()}`, 'Reminders', { text: job })
   }
   const rows: Row[] = Object.entries(file.broadcasts).map(([id, entry]) => { const shown = occurrence(entry, today); return { id, status: statusOf(shown, today), next: nextStart(entry, today), ...shown } })
   const columns: DataColumn<Row>[] = [
@@ -74,36 +76,39 @@ export function BroadcastsPanel({ draft, clearDraft, viewingAs, git, by, people,
     { id: 'repeat', label: 'Repeats', value: (row) => repeatText(row), render: (row) => repeatText(row) || <span className="muted">—</span> },
     { id: 'audience', label: 'Audience', value: (row) => audienceText(row) },
     { id: 'done', label: 'Done', value: (row) => doneText(row), render: (row) => isTask(row) ? <span title={doneTitle(row)}>{doneText(row)}</span> : <span className="muted">—</span> },
+    { id: 'guide', label: 'Guide', value: (row) => row.guide ? `${row.guide.length} step${row.guide.length === 1 ? '' : 's'}` : '', render: (row) => row.guide ? `${row.guide.length} step${row.guide.length === 1 ? '' : 's'}` : <span className="muted">—</span> },
     { id: 'links', label: 'Links', value: (row) => (row.links ?? []).map(linkText).join('; '), defaultHidden: true },
     { id: 'added', label: 'Added', value: (row) => `${formatDateTime(row.at)} · ${row.by}`, render: (row) => <>{formatDateTime(row.at)} <small className="muted">· {row.by}</small></> },
     { id: 'ended', label: 'Ended by', value: (row) => row.endedBy ?? '', defaultHidden: true },
     { id: 'actions', label: 'Actions', sortable: false, export: false, render: (row) => <div className="button-row">
-      {row.status !== 'ended' && (row.status !== 'completed' || row.next) && <button type="button" className="ghost" disabled={Boolean(blocked)} title={blocked || undefined} aria-label={`End the broadcast “${short(row.message)}” now`} onClick={() => setAsking({ row, kind: 'end' })}>End now</button>}
-      <button type="button" className="text-button danger-text" disabled={Boolean(blocked)} title={blocked || undefined} aria-label={`Remove the broadcast “${short(row.message)}”`} onClick={() => setAsking({ row, kind: 'remove' })}>Remove</button>
+      {row.status !== 'ended' && (row.status !== 'completed' || row.next) && <button type="button" className="ghost" disabled={Boolean(blocked)} title={blocked || undefined} aria-label={`End the reminder “${short(row.message)}” now`} onClick={() => setAsking({ row, kind: 'end' })}>End now</button>}
+      <button type="button" className="text-button danger-text" disabled={Boolean(blocked)} title={blocked || undefined} aria-label={`Remove the reminder “${short(row.message)}”`} onClick={() => setAsking({ row, kind: 'remove' })}>Remove</button>
     </div> },
   ]
   return <>
     {error && <Notice tone="error">{broadcastsFile} was not read: {error}</Notice>}
-    <TablePanel className="admin-section broadcasts-setup" title="Broadcasts" info="A short notice at the top of every page, from its start date for the days you set (UTC), once or repeated. Up to three links. Assigned to people, it is a task: it pops up until each marks it as done."
-      count={`${rows.filter((row) => row.status !== 'ended').length} of ${rows.length} broadcasts current or scheduled`}
-      action={<button type="button" className="primary" disabled={Boolean(blocked)} title={blocked || undefined} onClick={() => setAdding(true)}>＋ Add broadcast…</button>}>
+    <TablePanel className="admin-section broadcasts-setup" title="Reminders" info="A short notice at the top of every page, from its start date for the days you set (UTC), once or repeated. Up to three links. Assigned to people, it is a task: it pops up until each marks it as done."
+      count={`${rows.filter((row) => row.status !== 'ended').length} of ${rows.length} reminders current or scheduled`}
+      action={<button type="button" className="primary" disabled={Boolean(blocked)} title={blocked || undefined} onClick={() => setAdding(true)}>＋ Add reminder…</button>}>
       <WriteBlocked reason={blocked} />
-      <DataTable id="admin-broadcasts" columns={columns} rows={rows} rowKey={(row) => row.id} exportName="Broadcasts" defaultSort={{ id: 'start', desc: true }} empty="No broadcasts yet." />
+      <DataTable id="admin-broadcasts" columns={columns} rows={rows} rowKey={(row) => row.id} exportName="Reminders" defaultSort={{ id: 'start', desc: true }} empty={<EmptyState title="No reminders yet" />} />
     </TablePanel>
-    {adding && <AddDialog linkPages={linkPages} today={today} blocked={blocked || error || (!loaded ? 'Loading broadcasts…' : '')} people={people} onClose={() => setAdding(false)} onSave={async (input) => {
-      await save(addBroadcast(broadcastsNow(), newBroadcastId(new Date()), input, by, new Date().toISOString()), `Add broadcast: ${short(input.message)}`, `Saved to Git: the broadcast “${short(input.message)}”, shown from ${formatDate(input.start)} for ${input.days} day${input.days === 1 ? '' : 's'}${input.repeat ? `, repeated ${repeats[input.repeat].label.toLowerCase()}` : ''}.`)
+    {adding && <AddDialog git={git} linkPages={linkPages} today={today} blocked={blocked || error || (!loaded ? 'Loading reminders…' : '')} people={people} onClose={() => setAdding(false)} onSave={async (input, added) => {
+      // BRD-43: the pictures first, then the file that names them.
+      if (added.length) { const store = await git.windchillGuide(); for (const bytes of added) await store.savePicture(bytes) }
+      await save(addBroadcast(broadcastsNow(), newBroadcastId(new Date()), input, by, new Date().toISOString()), `Add reminder: ${short(input.message)}`, `Saved to Git: the reminder “${short(input.message)}”, shown from ${formatDate(input.start)} for ${input.days} day${input.days === 1 ? '' : 's'}${input.repeat ? `, repeated ${repeats[input.repeat].label.toLowerCase()}` : ''}.`)
       setAdding(false)
     }} />}
     {asking && <ConfirmDialog row={asking.row} kind={asking.kind} blocked={blocked} onClose={() => setAsking(null)} onConfirm={async () => {
       const { row, kind } = asking
-      if (kind === 'end') await save(endBroadcast(broadcastsNow(), row.id, today, by), `End broadcast: ${short(row.message)}`, `Saved to Git: the broadcast “${short(row.message)}” ended; nobody sees it from now on.`)
-      else await save(removeBroadcast(broadcastsNow(), row.id), `Remove broadcast: ${short(row.message)}`, `Saved to Git: the broadcast “${short(row.message)}” removed (kept in the Git history).`)
+      if (kind === 'end') await save(endBroadcast(broadcastsNow(), row.id, today, by), `End reminder: ${short(row.message)}`, `Saved to Git: the reminder “${short(row.message)}” ended; nobody sees it from now on.`)
+      else { await save(removeBroadcast(broadcastsNow(), row.id), `Remove reminder: ${short(row.message)}`, `Saved to Git: the reminder “${short(row.message)}” removed (kept in the Git history).`); if (row.guide) await git.windchillGuide().then((store) => store.removeUnused(stepPictures([row.guide]))).catch(() => 0) }
       setAsking(null)
     }} />}
   </>
 }
 
-function AddDialog({ linkPages, today, blocked, people, onSave, onClose }: { linkPages: LinkPage[]; today: string; blocked: string; people: string[]; onSave: (input: BroadcastInput) => Promise<void>; onClose: () => void }) {
+function AddDialog({ git, linkPages, today, blocked, people, onSave, onClose }: { git: GitStorage; linkPages: LinkPage[]; today: string; blocked: string; people: string[]; onSave: (input: BroadcastInput, added: Uint8Array[]) => Promise<void>; onClose: () => void }) {
   const pageLabel = (key: string) => linkPages.find((page) => page.key === key)?.label ?? key
   // BRD-37: the Page field is the shared searchable select — every page of the menu in menu order, its menu group as the
   // option's second text (typing a group's name finds its pages).
@@ -124,15 +129,16 @@ function AddDialog({ linkPages, today, blocked, people, onSave, onClose }: { lin
   const chosenLinks = links.map((link): BroadcastLink => link.kind === 'page' ? { label: link.label.trim() || pageLabel(link.page), page: link.page } : { label: link.label.trim(), url: link.url.trim() })
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
+  const editor = useGuideSteps([], () => setFailure(''), setFailure)
   const why = blocked || (busy ? 'Saving to Git…' : '')
   async function submit() {
     const series = repeat ? { repeat, ...(until ? { until } : {}) } : {}
     const problem = broadcastProblem({ message, days: Number(days), start, ...series, people: assigned, links: chosenLinks.map((link) => link.page ? link : { url: safeUrl(link.url) ? link.url : '' }) }, today)
     if (problem || why) { setFailure(problem); return }
     setBusy(true); setFailure('')
-    try { await onSave({ message, severity, start, days: Number(days), audience: assigned.length ? [] : roles.filter((role) => audience.includes(role)), links: chosenLinks, people: assigned, ...series }) } catch (error) { setFailure(`Not saved: ${error instanceof Error ? error.message : String(error)}`); setBusy(false) }
+    try { const guide = await editor.ready(); await onSave({ guide: guide.steps, message, severity, start, days: Number(days), audience: assigned.length ? [] : roles.filter((role) => audience.includes(role)), links: chosenLinks, people: assigned, ...series }, guide.added) } catch (error) { setFailure(`Not saved: ${error instanceof Error ? error.message : String(error)}`); setBusy(false) }
   }
-  return <Modal eyebrow="SETTINGS · BROADCASTS" title="Add a broadcast" onClose={() => { if (!busy) onClose() }}>
+  return <Modal eyebrow="SETTINGS · REMINDERS" title="Add a reminder" onClose={() => { if (!busy) onClose() }}>
     <form onSubmit={(event) => { event.preventDefault(); void submit() }}>
       <RequiredLegend />
       <label><span className="field-label">Message<RequiredMark /></span><textarea required rows={3} maxLength={maxMessage} aria-describedby="broadcast-count" value={message} onChange={(event) => setMessage(event.target.value)} /><small id="broadcast-count" className={`field-count${message.length >= maxMessage ? ' at-limit' : ''}`}>{message.length} / {maxMessage}</small></label>
@@ -159,12 +165,15 @@ function AddDialog({ linkPages, today, blocked, people, onSave, onClose }: { lin
         {links.length < maxLinks && <button type="button" className="text-button" onClick={() => setLinks((list) => [...list, { kind: 'page', page: linkPages[0]?.key ?? 'home', url: '', label: '' }])}>＋ Add link</button>}
         <small>Up to {maxLinks}: a page of the app (opened here, for those whose role can open it) or a web link that starts with https:// (opened in a new tab).</small>
       </fieldset>
+      <fieldset className="plain-fieldset"><legend className="field-label">Guide</legend>
+        <GuideStepsEditor editor={editor} git={git} />
+      </fieldset>
       <MultiSelect label="Assign to people" people search options={people.filter((name) => cleanPeople([name]).length > 0).map((name) => [name, name])} value={assigned} onChange={setAssigned} emptyLabel="Nobody (by audience)" />
       <small>A task: it pops up for these people at each start until they mark it as done.</small>
       <MultiSelect label="Audience" options={roles.map((role) => [role, role])} value={assigned.length ? [] : audience} onChange={setAudience} emptyLabel={assigned.length ? 'The people assigned' : 'Everyone'} disabled={assigned.length > 0} />
       <small>{assigned.length ? 'Assigned to people: the roles are not used.' : 'No role chosen: everyone sees it.'}</small>
       {failure && <Notice tone="error">{failure}</Notice>}
-      <div className="modal-actions"><WriteBlocked reason={why} /><button type="button" className="ghost" disabled={busy} onClick={onClose}>Cancel</button><button className="primary" disabled={Boolean(why)}>Add broadcast</button></div>
+      <div className="modal-actions"><WriteBlocked reason={why} /><button type="button" className="ghost" disabled={busy} onClick={onClose}>Cancel</button><button className="primary" disabled={Boolean(why)}>Add reminder</button></div>
     </form>
   </Modal>
 }
@@ -178,10 +187,10 @@ function ConfirmDialog({ row, kind, blocked, onConfirm, onClose }: { row: Row; k
     setBusy(true); setFailure('')
     try { await onConfirm() } catch (error) { setFailure(`Not saved: ${error instanceof Error ? error.message : String(error)}`); setBusy(false) }
   }
-  return <Modal eyebrow="SETTINGS · BROADCASTS" title={kind === 'end' ? 'End this broadcast now?' : 'Remove this broadcast?'} form={false} onClose={() => { if (!busy) onClose() }}>
+  return <Modal eyebrow="SETTINGS · REMINDERS" title={kind === 'end' ? 'End this reminder now?' : 'Remove this reminder?'} form={false} onClose={() => { if (!busy) onClose() }}>
     <p><strong>{row.message}</strong></p>
     <p>{kind === 'end' ? `Nobody sees it from now on${row.repeat ? ' and it does not repeat again' : ''}. It stays in the list as ended.` : 'It is taken out of the list for everyone and nobody sees it any more. The Git history keeps it.'}</p>
     {failure && <Notice tone="error">{failure}</Notice>}
-    <div className="modal-actions"><WriteBlocked reason={why} /><button type="button" className="ghost" disabled={busy} onClick={onClose}>Cancel</button><button type="button" className="danger-button" disabled={Boolean(why)} onClick={() => void confirm()}>{kind === 'end' ? 'End broadcast' : 'Remove broadcast'}</button></div>
+    <div className="modal-actions"><WriteBlocked reason={why} /><button type="button" className="ghost" disabled={busy} onClick={onClose}>Cancel</button><button type="button" className="danger-button" disabled={Boolean(why)} onClick={() => void confirm()}>{kind === 'end' ? 'End reminder' : 'Remove reminder'}</button></div>
   </Modal>
 }

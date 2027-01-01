@@ -9,9 +9,12 @@
 // done (their own name and time in the file), and it is completed — no longer shown — once everyone assigned is done.
 // BRD-38…BRD-42: a broadcast can repeat (weekly … yearly) from its start day until an optional last day; everything else
 // works on one occurrence of it (occurrence), with a Dismiss and Done marks of its own.
+// BRD-43: the app calls them Reminders; a reminder can carry a guide (steps with pictures, guideSteps.ts). The automatic
+// reminders (Windchill exports CON-272, actuals ACT-57) are worked out by the app and not kept in this file.
 // Pure apart from the cached copy and the dismissals in localStorage (both guarded): no DOM, Git or network.
 import { cannotJoin, cannotMerge, mergeKeyed, type Merge } from './gitSaveQueue.ts'
 import { roles, type Role } from './access.ts'
+import { cleanSteps, stepPictures, type GuideStep } from './guideSteps.ts'
 
 export const broadcastsFile = 'broadcasts.json'
 export const broadcastsKind = 'broadcasts'
@@ -29,7 +32,7 @@ export interface BroadcastLink { label: string; page?: string; url?: string }
 // BRD-15, BRD-17: people — the display names it is assigned to (a task; empty or missing: by audience); done — per name
 // assigned, when they marked it done. BRD-38, BRD-41: repeat — how often, until — no repeat starts after this day;
 // doneOn — the done marks of a repeating task, per start day of the occurrence.
-export interface Broadcast { message: string; severity: Severity; start: string; days: number; audience: Role[]; by: string; at: string; ended?: string; endedBy?: string; links?: BroadcastLink[]; people?: string[]; done?: Record<string, string>; repeat?: Repeat; until?: string; doneOn?: Record<string, Record<string, string>> }
+export interface Broadcast { message: string; severity: Severity; start: string; days: number; audience: Role[]; by: string; at: string; ended?: string; endedBy?: string; links?: BroadcastLink[]; guide?: GuideStep[]; people?: string[]; done?: Record<string, string>; repeat?: Repeat; until?: string; doneOn?: Record<string, Record<string, string>> }
 export interface BroadcastsFile { schema: 1; kind: typeof broadcastsKind; broadcasts: Record<string, Broadcast> }
 export const emptyBroadcasts = (): BroadcastsFile => ({ schema: 1, kind: broadcastsKind, broadcasts: {} })
 
@@ -82,22 +85,22 @@ export function parseBroadcasts(source: string): BroadcastsFile {
   let raw: unknown
   try { raw = JSON.parse(source) } catch { throw new Error(`${broadcastsFile} is not valid JSON.`) }
   const input = record(raw), list = record(input?.broadcasts)
-  if (!input || input.schema !== 1 || input.kind !== broadcastsKind || !list) throw new Error(`${broadcastsFile} is not a broadcasts file (schema 1, kind “${broadcastsKind}”, broadcasts).`)
-  if (Object.keys(list).length > maxBroadcasts) throw new Error(`${broadcastsFile} holds more than ${maxBroadcasts} broadcasts.`)
+  if (!input || input.schema !== 1 || input.kind !== broadcastsKind || !list) throw new Error(`${broadcastsFile} is not a reminders file (schema 1, kind “${broadcastsKind}”, broadcasts).`)
+  if (Object.keys(list).length > maxBroadcasts) throw new Error(`${broadcastsFile} holds more than ${maxBroadcasts} reminders.`)
   const out: Record<string, Broadcast> = {}
   for (const [id, value] of Object.entries(list)) {
     const entry = record(value), message = cleanMessage(entry?.message), days = Number(entry?.days)
     if (!idPattern.test(id) || !entry || !message || !isDay(entry.start) || !Number.isInteger(days) || days < 1 || days > maxDays) continue
     const audience = Array.isArray(entry.audience) ? roles.filter((role) => (entry.audience as unknown[]).includes(role)) : []
     const links = Array.isArray(entry.links) ? entry.links.map(cleanLink).filter((link): link is BroadcastLink => link != null).slice(0, maxLinks) : []
-    const people = cleanPeople(entry.people)
+    const people = cleanPeople(entry.people), guide = cleanSteps(entry.guide)
     // BRD-17: a done mark only for a person it is assigned to (by name, letter case ignored), with a valid time.
     const marks = (value: unknown) => { const done: Record<string, string> = {}; for (const [name, time] of Object.entries(record(value) ?? {})) { const person = people.find((entry) => key(entry) === key(name)); if (person && typeof time === 'string' && Number.isFinite(Date.parse(time))) done[person] = isoTime(time) } return done }
     // BRD-38: a repeat that is not known, too long for its interval or with a wrong last day is left out: shown once.
     const repeat = isRepeat(entry.repeat) && days <= maxDaysFor(entry.repeat) && (entry.until == null || (isDay(entry.until) && entry.until >= entry.start)) ? entry.repeat : undefined
     const done = repeat ? {} : marks(entry.done)
     const doneOn = repeat ? Object.fromEntries(Object.entries(record(entry.doneOn) ?? {}).filter(([day]) => isDay(day)).map(([day, value]) => [day, marks(value)] as const).filter(([, value]) => Object.keys(value).length).sort(([a], [b]) => a.localeCompare(b)).slice(-maxDoneDays)) : {}
-    out[id] = { message, severity: entry.severity === 'warning' ? 'warning' : 'info', start: entry.start, days, audience, by: who(entry.by), at: isoTime(entry.at), ...(isDay(entry.ended) ? { ended: entry.ended, endedBy: who(entry.endedBy) } : {}), ...(links.length ? { links } : {}), ...(people.length ? { people } : {}), ...(Object.keys(done).length ? { done } : {}), ...(repeat ? { repeat, ...(isDay(entry.until) ? { until: entry.until } : {}) } : {}), ...(Object.keys(doneOn).length ? { doneOn } : {}) }
+    out[id] = { message, severity: entry.severity === 'warning' ? 'warning' : 'info', start: entry.start, days, audience, by: who(entry.by), at: isoTime(entry.at), ...(isDay(entry.ended) ? { ended: entry.ended, endedBy: who(entry.endedBy) } : {}), ...(links.length ? { links } : {}), ...(guide.length ? { guide } : {}), ...(people.length ? { people } : {}), ...(Object.keys(done).length ? { done } : {}), ...(repeat ? { repeat, ...(isDay(entry.until) ? { until: entry.until } : {}) } : {}), ...(Object.keys(doneOn).length ? { doneOn } : {}) }
   }
   return { schema: 1, kind: broadcastsKind, broadcasts: out }
 }
@@ -198,16 +201,16 @@ export function broadcastProblem(input: { message: string; days: number; start: 
   if (!isDay(input.start)) return 'Choose the start date.'
   if (input.start < today) return 'The start date is in the past: choose today or a later day.'
   // BRD-38: shorter than the time to the next repeat; the last day not before the first.
-  if (input.repeat && input.days > maxDaysFor(input.repeat)) return `Number of days: at most ${maxDaysFor(input.repeat)} for a ${repeats[input.repeat].label.toLowerCase()} broadcast, so it ends before it starts again.`
+  if (input.repeat && input.days > maxDaysFor(input.repeat)) return `Number of days: at most ${maxDaysFor(input.repeat)} for a ${repeats[input.repeat].label.toLowerCase()} reminder, so it ends before it starts again.`
   if (input.repeat && input.until && !isDay(input.until)) return 'Choose a valid Repeat until date, or leave it empty.'
   if (input.repeat && input.until && input.until < input.start) return 'Repeat until is before the start date.'
   return ''
 }
 export const newBroadcastId = (now: Date, random = Math.random()) => `b-${now.getTime().toString(36)}-${Math.floor(random * 1e6).toString(36)}`
-export interface BroadcastInput { message: string; severity: Severity; start: string; days: number; audience: readonly Role[]; links?: readonly BroadcastLink[]; people?: readonly string[]; repeat?: Repeat; until?: string }
+export interface BroadcastInput { message: string; severity: Severity; start: string; days: number; audience: readonly Role[]; links?: readonly BroadcastLink[]; guide?: readonly GuideStep[]; people?: readonly string[]; repeat?: Repeat; until?: string }
 export function addBroadcast(file: BroadcastsFile, id: string, input: BroadcastInput, by: string, at: string): BroadcastsFile {
-  const links = (input.links ?? []).map(cleanLink).filter((link): link is BroadcastLink => link != null).slice(0, maxLinks), people = cleanPeople(input.people ?? [])
-  return { ...file, broadcasts: { ...file.broadcasts, [id]: { message: cleanMessage(input.message), severity: input.severity, start: input.start, days: input.days, audience: people.length ? [] : roles.filter((role) => input.audience.includes(role)), by: who(by), at: isoTime(at), ...(links.length ? { links } : {}), ...(people.length ? { people } : {}), ...(input.repeat ? { repeat: input.repeat, ...(input.until ? { until: input.until } : {}) } : {}) } } }
+  const links = (input.links ?? []).map(cleanLink).filter((link): link is BroadcastLink => link != null).slice(0, maxLinks), people = cleanPeople(input.people ?? []), guide = cleanSteps(input.guide)
+  return { ...file, broadcasts: { ...file.broadcasts, [id]: { message: cleanMessage(input.message), severity: input.severity, start: input.start, days: input.days, audience: people.length ? [] : roles.filter((role) => input.audience.includes(role)), by: who(by), at: isoTime(at), ...(links.length ? { links } : {}), ...(guide.length ? { guide } : {}), ...(people.length ? { people } : {}), ...(input.repeat ? { repeat: input.repeat, ...(input.until ? { until: input.until } : {}) } : {}) } } }
 }
 // BRD-05: End now — not shown from today on; the entry stays (listed as ended). Remove takes it out of the file (Git keeps it).
 export const endBroadcast = (file: BroadcastsFile, id: string, today: string, by: string): BroadcastsFile => file.broadcasts[id] ? { ...file, broadcasts: { ...file.broadcasts, [id]: { ...file.broadcasts[id], ended: today, endedBy: who(by) } } } : file
@@ -221,6 +224,8 @@ export function markDone(file: BroadcastsFile, id: string, me: string, at: strin
   }
   return entry && person ? { ...file, broadcasts: { ...file.broadcasts, [id]: { ...entry, done: { ...entry.done, [person]: isoTime(at) } } } } : file
 }
+// BRD-43: the pictures the guides of the reminders name.
+export const broadcastPictures = (file: BroadcastsFile) => stepPictures(Object.values(file.broadcasts).map((entry) => entry.guide))
 export const removeBroadcast = (file: BroadcastsFile, id: string): BroadcastsFile => { const { [id]: _gone, ...rest } = file.broadcasts; return { ...file, broadcasts: rest } }
 
 // BRD-08: the broadcasts a person dismissed, per person (their e-mail, lower case) in this browser; kept only while the

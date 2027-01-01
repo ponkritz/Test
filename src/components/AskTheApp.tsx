@@ -59,7 +59,7 @@ export function AskTheApp({ nav, onClose, sources, currentKey, first = '' }: { f
   const hit = (entry: AskHit, key: string) => entry.concept ? <ConceptCard key={key} entry={entry} concept={entry.concept} nav={nav} go={go} onClose={onClose} /> : <PassageCard key={key} entry={entry} nav={nav} go={go} onClose={onClose} />
   return <Drawer eyebrow="HELP · DOCUMENTS OF THIS BUILD" title="Ask the app" onClose={onClose} guard={false} className="ask-drawer">
     <form className="ask-form" onSubmit={(event) => { event.preventDefault(); ask() }}>
-      <label><span className="field-label">Your question</span><input ref={input} type="text" autoFocus autoComplete="off" maxLength={300} value={question} placeholder="How do I add a broadcast?" onChange={(event) => setQuestion(event.target.value)} /></label>
+      <label><span className="field-label">Your question</span><input ref={input} type="text" autoFocus autoComplete="off" maxLength={300} value={question} placeholder="How do I add a reminder?" onChange={(event) => setQuestion(event.target.value)} /></label>
       <div className="button-row"><button type="submit" className="primary">Ask</button></div>
     </form>
     <p className="muted">Offline help · {pageMeta(nav.context.page).label}. Your questions stay on this device.</p>

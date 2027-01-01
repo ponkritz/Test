@@ -69,13 +69,13 @@ const commit = (digit, message, author) => ({ sha: sha(digit), commit: { message
 
 test('GIT-67: a change shows its app user and email, else the commit’s own author; the app’s stamps are left out of the text (TC-GIT-62)', () => {
   const rows = gitChanges([
-    commit('a', 'Broadcast added [saved 2026-12-01T09:00:00Z] [by Ana Costa <ana@example.com>]\n\nmore', { name: 'token-owner', email: 'token@example.com' }),
+    commit('a', 'Reminder added [saved 2026-12-01T09:00:00Z] [by Ana Costa <ana@example.com>]\n\nmore', { name: 'token-owner', email: 'token@example.com' }),
     commit('b', 'Edited in GitHub', { name: 'Ben Ode', email: 'ben@example.com' }),
     commit('c', 'Name only [by Ana Costa]', { name: 'token-owner', email: 'token@example.com' }),
     { sha: 'nonsense' }, null,
   ])
   assert.deepEqual(rows.map((row) => [row.text, row.owner, row.email, row.inApp]), [
-    ['Broadcast added', 'Ana Costa', 'ana@example.com', true], ['Edited in GitHub', 'Ben Ode', 'ben@example.com', false],
+    ['Reminder added', 'Ana Costa', 'ana@example.com', true], ['Edited in GitHub', 'Ben Ode', 'ben@example.com', false],
     ['Name only', 'Ana Costa', '', true],
   ], 'never the token owner’s email next to another person’s name')
   assert.equal(rows[0].date, '2026-12-01T09:00:00Z')

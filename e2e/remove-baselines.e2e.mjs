@@ -10,7 +10,7 @@ import { planningParts, splitPlanning } from '../src/planningSplit.ts'
 // Baselines removed (NAV-65, CON-159, GIT-03; TC-NAV-65, TC-CON-129, UAT): the menu, Home, the page search and Role
 // rights no longer show it; a pin, a page count and the access.json rights of it kept from an earlier version are left
 // out without an error; the baseline rules and release scopes in the Git data repository (e2e/fakeGitHub.mjs) stay as
-// they are, for older app versions (LIM-760); a broadcast link to it says the page is no longer in the app (BRD-14).
+// they are, for older app versions (LIM-760); a reminder link to it says the page is no longer in the app (BRD-14).
 // Synthetic data only; every step waits for what it needs, never for a time. REMOVE_BASELINES_SHOTS=<folder> saves the
 // screenshots (1440 px, light, scale 2).
 let app
@@ -32,7 +32,7 @@ const parts = splitPlanning(planningData({
 const planningFiles = Object.fromEntries(planningParts.map(({ part, file }) => [`setup/${file}`, parts[part]]))
 // My personal views as an earlier version saved them: Baselines pinned beside Backlog Health.
 const views = () => JSON.stringify({ schema: 1, kind: 'personal-views', sections: {}, menu: { pinned: ['baselines', 'health'], hidden: [] }, filters: {} })
-// A broadcast saved by an earlier version, with a link to Baselines.
+// A reminder saved by an earlier version, with a link to Baselines.
 const broadcasts = () => `${JSON.stringify({ schema: 1, kind: 'broadcasts', broadcasts: { 'b-baselines': { message: 'Check the release baselines before PI planning.', severity: 'info', start: new Date().toISOString().slice(0, 10), days: 30, audience: [], by: 'Tina Owner', at: '2026-01-01T08:00:00.000Z', links: [{ label: 'Baselines', page: 'baselines' }] } } }, null, 2)}\n`
 const repository = () => fakeGitHub({ files: { 'access.json': policy(), ...planningFiles, [`personal-views/${lead}.json`]: views(), 'broadcasts.json': broadcasts() } })
 const shots = process.env.REMOVE_BASELINES_SHOTS
@@ -52,7 +52,7 @@ async function open(gh) {
     localStorage.setItem('demand-planning-work-email-v1', work)
     localStorage.setItem('demand-planning-my-name-v1', 'Ana Costa')
     localStorage.setItem('demand-planning-tour-v1', 'seen')
-    // The monthly risk question is answered, so nothing holds back the broadcasts (RSK-10).
+    // The monthly risk question is answered, so nothing holds back the reminders (RSK-10).
     const now = new Date()
     localStorage.setItem('demand-planning-risk-asked-v1', JSON.stringify({ schema: 1, people: { [work]: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}` } }))
     // A page count kept from an earlier version (NAV-45).
@@ -83,7 +83,7 @@ test('TC-NAV-65: no Baselines in the menu, on Home, in the page search or Role r
   assert.deepEqual(await labels(page, 'DATA & GOVERNANCE'), ['Backlog Health', 'Documentation'])
   assert.equal(await page.locator('.sidebar nav button', { hasText: 'Baselines' }).count(), 0)
   await shoot(page, 'menu-without-baselines')
-  // An old broadcast link to Baselines does not open anything: it says the page is no longer in the app.
+  // An old reminder link to Baselines does not open anything: it says the page is no longer in the app.
   const old = page.locator('.broadcast-links .muted', { hasText: 'Baselines: this page is no longer in the app' }).first()
   await old.waitFor()
   await shoot(page, 'old-baselines-link')

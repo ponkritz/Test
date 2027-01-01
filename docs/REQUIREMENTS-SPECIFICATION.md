@@ -532,7 +532,7 @@ The detailed requirements are grouped by functional area. Each group heading nam
 | CON-269 | **The shared setup files are guarded in Git storage too** — The app shall refuse to write a shared setup file to Git without the right of its page. | T | M | UC-22 |
 | CON-270 | **A recorded change names the person** — The app shall record the work email of the signed-in person with every change of the planning data. | T | M | UC-12, UC-22 |
 | CON-271 | **Rows belong to where they were fetched from** — The app shall not use the saved rows of a connection after its organization, project or query changed. | T | M | UC-08 |
-| CON-272 | **Windchill exports in Admin** — The app shall show in Admin → Streams, for each Windchill export, whether this month's file is uploaded, the last upload, the newest document, the reminder and the guide. | T | M | UC-08 |
+| CON-272 | **Windchill exports in Admin** — The app shall show in Admin → Pages & reports → Reminders, for each Windchill export, whether this month's file is uploaded, the last upload, the newest document, the reminder and the guide. | T | M | UC-08 |
 | CON-273 | **Check of the monthly upload** — The app shall count a Windchill export as uploaded only when its file was uploaded in the current month (UTC), due until the last day (default the 7th) and overdue after it. | T | M | UC-08 |
 | CON-274 | **Monthly Windchill reminder** — The app shall show, until the file is uploaded, one pop-up at each start and a notice on every page to the people who may import Windchill exports, or to those of them chosen in Admin. | T | M | UC-08 |
 | CON-275 | **How to export** — The app shall show for each Windchill export its guide: the filters to set, up to 20 steps with pictures, and the upload. | T | M | UC-08 |
@@ -2521,27 +2521,27 @@ The options are one implementation for the Insights tab of the table pages (OND-
 | PIS-18 | **One file, the same rights** — All blocks shall stay in one file that only builders can change. | T | M | UC-56 |
 | PIS-19 | **Features closed in the PI, per person** — The Summary shall show per person the Features assigned to them that were closed within the days of the PI. | T | M | UC-56 |
 
-### 5.60 Broadcasts (BRD) — UC-57
+### 5.60 Reminders (BRD) — UC-57
 
 *Why: Admins tell the team something for a set number of days. The app has no server, so a notice reaches a person when they open the app or load from Git.*
 
 | ID | Requirement | Ver. | Pri. | Trace |
 |---|---|---|---|---|
-| BRD-01 | **Broadcast file** — The app shall keep up to 200 broadcasts in one file in Git. | T | M | UC-57 |
-| BRD-02 | **Who may broadcast** — Only a person with the right shall add, end and remove broadcasts (default Tool Owner and Admin). | T | M | UC-57 |
-| BRD-03 | **Message** — A broadcast shall be plain text of up to 300 characters, marked Info or Warning. | T | M | UC-57 |
-| BRD-04 | **Add a broadcast** — A broadcast shall have a start day, a number of days (1 to 30, default 7) and an audience. | T | M | UC-57 |
-| BRD-05 | **List of broadcasts** — Admin shall list all broadcasts with their status, and let a person end or remove one. | T | M | UC-57 |
-| BRD-06 | **When it shows** — A broadcast shall show from its start day to its last day (UTC). | T | M | UC-57 |
-| BRD-07 | **Who sees it** — A broadcast shall show to its audience only, else to everyone. | T | M | UC-57 |
-| BRD-08 | **Banner** — The app shall show up to three broadcasts on every page, and let a person dismiss each. | T | M | UC-57 |
-| BRD-09 | **How it arrives** — The app shall read the broadcasts when it opens and after each load from Git. | T | M | UC-57 |
+| BRD-01 | **Reminder file** — The app shall keep up to 200 reminders in one file in Git. | T | M | UC-57 |
+| BRD-02 | **Who may add reminders** — Only a person with the right shall add, end and remove reminders (default Tool Owner and Admin). | T | M | UC-57 |
+| BRD-03 | **Message** — A reminder shall be plain text of up to 300 characters, marked Info or Warning. | T | M | UC-57 |
+| BRD-04 | **Add a reminder** — A reminder shall have a start day, a number of days (1 to 30, default 7) and an audience. | T | M | UC-57 |
+| BRD-05 | **List of reminders** — Admin shall list all reminders with their status, and let a person end or remove one. | T | M | UC-57 |
+| BRD-06 | **When it shows** — A reminder shall show from its start day to its last day (UTC). | T | M | UC-57 |
+| BRD-07 | **Who sees it** — A reminder shall show to its audience only, else to everyone. | T | M | UC-57 |
+| BRD-08 | **Banner** — The app shall show up to three reminders on every page, and let a person dismiss each. | T | M | UC-57 |
+| BRD-09 | **How it arrives** — The app shall read the reminders when it opens and after each load from Git. | T | M | UC-57 |
 | BRD-10 | **Text only** — The app shall show a message as text only, never as a link or HTML. | T | M | UC-57 |
-| BRD-11 | **Check of the right** — The app shall check the right again when it writes a broadcast. | T | M | UC-57 |
-| BRD-12 | **No server** — Broadcasts shall need nothing but the Git data repository. | I | M | UC-57 |
-| BRD-13 | **Links** — A broadcast shall carry up to three links, to a page of the app or an https address. | T | M | UC-57 |
+| BRD-11 | **Check of the right** — The app shall check the right again when it writes a reminder. | T | M | UC-57 |
+| BRD-12 | **No server** — Reminders shall need nothing but the Git data repository. | I | M | UC-57 |
+| BRD-13 | **Links** — A reminder shall carry up to three links, to a page of the app or an https address. | T | M | UC-57 |
 | BRD-14 | **Open a link** — A link shall open its page in the app, or its address in a new tab. | T | M | UC-57 |
-| BRD-15 | **Assigned to people** — The app shall let a person assign a broadcast as a task to up to 50 people. | T | M | UC-57 |
+| BRD-15 | **Assigned to people** — The app shall let a person assign a reminder as a task to up to 50 people. | T | M | UC-57 |
 | BRD-16 | **Task pop-up** — An open task shall show as a pop-up at each start until it is done. | T | M | UC-57 |
 | BRD-17 | **Mark as done** — An assignee shall be able to mark their task as done. | T | M | UC-57 |
 | BRD-18 | **Two people at once** — The app shall keep the Done marks of two people who save at the same time. | T | M | UC-57 |
@@ -2549,11 +2549,13 @@ The options are one implementation for the Insights tab of the table pages (OND-
 | BRD-20 | **Own mark only** — An assignee shall be able to change only their own Done mark. | T | M | UC-57 |
 | BRD-21 | **Pages to link to** — A link shall be able to open every page of the menu. | T | S | UC-57 |
 | BRD-37 | **Search the pages** — The list of pages for a link shall have a search and show the group of each page. | T | S | UC-57 |
-| BRD-38 | **Repeat** — A broadcast shall repeat weekly, monthly, quarterly, half-yearly or yearly when chosen, until an optional last day. | T | M | UC-57 |
+| BRD-38 | **Repeat** — A reminder shall repeat weekly, monthly, quarterly, half-yearly or yearly when chosen, until an optional last day. | T | M | UC-57 |
 | BRD-39 | **Day of a repeat** — A repeat by month shall start on the day of the start date, or on the last day of a shorter month. | T | M | UC-57 |
-| BRD-40 | **Dismiss one repeat** — A dismissed broadcast shall show again at its next repeat. | T | M | UC-57 |
+| BRD-40 | **Dismiss one repeat** — A dismissed reminder shall show again at its next repeat. | T | M | UC-57 |
 | BRD-41 | **Done per repeat** — A repeating task shall be open again at each repeat and keep its earlier Done marks (the last 60 repeats). | T | M | UC-57 |
-| BRD-42 | **Repeats in the list** — The list of broadcasts shall show how often each one repeats and the start of its next repeat. | T | S | UC-57 |
+| BRD-42 | **Repeats in the list** — The list of reminders shall show how often each one repeats and the start of its next repeat. | T | S | UC-57 |
+| BRD-43 | **Guide of a reminder** — A reminder shall hold a guide of up to 20 steps, each with a text and a picture, that its readers can open. | T | S | UC-57 |
+| BRD-44 | **One place for reminders** — Admin shall show the team's reminders and the automatic reminders in one section. | T | S | UC-57 |
 
 ### 5.61 Who adds Insights on Risks, Improvements and AI initiatives (RIN) — UC-49
 
@@ -2599,7 +2601,7 @@ The options are one implementation for the Insights tab of the table pages (OND-
 | HLP-11 | **Offline help** — The app shall recognise common task phrases, offer the correction of one misspelled word, and ask which one is meant when a capacity question is unclear. | T | S | UC-59 |
 | HLP-12 | **Page help** — Help about the open page shall name its saving and missing-data problems without reading personal records. | T | S | UC-59 |
 | HLP-13 | **Feature discovery** — Every visible page, setting, active requirement and named change of a minor or major release shall be findable in Ask the app. | T | S | UC-59 |
-| HLP-14 | **Broadcast actions** — Ask the app shall let holders of the broadcast right list broadcasts and open a draft; saving stays a separate step with the normal checks. | T | S | UC-59 |
+| HLP-14 | **Reminder actions** — Ask the app shall let holders of the reminder right list reminders and open a draft; saving stays a separate step with the normal checks. | T | S | UC-59 |
 | HLP-15 | **Admin shortcuts** — Ask the app shall offer the Admin actions the person's rights allow, checked when shown and again when opened. | T | S | UC-59 |
 | HLP-16 | **App actions** — Ask the app shall offer the pages, tasks and record commands the person may use, and store no viewer's actions in its index. | T | S | UC-59 |
 | HLP-17 | **Concept answers** — A "what is" question shall be answered with the matching concept of the User guide, with up to four permitted **Go to** buttons. | T | S | UC-59 |

@@ -3,12 +3,12 @@
 // the planning data; the pictures are files of their own in windchill-guide/. Pure: no DOM, Git or network.
 import { cannotJoin, cannotMerge, mergeKeyed, type Merge } from './gitSaveQueue.ts'
 import { cleanPeople } from './broadcasts.ts'
+import { cleanSteps, stepPictures, type GuideStep } from './guideSteps.ts'
 import { dateColumn, parseExportDate } from './windchillReleases.ts'
 import { previousMonth } from './monthMath.ts'
 
 export const reminderFile = 'windchill-reminder.json', reminderKind = 'windchill-reminder', guideFolder = 'windchill-guide'
-export const maxSteps = 20, maxFilters = 30, maxStepText = 500, maxCell = 200, maxExports = 100, defaultLastDay = 7
-export interface GuideStep { text: string; picture?: string }
+export const maxFilters = 30, maxCell = 200, maxExports = 100, defaultLastDay = 7
 export interface GuideFilter { field: string; condition: string; value: string }
 // remind: true or false as a person set it; missing — on for the export of a stream, off for any other export.
 export interface ExportGuide { remind?: boolean; filters: GuideFilter[]; steps: GuideStep[] }
@@ -19,17 +19,13 @@ export const emptyGuide = (): ExportGuide => ({ filters: [], steps: [] })
 
 const record = (value: unknown): Record<string, unknown> | null => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null
 const text = (value: unknown, max: number) => typeof value === 'string' ? value.trim().slice(0, max) : ''
-export const isPictureName = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{32}\.jpg$/.test(value)
-// The name is the picture's SHA-256, so the same picture is stored once and a name never changes its picture.
-export const pictureName = async (bytes: Uint8Array) => `${[...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>))].map((byte) => byte.toString(16).padStart(2, '0')).join('').slice(0, 32)}.jpg`
 export const isLastDay = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 28
 const isExportId = (id: string) => /^[\w-]{1,80}$/.test(id) && id !== '__proto__'
 
 export function cleanGuide(value: unknown): ExportGuide {
   const entry = record(value) ?? {}
   const filters = (Array.isArray(entry.filters) ? entry.filters : []).map((item) => { const row = record(item) ?? {}; return { field: text(row.field, maxCell), condition: text(row.condition, maxCell), value: text(row.value, maxCell) } }).filter((row) => row.field || row.value).slice(0, maxFilters)
-  const steps = (Array.isArray(entry.steps) ? entry.steps : []).map((item): GuideStep => { const row = record(item) ?? {}; return { text: text(row.text, maxStepText), ...(isPictureName(row.picture) ? { picture: row.picture } : {}) } }).filter((row) => row.text || row.picture).slice(0, maxSteps)
-  return { ...(typeof entry.remind === 'boolean' ? { remind: entry.remind } : {}), filters, steps }
+  return { ...(typeof entry.remind === 'boolean' ? { remind: entry.remind } : {}), filters, steps: cleanSteps(entry.steps) }
 }
 // Anything that is not the file is refused as a whole; a wrong part of it is left out or takes its default.
 export function parseReminder(source: string): ReminderFile {
@@ -51,7 +47,7 @@ export const mergeReminderText: Merge = (baseText, mineText, theirsText, mineLat
   const head = mergeKeyed(base && parts(base), parts(mine), parts(theirs), mineLater) as Pick<ReminderFile, 'lastDay' | 'people'>
   try { return serializeReminder({ ...mine, ...head, exports: mergeKeyed(base?.exports ?? null, mine.exports, theirs.exports, mineLater) }) } catch (failure) { return cannotJoin(failure) }
 }
-export const picturesOf = (file: ReminderFile) => new Set(Object.values(file.exports).flatMap((guide) => guide.steps.flatMap((step) => step.picture ? [step.picture] : [])))
+export const picturesOf = (file: ReminderFile) => stepPictures(Object.values(file.exports).map((guide) => guide.steps))
 
 // CON-273: is the export of this month here? By the day (UTC) its results were last uploaded, here or by anyone in Git.
 export type UploadState = 'off' | 'uploaded' | 'due' | 'late'

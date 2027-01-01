@@ -28,7 +28,7 @@ test('TC-CON-186: the guide with a picture is set up in Admin; the reminder show
   await ask.getByRole('button', { name: 'Later' }).click()
   await notice(page).getByText('Windchill export due').waitFor()
 
-  await openSection(page, /Streams$/, 'Windchill exports')
+  await openSection(page, /Pages & reports$/, 'Reminders')
   const panel = page.locator('.windchill-reminder'), row = panel.locator('tbody tr', { hasText: 'Service Platform' })
   await row.getByText('Not uploaded').waitFor()
   await row.getByRole('button', { name: 'Edit the guide of Service Platform' }).click()
@@ -79,7 +79,7 @@ test('TC-CON-186: the guide with a picture is set up in Admin; the reminder show
   // Someone else, the same month: nothing. The next month after the last day: overdue.
   const same = await open(gh, '2027-01-20')
   await same.page.locator('.sidebar nav button', { hasText: 'Service Platform' }).first().waitFor()
-  await openSection(same.page, /Streams$/, 'Windchill exports')
+  await openSection(same.page, /Pages & reports$/, 'Reminders')
   await same.page.locator('.windchill-reminder tbody tr', { hasText: 'Service Platform' }).getByText('Uploaded', { exact: true }).waitFor()
   assert.equal(await notice(same.page).count(), 0)
   await same.context.close()

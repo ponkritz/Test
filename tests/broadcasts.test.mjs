@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { cleanLink, doneBy, doneCount, isCompleted, markDone, safeUrl } from '../src/broadcasts.ts'
+import { cleanLink, doneBy, doneCount, isCompleted, markDone, safeUrl, broadcastPictures, occurrence } from '../src/broadcasts.ts'
 import { assertCanMarkBroadcastDone, setBroadcastDoneGuard } from '../src/accessSave.ts'
 import * as lib from '../src/broadcasts.ts'
 import { addBroadcast, addDays, broadcastProblem, cleanMessage, dismissedFor, dismissFor, emptyBroadcasts, endBroadcast, endOf, mergeBroadcastsText, parseBroadcasts, removeBroadcast, serializeBroadcasts, shownBroadcasts, statusOf, visibleTo } from '../src/broadcasts.ts'
@@ -27,7 +27,7 @@ test('BRD-06: shown from the start day for the number of days — start ≤ toda
   assert.equal(statusOf(ended, '2026-12-18'), 'ended')
   assert.equal(ended.endedBy, 'Ada Admin')
   const early = endBroadcast(one({ start: '2026-12-24' }), 'b-1', '2026-12-17', 'Ada').broadcasts['b-1']
-  assert.equal(statusOf(early, '2026-12-17'), 'ended', 'a scheduled broadcast ended before it starts')
+  assert.equal(statusOf(early, '2026-12-17'), 'ended', 'a scheduled reminder ended before it starts')
   assert.equal(statusOf(early, '2026-12-25'), 'ended')
   assert.deepEqual(removeBroadcast(one(), 'b-1').broadcasts, {})
 })
@@ -47,14 +47,14 @@ test('BRD-07, BRD-08: the audience, newest first, and the dismissals per person 
   assert.deepEqual(dismissedFor('ANA@example.com'), ['b-1'], 'per person, whatever the case of the e-mail')
   assert.deepEqual(dismissedFor('ben@example.com'), [], 'another person still sees it')
   assert.deepEqual(shownBroadcasts(file, '2026-12-18', ['Team Member'], dismissedFor('ana@example.com')), [], 'stays hidden on the next days')
-  assert.deepEqual(dismissFor('ana@example.com', 'b-3', ['b-3']), ['b-3'], 'a broadcast no longer in the file is forgotten')
+  assert.deepEqual(dismissFor('ana@example.com', 'b-3', ['b-3']), ['b-3'], 'a reminder no longer in the file is forgotten')
   globalThis.localStorage = { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('blocked') } }
   assert.deepEqual(dismissedFor('ana@example.com'), [], 'storage blocked: nothing remembered, no error')
   dismissFor('ana@example.com', 'b-1', ['b-1'])
   delete globalThis.localStorage
 })
 
-test('BRD-03, BRD-04: validation of a new broadcast — message required, at most 300 characters, 1 to 30 days, start today or later (TC-BRD-03)', () => {
+test('BRD-03, BRD-04: validation of a new reminder — message required, at most 300 characters, 1 to 30 days, start today or later (TC-BRD-03)', () => {
   const today = '2026-12-17'
   assert.equal(broadcastProblem({ message: 'Hello', days: 7, start: today }, today), '')
   assert.match(broadcastProblem({ message: '   ', days: 7, start: today }, today), /Type the message/)
@@ -66,11 +66,11 @@ test('BRD-03, BRD-04: validation of a new broadcast — message required, at mos
   assert.match(broadcastProblem({ message: 'x', days: 1, start: '2026-02-30' }, today), /start date/)
 })
 
-test('BRD-09, BRD-10: broadcasts.json — read strictly, texts cleaned and cut, no e-mail kept, merged by broadcast (TC-BRD-04)', () => {
+test('BRD-09, BRD-10: broadcasts.json — read strictly, texts cleaned and cut, no e-mail kept, merged by reminder (TC-BRD-04)', () => {
   const text = serializeBroadcasts(one())
   assert.deepEqual(parseBroadcasts(text), one())
   assert.throws(() => parseBroadcasts('{'), /not valid JSON/)
-  assert.throws(() => parseBroadcasts(JSON.stringify({ schema: 2, kind: 'broadcasts', broadcasts: {} })), /not a broadcasts file/)
+  assert.throws(() => parseBroadcasts(JSON.stringify({ schema: 2, kind: 'broadcasts', broadcasts: {} })), /not a reminders file/)
   const hostile = '<img src=x onerror="alert(1)">\u0000\u001b[31m' + 'y'.repeat(400)
   const read = parseBroadcasts(JSON.stringify({ schema: 1, kind: 'broadcasts', broadcasts: {
     'b-ok': { message: hostile, severity: 'danger', start: '2026-12-17', days: 3, audience: ['Admin', 'Hacker'], by: 'eve@example.com', at: 'x' },
@@ -97,10 +97,10 @@ test('BRD-09, BRD-10: broadcasts.json — read strictly, texts cleaned and cut, 
   let full = emptyBroadcasts()
   for (let n = 0; n < 199; n += 1) full = addBroadcast(full, `b-${n}`, input(), 'Ada', at)
   const fromMine = serializeBroadcasts(addBroadcast(full, 'b-y', input(), 'Ada', at)), fromTheirs = serializeBroadcasts(addBroadcast(full, 'b-x', input(), 'Tina', at))
-  assert.throws(() => mergeBroadcastsText(serializeBroadcasts(full), fromMine, fromTheirs, true), /do not fit together.*more than 200 broadcasts.*Your change is kept here/, 'GIT-73: a merge over 200 broadcasts is refused, neither side dropped')
+  assert.throws(() => mergeBroadcastsText(serializeBroadcasts(full), fromMine, fromTheirs, true), /do not fit together.*more than 200 reminders.*Your change is kept here/, 'GIT-73: a merge over 200 reminders is refused, neither side dropped')
 })
 
-test('BRD-02, BRD-11: “Broadcasts” is permissions 16 — Tool Owner and Admin by default and for an older access.json; the write guard; Admin → Pages & reports → Broadcasts (TC-BRD-05)', () => {
+test('BRD-02, BRD-11: “Reminders” is permissions 16 — Tool Owner and Admin by default and for an older access.json; the write guard; Admin → Pages & reports → Reminders (TC-BRD-05)', () => {
   const starting = defaultPolicy()
   const holders = Object.entries(starting.roles).filter(([, rights]) => rights.actions.includes('broadcast.manage')).map(([role]) => role)
   assert.deepEqual(holders, ['Tool Owner', 'Admin'])
@@ -113,12 +113,12 @@ test('BRD-02, BRD-11: “Broadcasts” is permissions 16 — Tool Owner and Admi
   assert.ok(!rightsFor(read, 'tm@example.com').actions.has('broadcast.manage') && !rightsFor(read, 'sm@example.com').actions.has('broadcast.manage'), 'nobody else')
   assert.match(serializeAccess(read), /"permissions": 19/)
   setBroadcastsGuard(false)
-  assert.throws(() => assertCanManageBroadcasts(), /Not saved: only people with “Broadcasts/)
+  assert.throws(() => assertCanManageBroadcasts(), /Not saved: only people with “Reminders/)
   setBroadcastsGuard(true)
   assert.doesNotThrow(() => assertCanManageBroadcasts())
   setBroadcastsGuard(false)
-  assert.deepEqual(adminSections.pages.find((section) => section.key === 'broadcasts').needs, ['broadcast.manage'])
-  assert.ok(!sectionsFor('pages', (action) => action !== 'broadcast.manage').some((section) => section.key === 'broadcasts'), 'not shown without the right')
+  assert.deepEqual(adminSections.pages.find((section) => section.key === 'broadcasts').needs, ['broadcast.manage', 'windchill.import'])
+  assert.ok(!sectionsFor('pages', (action) => action !== 'broadcast.manage' && action !== 'windchill.import').some((section) => section.key === 'broadcasts'), 'not shown without the right')
   assert.deepEqual(pagesOfFile('data/broadcasts.json', 'data/planning-data.json').pages, ['admin:pages'], 'no notice on every page for a newer file')
 })
 
@@ -154,7 +154,7 @@ test('BRD-15, BRD-16: assigned to people — only they see it (by name, letter c
   assert.deepEqual(shownBroadcasts(file, '2026-12-17', [], ['b-t'], 'Ana Costa').map((entry) => entry.id), ['b-t'], 'a task is not hidden by Dismiss')
   assert.deepEqual(shownBroadcasts(file, '2026-12-17', ['Admin'], [], 'Chen Wei'), [])
   assert.deepEqual(parseBroadcasts(serializeBroadcasts(file)), file, 'round trip')
-  // Never a task turned into a broadcast for everyone: a person with only an e-mail address is refused, not left out.
+  // Never a task turned into a reminder for everyone: a person with only an e-mail address is refused, not left out.
   assert.match(broadcastProblem({ message: 'x', days: 3, start: '2026-12-17', people: ['Ana Costa', 'eve@example.com'] }, '2026-12-17'), /eve@example\.com has no display name/)
   assert.equal(broadcastProblem({ message: 'x', days: 3, start: '2026-12-17', people: ['Ana Costa', 'Ben Okafor <ben@example.com>'] }, '2026-12-17'), '')
   const named = addBroadcast(emptyBroadcasts(), 'b-n', input({ people: ['Ben Okafor <ben@example.com>'] }), 'Tina', at).broadcasts['b-n']
@@ -239,7 +239,7 @@ const series = (extra = {}) => ({ message: 'Enter your planned hours.', severity
 const inFile = (entry) => ({ schema: 1, kind: 'broadcasts', broadcasts: { 'b-1': entry } })
 const shownOn = (entry, day) => lib.shownBroadcasts(inFile(entry), day, [], [], 'Ana Costa').length === 1
 
-test('BRD-38, BRD-39: a broadcast repeats weekly to yearly from its start day, month ends and leap years included (TC-BRD-26)', () => {
+test('BRD-38, BRD-39: a reminder repeats weekly to yearly from its start day, month ends and leap years included (TC-BRD-26)', () => {
   const starts = (start, repeat, count) => Array.from({ length: count }, (_, n) => lib.repeatStart(start, repeat, n))
   assert.deepEqual(starts('2026-12-28', 'weekly', 3), ['2026-12-28', '2027-01-04', '2027-01-11'])
   assert.deepEqual(starts('2027-01-31', 'monthly', 4), ['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30'], 'the last day of a shorter month, then the 31st again')
@@ -263,8 +263,8 @@ test('BRD-38, BRD-39: a broadcast repeats weekly to yearly from its start day, m
 test('BRD-38: a repeat is shorter than its interval; a wrong one read from Git is shown once (TC-BRD-27)', () => {
   const input = { message: 'Hours', days: 7, start: '2027-02-01' }
   assert.equal(lib.broadcastProblem({ ...input, repeat: 'weekly' }, '2027-01-20'), '')
-  assert.match(lib.broadcastProblem({ ...input, days: 8, repeat: 'weekly' }, '2027-01-20'), /at most 7 for a weekly broadcast/)
-  assert.match(lib.broadcastProblem({ ...input, days: 29, repeat: 'monthly' }, '2027-01-20'), /at most 28 for a monthly broadcast/)
+  assert.match(lib.broadcastProblem({ ...input, days: 8, repeat: 'weekly' }, '2027-01-20'), /at most 7 for a weekly reminder/)
+  assert.match(lib.broadcastProblem({ ...input, days: 29, repeat: 'monthly' }, '2027-01-20'), /at most 28 for a monthly reminder/)
   assert.match(lib.broadcastProblem({ ...input, repeat: 'yearly', until: '2027-01-31' }, '2027-01-20'), /before the start date/)
   const added = lib.addBroadcast(lib.emptyBroadcasts(), 'b-1', { ...input, severity: 'info', audience: [], repeat: 'halfyearly', until: '2028-12-31' }, 'Tina Owner', '2027-01-20T08:00:00Z')
   assert.deepEqual(lib.parseBroadcasts(lib.serializeBroadcasts(added)), added, 'read back the same')
@@ -295,4 +295,17 @@ test('BRD-42: the list shows the current or next occurrence and the one after it
   assert.deepEqual(at('2027-02-10'), ['2027-03-01', 'scheduled', '2027-04-01'])
   assert.deepEqual(at('2027-03-03', series({ until: '2027-03-31' })), ['2027-03-01', 'active', ''])
   assert.deepEqual(at('2027-06-01', series({ until: '2027-03-31' })), ['2027-03-01', 'ended', ''])
+})
+
+test('BRD-43: a reminder keeps its guide of texts and pictures; wrong steps are left out (TC-BRD-31)', () => {
+  const picture = `${'a'.repeat(32)}.jpg`
+  const file = addBroadcast(emptyBroadcasts(), 'b-g', { message: 'Update the risk list', severity: 'info', start: '2027-01-04', days: 5, audience: [], repeat: 'monthly', guide: [{ text: ' Open the page ', picture }, { text: '', picture: '../x.jpg' }, { text: 'Save' }] }, 'Ana Costa', '2027-01-01T09:00:00Z')
+  const read = parseBroadcasts(serializeBroadcasts(file))
+  assert.deepEqual(read.broadcasts['b-g'].guide, [{ text: 'Open the page', picture }, { text: 'Save' }])
+  assert.deepEqual(occurrence(read.broadcasts['b-g'], '2027-02-05').guide?.length, 2, 'each repeat has it')
+  assert.deepEqual([...broadcastPictures(read)], [picture])
+  const merged = parseBroadcasts(mergeBroadcastsText(null, serializeBroadcasts(file), serializeBroadcasts(emptyBroadcasts()), true))
+  assert.equal(merged.broadcasts['b-g'].guide.length, 2)
+  assert.equal('guide' in addBroadcast(emptyBroadcasts(), 'b-h', { message: 'x', severity: 'info', start: '2027-01-04', days: 1, audience: [], guide: [] }, 'Ana Costa', '2027-01-01T09:00:00Z').broadcasts['b-h'], false)
+  assert.equal(parseBroadcasts(JSON.stringify({ schema: 1, kind: 'broadcasts', broadcasts: { 'b-l': { ...file.broadcasts['b-g'], guide: Array.from({ length: 25 }, () => ({ text: 'step' })) } } })).broadcasts['b-l'].guide.length, 20)
 })

@@ -50,7 +50,7 @@ const all = [
   q('why', 'why is my release not counted in pulse check', 'pulse-check', 'c:Counted releases', 'c:Completed and Supported'),
   q('why', 'Why is a tool overdue?', 'tool-validations-master-list-and-expiry', 'c:Tool Validations'),
   // What is …
-  q('what', 'What is a broadcast?', 'broadcasts', 'c:Broadcasts'),
+  q('what', 'What is a broadcast?', 'reminders', 'c:Reminders'),
   q('what', 'what does supported mean', 'c:Completed and Supported', 'release-pages-per-stream'),
   q('what', 'What is utilization?', 'c:Utilization'),
   q('what', 'what are on-demand pages', 'on-demand-pages', 'c:On-Demand pages'),
@@ -73,7 +73,7 @@ const all = [
   diff('Backlogs versus My Tasks', ['the-qms-0025-backlog', 'c:Backlogs and QMS-0025'], ['my-tasks-board', 'c:My Tasks [Board]']),
   diff('risk vs improvement', ['c:Risks, Improvements and AI Initiatives', 'risks-improvements-and-ai-initiatives']),
   // Misspelled
-  q('typo', 'how do I add a brodcast', 'broadcasts', 'settings:pages:broadcasts'),
+  q('typo', 'how do I add a remider', 'reminders', 'settings:pages:broadcasts'),
   q('typo', 'montly pack download', 'monthly-pack', 'c:Monthly pack'),
   q('typo', 'where is backlog helth', 'backlog-health', 'c:Backlog Health', 'page:health'),
   q('typo', 'conect azure devops', 'connect-azure-devops-one-pat-per-server'),
@@ -107,7 +107,7 @@ const all = [
   q('long', 'My colleague left the company, how do I take them out of the capacity from their last day?', 'people--access', 'c:PO & Team mapping'),
   q('long', 'Our team wants its own table to track supplier issues with a few drop-down columns, how do we make that?', 'pages--reports', 'on-demand-pages', 'set-up-columns', 'c:On-Demand pages', 'c:Pages & reports'),
   q('long', 'I want everyone to see the same columns in a table the first time they open it', 'save-view-for-everyone', 'save-view-for-everyone-tables', 'c:View for everyone'),
-  q('long', 'can the notice at the top of every page be shown only to some roles for a week', 'broadcasts', 'c:Broadcasts'),
+  q('long', 'can the notice at the top of every page be shown only to some roles for a week', 'reminders', 'c:Reminders'),
   q('long', 'When we create features in bulk for many releases, where do I choose the person they are assigned to?', 'release-pages-per-stream', 'c:Feature setup and bulk creation'),
   q('long', 'I want to book hours on the story I work on instead of one task for the whole feature', 'track-hours-per-user-story', 'c:Hours per User Story'),
   q('long', 'which releases of digital platform are matched to a feature in our backlog and how sure is the match', 'c:Feature matching', 'release-pages-per-stream'),
@@ -155,7 +155,7 @@ const third = [
   q('how', 'How do I add someone who works half days?', 'people--access', 'capacity--time', 'c:Capacity & time'),
   q('how', 'how do I show the numbers on the bars of a chart', 'chart-elements', 'chart-options'),
   q('how', 'How can I put two charts next to each other?', 'sizes-the-grid-and-arrange-charts'),
-  q('how', 'how do I warn everybody that the server is down tomorrow', 'broadcasts', 'c:Broadcasts', 'settings:pages:broadcasts'),
+  q('how', 'how do I warn everybody that the server is down tomorrow', 'reminders', 'c:Reminders', 'settings:pages:broadcasts'),
   q('how', 'How do I move a feature to another sprint?', 'edit-and-close-work', 'my-tasks-board', 'sprint-check'),
   q('how', 'how do I make an improvement proposal', 'risks-improvements-and-ai-initiatives', 'c:Risks, Improvements and AI Initiatives', 'page:improvements'),
   q('how', 'How do I check whether somebody has access?', 'role-rights', 'people--access', 'c:Access and roles'),
@@ -191,7 +191,7 @@ const third = [
 ]
 const fresh = [
   q('how', 'How do I pick another theme?', 'theme-and-zoom', 'look--feel'),
-  q('how', 'how do I stop a broadcast early', 'broadcasts', 'c:Broadcasts', 'settings:pages:broadcasts'),
+  q('how', 'how do I stop a reminder early', 'reminders', 'c:Reminders', 'settings:pages:broadcasts'),
   q('how', 'How do I add a person to the team?', 'people--access', 'c:PO & Team mapping'),
   q('how', 'how do I plan leave for next month', 'leave-and-holidays', 'page:activities'),
   q('how', 'How do I search for a setting?', 'overview-and-search-the-app', 'search-the-app', 'c:Admin and My settings'),

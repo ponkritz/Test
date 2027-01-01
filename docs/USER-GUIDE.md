@@ -325,9 +325,9 @@ Choose **Admin settings** in Ask the app. Expand an area and choose a section or
 
 Your page permissions decide which actions appear. Connection problems and read-only storage can prevent a save. Check the reason beside Save before leaving the editor.
 
-**Broadcast actions** [HLP-14]
+**Reminder actions** [HLP-14]
 
-In **Ask the app**, choose **Admin settings** and expand **Pages & reports**, or type “broadcast”. If you manage broadcasts, **List broadcasts** opens the Admin table. **＋ Add broadcast…** opens a draft even if Git cannot save. Saving requires a successful list read and writable storage. Check the message, dates and audience before submitting. **Cancel** discards the draft. Help runs offline. Opening the table or form uses Admin’s normal Git connection.
+In **Ask the app**, choose **Admin settings** and expand **Pages & reports**, or type “reminder”. If you manage reminders, **List reminders** opens the Admin table. **＋ Add reminder…** opens a draft even if Git cannot save. Saving requires a successful list read and writable storage. Check the message, dates and audience before submitting. **Cancel** discards the draft. Help runs offline. Opening the table or form uses Admin’s normal Git connection.
 
 **Concept answers** [HLP-17]
 
@@ -341,7 +341,7 @@ Ask “concept of Time Writing”, “what is Pulse Check”, “how does Tool V
 
 **Search the documents**
 
-**Ask the app** (top bar) answers questions such as "How do I add a broadcast?", "Where do I find Backlog Health?" or "What can the app do?" with the steps of this User guide, the README and the requirements of the version you use [HLP-01…HLP-10].
+**Ask the app** (top bar) answers questions such as "How do I add a reminder?", "Where do I find Backlog Health?" or "What can the app do?" with the steps of this User guide, the README and the requirements of the version you use [HLP-01…HLP-10].
 
 1. Choose **Ask the app** in the top bar. A panel opens on the right.
 2. Type your question in **Your question** and press **Ask** (or Enter).
@@ -890,24 +890,24 @@ Pages & reports is the Admin page for the menu, the added pages and what the tea
 - **Menu groups & pages:** adds, hides, orders and deletes pages and groups (Admin → Pages & reports → Menu groups & pages).
 - **Home & pins per role:** what each role sees first on Home and in the menu.
 - **Monthly pack:** what feeds each line of the two slides.
-- **Broadcasts:** the notices at the top of every page.
+- **Reminders:** the notices at the top of every page.
 - **App address:** where the app lives, for when it moves.
 - **Records:** the lists of risks, improvements and AI initiatives, and their fields.
 
 So a Tool Owner can shape the app for the team without a new version of it.
 
-### Broadcasts concept
+### Reminders concept
 
-A broadcast is a notice at the top of every page, for the whole team or for some roles.
+A reminder is a notice at the top of every page, for the whole team or for some roles.
 
 - **Message:** plain text of up to 300 characters, as Info or Warning.
-- **Days:** shown from its start date for 1 to 30 days (7 by default), then gone by itself.
-- **Repeat:** once, or every week, month, quarter, half-year or year.
+- **Days:** shown for 1 to 30 days (7 by default), once or repeated every week to every year.
 - **Audience:** the roles that see it; empty means everyone.
-- **Links:** up to three buttons to a page of the app or a web address.
+- **Links and guide:** up to three buttons to a page or a web address, and steps with pictures.
 - **Task:** assign it to people; the list shows who marked it done.
+- **Automatic:** for Windchill exports and last month's actuals; they end when the work is done.
 
-So news reaches the team where they work; it is added in Admin → Pages & reports → Broadcasts, by default by an Admin or the Tool Owner.
+So news reaches the team where they work; it is added in Admin → Pages & reports → Reminders, by default by an Admin or the Tool Owner.
 
 ### On-Demand pages concept
 
@@ -1943,7 +1943,7 @@ The app checks each month whether a new file was uploaded for each Windchill str
 
 You also find the guide on the export's page under **⋯ → How to export…**.
 
-**Set it up** in **Admin → Streams → Windchill exports** (right **Import Windchill exports**):
+**Set it up** in **Admin → Pages & reports → Reminders**, under **Automatic reminders** (right **Import Windchill exports**):
 
 - **Edit guide…**: switch the reminder on or off, and add filters, steps and pictures. Choose a picture file, or click in a step and paste a screenshot with Ctrl+V. Then choose **Save to Git**.
 - **Edit reminder…**: the last day of the month to upload, and the people to remind. Without people, everyone who may import is reminded.
@@ -2633,21 +2633,22 @@ A tab page (of Tool Validations or of another page) is shown under its page, wit
 
 ![＋ Add page…](user-guide/images/add-page.png)
 
-### Broadcasts
+### Reminders
 
-A broadcast is a notice for the whole team, or some roles, at the top of every page for a set number of days [BRD-01…BRD-21, BRD-37…BRD-42]. You need the right **Broadcasts: add, end and remove notices shown to the team** (Admin and Tool Owner by default).
+A reminder is a notice for the whole team, or some roles, at the top of every page for a set number of days [BRD-01…BRD-21, BRD-37…BRD-44]. You need the right **Reminders: add, end and remove reminders shown to the team** (Admin and Tool Owner by default).
 
-**Add a broadcast**
+**Add a reminder**
 
-1. Open **Admin → Pages & reports → Broadcasts** and choose **＋ Add broadcast…**.
+1. Open **Admin → Pages & reports → Reminders** and choose **＋ Add reminder…**.
 2. Type the **Message** (plain text, up to 300 characters) and choose **Info** or **Warning**.
 3. Set the **Start date** (today) and the **Number of days** (7; 1 to 30), and the **Audience** (empty: everyone).
 4. To add a button, choose **＋ Add link** (up to 3): **A page of the app** and the page, or **A web link** (https://). Type in **Page** to find any page of the menu by its name or its group (for example "Admin"); the group is shown next to each page.
 5. To make it a task for a few people, open **Assign to people** and tick them.
 6. To repeat it, choose **Weekly**, **Monthly**, **Quarterly**, **Half-yearly** or **Yearly** in **Repeat**. Set **Repeat until**, or leave it empty. The next three start days are shown below.
-7. Choose **Add broadcast**. It is saved to Git.
+7. To show how it is done, add steps under **Guide**: **＋ Add step**, a text and a picture. Readers open it with **How to do it →**.
+8. Choose **Add reminder**. It is saved to Git.
 
-**Repeat a broadcast**
+**Repeat a reminder**
 
 - **Example:** start date 1 February, 5 days, Monthly: it shows on day 1 to 5 of every month.
 - **Month end:** a repeat from the 31st starts on the last day of a shorter month.
@@ -2656,9 +2657,16 @@ A broadcast is a notice for the whole team, or some roles, at the top of every p
 - **Task:** it is open again at each repeat; earlier Done marks are kept.
 - The **Repeats** column shows how often, and when it starts next.
 
-**End or remove a broadcast**
+**End or remove a reminder**
 
 In the list, **End now** stops it today, with all its repeats, and **Remove** deletes it; both ask first. The **Done** column shows who marked a task done.
+
+**Automatic reminders**
+
+The app works these out itself, and they end by themselves:
+
+- **Windchill exports** — until this month's file is uploaded (see *Monthly Windchill export*).
+- **Last month's actuals** — until you mark them as done or the month is locked.
 
 ### People & access
 

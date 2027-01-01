@@ -43,7 +43,7 @@ export function setBroadcastsGuard(allowed: boolean) { broadcastsAllowed = allow
 let broadcastDoneAllowed = false
 export function setBroadcastDoneGuard(allowed: boolean) { broadcastDoneAllowed = allowed }
 export function assertCanMarkBroadcastDone() { if (!broadcastDoneAllowed) throw new Error('Not saved: in View as nothing is saved to Git.') }
-export function assertCanManageBroadcasts() { if (!broadcastsAllowed) throw new Error('Not saved: only people with “Broadcasts: add, end and remove notices shown to the team” can change the broadcasts. Nothing was changed in Git.') }
+export function assertCanManageBroadcasts() { if (!broadcastsAllowed) throw new Error('Not saved: only people with “Reminders: add, end and remove reminders shown to the team” can change the reminders. Nothing was changed in Git.') }
 
 // MOV-02: app-location.json (where the app has moved) is written only by the Tool Owner ("Manage pages and menu groups"),
 // never in View as.

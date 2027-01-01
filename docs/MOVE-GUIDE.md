@@ -41,7 +41,7 @@ You need: admin rights on both repositories, the **Tool Owner** role in the app,
     **Save to Git**.
 11. Check at the old address: the yellow line **This app has moved to …** shows, and the links under **Desktop app** go to
     the new repository.
-12. Also publish a broadcast (**Admin → Pages & reports → Broadcasts**) and send an e-mail. Copies without Git storage and
+12. Also publish a reminder (**Admin → Pages & reports → Reminders**) and send an e-mail. Copies without Git storage and
     old versions do not show the yellow line.
 
 **Close the old one**
@@ -83,6 +83,6 @@ browser window. In the team's real data repository everyone sees the notice.
 - [ ] Built-in repository name changed, workflow green, `desktop-latest` published
 - [ ] New address opened and two known pages compared
 - [ ] App address saved from the old address; the yellow line and the download links checked
-- [ ] Broadcast and e-mail sent
+- [ ] Reminder and e-mail sent
 - [ ] Desktop users installed once from the new address
 - [ ] Old repository archived after everyone moved
