@@ -596,6 +596,20 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-CON-180 A step of Remove for everyone fails** — Req CON-109 — L1 `git-and-start.test.mjs` ("TC-CON-180: when a later step of Remove for everyone fails, the view is removed and the step is named"). Expected: The view is removed for everyone, and the message names the file that was not finished.
 
+**TC-CON-181 The month's upload** — Req CON-273 — L1 `windchill-reminder.test.mjs` ("CON-273: an export counts as uploaded only by an upload in this month; due until the last day, then overdue (TC-CON-181)"). Expected: an upload of last month does not count; a new month asks again.
+
+**TC-CON-182 Who is reminded of which export** — Req CON-274 — L1 `windchill-reminder.test.mjs` ("CON-274: the export of a stream reminds by default, any other only when chosen; the people chosen, else everyone (TC-CON-182)"). Expected: as the title says.
+
+**TC-CON-183 The reminder file** — Req CON-272 — L1 `windchill-reminder.test.mjs` ("CON-272: windchill-reminder.json is read strictly, cleaned and merged by export (TC-CON-183)"). Expected: a wrong file is refused, a wrong part is left out, two saves are both kept.
+
+**TC-CON-184 Name of a picture** — Req CON-276 — L1 `windchill-reminder.test.mjs` ("CON-276: a picture is named after its content (TC-CON-184)"). Expected: the same picture has the same name.
+
+**TC-CON-185 An old file** — Req CON-277 — L1 `windchill-reminder.test.mjs` ("CON-277: a file whose newest document is older than last month looks like an old export (TC-CON-185)"). Expected: a date ahead of today is not counted.
+
+**TC-CON-186 The monthly Windchill export** — Req CON-272…CON-277 — **UAT** (UC-08) — E2E `windchill-reminder.e2e.mjs` ("TC-CON-186: the guide with a picture is set up in Admin; the reminder shows until the file is uploaded"). Steps: on day 4 close the pop-up; add a filter, a step and a picture in Admin → Streams → Windchill exports; open the guide from the notice; upload an old file, cancel; upload the new file. Expected: the pop-up and the notice show until the upload; the old file is asked about; the next month after day 7 says overdue.
+
+**TC-CON-187 No reminder without the right** — Req CON-274 — E2E `windchill-reminder.e2e.mjs` ("TC-CON-187: a person without the right to import is not reminded"). Expected: no pop-up and no notice.
+
 **TC-CON-111 "Also save a copy to Git" for Download HTML in Conduct** — Req CON-151, PIR-188, PIR-47 — L1 `pi-meeting-arrange.test.mjs` ("CON-151 (D5): Download HTML in Conduct asks before the Git copy — \"Also save a copy to Git\", ticked by default, off and disabled with the reason where the copy cannot be saved (TC-CON-111)"): the box applies to Download HTML only, not to Download .pptx; the copy is written only when ticked; E2E `pi-meeting-arrange.e2e.mjs` (TC-PIR-187: ticked by default, that download keeps one copy in Git; unticked, the next download saves none and the page says "No copy saved to Git (“Also save a copy to Git” was not ticked).") ; browser check: in View as or without Git storage the box is unticked and disabled, with the reason next to it.
 
 **TC-CON-112 Backlog Health lists Time Writing items, not counted** — Req CON-152, CON-40 — L1 `time-writing-sprint.test.mjs` ("CON-152: Backlog Health lists Time Writing items in In older Sprints and Unassigned after the counted rows, marked in the export, and leaves them out of the counts (TC-CON-112)", "ATM-33, CON-152: splitCounted keeps the order and parts the listed rows into counted and Time Writing (not counted); the note and the marker"): the CSV and Export Work Item Type read "… · Time Writing · not counted"; E2E `time-writing-sprint.e2e.mjs` ("TC-BKL-50: …"): the In older Sprints tile shows 1 with "+ 2 Time Writing, not counted"; the tab reads "In older Sprints (1)"; #220 and #221 come after #210 with the pill "Time Writing · not counted"; the table count reads "1 item (+ 2 Time Writing, not counted)"; browser check: the tile turns red only for counted rows; Export CSV carries the marker in Work Item Type.
@@ -8685,6 +8699,12 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CON-269 | TC-CON-177 |
 | CON-270 | TC-CON-178 |
 | CON-271 | TC-CON-179 |
+| CON-272 | TC-CON-183, TC-CON-186 |
+| CON-273 | TC-CON-181, TC-CON-186 |
+| CON-274 | TC-CON-182, TC-CON-186, TC-CON-187 |
+| CON-275 | TC-CON-186 |
+| CON-276 | TC-CON-184, TC-CON-186 |
+| CON-277 | TC-CON-185, TC-CON-186 |
 | GIT-29 | TC-GIT-24 |
 | GIT-30 | TC-GIT-25, TC-CON-79 |
 | GIT-31 | TC-GIT-26 |
@@ -9109,7 +9129,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-05 | TC-FET-11, TC-FET-13, TC-FET-14, TC-SMP-05 |
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-ATM-28, TC-ATM-29, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-BKL-31, TC-BKL-32, TC-SPD-07, TC-SPD-08, TC-NAV-59 |
 | UC-07 | TC-BKL-01…09, TC-BKL-57, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-BKL-51, TC-UI-35, TC-SET-37, TC-MON-12, TC-BKL-52, TC-BKL-53, TC-BKL-54, TC-BKL-55, TC-BKL-56, TC-NAV-59 |
-| UC-08 | TC-QV-119, TC-CON-179, TC-CON-180, TC-CON-169, TC-QV-118, TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55, TC-QV-56, TC-STR-11…16, TC-QV-86…90, TC-QV-94, TC-CON-124, TC-CON-126, TC-TVL-64, TC-TVL-66, TC-NAV-64, TC-UI-56, TC-UI-58, TC-UI-67, TC-UI-61, TC-UI-60 |
+| UC-08 | TC-CON-186, TC-QV-119, TC-CON-179, TC-CON-180, TC-CON-169, TC-QV-118, TC-QV-01…05, TC-FET-07, TC-CON-08, TC-CON-11…16, TC-QV-08, TC-QV-09, TC-QV-10, TC-QV-11, TC-QV-12, TC-QV-13, TC-QV-14, TC-QV-15, TC-QV-16, TC-CON-37, TC-CON-38, TC-CON-39, TC-CON-40, TC-CON-41, TC-QV-18, TC-QV-19, TC-QV-20, TC-QV-21, TC-QV-22, TC-CON-42, TC-QV-41, TC-QV-42, TC-CON-61, TC-NAV-51, TC-QV-43, TC-QV-44, TC-QV-45, TC-QV-46, TC-STR-01…10, TC-QV-53, TC-QV-54, TC-CON-104, TC-UI-13…16, TC-TVL-14…18, TC-CON-68, TC-CON-69, TC-UI-18, TC-UI-19, TC-UI-20…25, TC-CON-72, TC-CON-74, TC-QV-55, TC-QV-56, TC-STR-11…16, TC-QV-86…90, TC-QV-94, TC-CON-124, TC-CON-126, TC-TVL-64, TC-TVL-66, TC-NAV-64, TC-UI-56, TC-UI-58, TC-UI-67, TC-UI-61, TC-UI-60 |
 | UC-09 | TC-OV-11…15, TC-CAP-91, TC-CAP-94, TC-CAP-82, TC-CAP-83, TC-CAP-84, TC-CAP-85, TC-CAP-86, TC-CAP-87, TC-CAP-35, TC-CAP-01, TC-CAP-02, TC-CAP-03, TC-CAP-08, TC-CAP-11, TC-CAP-12, TC-CAP-13, TC-CAP-14, TC-CAP-15, TC-CAP-16, TC-CAP-17, TC-CAP-18, TC-CAP-19, TC-CAP-20, TC-CAP-21, TC-CAP-22, TC-CAP-23, TC-CAP-24, TC-CAP-25, TC-CAP-26, TC-CAP-27, TC-QV-17, TC-CON-21, TC-QV-10, TC-QV-11, TC-QV-21, TC-CHT-17, TC-CHT-19, TC-CAP-36, TC-CAP-37, TC-CAP-38, TC-CAP-39, TC-CAP-42, TC-CAP-43, TC-CAP-44, TC-CAP-45, TC-CAP-46, TC-CAP-47, TC-CAP-48, TC-CAP-49, TC-CAP-50, TC-CAP-51, TC-UI-31, TC-CAP-52, TC-CAP-53, TC-UI-32, TC-UI-33, TC-CAP-54, TC-CAP-55, TC-UI-34, TC-CAP-56, TC-CAP-57, TC-UI-66 |
 | UC-10 | TC-OV-11 (Months, Streams) |
 | UC-12 | TC-GIT-62, TC-GIT-69…73, TC-GIT-63, TC-GIT-01…04, TC-GIT-05, TC-GIT-06, TC-GIT-07, TC-ACC-03…05, TC-GIT-09, TC-GIT-10, TC-GIT-11, TC-GIT-12, TC-GIT-13, TC-GIT-14, TC-GIT-15, TC-GIT-16, TC-GIT-17, TC-GIT-18, TC-GIT-19, TC-GIT-20, TC-GIT-21, TC-GIT-22, TC-CON-62, TC-GIT-23, TC-GIT-24, TC-GIT-25, TC-GIT-26, TC-GIT-27, TC-GIT-28, TC-GIT-29, TC-GIT-30, TC-GIT-35, TC-GIT-36, TC-GIT-37, TC-GIT-31, TC-GIT-38, TC-GIT-39, TC-GIT-40, TC-GIT-41, TC-GIT-42, TC-GIT-43, TC-GIT-44, TC-GIT-45, TC-GIT-47, TC-PERF-04, TC-GIT-65, TC-CON-171, TC-GIT-66, TC-GIT-67, TC-GIT-68 |

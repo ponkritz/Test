@@ -17,7 +17,7 @@ test('SET-26, SET-42, UI-52: nine Admin pages in order, each with its sections (
   assert.deepEqual(settingsPages.map((page) => page.label), ['Overview', 'Streams', 'Feature setup', 'PO & Team mapping', 'People & access', 'Capacity & time', 'Pages & reports', 'Design defaults', 'Data & history'])
   assert.deepEqual(settingsPages.map((page) => page.key), ['home', 'connections', 'epics', 'mappings', 'resources', 'capacity', 'pages', 'design', 'storage'], 'the keys of the pages that stay are kept')
   const labels = (key) => adminSections[key].map((section) => section.label)
-  assert.deepEqual(labels('connections'), ['Stream mapping', 'Bulk creation'])
+  assert.deepEqual(labels('connections'), ['Stream mapping', 'Bulk creation', 'Windchill exports'])
   assert.deepEqual(labels('epics'), ['Setup per Epic', 'Lists', 'User Story templates', 'Hours per User Story'], 'SET-42: no PI section left')
   assert.deepEqual(labels('mappings'), ['Product Owners', 'Team members'], 'SET-42: Groups is in PI Review setup')
   assert.deepEqual(labels('pireview'), ['Dates and reminders', 'Review form', 'Meeting presentation', 'Teams', 'PowerPoint template'])

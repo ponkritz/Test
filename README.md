@@ -52,6 +52,7 @@ This is the short list. The User guide has the steps, and the [technical design]
 ### Release Details
 
 - One page per stream: Digital Platform, Clinical Platform, Interoperability, Content / Model Releases and the Windchill streams (QV-70, STR).
+- A monthly reminder until each Windchill export is uploaded, with a guide of filters, steps and pictures (CON-272…CON-277).
 - The Tool Owner can add a stream, copy one, or give a stream several sources (STR-17, STR-21, STR-42).
 - **Create Features** makes Features for the releases you tick (DPF, CNB).
 - **Tool Validations** keeps the list of tools, their validations and when each one expires (TVL).

@@ -44,6 +44,7 @@ const fileNames: [RegExp, string][] = [
   [/(^|\/)personal-views\/[^/]+\.json$/, 'Your views'],
   [/(^|\/)history-hours\.json$/, 'Historical hours'],
   [/(^|\/)broadcasts\.json$/, 'Broadcasts'],
+  [/(^|\/)windchill-(reminder\.json$|guide\/)/, 'Windchill reminder and guide'],
   [/(^|\/)tool-validations\.json$/, 'Tool Validations master list'],
   [/(^|\/)pi-review-form\.json$/, 'PI Review form'],
   [/(^|\/)shared-lists\.json$/, 'Built-in lists'],
@@ -165,6 +166,7 @@ export function pagesOfFile(path: string, planningPath: string, dashboardsReadin
   // BRD-09: a newer broadcasts.json is read at the next start or Load from Git (no notice on every page); Admin → Pages &
   // reports, where someone may be editing the broadcasts, shows it.
   if (name === 'broadcasts.json') return { pages: ['admin:pages'], loader: 'remount' }
+  if (name === 'windchill-reminder.json') return { pages: ['admin:connections'], loader: 'remount' }
   if (name === 'risks/risks.json') return { pages: ['risks'], loader: 'remount' }
   if (name === 'improvements/improvements.json') return { pages: ['improvements'], loader: 'remount' }
   if (name === 'ai-initiatives/ai-initiatives.json') return { pages: ['initiatives'], loader: 'remount' }

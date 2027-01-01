@@ -187,6 +187,7 @@ Shared data is in one private Git repository. This table says which part of the 
 | `monthly-pack/`, `monthly-pack-setup.json`, `monthly-pack-template.pptx` | Text per month, setup and template of the pack | Pulse Check; Admin → Pages & reports |
 | `pulse-snapshots/` (with `setup.json`) | One read-only snapshot per month; the pages it holds | Pulse Check → Monthly snapshots |
 | `broadcasts.json`, `app-location.json` | Messages to users; the app's new address | Admin → Pages & reports |
+| `windchill-reminder.json`, `windchill-guide/` | The monthly Windchill reminder and the export guide; its pictures | Admin → Streams |
 | `history-hours.json` | Hours before Azure DevOps Time Writing | Admin → Data & history |
 | `other-views/` (with `role-starters.json`), `personal-views-defaults.json` | Each person's own views and, in a folder per person, their on-premises data, the starters per role; the views saved for everyone | The page |
 | `my-playground/` | Private pages, a folder per person | My Playground |

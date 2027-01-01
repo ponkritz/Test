@@ -111,7 +111,7 @@ export function fakeGitHub({ owner = 'example', repo = 'storage', files = {}, br
       if (method === 'PUT') {
         if (!body.sha && exists) return json(422, { message: 'Invalid request. "sha" wasn\'t supplied.' })
         if (body.sha && (!exists || blobSha(map[file]) !== body.sha)) return json(409, { message: `${file} does not match ${body.sha}` })
-        map[file] = Buffer.from(body.content, 'base64').toString()
+        map[file] = /\.jpg$/.test(file) ? Buffer.from(body.content, 'base64') : Buffer.from(body.content, 'base64').toString()
         write(name, map, body.message, [file])
         return json(exists ? 200 : 201, { content: { sha: blobSha(map[file]), path: file }, commit: { sha: heads[name], html_url: `https://github.com/${owner}/${repo}/commit/${heads[name]}` } })
       }

@@ -177,6 +177,11 @@ export function useGitSharedFiles({ isSample, config, token, readOnly, trackRead
     assertCanManageBroadcasts()
     return queueText(siblingConfig(config, broadcastsFile), token, text, commitMessage, { load: async () => (await import('./broadcasts')).mergeBroadcastsText })
   }
+  // CON-272: the Windchill reminder, its guide and pictures (windchillGuideGit.ts, loaded on demand, NFR-08).
+  const windchillGuide = useCallback(async () => {
+    if (!config || !token) throw new Error('Connect Git storage first.')
+    return (await import('./windchillGuideGit')).windchillGuideStore({ config, token, isSample, trackRead, queueText })
+  }, [config, token, isSample]) // eslint-disable-line react-hooks/exhaustive-deps
   // MOV-01, MOV-02: where the app has moved (app-location.json next to the planning data): read by every copy with Git
   // storage; written by the Tool Owner only, whole (one small file, the last save wins). Never with the sample.
   const readAppLocation = useCallback(async () => {
@@ -363,5 +368,5 @@ export function useGitSharedFiles({ isSample, config, token, readOnly, trackRead
     if (!path) throw new Error('Read your work email from your token (My settings) to keep your own Feature setup.')
     return trackWrite(siblingConfig(config, path), token, text, sha, commitMessage)
   }
-  return { listPulseSnapshots, readPulseSnapshot, createPulseSnapshot, readSnapshotSetup, writeSnapshotSetup, readAppLocation, writeAppLocation, readFeatureSetup, writeFeatureSetup, readEpicSetup, writeEpicSetup, retiredFileSha, readRetiredFile, deleteRetiredFile, readCustomStreams, readConnectionPresets, writeConnectionPresets, writeCustomStreams, readToolValidations, writeToolValidations, readPiForm, writePiForm, readSharedLists, writeSharedLists, readTableFormulas, writeTableFormulas, readStoryHours, writeStoryHours, readBroadcasts, writeBroadcasts, markBroadcastDone, readMenuLayout, writeMenuLayout, readBuiltinTabs, writeBuiltinTabs, builtinTabsPath: builtinTabsFile, readHistory, writeHistory, listWorkbooks, readWorkbook, removeHistory, readMonthlyPack, writeMonthlyPack, readPersonalFeatureSetup, readRoleStarters, writeRoleStarters, readPersonalViews, writePersonalViews, readPlayground, writePlayground, readViewsDefaults, writeViewsDefaults, writePersonalFeatureSetup }
+  return { listPulseSnapshots, readPulseSnapshot, createPulseSnapshot, readSnapshotSetup, writeSnapshotSetup, readAppLocation, writeAppLocation, readFeatureSetup, writeFeatureSetup, readEpicSetup, writeEpicSetup, retiredFileSha, readRetiredFile, deleteRetiredFile, readCustomStreams, readConnectionPresets, writeConnectionPresets, writeCustomStreams, readToolValidations, writeToolValidations, readPiForm, writePiForm, readSharedLists, writeSharedLists, readTableFormulas, writeTableFormulas, readStoryHours, writeStoryHours, readBroadcasts, writeBroadcasts, markBroadcastDone, windchillGuide, readMenuLayout, writeMenuLayout, readBuiltinTabs, writeBuiltinTabs, builtinTabsPath: builtinTabsFile, readHistory, writeHistory, listWorkbooks, readWorkbook, removeHistory, readMonthlyPack, writeMonthlyPack, readPersonalFeatureSetup, readRoleStarters, writeRoleStarters, readPersonalViews, writePersonalViews, readPlayground, writePlayground, readViewsDefaults, writeViewsDefaults, writePersonalFeatureSetup }
 }

@@ -30,6 +30,8 @@ export const adminSections: Record<AdminTab, AdminSection[]> = {
     { key: 'mapping', label: 'Stream mapping', scope: 'tool-owner', actions: 'catalogue' },
     // SET-71: the shared Epics and each person's own, in one table for everyone.
     { key: 'bulk', label: 'Bulk creation', scope: 'both', actions: [{ label: 'Edit bulk creation', needs: ['streams.options'] }] },
+    // CON-272: the monthly reminder and the export guide.
+    { key: 'windchill', label: 'Windchill exports', scope: 'everyone', actions: [{ label: 'Edit Windchill reminder', needs: ['windchill.import'] }], needs: ['windchill.import'] },
   ],
   epics: [
     // Everyone who creates Features keeps their own version of the Feature setup here ("Use my own version").

@@ -1922,6 +1922,24 @@ In the desktop app, the first fetch from a Windchill host asks **Allow … as yo
 
 The import is saved to Git so the team sees it; **Load from Git** reads the team's latest one. Pulse Check counts the releases per stream.
 
+### Monthly Windchill export
+
+The app checks each month whether a new file was uploaded for each Windchill stream. *CON-272…CON-277*
+
+1. From day 1, a pop-up at the start and a notice on every page name the exports that are missing. After the last day (the 7th by default) the notice says **overdue**.
+2. Choose **How to export and upload →**. The guide shows the filters to set in Windchill and the steps with pictures.
+3. Make the export in Windchill. Then choose **Upload latest export…** and pick the CSV file.
+4. The reminder disappears for everyone. If the app asks **Check the file**, the newest document is dated before last month: make sure it is the new export.
+
+You also find the guide on the export's page under **⋯ → How to export…**.
+
+**Set it up** in **Admin → Streams → Windchill exports** (right **Import Windchill exports**):
+
+- **Edit guide…**: switch the reminder on or off, and add filters, steps and pictures. Choose a picture file, or click in a step and paste a screenshot with Ctrl+V. Then choose **Save to Git**.
+- **Edit reminder…**: the last day of the month to upload, and the people to remind. Without people, everyone who may import is reminded.
+
+Pictures are saved in the Git data repository. Everyone who can read it can see them, and a removed picture stays in its history. Cut out names and confidential data first.
+
 ### Tool Validations: master list and expiry
 
 The **Tool Validations** page has these tabs:

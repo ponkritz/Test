@@ -200,7 +200,7 @@ test('BRD-16: the task pop-up — once per opening of the app, after the other s
   assert.match(banner, /let phase: Phase = 'waiting'/, 'kept outside the component: once per page load')
   assert.match(banner, /title=\{tasks\.length === 1 \? 'A task for you'/)
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8')
-  assert.match(app, /<BroadcastBanner [^\n]*me=\{access\.viewingAs \? '' : my\.self\.me\.name \?\? ''\} waiting=\{startPopupsWait \|\| riskAsking \|\| riskOpen\} onShown=\{setBroadcastShown\}/)
+  assert.match(app, /<StartNotices [^\n]*me=\{access\.viewingAs \? '' : my\.self\.me\.name \?\? ''\} waiting=\{popupsWait\} onShown=\{setBroadcastShown\}/)
   assert.match(app, /openActionPage\(key as Page\)/, 'a page link uses the shared action route')
   assert.match(app, /const openActionPage = [\s\S]*?guarded\(\(\) => \{ setPageRequest\(request\); setPageNow\(target\) \}, 'page'\)/, 'the shared action route enters the leave guard')
   assert.match(app, /nav=\{linkNav\}/)

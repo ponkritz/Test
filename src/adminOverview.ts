@@ -51,6 +51,7 @@ export const settingsIndex: SettingsEntry[] = [
   { tab: 'my', section: 'usage', page: 'My settings', label: 'My page usage', words: 'usage statistics counts visits analytics pages opened' },
   { tab: 'connections', section: 'mapping', page: 'Streams', label: 'Stream mapping', words: 'dp cp iocc content tool validations query server project data sets naming patterns tool owner epics to match features in feature matching board epics stream options' },
   { tab: 'connections', section: 'bulk', page: 'Streams', label: 'Bulk creation', words: 'my bulk creation epics mine own shared create features bulk epic dp iocc content start date target date drpe ddt stream options' },
+  { tab: 'connections', section: 'windchill', page: 'Streams', label: 'Windchill exports', words: 'monthly reminder upload guide pictures steps' },
   { tab: 'epics', section: 'setup', page: 'Feature setup', label: 'Setup per Epic', words: 'feature setup user stories dod estimate all epics inherit new feature task time writing list every epic defaults overview feature fields per epic program platform title pattern master data fields copy to epics epic & feature setup feature & pi setup' },
   { tab: 'epics', section: 'lists', page: 'Feature setup', label: 'Lists', words: 'value lists drop-down dropdown master data values team lists from azure devops built-in list team members qe list people refresh on-demand column' },
   { tab: 'epics', section: 'templates', page: 'Feature setup', label: 'User Story templates', words: 'story stories template reuse library tag' },

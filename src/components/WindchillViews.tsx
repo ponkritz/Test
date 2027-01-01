@@ -1,3 +1,5 @@
+import { replaceExport } from '../windchillReplace'
+import { useReminder, WindchillGuideDialog } from './WindchillGuide'
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { useExportActions, type OtherViewEnv } from './OtherViewActions'
 import { isRunning, recordJob, runInBackground, subscribeJobs } from '../backgroundJobs'
@@ -10,7 +12,7 @@ import { ReleaseCounts, ReleaseSourceBar } from './ReleasePage'
 import { MonthField, useReleasePeriod } from './PeriodPickers'
 import { releasesInRange } from '../releasePeriod'
 import { formatDateTime, monthName } from '../format'
-import { parseWindchillExport, readExportFile } from '../windchillExport'
+import { readExportFile } from '../windchillExport'
 import type { WindchillWorkspace } from '../useWindchill'
 import type { GitStorage } from '../useGitStorage'
 import { EmptyState, FileButton, Notice, Page, Panel, Pill, TablePanel, WriteBlocked } from './ui'
@@ -84,25 +86,22 @@ export function WindchillPage({ view, windchill, git, gitNote, month, setMonth, 
   const rawColumns: DataColumn<Record<string, unknown>>[] = columns.map((column) => ({ id: column, label: column, value: (row) => windchillDateValue(windchillCell(row, column)), render: (row) => windchillCell(row, column) }))
   // QV-48: a small main action (↻ import a newer file, or refresh a search) and the rest in a ⋯ menu.
   const importError = (text: string) => { if (text) recordJob(`windchill:${view.id}`, `Import Windchill export · ${shown}`, { text, failed: true }) }
-  // A newer file replaces the results for everyone (Git): the question names both, and the columns that go.
   async function replaceWith(text: string, fileName: string) {
-    const next = parseWindchillExport(text), gone = columns.filter((column) => !next.columns.includes(column))
-    const count = (value: number) => `${value} row${value === 1 ? '' : 's'}`
-    if (source?.rows.length && !(await askConfirm({ eyebrow: 'WINDCHILL · EXPORTS', title: `Replace the results of “${shown}”?`, body: `${count(source.rows.length)}${view.exportFile ? ` from ${view.exportFile}` : ''} are replaced with ${count(next.rows.length)} from ${fileName}${git?.connected ? ', here and in Git for everyone' : ''}.${gone.length ? ` Columns that are not in the new file: ${gone.join(', ')}.` : ''}`, action: 'Replace results', danger: true }))) return
-    windchill.importExport(text, fileName, exportNameNote, '', view.id)
+    await replaceExport(windchill, view, { text, name: fileName }, Boolean(git?.connected))
   }
   const primary = view.exportFile ? <ExportFileButton label="↻" title="Import newer export" blocked={blocked} className="primary" onFile={replaceWith} onError={importError} />
     : <button type="button" className="primary" aria-label={source ? 'Refresh from Windchill' : 'Fetch from Windchill'} title={source ? 'Refresh from Windchill' : 'Fetch from Windchill'} disabled={status?.state === 'busy'} onClick={() => void windchill.fetchView(view.id)}>↻{status?.state === 'busy' ? <small>Searching…</small> : null}</button>
   // CON-108: ⋯ → Upload latest export… replaces this page's results with a newer export file (the same as ↻), named so
   // it is found; the page, its name and its setup (Standard / ECP) stay.
   const uploadInput = useRef<HTMLInputElement>(null)
+  const [guide, setGuide] = useState(false)
   const upload = view.exportFile ? <input ref={uploadInput} type="file" hidden aria-label={`Upload latest export: ${shown}`} accept=".csv,.txt,text/csv,text/plain" onChange={(event) => {
     const file = event.currentTarget.files?.[0]
     event.currentTarget.value = ''
     if (!file) return
     void readExportFile(file).then((text) => replaceWith(text, file.name)).catch((failure: unknown) => importError(failure instanceof Error ? failure.message : 'The file could not be read.'))
   }} /> : null
-  const menu = [...(view.exportFile ? [{ key: 'upload', label: 'Upload latest export…', disabled: Boolean(blocked), title: blocked || undefined, onClick: () => uploadInput.current?.click() }] : []), ...(git?.connected ? [{ key: 'git', label: 'Load from Git', disabled: loading, onClick: loadFromGit }] : []), ...(view.exportFile && !otherView?.other ? [{ key: 'remove', label: 'Remove this export…', danger: true, onClick: async () => { if (await askConfirm({ eyebrow: 'WINDCHILL · EXPORTS', title: 'Remove this Windchill export?', body: `The Windchill export “${shown}” is removed here and not loaded from Git again. Its copy in Git stays: other computers keep it. To get it back, import the file again.`, action: 'Remove export', danger: true })) windchill.removeView(view.id) } }] : [])]
+  const menu = [...(view.exportFile ? [{ key: 'upload', label: 'Upload latest export…', disabled: Boolean(blocked), title: blocked || undefined, onClick: () => uploadInput.current?.click() }] : []), ...(view.exportFile && git?.connected ? [{ key: 'guide', label: 'How to export…', onClick: () => setGuide(true) }] : []), ...(git?.connected ? [{ key: 'git', label: 'Load from Git', disabled: loading, onClick: loadFromGit }] : []), ...(view.exportFile && !otherView?.other ? [{ key: 'remove', label: 'Remove this export…', danger: true, onClick: async () => { if (await askConfirm({ eyebrow: 'WINDCHILL · EXPORTS', title: 'Remove this Windchill export?', body: `The Windchill export “${shown}” is removed here and not loaded from Git again. Its copy in Git stays: other computers keep it. To get it back, import the file again.`, action: 'Remove export', danger: true })) windchill.removeView(view.id) } }] : [])]
   // CON-118: an export under Other views has Delete this export… (its files in Git too) in place of Remove this export….
   const exportActions = useExportActions(view, windchill, git, otherView)
   // (2) QV-64: the releases (ECP: projects) with a document dated in the header month, as the Releases table lists
@@ -139,9 +138,16 @@ export function WindchillPage({ view, windchill, git, gitNote, month, setMonth, 
         toolbar={<>{!view.exportFile && <Pill tone="info">{view.filters.length} filter{view.filters.length === 1 ? '' : 's'}</Pill>}<input className="search" aria-label={`Search ${shown}`} placeholder="Search all columns" value={search} onChange={(event) => setSearch(event.target.value)} /></>}
         status={`${rows.length} of ${source.rows.length}`} /></TablePanel>} />}
     {exportActions.dialog}
+    {guide && git && <ExportGuideDialog view={view} windchill={windchill} git={git} onClose={() => setGuide(false)} />}
   </Page>
 }
 const noRows: Record<string, unknown>[] = []
+
+// CON-275: ⋯ → How to export…: the guide of this export as saved in Git.
+function ExportGuideDialog({ view, windchill, git, onClose }: { view: WindchillView; windchill: WindchillWorkspace; git: GitStorage; onClose: () => void }) {
+  const setup = useReminder(git)
+  return <WindchillGuideDialog view={view} guide={setup?.file.exports[view.id]} windchill={windchill} git={git} onClose={onClose} />
+}
 
 // Chooses an export file and hands its text on; a file that is not an export is reported.
 function ExportFileButton({ label, onFile, onError, title, className = 'primary', blocked = '' }: { blocked?: string; label: string; onFile: (text: string, fileName: string) => void | Promise<void>; onError: (message: string) => void; title?: string; className?: string }) {

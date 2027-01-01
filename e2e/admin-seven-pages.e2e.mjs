@@ -63,9 +63,9 @@ test('TC-SET-13: Admin has nine pages in order, opening on the Overview; old key
   await page.getByRole('heading', { name: 'Latest changes' }).waitFor()
   assert.ok(await alternating(page) >= 2, 'UI-42: the Overview alternates its panels')
   await shot(page, 'admin-7-pages-overview')
-  // Streams: Stream mapping (with the Epics to match per stream), Bulk creation.
+  // Streams: Stream mapping (with the Epics to match per stream), Bulk creation, Windchill exports.
   await openAdmin(page, 'Streams')
-  assert.deepEqual(await tabs(page), ['Stream mapping', 'Bulk creation'])
+  assert.deepEqual(await tabs(page), ['Stream mapping', 'Bulk creation', 'Windchill exports'])
   await page.getByRole('tab', { name: 'Stream mapping' }).click()
   await page.locator('th', { hasText: 'Epics to match' }).waitFor()
   await page.getByRole('button', { name: 'Epics to match Digital Platform Features in' }).click()
