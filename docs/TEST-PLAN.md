@@ -2679,7 +2679,7 @@ browser check at 1440 and 1920 px: Risks, Improvements, AI Initiatives, an On-De
   2. Open the CI run of a pull request.
 - Expected:
   - All scenarios pass with no page errors; the suite needs no network.
-  - The three parts of the job "End-to-end tests" run on every pull request (selection, CI-24) and push to main (all) and are green; a deliberately failing scenario turns the run red.
+  - The six parts of the job "End-to-end tests" run on every pull request (selection, CI-24) and push to main (all) and are green; a deliberately failing scenario turns the run red.
 
 **TC-CI-03 CI token scope** — Req CI-07 — inspection of `.github/workflows/build-and-deploy.yml`.
 - Expected:
@@ -2709,7 +2709,7 @@ browser check at 1440 and 1920 px: Risks, Improvements, AI Initiatives, an On-De
 
 **TC-CI-14 Handover document stays true to the code** — Req CI-17 — L1 `handover.test.mjs` ("CI-17: every file the handover names exists (TC-CI-14)", "CI-17: the handover names each file with the built-in repository name and each Actions variable (TC-CI-14)", "CI-17: the handover holds no secret and not the current repository name (TC-CI-14)"); inspection: `docs/HANDOVER.md` shows on the Tool Documentation page under 7 Release and transfer.
 
-**TC-CI-18 Browser tests selected per change** — Req CI-24, CI-04, CI-06 — L1 `e2e-select.test.mjs` ("CI-24: a change runs the browser scenarios of its areas and the core ones (TC-CI-18)", "CI-24: in doubt every scenario runs — shared code, start-up, menu, styles, dependencies, unknown files (TC-CI-18)", "CI-24: the parts hold every file once (TC-CI-18)", "CI-04, CI-06, CI-24: pull requests run the selection; main runs everything before the web app, installers and release go out (TC-CI-18)"); inspection: the log of *Run end-to-end tests* names the selection and its reason.
+**TC-CI-18 Browser tests selected per change** — Req CI-24, CI-04, CI-06 — L1 `e2e-select.test.mjs` ("CI-24: a change runs the browser scenarios of its areas and the core ones (TC-CI-18)", "CI-24: in doubt every scenario runs — shared code, start-up, menu, styles, dependencies, unknown files (TC-CI-18)", "CI-24: the parts hold every file once (TC-CI-18)", "CI-24: the quick run before a pull request takes the areas and the core files, never everything (TC-CI-18)", "CI-04, CI-06, CI-24: pull requests run the selection; main runs everything before the web app, installers and release go out (TC-CI-18)"); inspection: the log of *Run end-to-end tests* names the selection and its reason.
 
 ### 6.22 Monthly pack
 
