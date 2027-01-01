@@ -66,6 +66,9 @@ import type { Access } from '../useAccess'
 import type { PageProps } from './types'
 import { sectionsFor, shownSettingsTab, subSectionsFor, subSectionsKey, type AdminTab, type SettingsTab } from '../settingsTabs'
 import { SectionTabs, type Section } from '../components/SectionTabs'
+import { HolidayCalendar } from '../components/HolidayCalendar'
+import { sharedSettingsWait } from '../planningLock'
+import { LeaveCalendarPanel } from '../components/LeaveCalendarPanel'
 import { RecordsSetupPanel } from '../components/RecordsSetupPanel'
 // RCF-06: the field editor of a kind and the records' code, loaded when a kind's section or its ⚙ is opened (NFR-08).
 const RecordFieldsPanel = lazy(() => import('../components/RecordFieldsPanel').then((module) => ({ default: module.RecordFieldsPanel })))
@@ -98,7 +101,7 @@ const shortMonthName = (month: string) => new Intl.DateTimeFormat('en', { month:
 
 // The Windchill host and views setup is hidden (Windchill exports are imported under Release Details instead).
 // Everyone sets up their own connections and tokens here; the shared sections need the role right to manage them.
-export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, git, access, featureSetup, epicSetup, sharedLists, setupSteps = [], onSearch = () => undefined, monthlyPack, history, loadEverything, onOpenBoard, tab: requested, onOpenTab, look, pagesMenu, listsOwner = false, only, alone, pageNameOf, linkPages, roleHome, personalViews, windchill }: PageProps & { windchill?: import('../useWindchill').WindchillWorkspace; roleHome?: import('../components/RoleHomePanel').RoleHomeEnv; personalViews?: import('../usePersonalViews').PersonalViewsStore; adminDraft?: import('../settingsTabs').AdminDraft; clearAdminDraft?: () => void; linkPages?: LinkPage[]; only?: PageSettingsOnly; alone?: 'people'; pageNameOf?: (key: string) => string | null; pagesMenu?: ReactNode; listsOwner?: boolean; look?: { startView: StartView; onStartView: (view: StartView) => void; onCustomizeMenu: () => void }; tab: SettingsTab; onOpenTab: (tab: SettingsTab, section?: string) => void; azure: AzureWorkspace; git: GitStorage; access: Access; featureSetup: FeatureSetup; epicSetup: EpicSetupStore; sharedLists?: SharedListsEnv; setupSteps?: SetupStep[]; onSearch?: () => void; monthlyPack: MonthlyPackStore; history: HistoryStore; loadEverything: () => Promise<{ loaded: string[]; failed: string[] }> | null; onOpenBoard: () => void }) {
+export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, git, access, featureSetup, epicSetup, sharedLists, setupSteps = [], onSearch = () => undefined, monthlyPack, history, loadEverything, onOpenBoard, tab: requested, onOpenTab, look, pagesMenu, listsOwner = false, only, alone, pageNameOf, linkPages, roleHome, personalViews, windchill, my }: PageProps & { my?: import('../useMyWork').MyWork; windchill?: import('../useWindchill').WindchillWorkspace; roleHome?: import('../components/RoleHomePanel').RoleHomeEnv; personalViews?: import('../usePersonalViews').PersonalViewsStore; adminDraft?: import('../settingsTabs').AdminDraft; clearAdminDraft?: () => void; linkPages?: LinkPage[]; only?: PageSettingsOnly; alone?: 'people'; pageNameOf?: (key: string) => string | null; pagesMenu?: ReactNode; listsOwner?: boolean; look?: { startView: StartView; onStartView: (view: StartView) => void; onCustomizeMenu: () => void }; tab: SettingsTab; onOpenTab: (tab: SettingsTab, section?: string) => void; azure: AzureWorkspace; git: GitStorage; access: Access; featureSetup: FeatureSetup; epicSetup: EpicSetupStore; sharedLists?: SharedListsEnv; setupSteps?: SetupStep[]; onSearch?: () => void; monthlyPack: MonthlyPackStore; history: HistoryStore; loadEverything: () => Promise<{ loaded: string[]; failed: string[] }> | null; onOpenBoard: () => void }) {
   const [everything, setEverything] = useState<{ busy: boolean; loaded?: string[]; failed?: string[] }>({ busy: false })
   // GIT-33, GIT-34: Load everything runs as the background job of the forced load (Jobs done); one at a time.
   const loadJobRunning = useSyncExternalStore(subscribeJobs, anyLoadRunning)
@@ -430,6 +433,11 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
       // RCF-06: under it the kind's fields (its manage permission), loaded on demand.
       ...(recordsEnv ? Object.fromEntries(recordKinds.map((kind) => [`records:${kind}`, <Fragment key={kind}><RecordsSetupPanel kind={kind} env={recordsEnv} /><Suspense fallback={<p className="muted" role="status">Loading the fields…</p>}><RecordFieldsPanel kind={kind} env={recordsEnv} />{kind !== 'risks' && <RecordFeatureEpicPanel kind={kind} env={recordsEnv} items={azure.items} />}</Suspense></Fragment>])) : {}),
     } as Record<string, ReactNode>,
+    // CAP-154: the page Holiday and Leave Calendar.
+    calendars: {
+      holidays: <HolidayCalendar store={store} month={month} azure={azure} git={git} access={access} />,
+      leave: my && <LeaveCalendarPanel store={store} month={month} azure={azure} my={my} access={access} settingsWait={sharedSettingsWait(git, store.state.capacitySettings)} />,
+    } as Record<string, ReactNode>,
     capacity: {
       capacity: <>{can('capacity.settings') && <Panel eyebrow="CAPACITY" title="Capacity and absence" info="Used for available hours and utilization. Saved in Git for everyone.">
         {/* SET-81: stored values that were not valid, with the value used instead. */}
@@ -454,7 +462,6 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
       profiles: <>{gitBar}<CalculationProfilesPanel settings={capacity} canEdit={can('capacity.settings')} onSave={saveProfiles} onSaveTerms={saveProfileTerms} onSaveStandard={saveStandardHours} /></>,
       // Hour classification: the Bucket rules (CAP-46) and the Holidays and common activities.
       classification: <>{gitBar}{can('capacity.rules') && bucketRulesPanel}{can('capacity.time') && sharedTimePanel}</>,
-      // CAP-139: a tab of its own, one calendar per region.
       // Thresholds: the Insight thresholds (CAP-47); the Overloaded / Has capacity bands stay with the capacity settings.
       thresholds: <>{gitBar}<InsightThresholdsPanel settings={capacity} canEdit={can('capacity.rules')} onSave={saveInsightThresholds} />{/* SPD-05: below the Insight thresholds. */}<ConnectionSpeedThresholdsPanel settings={capacity} onSave={saveSpeedThresholds} viewingAs={Boolean(access.viewingAs)} /></>,
       // Month locks (MON-21…MON-24).
@@ -548,6 +555,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
     {tab === 'design' && <Suspense fallback={<p className="muted" role="status">Loading the design defaults…</p>}><DesignDefaultsPage store={store} git={git} canEdit={can('layout.defaults') && !viewAsReason} blocked={viewAsReason} by={nameOf(azure.items, azure.creatorEmail)} can={sees} /></Suspense>}
     {tab === 'resources' && !can('people.edit') && <Notice tone="info">People are edited by roles allowed “Edit people” (Role rights).</Notice>}
     {tab === 'capacity' && <SectionTabs page="capacity" sections={sections('capacity', nodes.capacity)} />}
+    {tab === 'calendars' && <SectionTabs page="calendars" sections={sections('calendars', nodes.calendars)} />}
     {tab === 'resources' && <SectionTabs page="resources" sections={sections('resources', nodes.resources)} />}
     {tab === 'epics' && <SectionTabs page="epics" sections={sections('epics', nodes.epics)} />}
     {tab === 'mappings' && <SectionTabs page="mappings" sections={sections('mappings', nodes.mappings)} />}

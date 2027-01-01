@@ -20,7 +20,7 @@ export function HolidayCalendarView({ days, year, month, onOpen }: { days: reado
     <div className="button-row"><button type="button" className="ghost" aria-label={`Previous ${unit}`} onClick={() => step(-1)}>‹</button>
       <h3 aria-live="polite">{year ? period : monthName(shown)}</h3>
       <button type="button" className="ghost" aria-label={`Next ${unit}`} onClick={() => step(1)}>›</button>
-      <span className="holiday-legend"><i className="holiday-mark is-holiday" /> Public holiday or no type <i className="holiday-mark is-other" /> Another type <i className="holiday-mark is-off" /> On a weekend: takes nothing off</span></div>
+      <div className="holiday-legend"><span><i className="holiday-mark is-holiday" />Public holiday or no type</span><span><i className="holiday-mark is-other" />Another type</span><span><i className="holiday-mark is-off" />On a weekend: takes nothing off</span></div></div>
     <div className={year ? 'holiday-regions is-year' : 'holiday-regions'}>{regions.map((region) => {
       const own = regionDays(days, region, period)
       return <section key={region} className="holiday-region" aria-label={`Holidays of ${scopeLabel(region)}, ${year ? period : monthName(shown)}`}>

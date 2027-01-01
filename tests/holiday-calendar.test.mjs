@@ -114,12 +114,12 @@ test('CAP-139: each region’s calendar has its own days and everyone’s, on th
   assert.deepEqual(regionDays(all, 'India', '2027-01').length, 4)
 })
 
-test('CAP-140, CAP-141: every role sees and changes the calendar, also with an older access.json; a Deny wins (TC-CAP-97)', () => {
+test('CAP-140, CAP-141: every role changes the calendar, also with an older access.json; a Deny wins (TC-CAP-97)', () => {
   const policy = defaultPolicy('lead@example.com')
-  for (const role of roles) assert.ok(policy.roles[role].areas.includes('holidays') && policy.roles[role].actions.includes('holidays.edit'), role)
+  for (const role of roles) assert.ok(policy.roles[role].actions.includes('holidays.edit'), role)
   const older = JSON.stringify({ schema: 1, permissions: 19, defaultRole: 'Team Member', roles: { 'Team Member': { areas: ['overview'], actions: ['work.hours'] }, 'Scrum Master': { areas: ['overview'], actions: ['holidays.edit'], deny: ['holidays.edit'] } }, members: { 'sam@example.com': ['Scrum Master'] } })
   const read = parseAccess(older)
-  assert.deepEqual(read.roles['Team Member'], { areas: ['overview', 'holidays', 'leave'], actions: ['work.hours', 'holidays.edit'] })
+  assert.deepEqual(read.roles['Team Member'], { areas: ['overview'], actions: ['work.hours', 'holidays.edit'] })
   assert.deepEqual([rightsFor(read, 'tom@example.com').actions.has('holidays.edit'), rightsFor(read, 'sam@example.com').actions.has('holidays.edit')], [true, false])
   const taken = parseAccess(older.replace('"permissions":19', '"permissions":21'))
   assert.ok(!taken.roles['Team Member'].actions.includes('holidays.edit'), 'a file of this version is taken as written')

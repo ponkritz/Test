@@ -81,6 +81,7 @@ test('ACT-46, ACT-47, ACT-51: the question names the count and the month and end
   assert.equal(leaveTitle(), 'Discard the unsaved Time Writing changes?')
   // CAP-152: the same question on the Leave Calendar names that page.
   assert.deepEqual([leaveTitle('Leave Calendar'), leaveEyebrow('January 2027', 'Leave Calendar'), leaveQuestion(2, 'January 2027', 'page', 'Leave Calendar')], ['Discard the unsaved Leave Calendar changes?', 'LEAVE CALENDAR · JANUARY 2027', '2 unsaved changes on Leave Calendar for January 2027 are not saved to Azure DevOps. Opening another page discards them.'])
+  assert.match(leaveQuestion(1, 'January 2027', 'tab', 'Leave Calendar'), /Opening another tab discards it\.$/, 'CAP-152: another tab of the Admin page')
   assert.equal(leaveEyebrow('December 2026'), 'TIME WRITING · DECEMBER 2026')
   assert.equal(leaveEyebrow('January 2027'), 'TIME WRITING · JANUARY 2027')
   assert.deepEqual([leaveKeep, leaveDiscard], ['Keep editing', 'Discard changes'])
@@ -244,7 +245,7 @@ test('ACT-48: MyActivitiesPage is keyed by the month and the person, so each cha
   assert.doesNotMatch(head, /\blet \w+\s*(:[^=\n]+)?=\s*(\{|new (Map|Set))/, 'no module-level store of typed values')
   for (const name of ['hours', 'ticked', 'newHours', 'closing']) assert.doesNotMatch(page, new RegExp(`(localStorage|sessionStorage)\\.setItem\\([^\\n]*\\b${name}\\b`), `${name} is not stored`)
   // The scope reaches the save's lock, so a running save holds its rows only where it was started.
-  assert.match(page, /export function MyActivitiesPage\(\{ azure, store, my, month, scope, assign, featureSetup, settingsWait = '', setupNote = '', viewingAs = '', onOpen \}/)
+  assert.match(page, /export function MyActivitiesPage\(\{ azure, store, my, month, scope, assign, featureSetup, settingsWait = '', setupNote = '', viewingAs = '', git, access, onOpen \}/)
   assert.match(page, /const rowSave = rowSaveFor\(useSyncExternalStore\(subscribeRowSave, rowSaveSnapshot\), scope\)/)
   assert.equal(count(page, 'beginRowSave('), 3)
   for (const call of page.match(/beginRowSave\([^\n]*/g)) assert.match(call, /^beginRowSave\([^\n]*?, scope\)/, call)

@@ -88,6 +88,7 @@ code, and its requirement areas.
 | PO & Team mapping | Owner filters, PI Review | Admin | `epicOwners.ts` | EPS |
 | People & access | Capacity, rights of every page | Admin | `AccessPanel.tsx`, `people.ts` | SET, PAL |
 | Capacity & time | Team Capacity, Pulse Check, dashboards | Admin | `capacity.ts`, `CapacitySettingEditors.tsx` | CAP |
+| Holiday and Leave Calendar | Time Writing, Team Capacity; leave Tasks | Admin | `LeaveCalendarPanel.tsx`, `HolidayCalendar.tsx` | CAP |
 | Pages & reports | Menu, Monthly pack, reminders | Admin | `PagesMenuPage.tsx`, `menuLayout.ts` | PGB, BRD, MOV |
 | Design defaults | Every table, chart and pop-up | Admin | `tableDefaults.ts`, `designTabs.ts` | UI |
 | Data & history | Git storage, historical hours, backup | Admin | `HistoryPanel.tsx`, `GitHistoryPanel.tsx` | GIT, HIS, STO, SMP |
@@ -127,10 +128,8 @@ code, and its requirement areas.
 | Part | Connected to | Set up in | Code | Requirements |
 |---|---|---|---|---|
 | My dashboard | Hours, tasks, any table page | On the page | `MyDashboardPage.tsx`, `myDashboard.ts` | MYD |
-| Time Writing | Monthly Tasks, read and write | Admin → Feature setup | `MyActivitiesPage.tsx`, `myWork.ts` | ACT, MON, TWN |
+| Time Writing | Monthly Tasks, read and write; Leave Calendar and Holiday Calendar in a pop-up | Admin → Feature setup | `MyActivitiesPage.tsx`, `myWork.ts`, `leaveCalendar.ts`, `holidayCalendar.ts` | ACT, MON, TWN, CAP |
 | Actuals | Time Writing of last month, until the lock or Mark as done | Admin → Capacity & time | `MyActivitiesPage.tsx`, `actualsPage.ts` | ACT |
-| Holiday Calendar | Capacity settings in Git; holiday Tasks, write on request | On the page | `HolidayCalendarPage.tsx`, `holidayCalendar.ts` | CAP |
-| Leave Calendar | Leave Tasks (Time Writing backlog), write | On the page | `LeaveCalendarPage.tsx`, `leaveCalendar.ts` | CAP |
 | My Tasks [Board] | My open items, read and write | — | `MyWorkPage.tsx` | ATM |
 | Sprint check | My stories in past Sprints | — | `SprintCheckPage.tsx` | ATM |
 | My PI Review | Reviews on my Features | PI Review → Setup | `MyPiReviewPage.tsx` | PIR |

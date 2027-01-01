@@ -605,6 +605,7 @@ The detailed requirements are grouped by functional area. Each group heading nam
 | MON-15 | When planning is locked and a Task with no Original Estimate first receives Completed Work, the save shall add the tag `ad-hoc` to that Task. | T | M | UC-04 |
 | MON-20 | **Ad-hoc tag on a late Task** — A month Task created after the planning lock shall be tagged `ad-hoc`. | T | M | UC-04 |
 | MON-21 | **Default lock days** — Admin → Capacity & time → Month locks shall set the last day for the plan (default 5) and for the actuals (default 4 of the next month). | T | M | UC-04, UC-14 |
+| CAP-154 | **Calendars in Admin** — Admin shall hold the page Holiday and Leave Calendar with both calendars, by default for every role. | T, I | M | UC-04, UC-14 |
 | MON-22 | **Locks follow the clock** — Every page shall check the locks against the current time at least every minute. | T | M | UC-04 |
 | MON-23 | **Period control** — Period control shall show whether plan and actuals are open, and let holders of the right change the last day or lock early with a reason. | T | M | UC-14 |
 | MON-24 | **Where the locks are kept** — The lock days, dates and reasons shall be kept in Git with the shared settings. | T | M | UC-14 |
@@ -907,20 +908,21 @@ OVR-01 to OVR-08 are [retired](RETIRED-REQUIREMENTS.md): OV-11 to OV-14 replaced
 | CAP-136 | **Full day per holiday** — Each calendar day shall take off one full working day (8 h by default), and 0 h on a Saturday or Sunday. | T | M | UC-09, UC-14 |
 | CAP-137 | **Day from the date** — The app shall work out the day of the week of each calendar day from its date, in the list, the form and the Excel file. | T | S | UC-14 |
 | CAP-138 | **Type is a label** — The type of a calendar day shall be any text of up to 60 characters or empty, and shall change no hours, Task or upload. | T | M | UC-14 |
-| CAP-139 | **A calendar per region** — The page Holiday Calendar shall show one calendar for each region of the app with its holidays marked, by month or by year. | T, I | M | UC-14 |
-| CAP-140 | **Holiday Calendar** — The app shall offer the holiday calendar as the page Holiday Calendar in My Work, by default for every role. | T, I | M | UC-09, UC-14 |
+| CAP-139 | **A calendar per region** — The Holiday Calendar shall show one calendar for each region of the app with its holidays marked, by month or by year. | T, I | M | UC-14 |
+| CAP-140 | **Holiday Calendar** — The app shall offer the Holiday Calendar in a pop-up on Time Writing and in Admin → Holiday and Leave Calendar. | T, I | M | UC-09, UC-14 |
 | CAP-141 | **Who may change the holidays** — Only a person with the right "Holiday Calendar: add, change, remove and upload days" shall change the calendar (default: every role). | T | M | UC-14 |
 | CAP-142 | **Holidays saved at once** — Each change of the calendar shall be saved to Git at once, and shall keep the days that another person saved meanwhile. | T | M | UC-14 |
 | CAP-143 | **List of holidays in the Task** — Update Tasks shall write the month's holidays into the description of each ticked holiday Task, and keep all other text there. | T | M | UC-14 |
-| CAP-144 | **Leave Calendar** — The page Leave Calendar shall show each person their own leave days, and offer no other person. | T, I | M | UC-04 |
+| CAP-144 | **Leave Calendar** — The Leave Calendar shall show each person their own leave days, and offer no other person. | T, I | M | UC-04 |
 | CAP-145 | **Picking leave days** — A person shall pick full or half days of PTO, Sick Leave or Unplanned Leave, but no weekend day or public holiday of their region. | T | M | UC-04 |
 | CAP-146 | **Hours follow the leave days** — Save shall write the days times the hours per day as the hours of the month's leave Task, while the month is open. | T | M | UC-04 |
 | CAP-147 | **Leave days in the Task** — Save shall write the leave days into the description of the leave Task, and keep all other text there. | T | M | UC-04 |
-| CAP-148 | **Actual hours of leave** — Save shall write the days as actual hours only when the person asks for it, the Task has actual hours, or its planned hours can no longer change. | T | M | UC-04 |
+| CAP-148 | **Actual hours of leave** — Save shall write the days as actual hours only when the person chooses it in the question of Save, the Task has actual hours, or its planned hours can no longer change. | T | M | UC-04 |
 | CAP-149 | **Missing leave Task** — Save shall create the month's leave Task, and its User Story, when the person has none for that type. | T | M | UC-04 |
 | CAP-150 | **Who sees everyone's leave** — Only a person with the right "Leave Calendar: see the leave dates of everyone" shall see the leave days of others there (default: People Manager and Tool Owner). | T | M | UC-09 |
 | CAP-151 | **Leave of everyone** — The view Everyone shall list each person's leave days of the month per type, with their hours, read only. | T | M | UC-09 |
 | CAP-152 | **Unsaved leave days** — The app shall ask before it discards leave days that are not saved. | T | M | UC-04 |
+| CAP-153 | **Calendars on Time Writing** — Time Writing shall open the Leave Calendar and the Holiday Calendar in a pop-up each, and keep what is typed on the page. | T, I | M | UC-04, UC-14 |
 | CAP-92 | **One count over a period** — A figure over several months shall be the sum of its months, and a date range shall count whole months only. | T | M | UC-09 |
 | CAP-93 | **The period said** — Team Capacity shall name the period and the days that it leaves out. | T | S | UC-09 |
 | CAP-120 | **People as a page of its own** — The app shall offer the People list as a page in the menu for each person who may edit people. | T | S | UC-14 |
@@ -1012,7 +1014,7 @@ OVR-01 to OVR-08 are [retired](RETIRED-REQUIREMENTS.md): OV-11 to OV-14 replaced
 | SET-23 | **Copy of a starter view** — Each person shall get each starter view of their roles once. | T | M | UC-14 |
 | SET-24 | **No copy** — The app shall copy no starter view without a work email or Git storage, and say why. | T | M | UC-14 |
 | SET-25 | **Starter views in My Playground** — The app shall turn each copied starter view into a private page. | T | S | UC-14 |
-| SET-26 | **Admin pages** — Admin shall hold nine pages, each with its sections. | T | M | UC-01, UC-14 |
+| SET-26 | **Admin pages** — Admin shall hold ten pages, each with its sections. | T | M | UC-01, UC-14 |
 | SET-27 | **Only what you may change** — Admin shall show a section only to a person with a right for it. | T | M | UC-14, UC-22 |
 | SET-28 | **Former places** — A link to a former place of a setting shall open its present place. | T | S | UC-14, UC-35 |
 | SET-29 | **Moved sections** — The Streams page of Admin shall hold the Epics to match and the bulk creation. | T | S | UC-14 |

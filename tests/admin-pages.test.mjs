@@ -8,14 +8,14 @@ import { defaultPolicy, rightsFor } from '../src/access.ts'
 import { pagesOfFile } from '../src/gitWatch.ts'
 import { appShellSource } from './app-shell-source.mjs'
 
-// SET-26…SET-29, SET-37…SET-43, UI-52: Admin in nine pages — the pages and their sections, who sees which (the union of the sections'
+// SET-26…SET-29, SET-37…SET-43, UI-52: Admin in ten pages — the pages and their sections, who sees which (the union of the sections'
 // rights), and every former page and section opening where it lives now. Synthetic data only.
 const can = (...allowed) => (action) => allowed.includes(action)
 const memory = (entries = {}) => { const data = { ...entries }; return { getItem: (key) => data[key] ?? null, setItem: (key, value) => { data[key] = String(value) }, removeItem: (key) => { delete data[key] } } }
 
-test('SET-26, SET-42, UI-52: nine Admin pages in order, each with its sections (TC-SET-13)', () => {
-  assert.deepEqual(settingsPages.map((page) => page.label), ['Overview', 'Streams', 'Feature setup', 'PO & Team mapping', 'People & access', 'Capacity & time', 'Pages & reports', 'Design defaults', 'Data & history'])
-  assert.deepEqual(settingsPages.map((page) => page.key), ['home', 'connections', 'epics', 'mappings', 'resources', 'capacity', 'pages', 'design', 'storage'], 'the keys of the pages that stay are kept')
+test('SET-26, SET-42, UI-52: ten Admin pages in order, each with its sections (TC-SET-13)', () => {
+  assert.deepEqual(settingsPages.map((page) => page.label), ['Overview', 'Streams', 'Feature setup', 'PO & Team mapping', 'People & access', 'Capacity & time', 'Holiday and Leave Calendar', 'Pages & reports', 'Design defaults', 'Data & history'])
+  assert.deepEqual(settingsPages.map((page) => page.key), ['home', 'connections', 'epics', 'mappings', 'resources', 'capacity', 'calendars', 'pages', 'design', 'storage'], 'the keys of the pages that stay are kept')
   const labels = (key) => adminSections[key].map((section) => section.label)
   assert.deepEqual(labels('connections'), ['Stream mapping', 'Bulk creation'])
   assert.deepEqual(labels('epics'), ['Setup per Epic', 'Lists', 'User Story templates', 'Hours per User Story'], 'SET-42: no PI section left')
@@ -23,6 +23,7 @@ test('SET-26, SET-42, UI-52: nine Admin pages in order, each with its sections (
   assert.deepEqual(labels('pireview'), ['Dates and reminders', 'Review form', 'Meeting presentation', 'Teams', 'PowerPoint template'])
   assert.deepEqual(labels('resources'), ['People', 'Role rights', 'Change log'], 'the Team tree is Team members of PO & Team mapping (SET-40); PAL-08: the Change log after Role rights')
   assert.deepEqual(labels('capacity'), ['Capacity', 'Calculation profiles', 'Hour classification', 'Thresholds', 'Month locks'])
+  assert.deepEqual(labels('calendars'), ['Leave Calendar', 'Holiday Calendar'], 'CAP-154')
   assert.deepEqual(labels('pages'), ['Menu groups & pages', 'Home & pins per role', 'Monthly pack', 'Reminders', 'App address', 'Risks, improvements, AI initiatives'], 'REC-08, BRD-02; UI-52: Design defaults is a page of its own')
   assert.deepEqual(labels('design'), ['Page layout', 'Panels', 'Forms', 'Pop-ups', 'Drawers', 'Tables', 'Buttons', 'Tabs & filters', 'Messages', 'KPI cards', 'Charts', 'Colours & type', 'Dates & numbers', 'UI defaults'], 'UI-52, UI-59: a tab per kind of component of UI-STANDARDS')
   assert.deepEqual(labels('storage'), ['Other views', 'Connections in Git', 'Historical hours', 'Git history', 'Backup and restore', 'Demo data'], 'SET-55: Git storage is in My settings')

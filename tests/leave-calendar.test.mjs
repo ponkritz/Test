@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { defaultPolicy, parseAccess, roles } from '../src/access.ts'
 import { capacityModel, defaultCapacitySettings } from '../src/capacity.ts'
+import { settingsPagesFor } from '../src/settingsTabs.ts'
 import { dayCount, everyonesLeave, leaveDaysOf, leaveEffort, myLeave, shortDays, toggleDay, withLeaveDays } from '../src/leaveCalendar.ts'
+import { leaveTaskCandidates } from '../src/myWork.ts'
 
 const base = { organization: 'org', project: 'Quality', state: 'Active', areaPath: 'Quality', iterationPath: 'Quality', tags: '', url: '', syncedAt: '', assignedTo: '' }
 const item = (id, workItemType, title, parentId, extra = {}) => ({ ...base, key: `org/quality/${id}`, id, workItemType, title, parentId, ...extra })
@@ -19,12 +21,14 @@ const world = (pto = {}) => [
 ]
 const row = (rows, kind) => rows.find((entry) => entry.kind === kind)
 
-test('CAP-144, CAP-150: every role has the page; only the People Manager and the Tool Owner see everyone’s dates, also with an older access.json (TC-CAP-99)', () => {
+test('CAP-144, CAP-150: every role may save its own leave; only the People Manager and the Tool Owner see everyone’s dates, also with an older access.json (TC-CAP-99)', () => {
   const policy = defaultPolicy()
-  for (const role of roles) assert.ok(policy.roles[role].areas.includes('leave'), role)
+  for (const role of roles) assert.ok(policy.roles[role].actions.includes('work.hours'), role)
+  // CAP-154: the Admin page with both calendars, for every role by default.
+  for (const role of roles) assert.ok(settingsPagesFor((action) => policy.roles[role].actions.includes(action)).some((page) => page.label === 'Holiday and Leave Calendar'), role)
   assert.deepEqual(roles.filter((role) => policy.roles[role].actions.includes('leave.all')).sort(), ['People Manager', 'Tool Owner'])
   const read = parseAccess(JSON.stringify({ schema: 1, permissions: 20, defaultRole: 'Team Member', roles: { 'Team Member': { areas: ['overview'], actions: ['work.hours'] }, 'People Manager': { areas: ['overview', 'insights'], actions: ['work.hours'] } }, members: {} }))
-  assert.deepEqual([read.roles['Team Member'], read.roles['People Manager']], [{ areas: ['overview', 'leave'], actions: ['work.hours'] }, { areas: ['overview', 'insights', 'leave'], actions: ['work.hours', 'leave.all'] }])
+  assert.deepEqual([read.roles['Team Member'], read.roles['People Manager']], [{ areas: ['overview'], actions: ['work.hours'] }, { areas: ['overview', 'insights'], actions: ['work.hours', 'leave.all'] }])
 })
 
 test('CAP-145: a click adds a day, the same click removes it; a full day replaces another type, two half days share a day (TC-CAP-100)', () => {
@@ -74,4 +78,14 @@ test('CAP-151: everyone’s leave — days per type, hours without dates apart; 
   assert.deepEqual(list.map((person) => [person.name, shortDays(person.days.PTO), person.hours, person.undated]), [['Ana Costa', '5, 6 (half)', 12, 0], ['Ben Ito', '', 24, 24]])
   const absent = capacityModel(world().filter((entry) => ![30, 31, 32].includes(entry.id)), month, defaultCapacitySettings).people.find((person) => person.name === 'Ben Ito')
   assert.equal(absent?.absence ?? 24, 24)
+})
+
+test("ATM-27, KB-417: a leave type whose month Task the person already has is not offered again, also when its story is closed or another person's (TC-ATM-30)", () => {
+  const feature = item(50, 'Feature', 'Ana Costa', absence, ana), task = item(52, 'Task', 'January 2027 | Ana Costa | Sick Leave | Time Writing', 51, ana)
+  const epic = item(absence, 'Epic', 'Team Holidays and Training')
+  const offered = (story, month = 'January 2027', given = task) => leaveTaskCandidates([epic, feature, story, given], { name: 'Ana Costa', email: 'ana@example.com' }, month, absence, defaultCapacitySettings).filter((entry) => entry.kind === 'Sick Leave' && entry.status !== 'exists').length
+  const title = 'Ana Costa | Sick Leave | Time Writing'
+  for (const given of [ana, { ...ana, state: 'Closed' }, ben, { assignedTo: '' }]) assert.equal(offered(item(51, 'User Story', title, 50, given)), 0, JSON.stringify(given))
+  assert.equal(offered(item(51, 'User Story', title, 50, ana), undefined, { ...task, assignedTo: '', assignedToEmail: '' }), 0, 'an unassigned Task counts for the person of the Feature')
+  assert.equal(offered(item(51, 'User Story', title, 50, { ...ana, state: 'Closed' }), 'February 2027'), 1, 'another month is still offered')
 })

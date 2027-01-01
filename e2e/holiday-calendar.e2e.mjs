@@ -67,9 +67,9 @@ test('TC-CAP-94: the holiday calendar — uploaded on its page, written to the t
   const note = page.locator('.act-leave-note')
   await note.filter({ hasText: 'Public holidays · India: 40 h' }).waitFor()
 
-  // CAP-140, CAP-141: from Time Writing to the page, as a Team Member.
-  await page.getByRole('button', { name: 'Holiday Calendar →' }).click()
-  await page.getByRole('heading', { level: 1, name: 'Holiday Calendar' }).waitFor()
+  // CAP-140, CAP-141: CAP-153: in a pop-up on Time Writing, as a Team Member.
+  await page.getByRole('button', { name: 'Holiday Calendar', exact: true }).click()
+  const popup = page.getByRole('dialog', { name: 'Holiday Calendar' })
   const panel = page.locator('.holiday-calendar')
   await panel.getByRole('button', { name: 'Upload calendar…' }).click()
   const upload = page.getByRole('dialog', { name: 'Upload a calendar' })
@@ -151,7 +151,7 @@ test('TC-CAP-94: the holiday calendar — uploaded on its page, written to the t
   if (process.env.WC_SHOT) await page.screenshot({ path: `${process.env.WC_SHOT}/holiday-tasks.png` })
   await tasks.getByRole('button', { name: 'Cancel' }).click()
 
-  await navigate(page, 'Time Writing')
+  await popup.getByRole('button', { name: 'Close', exact: true }).last().click()
   await note.filter({ hasText: 'Public holidays · India: 8 h' }).waitFor()
   const block = page.locator('tr.act-absence-head')
   assert.match(await text(block), /From the holiday calendar: .* New Year \(8 h\)\./)

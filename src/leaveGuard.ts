@@ -7,7 +7,7 @@
 // discard: clears everything typed and ticked on the page (Discard changes).
 export type LeaveGuard = { readonly count: number; readonly saving: boolean; readonly monthLabel: string; readonly where?: string; readonly discard: () => void }
 // What the person asked for: another page, another month, another person, or the guided tour.
-export type LeaveCause = 'page' | 'month' | 'person' | 'tour'
+export type LeaveCause = 'page' | 'tab' | 'month' | 'person' | 'tour'
 
 let guard: LeaveGuard | null = null
 const listeners = new Set<() => void>()
@@ -28,7 +28,7 @@ export const leaveAsks = (current: LeaveGuard | null = guard) => Boolean(current
 // where: the page the changes are on (CAP-152: also Leave Calendar).
 export const leaveEyebrow = (monthLabel: string, where = 'Time Writing') => `${where} · ${monthLabel}`.toUpperCase()
 export const leaveTitle = (where = 'Time Writing') => `Discard the unsaved ${where} changes?`
-const causeText: Record<LeaveCause, string> = { page: 'Opening another page', month: 'Changing the month', person: 'Changing the person', tour: 'Starting the tour' }
+const causeText: Record<LeaveCause, string> = { page: 'Opening another page', tab: 'Opening another tab', month: 'Changing the month', person: 'Changing the person', tour: 'Starting the tour' }
 // ACT-46, ACT-47, ACT-51: "Opening another page discards it." / "Changing the month discards them." …
 export const leaveReason = (cause: LeaveCause, count: number) => `${causeText[cause]} discards ${count === 1 ? 'it' : 'them'}.`
 export const leaveQuestion = (count: number, monthLabel: string, cause: LeaveCause, where = 'Time Writing') =>

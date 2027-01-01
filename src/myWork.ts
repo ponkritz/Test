@@ -181,13 +181,18 @@ export function leaveTaskCandidates(items: AzureWorkItem[], me: Me, monthLabel: 
     const own = absenceStoryType({ ...feature, workItemType: 'User Story' }, rules)
     const kindOf = (story: AzureWorkItem) => absenceStoryType(story, rules) ?? own
     for (const story of live.filter(isPending).sort((a, b) => a.title.localeCompare(b.title))) {
-      const has = items.some((task) => task.parentId === story.id && task.workItemType === 'Task' && task.state.trim().toLowerCase() !== 'removed' && isMine(task, me) && timeWritingMonth(task.title) === month)
+      const has = items.some((task) => task.parentId === story.id && task.workItemType === 'Task' && task.state.trim().toLowerCase() !== 'removed' && ownsTask(task, feature, me) && timeWritingMonth(task.title) === month)
       const kind = kindOf(story)
       rows.push({ feature, story, storyTitle: story.title, taskTitle: `${monthLabel} | ${story.title.trim()}`, status: has ? 'exists' : 'needs-task', leave: true, ...(kind ? { kind } : {}) })
     }
     const name = me.name?.trim() || (isMine(feature, me) ? feature.assignedTo.trim() : '') || live[0]?.assignedTo.trim() || ''
     if (!name) { if (!live.length) legacy.add(feature.id); continue }
-    const present = new Set(live.filter(isPending).map(kindOf))
+    // KB-417: a type whose month Task the person already has is not offered again, also when its story is closed or is not
+    // assigned to them.
+    const stories = new Map(items.filter((story) => story.parentId === feature.id && story.workItemType === 'User Story').map((story) => [story.id, story]))
+    const taken = items.filter((task) => task.workItemType === 'Task' && (stories.has(task.parentId!) || task.parentId === feature.id) && task.state.trim().toLowerCase() !== 'removed' && ownsTask(task, feature, me) && timeWritingMonth(task.title) === month)
+      .map((task) => { const story = stories.get(task.parentId!); return (story && kindOf(story)) ?? absenceStoryType({ ...task, workItemType: 'User Story' }, rules) })
+    const present = new Set([...live.filter(isPending).map(kindOf), ...taken])
     for (const kind of own ? [own] : absenceStoryTypes) if (!present.has(kind)) {
       const storyTitle = absenceStoryTitle(name, kind)
       rows.push({ feature, storyTitle, taskTitle: `${monthLabel} | ${storyTitle}`, status: 'needs-story', leave: true, kind })

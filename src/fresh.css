@@ -1791,8 +1791,8 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 /* CAP-139: the holiday calendar — one calendar per region: a month side by side, or a year in its own row. */
 .holiday-calendar>.button-row{margin:0 32px 12px}.holiday-view{padding:0 32px 24px}@media(max-width:700px){.holiday-calendar>.button-row{margin-inline:24px}.holiday-view{padding-inline:24px}}.holiday-region>p{margin:12px 0 0;font-size:13px}
 .holiday-view>.button-row{align-items:center;margin:12px 0}.holiday-view h3{margin:0;font-size:16px}
-.holiday-legend{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:auto;font-size:12px;color:var(--text-2)}
-.holiday-legend i{display:inline-block;width:14px;height:14px;border-radius:4px}.holiday-legend i+i,.holiday-legend i:not(:first-child){margin-left:8px}
+.holiday-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:12px;color:var(--text-2)}.holiday-legend>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.holiday-legend i{flex:none;width:14px;height:14px;border-radius:4px}.holiday-view>.button-row>.holiday-legend{margin-left:auto}
 .holiday-regions{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.holiday-regions.is-year{grid-template-columns:1fr}
 .holiday-region{border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
 .holiday-months{margin-top:10px}.is-year .holiday-months{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 18px}
@@ -1806,7 +1806,7 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 button.holiday-mark{cursor:pointer}button.holiday-mark:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .holiday-mark.is-other{border-color:var(--success);background:var(--success)}
 .holiday-mark.is-unplanned{border-color:var(--warning);background:var(--warning)}
-.leave-month{align-items:center}.holiday-view>p.muted{margin:8px 0;font-size:13px}.leave-grid{max-width:640px;margin:12px 0;gap:4px}.leave-grid .holiday-date{min-height:48px;font-size:13px}.leave-day small{font-size:11px}button.leave-day{cursor:pointer}button.leave-day:not(.holiday-mark){border-color:var(--line);background:var(--surface);color:var(--text)}button.leave-day:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button.leave-day:disabled{cursor:default}.leave-grid>.is-weekend{opacity:.7}
+.act-intro{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.act-intro>p{flex:1 1 320px;margin:0}.leave-month{align-items:center}.leave-view{display:grid;gap:14px;max-width:680px}.leave-view>p,.leave-view .holiday-names{margin:0}.leave-view>p.muted{font-size:13px}.leave-view>.button-row{align-items:center;justify-content:space-between}.leave-view>.leave-actions{justify-content:flex-end}.modal .leave-panel{padding:0;border:0;box-shadow:none;background:none}.modal .leave-view{max-width:none}.leave-grid{gap:4px}.leave-grid .holiday-date{min-height:48px;font-size:13px}.leave-day small{font-size:11px}button.leave-day{cursor:pointer}button.leave-day:not(.holiday-mark){border-color:var(--line);background:var(--surface);color:var(--text)}button.leave-day:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button.leave-day:disabled{cursor:default}.leave-grid>.is-weekend{opacity:.7}
 .holiday-mark.is-off{background:transparent;border-style:dashed;color:var(--text)}
 .holiday-names{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:13px}
 .windchill-guide ol,.guide-steps{display:grid;gap:16px;padding-left:20px}

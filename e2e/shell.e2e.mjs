@@ -158,7 +158,7 @@ test('TC-NAV-53, TC-NAV-58: QMS-0025 right under Home in no group, My dashboard 
   const home = page.locator('.sidebar nav .nav-home')
   await home.locator('button', { hasText: 'QMS-0025' }).waitFor()
   assert.deepEqual((await home.locator('button').allInnerTexts()).map((entry) => entry.replace(/^\s*\S+\s*/u, '').trim()), ['Home', 'QMS-0025'], 'NAV-58: QMS-0025 right under Home')
-  assert.deepEqual(await labels('My work'), ['My dashboard', 'Time Writing', 'Holiday Calendar', 'Leave Calendar', 'My Tasks [Board]', 'Sprint check', 'My PI Review'], 'NAV-58: My dashboard leads My Work')
+  assert.deepEqual(await labels('My work'), ['My dashboard', 'Time Writing', 'My Tasks [Board]', 'Sprint check', 'My PI Review'], 'NAV-58: My dashboard leads My Work')
   assert.deepEqual(await page.locator('.sidebar nav button.nav-group').evaluateAll((buttons) => buttons.map((button) => button.textContent.replace(/[▾▸]/g, '').trim()).slice(0, 2)), ['Data insights', 'My work'], 'NAV-58: the headings in sentence case')
   assert.deepEqual(await labels('DATA & GOVERNANCE'), ['Backlog Health', 'Documentation'], 'Backlog Health right before Documentation')
   assert.equal(await page.locator('.sidebar nav button.nav-group', { hasText: 'I&D BOARD' }).count(), 0, 'no I&D Board heading')
@@ -172,7 +172,7 @@ test('TC-NAV-53, TC-NAV-58: QMS-0025 right under Home in no group, My dashboard 
   assert.match(await section('DATA & GOVERNANCE').locator('button.nav-group').getAttribute('class'), /nav-group-active/, 'collapsed Data & governance holds Backlog Health')
   // Home: My Work starts with My dashboard (QMS-0025 has a tile of its own); Data & Documents has Backlog Health before Documentation; no I&D Board tile.
   await page.locator('.sidebar nav button', { hasText: 'Home' }).first().click()
-  assert.deepEqual(await page.locator('article[aria-label="My Work"]').locator('.home-link-label').allInnerTexts(), ['My dashboard', 'Time Writing', 'Holiday Calendar', 'Leave Calendar', 'My Tasks [Board]', 'Sprint check'], 'the card lists six pages; the rest is behind its more link')
+  assert.deepEqual(await page.locator('article[aria-label="My Work"]').locator('.home-link-label').allInnerTexts(), ['My dashboard', 'Time Writing', 'My Tasks [Board]', 'Sprint check', 'My PI Review'])
   assert.equal(await page.locator('article[aria-label="QMS-0025"]').count(), 1)
   assert.deepEqual(await page.locator('article[aria-label="Data & Documents"]').locator('.home-link-label').allInnerTexts(), ['Backlog Health', 'Documentation'])
   assert.equal(await page.locator('article[aria-label="I&D Board"]').count(), 0)

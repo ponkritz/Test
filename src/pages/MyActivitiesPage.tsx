@@ -1,5 +1,5 @@
 import { usePageCommand } from '../pageCommands'
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { isRunning, runInBackground, subscribeJobs } from '../backgroundJobs'
 import { HierarchyCreationError, addTask, addUserStory, betweenSuffix, todaysIterationPairs, ensureAbsenceStoryMonthTask, ensureMonthTask, ensureStoryMonthTask, futureIterationPairs, readAzureIterations, updateAzureTimeWritingEffort, type AzureIteration } from '../azureDevOps'
 import { azureInsights, isTimeWritingStory, timeWritingMonth } from '../azureInsights'
@@ -25,6 +25,9 @@ import { endOfUtcDay, utcToday } from '../businessTime'
 import { absenceLast, inLeaveBlock, absenceRowLabel, absenceStoryType, assignablePeople, byFeatureNumber, isMine, ownsTask, isPending, leaveTaskCandidates, myNames, monthTaskCandidates, monthTaskLinks, sharedTimeAbove, addActivityChoices, type MonthTaskCandidate } from '../myWork'
 import { actualsLockDate, actualsLocked as isActualsLocked, planLockDate, planningLocked as isPlanningLocked } from '../planningLock'
 import type { AzureWorkspace } from '../useAzureWorkspace'
+import type { Access } from '../useAccess'
+import type { GitStorage } from '../useGitStorage'
+import type { CalendarKind } from '../components/CalendarDialog'
 import type { MyWork } from '../useMyWork'
 import { useNow } from '../useNow'
 import type { PageProps } from './types'
@@ -70,7 +73,10 @@ const adhocTask = (task: AzureWorkItem) => task.tags.split(';').some((tag) => ta
 
 // scope: the month and person shown, as the app names them (ACT-48). The app mounts the page anew for each scope, so
 // nothing typed carries over, and a running save holds its rows only in the scope it was started for.
-export function MyActivitiesPage({ azure, store, my, month, scope, assign, featureSetup, settingsWait = '', setupNote = '', viewingAs = '', onOpen }: { settingsWait?: string; setupNote?: string; viewingAs?: string; azure: AzureWorkspace; store: PageProps['store']; my: MyWork; month: string; scope: string; assign?: { me: string; canChoose: boolean }; featureSetup?: FeatureSetups | null; onOpen: (page: 'mywork' | 'bulk' | 'holidays' | 'leave') => void }) {
+// CAP-153: loaded when one of the two calendars is opened.
+const CalendarDialog = lazy(() => import('../components/CalendarDialog').then((module) => ({ default: module.CalendarDialog })))
+
+export function MyActivitiesPage({ azure, store, my, month, scope, assign, featureSetup, settingsWait = '', setupNote = '', viewingAs = '', git, access, onOpen }: { git: GitStorage; access: Access; settingsWait?: string; setupNote?: string; viewingAs?: string; azure: AzureWorkspace; store: PageProps['store']; my: MyWork; month: string; scope: string; assign?: { me: string; canChoose: boolean }; featureSetup?: FeatureSetups | null; onOpen: (page: 'mywork' | 'bulk') => void }) {
   // SET-32: ⚙ Settings for this page (page actions, last), for the people who may change one of its settings.
   const settingsGear = usePageSettingsGear()
   // SET-46: the item ⚙ of a tile / panel whose figure a shared setting drives (null without the right, SET-53).
@@ -109,6 +115,7 @@ export function MyActivitiesPage({ azure, store, my, month, scope, assign, featu
   const [closing, setClosing] = useState<Record<string, boolean>>({})
   // ACT-20: Add a new activity is a pop-up opened from the top of the page, next to "Activities of".
   const [addOpen, setAddOpen] = useState(false)
+  const [calendar, setCalendar] = useState<CalendarKind | null>(null)
   const [message, setMessage] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null)
   // CAP-76: the holiday whose hours are being changed, and the hours typed.
   const [holidayEdit, setHolidayEdit] = useState<{ entry: HolidayEntry; text: string } | null>(null)
@@ -557,6 +564,8 @@ export function MyActivitiesPage({ azure, store, my, month, scope, assign, featu
   // ACT-39, ACT-41: the mark of an unsaved row in words — "Unsaved", or "Saving…" while the running save holds the row
   // (the reason its fields are read-only); the row keeps its colour until that save ends.
   const rowMarked = (row: Row) => pendingKeys.has(row.key) || rowSave.marked.has(row.key)
+  // CAP-153: the Leave Calendar writes the same leave Tasks, so leave hours typed or ticked here are saved or discarded first.
+  const leaveWhy = [...existing.filter(inLeaveBlock), ...leaveRows].some(rowMarked) ? 'Save or discard the leave hours you changed here first.' : ''
   const rowState = (row: Row) => rowSave.keys.has(row.key) ? <> · <b className="act-row-state">Saving…</b></> : pendingKeys.has(row.key) ? <> · <b className="act-row-state">Unsaved</b></> : null
   const rowClass = (row: Row) => trainingKeys.has(row.key) ? `act-training-row${isTicked(row) ? '' : ' act-off'}` : !absenceKeys.has(row.key) ? '' : `act-absence${leaveKeys.has(row.key) ? ` act-leave-row${isTicked(row) ? '' : ' act-off'}` : ''}`
   const activityColumns: DataColumn<Row>[] = [
@@ -624,7 +633,12 @@ export function MyActivitiesPage({ azure, store, my, month, scope, assign, featu
         {/* ACT-34: the title and the actions of the list are the page's top row (see bar); the card keeps its heading
             for screen readers, so it is still named and reached as "Your activities for …". */}
         <h3 id="act-copy" className="sr-only">Your activities for {label}</h3>
-        <p className="act-sub">Record your activities for {label}. Add activities, enter hours, save once.</p>
+        <div className="act-intro"><p className="act-sub">Record your activities for {label}. Add activities, enter hours, save once.</p>
+          {/* CAP-153: the two calendars, each in a pop-up. */}
+          <button type="button" className="ghost" disabled={saving || Boolean(leaveWhy)} title={leaveWhy || savingWhy || undefined} onClick={() => setCalendar('leave')}>Leave Calendar</button>
+          <button type="button" className="ghost" onClick={() => setCalendar('holidays')}>Holiday Calendar</button>
+          <WriteBlocked reason={leaveWhy && `Leave Calendar: ${leaveWhy}`} />
+        </div>
         {/* ACT-29: the shared table, so the User Story ID and Task ID columns can be hidden with Column options (kept per person) and exported. */}
         {/* ACT-31, ACT-33: work and training rows first (the Training rows to add among them, unticked); then the divider
             "Leave and holidays" and every leave and public holiday row of the month in the same table (so their hours sit
@@ -637,7 +651,7 @@ export function MyActivitiesPage({ azure, store, my, month, scope, assign, featu
             ...(absenceKeys.size || holidays ? [<tr key="absence-head" className="act-absence act-absence-head"><td colSpan={span}>
               {/* ACT-38: the holidays are shown once — as rows of this block (ACT-37); the card "Holidays already added for
                   you" is gone, its ⚙ (SET-46), its line and its total are here. */}
-              <strong className="act-absence-title">Leave and holidays</strong>{gear('holidays')} <button type="button" className="text-button" onClick={() => onOpen('holidays')}>Holiday Calendar →</button> <button type="button" className="text-button" onClick={() => onOpen('leave')}>Leave Calendar →</button>
+              <strong className="act-absence-title">Leave and holidays</strong>{gear('holidays')}
               {leaveRows.length > 0 && <> <button type="button" className="text-button act-leave-toggle" aria-expanded={leaveOpen} onClick={() => setLeaveOpen(!leaveOpen)}>{leaveOpen ? '▾' : '▸'} Leave to add ({leaveRows.length})</button> <small>— tick only what you take in {label}</small></>}
               {holidays && <p className="act-sub act-leave-note">{holidays.holidays.length || holidays.days.length ? <>Public holidays{holidays.region ? ` · ${holidays.region}` : ''}: {formatHours(holidays.hours)} h, added for everyone{holidays.region ? ` in ${holidays.region}` : ''} and already taken off your capacity — <strong>do not add them as leave.</strong></> : `No public holidays ${holidays.region ? `for ${holidays.region} ` : ''}in ${label}.`}</p>}
               {/* CAP-135: the days of the holiday calendar that count for this person, and those that do not. */}
@@ -722,6 +736,7 @@ export function MyActivitiesPage({ azure, store, my, month, scope, assign, featu
         </section>
       </Modal>}
     </div></>}
+    {calendar && <Suspense fallback={null}><CalendarDialog kind={calendar} store={store} azure={azure} git={git} my={my} month={month} access={access} settingsWait={settingsWait} onClose={() => setCalendar(null)} /></Suspense>}
     {closeAsk && <CloseItemsDialog title={`Close ${closeAsk.features.length === 1 ? `${closeAsk.kind} #${closeAsk.features[0].id}` : `${closeAsk.features.length} ${closeAsk.kind}s`}`} intro={closeAsk.kind === 'Task' ? 'The ticked Tasks are listed. Closed Time Writing Tasks become read-only: their hours can no longer be changed here.' : 'Tick what to close. Closed Time Writing Tasks become read-only.'} rows={closeAsk.rows} onConfirm={(selection) => runClose(selection, closeAsk.features, closeAsk.kind)} onClose={() => setCloseAsk(null)} />}
     {featureOpen && azure.config && (chosenEpic ?? epics[0]) && <FeatureEditor mode={{ parent: (chosenEpic ?? epics[0])! }} month={label} items={azure.items} config={azure.config} savedPat={azure.pat} me={assignee} canChoose={self && Boolean(assign?.canChoose)} featureSetup={featureSetup} onSavePat={azure.rememberPat} onCreated={azure.featureCreated} onClose={() => setFeatureOpen(false)}
       onDone={(done) => { setFeatureOpen(false); setMessage({ tone: 'success', text: `Feature #${done.feature.id} “${done.feature.title}”: ${done.text}` }); void azure.refresh() }}

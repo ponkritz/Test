@@ -6,10 +6,10 @@ import { pageMemory } from './pageMemory.ts'
 // sections shown one at a time (SET-14). The last page and the last section of each page are remembered here.
 // SET-15: the group is headed Admin and holds the shared setup; My settings (what each person sets for themselves)
 // opens from the person's name in the sidebar.
-// SET-26, SET-37, SET-42, UI-52: Admin has nine pages — Overview, Streams, Feature setup, PO & Team mapping,
-// People & access, Capacity & time, Pages & reports, Design defaults, Data & history. Every older page key ('options', 'pack', 'audit',
+// SET-26, SET-37, SET-42, UI-52: Admin has ten pages — Overview, Streams, Feature setup, PO & Team mapping,
+// People & access, Capacity & time, Holiday and Leave Calendar, Pages & reports, Design defaults, Data & history. Every older page key ('options', 'pack', 'audit',
 // 'access', 'masters', 'features', 'tables', 'history') and every moved section is still accepted (SET-28: `moved` below).
-export type AdminTab = 'home' | 'connections' | 'epics' | 'mappings' | 'pireview' | 'resources' | 'capacity' | 'pages' | 'design' | 'storage'
+export type AdminTab = 'home' | 'connections' | 'epics' | 'mappings' | 'pireview' | 'resources' | 'capacity' | 'calendars' | 'pages' | 'design' | 'storage'
 export type LegacyTab = 'options' | 'pack' | 'audit' | 'access' | 'masters' | 'features' | 'tables' | 'history'
 export type SettingsTab = AdminTab | 'my' | 'look' | LegacyTab
 export const settingsTabKey = 'demand-planning-settings-tab-v1'
@@ -73,6 +73,11 @@ export const adminSections: Record<AdminTab, AdminSection[]> = {
     { key: 'thresholds', label: 'Thresholds', scope: 'everyone', actions: 'catalogue', needs: ['capacity.rules'] },
     { key: 'locks', label: 'Month locks', scope: 'everyone', actions: 'catalogue', needs: ['capacity.periods'] },
   ],
+  // CAP-154: the two calendars of Time Writing on a page of their own; every role has one of these rights by default.
+  calendars: [
+    { key: 'leave', label: 'Leave Calendar', scope: 'azure', actions: [{ label: 'Open the Leave Calendar', needs: ['work.hours', 'leave.all'] }], needs: ['work.hours', 'leave.all'] },
+    { key: 'holidays', label: 'Holiday Calendar', scope: 'everyone', actions: [{ label: 'Add, change or upload holidays', needs: ['holidays.edit'] }], needs: ['work.hours', 'holidays.edit'] },
+  ],
   pages: [
     // PGB-12: shown to everyone; who may change what is shown there, disabled with the reason.
     { key: 'menu', label: 'Menu groups & pages', scope: 'everyone', actions: [{ label: 'Manage menu groups & pages', needs: ['pages.manage'] }] },
@@ -108,7 +113,7 @@ export const adminSections: Record<AdminTab, AdminSection[]> = {
     { key: 'sample', label: 'Demo data', scope: 'computer', actions: 'view' },
   ],
 }
-const labels: Record<AdminTab, string> = { home: 'Overview', connections: 'Streams', epics: 'Feature setup', mappings: 'PO & Team mapping', pireview: 'PI Review setup', resources: 'People & access', capacity: 'Capacity & time', pages: 'Pages & reports', design: 'Design defaults', storage: 'Data & history' }
+const labels: Record<AdminTab, string> = { home: 'Overview', connections: 'Streams', epics: 'Feature setup', mappings: 'PO & Team mapping', pireview: 'PI Review setup', resources: 'People & access', capacity: 'Capacity & time', calendars: 'Holiday and Leave Calendar', pages: 'Pages & reports', design: 'Design defaults', storage: 'Data & history' }
 // needs: the union of its sections' permissions; a page with a section for everyone (or no sections) is for everyone.
 const unionOf = (sections: AdminSection[]): Action[] | undefined => !sections.length || sections.some((section) => !section.needs) ? undefined : [...new Set(sections.flatMap((section) => section.needs ?? []))]
 
@@ -116,7 +121,7 @@ const unionOf = (sections: AdminSection[]): Action[] | undefined => !sections.le
 // place: the page's name in answers and search — for PI Review setup its page and tab.
 interface SettingsPage { key: AdminTab; label: string; place: string; needs?: Action[] }
 function pageOf(key: AdminTab): SettingsPage { const needs = unionOf(adminSections[key]); return { key, label: labels[key], place: key === 'pireview' ? 'PI Review → Setup' : labels[key], ...(needs ? { needs } : {}) } }
-export const settingsPages: SettingsPage[] = (['home', 'connections', 'epics', 'mappings', 'resources', 'capacity', 'pages', 'design', 'storage'] as const).map(pageOf)
+export const settingsPages: SettingsPage[] = (['home', 'connections', 'epics', 'mappings', 'resources', 'capacity', 'calendars', 'pages', 'design', 'storage'] as const).map(pageOf)
 // SET-80: PI Review setup is the last tab of the page PI Review, not a page of the Admin menu; its sections, search words
 // and links stay with the settings. settingsAreas: every page of settings by name, wherever it is shown.
 export const piSetupTab = 'pireview' satisfies AdminTab

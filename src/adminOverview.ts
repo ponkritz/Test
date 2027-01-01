@@ -70,6 +70,8 @@ export const settingsIndex: SettingsEntry[] = [
   { tab: 'capacity', section: 'profiles', page: 'Capacity & time', label: 'Calculation profiles', words: 'utilization figures profile' },
   { tab: 'capacity', section: 'classification', page: 'Capacity & time', label: 'Hour classification', words: 'bucket rules words tags buckets holidays and common activities leave training region' },
   { tab: 'capacity', section: 'thresholds', page: 'Capacity & time', label: 'Thresholds', words: 'insight thresholds on track connection speed heavy normal duration items freeze' },
+  { tab: 'calendars', section: 'holidays', page: 'Holiday and Leave Calendar', label: 'Holiday Calendar', words: 'public wellness collective holiday region upload excel' },
+  { tab: 'calendars', section: 'leave', page: 'Holiday and Leave Calendar', label: 'Leave Calendar', words: 'pto sick unplanned leave days absence everyone' },
   { tab: 'capacity', section: 'locks', page: 'Capacity & time', label: 'Month locks', words: 'period control lock month plan actuals' },
   { tab: 'pages', section: 'menu', page: 'Pages & reports', label: 'Menu groups & pages', words: 'page builder add page menu group co-owner owner table insights on-demand row locks pages & menu' },
   { tab: 'pages', section: 'pack', page: 'Pages & reports', label: 'Monthly pack', words: 'pptx slides kpi template reports' },

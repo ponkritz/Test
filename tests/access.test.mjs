@@ -46,7 +46,7 @@ test('access file: round trip, unknown entries dropped, broken files refused, ed
   // REC-04, REC-05: so are Risks, Improvements and AI Initiatives (permissions 14); a role that conducts the PI Review
   // Meeting there acts on anyone's risks, improvements and AI initiatives.
   // PIR-261: the retired preview PI Review Testing ('pitesting') is given to nobody.
-  assert.deepEqual(parsed.roles['Scrum Master'], { areas: ['health', 'ondemand', 'risks', 'improvements', 'initiatives', 'holidays', 'leave'], actions: ['azure.write', 'work.edit', 'work.state', 'work.move', 'work.hours', 'work.comment', 'work.bulk', 'data.export', 'setup.feature', 'pireview.setup', 'pireview.conduct', 'pages.publish', 'lists.manage', 'holidays.edit', 'pack.text', 'risks.manage', 'improvements.manage', 'initiatives.manage', 'risks.insights', 'improvements.insights', 'initiatives.insights'] })
+  assert.deepEqual(parsed.roles['Scrum Master'], { areas: ['health', 'ondemand', 'risks', 'improvements', 'initiatives'], actions: ['azure.write', 'work.edit', 'work.state', 'work.move', 'work.hours', 'work.comment', 'work.bulk', 'data.export', 'setup.feature', 'pireview.setup', 'pireview.conduct', 'pages.publish', 'lists.manage', 'holidays.edit', 'pack.text', 'risks.manage', 'improvements.manage', 'initiatives.manage', 'risks.insights', 'improvements.insights', 'initiatives.insights'] })
   assert.deepEqual(parsed.roles.Admin, { areas: [], actions: ['data.export', 'setup.feature', 'pack.text'] }, 'a role missing from an older file keeps only what the app did not check then')
   assert.deepEqual(parsed.members, { 'a@b.com': ['Scrum Master'] })
   assert.throws(() => parseAccess('{'), /not valid JSON/)
@@ -101,7 +101,7 @@ test('CON-150: the Scrum Master sees all of Team insights (PI Review, so they co
   const read = parseAccess(JSON.stringify(v10))
   assert.ok(read.roles['Scrum Master'].areas.includes('insights'))
   // REC-04: a file older than permissions 14 also gives every listed role the pages Risks, Improvements and AI Initiatives.
-  const records = ['risks', 'improvements', 'initiatives', 'holidays', 'leave']
+  const records = ['risks', 'improvements', 'initiatives']
   assert.deepEqual(read.roles['Scrum Master'].areas.filter((area) => area !== 'insights' && !records.includes(area)), formerScrumMasterAreas, 'nothing else changes')
   assert.ok(!read.roles['Team Member'].areas.includes('insights'))
   // REC-05: the Scrum Master conducts the PI Review Meeting, so it also manages the entries; no other action changes.
@@ -201,7 +201,7 @@ test('CON-94: every permission is Allow, Deny or Not set per role; the highest a
   // Settings pages and View as follow their own permissions.
   const pages = (rights) => settingsPagesFor((key) => rights.actions.has(key)).map((page) => page.key)
   const smOnly = defaultPolicy('lead@example.com'); smOnly.members['sm@example.com'] = ['Scrum Master']
-  assert.deepEqual(pages(rightsFor(smOnly, 'sm@example.com')), ['home', 'connections', 'epics', 'mappings', 'resources', 'pages', 'storage'], 'SET-26, SET-37, SET-42: the pages in order; the Scrum Master’s PI Review form and groups are PI Review setup (PIR-29, SET-42)')
+  assert.deepEqual(pages(rightsFor(smOnly, 'sm@example.com')), ['home', 'connections', 'epics', 'mappings', 'resources', 'calendars', 'pages', 'storage'], 'SET-26, SET-37, SET-42: the pages in order; the Scrum Master’s PI Review form and groups are PI Review setup (PIR-29, SET-42)')
   setCell(smOnly.roles['Scrum Master'], 'capacity.periods', 'allow')
   assert.ok(pages(rightsFor(smOnly, 'sm@example.com')).includes('capacity'), 'one capacity permission opens the page')
   assert.ok(canViewAs(rightsFor(smOnly, 'lead@example.com')) && !canViewAs(rightsFor(smOnly, 'sm@example.com')))
@@ -399,8 +399,8 @@ test('CON-117: an older access.json that lists the removed QE Mapping area and i
   }, members: { 'po@example.com': ['Product Owner'] } })
   const policy = parseAccess(text)
   // REC-04, REC-05: an older file also gives each listed role the three record pages, and the Product Owner Manage.
-  assert.deepEqual(policy.roles['Product Owner'], { areas: ['overview', 'docs', 'risks', 'improvements', 'initiatives', 'holidays', 'leave'], actions: ['work.edit', 'data.export', 'pages.publish', 'holidays.edit', 'risks.manage', 'improvements.manage', 'initiatives.manage', 'risks.insights', 'improvements.insights', 'initiatives.insights'] }, 'the area, the action and the denial of the area are dropped; the rest is kept')
-  assert.deepEqual(policy.roles['Team Member'], { areas: ['overview', 'risks', 'improvements', 'initiatives', 'holidays', 'leave'], actions: ['holidays.edit'] })
+  assert.deepEqual(policy.roles['Product Owner'], { areas: ['overview', 'docs', 'risks', 'improvements', 'initiatives'], actions: ['work.edit', 'data.export', 'pages.publish', 'holidays.edit', 'risks.manage', 'improvements.manage', 'initiatives.manage', 'risks.insights', 'improvements.insights', 'initiatives.insights'] }, 'the area, the action and the denial of the area are dropped; the rest is kept')
+  assert.deepEqual(policy.roles['Team Member'], { areas: ['overview', 'risks', 'improvements', 'initiatives'], actions: ['holidays.edit'] })
   assert.ok(!areas.some((area) => area.key === 'qemapping') && !actions.some((action) => action.key === 'qemapping.edit'), 'Role rights no longer lists them')
   assert.ok(!serializeAccess(policy).includes('qemapping'), 'saved again without them')
   assert.ok(rightsFor(policy, 'po@example.com').areas.has('docs'), 'the person keeps the rest of their rights')
@@ -415,8 +415,8 @@ test('CON-159: an access.json that lists the removed Baselines area and its acti
     'People Manager': { areas: ['baselines'], actions: ['baselines.edit'] },
   }, members: { 'po@example.com': ['Product Owner'] } })
   const policy = parseAccess(text)
-  assert.deepEqual(policy.roles['Product Owner'], { areas: ['overview', 'docs', 'holidays', 'leave'], actions: ['work.edit', 'data.export', 'holidays.edit'] }, 'the area, the action and the denial are dropped; the rest is kept')
-  assert.deepEqual(policy.roles['People Manager'], { areas: ['holidays', 'leave'], actions: ['holidays.edit', 'leave.all'] })
+  assert.deepEqual(policy.roles['Product Owner'], { areas: ['overview', 'docs'], actions: ['work.edit', 'data.export', 'holidays.edit'] }, 'the area, the action and the denial are dropped; the rest is kept')
+  assert.deepEqual(policy.roles['People Manager'], { areas: [], actions: ['holidays.edit', 'leave.all'] })
   assert.ok(!areas.some((area) => area.key === 'baselines') && !actions.some((action) => action.key === 'baselines.edit'), 'Role rights no longer lists them')
   assert.ok(!serializeAccess(policy).includes('baselines'), 'saved again without them')
   assert.ok(!serializeAccess(defaultPolicy()).includes('baselines'), 'the starting matrix gives them to nobody')
@@ -432,7 +432,7 @@ test('CON-264: the Product Owner sees Team insights and does not conduct; an old
   assert.ok(!policy.roles[role].actions.includes('pireview.conduct') && !policy.roles[role].actions.includes('pireview.post'))
   const old = JSON.parse(serializeAccess(policy)); old.permissions = 18
   old.roles[role].areas = old.roles[role].areas.filter((area) => area !== 'insights')
-  assert.deepEqual(old.roles[role].areas.filter((area) => !['risks', 'improvements', 'initiatives', 'holidays', 'leave'].includes(area)), formerProductOwnerAreas)
+  assert.deepEqual(old.roles[role].areas.filter((area) => !['risks', 'improvements', 'initiatives'].includes(area)), formerProductOwnerAreas)
   const read = parseAccess(JSON.stringify(old))
   assert.ok(read.roles[role].areas.includes('insights'))
   assert.deepEqual(read.roles[role].actions, old.roles[role].actions, 'no action changes')

@@ -16,7 +16,7 @@ import { DataTable, type DataColumn } from './DataTable'
 import { HolidayCalendarView } from './HolidayCalendarView'
 import { FileButton, Modal, Notice, RequiredLegend, RequiredMark, Segmented, TablePanel, WriteBlocked } from './ui'
 
-// CAP-132…CAP-143: the page Holiday Calendar — the public holidays and wellness days per region, by date: uploaded from
+// CAP-132…CAP-143: the Holiday Calendar — the public holidays and wellness days per region, by date: uploaded from
 // Excel or CSV or typed here, saved to Git at once, and the month hours and the list of holidays they give the holiday
 // Tasks, written to Azure DevOps only for the rows the person ticks.
 const eyebrow = 'HOLIDAY CALENDAR'

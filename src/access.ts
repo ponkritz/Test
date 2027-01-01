@@ -33,9 +33,8 @@ export const areas = [
   { key: 'risks', label: 'Risks', since: 14 },
   { key: 'improvements', label: 'Improvements', since: 14 },
   { key: 'initiatives', label: 'AI Initiatives', since: 14 },
-  // CAP-140 (permissions 20): the page Holiday Calendar, for every role in the starting matrix.
-  { key: 'holidays', label: 'Holiday Calendar', since: 20 },
-  { key: 'leave', label: 'Leave Calendar', since: 21 },
+  // CAP-153: the areas 'holidays' and 'leave' were removed with their pages; an older access.json that lists them is
+  // still read. What a person may do there are the rights holidays.edit, work.hours and leave.all.
   // PIR-261: the area of the retired preview PI Review Testing ('pitesting', permissions 15) was removed with the page;
   // an access.json that still lists it (in areas or deny) is read without an error — the unknown key is dropped, nothing
   // is refused, no other right changes — and saved again it is gone. The permissions number stays 15 (CON-103: it marks
@@ -159,8 +158,6 @@ const allActions = actions.map((entry) => entry.key) as Action[]
 const myWork: Area[] = ['mywork', 'bulk', 'monthly']
 // REC-04, REC-05: the pages of the shared records and the right to act on anyone's entries there.
 const recordAreas: Area[] = ['risks', 'improvements', 'initiatives']
-// CAP-140, CAP-141: what every role starts with besides its own list.
-const forAll: Area[] = [...recordAreas, 'holidays', 'leave']
 export const recordManage: readonly Action[] = ['risks.manage', 'improvements.manage', 'initiatives.manage']
 export const recordInsights: readonly Action[] = ['risks.insights', 'improvements.insights', 'initiatives.insights']
 
@@ -180,11 +177,11 @@ export function defaultPolicy(adminEmail = ''): AccessPolicy {
       'Admin': { areas: [...allAreas], actions: allActions.filter((action) => action !== 'streams.manage' && action !== 'pages.manage' && action !== 'dashboards.build' && action !== 'pireview.setup' && action !== 'leave.all') },
       // CON-94: the starting matrix; each cell can be set to Allow, Deny or Not set in Role rights.
       // CON-264 (permissions 19): the Product Owner sees Team insights, without conducting the PI Review Meeting.
-      'Product Owner': { areas: ['overview', 'insights', 'board', 'health', 'release', 'docs', 'ondemand', ...forAll], actions: [...everyone, 'work.bulk', 'azure.createForOthers', 'data.export', 'pack.text', 'pages.publish', ...recordManage, ...recordInsights] },
-      'People Manager': { areas: ['overview', 'insights', ...myWork, 'board', 'release', 'docs', 'ondemand', ...forAll], actions: [...everyone, 'work.bulk', 'pireview.post', 'pireview.conduct', 'azure.createForOthers', 'data.export', 'pack.text', 'pulse.snapshot', 'leave.all'] },
+      'Product Owner': { areas: ['overview', 'insights', 'board', 'health', 'release', 'docs', 'ondemand', ...recordAreas], actions: [...everyone, 'work.bulk', 'azure.createForOthers', 'data.export', 'pack.text', 'pages.publish', ...recordManage, ...recordInsights] },
+      'People Manager': { areas: ['overview', 'insights', ...myWork, 'board', 'release', 'docs', 'ondemand', ...recordAreas], actions: [...everyone, 'work.bulk', 'pireview.post', 'pireview.conduct', 'azure.createForOthers', 'data.export', 'pack.text', 'pulse.snapshot', 'leave.all'] },
       // CON-150 (permissions 11, D3): the Scrum Master sees all of Team insights, so they open PI Review and conduct there.
-      'Scrum Master': { areas: ['overview', 'insights', ...myWork, 'board', 'health', 'release', 'docs', 'ondemand', ...forAll], actions: [...everyone, 'azure.createForOthers', 'data.export', 'setup.feature', 'setup.epic', 'pireview.setup', 'lists.manage', 'pireview.conduct', 'pages.publish'] },
-      'Team Member': { areas: ['overview', ...myWork, 'board', 'release', 'docs', 'ondemand', ...forAll], actions: [...everyone, 'data.export'] },
+      'Scrum Master': { areas: ['overview', 'insights', ...myWork, 'board', 'health', 'release', 'docs', 'ondemand', ...recordAreas], actions: [...everyone, 'azure.createForOthers', 'data.export', 'setup.feature', 'setup.epic', 'pireview.setup', 'lists.manage', 'pireview.conduct', 'pages.publish'] },
+      'Team Member': { areas: ['overview', ...myWork, 'board', 'release', 'docs', 'ondemand', ...recordAreas], actions: [...everyone, 'data.export'] },
     },
     members: isEmail(adminEmail) ? { [normalEmail(adminEmail)]: ['Admin'] } : {},
   })
@@ -238,7 +235,7 @@ export function parseAccess(text: string): AccessPolicy {
   const added = (key: Permission, role: Role) => !recordInsights.includes(key as Action) && sinceOf(key) >= 4 && sinceOf(key) > version && Boolean(rolesIn[role]) && (isArea(key) ? (starting.roles[role].areas as Permission[]) : (starting.roles[role].actions as Permission[])).includes(key)
   // NAV-100: an area list that named the removed page Snapshots was changed by hand, so it is not the former starting one.
   const changedByHand = (role: Role) => { const listed = rolesIn[role]?.areas; return Array.isArray(listed) && listed.includes('snapshots') }
-  const areasOf = (role: Role) => { const listed = pick(rolesIn[role]?.areas, allAreas); const kept = before && listed.includes('overview') && (role === 'Tool Owner' || role === 'Admin' || role === 'People Manager') ? allAreas.filter((area) => listed.includes(area) || area === 'insights') : listed; const read = allAreas.filter((area) => kept.includes(area) || added(area, role)); const menu = read.filter((area) => !forAll.includes(area)); return !changedByHand(role) && (scrumMasterInsights(version, role, menu) || productOwnerInsights(version, role, menu)) ? allAreas.filter((area) => area === 'insights' || read.includes(area)) : read }
+  const areasOf = (role: Role) => { const listed = pick(rolesIn[role]?.areas, allAreas); const kept = before && listed.includes('overview') && (role === 'Tool Owner' || role === 'Admin' || role === 'People Manager') ? allAreas.filter((area) => listed.includes(area) || area === 'insights') : listed; const read = allAreas.filter((area) => kept.includes(area) || added(area, role)); const menu = read.filter((area) => !recordAreas.includes(area)); return !changedByHand(role) && (scrumMasterInsights(version, role, menu) || productOwnerInsights(version, role, menu)) ? allAreas.filter((area) => area === 'insights' || read.includes(area)) : read }
   // CON-94: a file written before the permissions were split lists only the old actions: each new permission is
   // allowed where its old action was (or for everyone, where the app had no check), so nothing changes for anyone.
   // permissions: 2 or 3 marks a file saved with the split permissions (so a role left with old keys only is not

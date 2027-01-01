@@ -30,7 +30,7 @@ const tabs = async (page) => (await page.getByRole('tablist', { name: 'Sections'
 const adminGroup = (page) => page.locator('.sidebar .nav-section', { has: page.locator('button.nav-group', { hasText: 'ADMIN' }) })
 const adminMenu = async (page) => (await adminGroup(page).locator('.nav-items button').allTextContents()).map((label) => label.replace(/^\W+/, '').trim())
 const openAdmin = async (page, label) => { await adminGroup(page).locator('.nav-items button', { hasText: label }).first().click(); await page.locator('header.topbar h1', { hasText: label }).waitFor(); await page.locator('.page-loading').waitFor({ state: 'detached' }) }
-const pages = ['Overview', 'Streams', 'Feature setup', 'PO & Team mapping', 'People & access', 'Capacity & time', 'Pages & reports', 'Design defaults', 'Data & history']
+const pages = ['Overview', 'Streams', 'Feature setup', 'PO & Team mapping', 'People & access', 'Capacity & time', 'Holiday and Leave Calendar', 'Pages & reports', 'Design defaults', 'Data & history']
 // Opens the app with an Admin page (and its sections) remembered from before, as a browser of an older version had them.
 // UI-42: waits until the page's top-level panels alternate — the 1st, 3rd, … the plain --surface, the 2nd, 4th, … the
 // --section-alt tint (resolved in the theme in use) — and returns how many there are.
@@ -48,14 +48,14 @@ const parts = ['Dates and reminders', 'Review form', 'Meeting presentation', 'Te
 const setupParts = async (page) => (await page.getByRole('navigation', { name: 'Setup sections' }).getByRole('link').allInnerTexts()).map((label) => label.trim())
 const inView = (page, key) => page.waitForFunction((id) => { const box = document.querySelector(id).getBoundingClientRect(); return box.top < innerHeight && box.bottom > 0 }, `#pi-setup-${key}`)
 
-test('TC-SET-13: Admin has nine pages in order, opening on the Overview; old keys open their new place; old names found by the search', async () => {
+test('TC-SET-13: Admin has ten pages in order, opening on the Overview; old keys open their new place; old names found by the search', async () => {
   const { page, context, errors } = await openPage(app, { roles: true, width: 1440, height: 1000, scale: shots ? 2 : undefined })
   await page.emulateMedia({ colorScheme: 'light' })
   await loadSample(page)
   // The seven pages, in order, in the ADMIN group of the menu.
   await adminGroup(page).locator('.nav-items button', { hasText: 'Data & history' }).waitFor({ state: 'attached' })
   const menu = await adminMenu(page)
-  assert.deepEqual(menu, pages, 'the nine pages, in order (UI-52: Design defaults)')
+  assert.deepEqual(menu, pages, 'the ten pages, in order (UI-52: Design defaults)')
   for (const old of ['Stream options', 'Epic & Feature setup', 'PI Review Setup', 'People & roles', 'Reports', 'Data & sharing', 'Pages & menu', 'History']) assert.ok(!menu.includes(old), `no ${old}`)
   // Admin (the Home tile, the first page) opens on the Overview.
   await openAdmin(page, 'Overview')

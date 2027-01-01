@@ -884,9 +884,9 @@ So a change is made once and shows on every page that uses hours, such as **Team
 
 ### Holiday Calendar concept
 
-Holiday Calendar is the page with the public holidays and wellness days of each region. Every role can change it by default.
+Holiday Calendar holds the public holidays and wellness days of each region. Every role can change it by default.
 
-- **Month, Year and List:** one calendar per region, or a table (My Work → Holiday Calendar).
+- **Month, Year and List:** one calendar per region, or a table (Time Writing → Holiday Calendar, or Admin → Holiday and Leave Calendar).
 - **Add day and Upload calendar:** one day, or a whole year from Excel. Each change is saved to Git at once.
 - **Update holiday Tasks:** puts the hours and the list of holidays in the month's Task in Azure DevOps.
 
@@ -894,9 +894,9 @@ So each person loses only the holidays of their region, between their first and 
 
 ### Leave Calendar concept
 
-Leave Calendar is the page with your own leave days. You see nobody else's leave there, unless your role has the right for it.
+Leave Calendar holds your own leave days. You see nobody else's leave there, unless your role has the right for it.
 
-- **Leave days:** full or half days of PTO, Sick Leave or Unplanned Leave (My Work → Leave Calendar).
+- **Leave days:** full or half days of PTO, Sick Leave or Unplanned Leave (Time Writing → Leave Calendar, or Admin → Holiday and Leave Calendar).
 - **Save leave:** writes the hours and the dates to your leave Task in Azure DevOps.
 - **Everyone:** the leave days of the team, for a People Manager.
 
@@ -1234,11 +1234,11 @@ The page also disappears when the actuals are locked (by default after day 4). A
 
 ### Holiday Calendar
 
-**My Work → Holiday Calendar** holds the public holidays and wellness days of each region. Everyone can open it and, by default, change it. *CAP-132…CAP-143*
+**Holiday Calendar** on **Time Writing** opens a pop-up with the public holidays and wellness days of each region. The same calendar is in **Admin → Holiday and Leave Calendar**. By default every role can change it. *CAP-132…CAP-143*
 
 Each person loses only the days between their first and last day. A person who leaves on 8 January does not lose a holiday on 15 January.
 
-1. Open **Holiday Calendar**. **Month** shows the calendars of all regions side by side, **Year** the whole year, and **List** the table. Choose a marked day to change it.
+1. On **Time Writing**, choose **Holiday Calendar**. **Month** shows the calendars of all regions side by side, **Year** the whole year, and **List** the table. Choose a marked day to change it.
 2. For one day, choose **＋ Add day…**. For a whole year, choose **Download Excel template**, fill in the dates and choose **Upload calendar…**. Write a date as 2027-01-15 or 15 Jan 2027.
 3. Check the counts and choose **Save calendar**. The file replaces all days of the same year and region, so put every holiday of the year in it.
 4. Each change is saved to Git at once, so everyone gets it.
@@ -1257,16 +1257,18 @@ Each person loses only the days between their first and last day. A person who l
 
 ### Leave Calendar
 
-**My Work → Leave Calendar** holds your own leave. You pick the days; the app fills in your leave Task. *CAP-144…CAP-152*
+**Leave Calendar** on **Time Writing** opens a pop-up with your own leave. You pick the days; the app fills in your leave Task. The same calendar is in **Admin → Holiday and Leave Calendar**. *CAP-144…CAP-152*
 
 1. Go to the month with **‹** and **›**.
-2. Choose the type: **PTO**, **Sick Leave** or **Unplanned Leave**. Choose **Full day** or **Half day**.
+2. Choose the type: **PTO** (Planned Time Off, chosen first), **Sick Leave** or **Unplanned Leave**. Choose **Full day** or **Half day**.
 3. Choose the days. Choose a day again to remove it. Weekend days and public holidays cannot be chosen.
-4. Tick **Also write the hours to Actual** when you have taken the leave.
-5. Choose **Save leave**. The hours (8 h per day by default) and the dates go to your leave Task of each month. The app creates a missing Task.
+4. Choose **Save leave**. The app asks whether to add the hours to Actual. Choose **Save and add to Actual** when you have taken the leave, otherwise **Save planned only**.
+5. Check **Jobs done**. The hours (8 h per day by default) and the dates go to your leave Task of each month. The app creates a missing Task.
 
+- **Marks in the calendar:** PTO, SICK and U (Unplanned Leave); ½ is a half day.
 - **The dates are in the description of the Task.** Everyone who can open the Task in Azure DevOps can read them, also sick days. Other text in the description stays.
 - **Hours without dates:** when your Task already has hours, the page says so. Pick the days; Save replaces the hours.
+- **Leave hours typed on Time Writing:** save or discard them first. Until then **Leave Calendar** cannot be opened.
 - **Read only:** once the actuals are closed, you can look, not change.
 - **Everyone:** a People Manager also sees the leave days of each person, read only. Change who has this in **Role rights**: *Leave Calendar: see the leave dates of everyone*.
 
@@ -2635,7 +2637,7 @@ A report page is published now only: it has no schedule. The pop-up shows the es
 
 ## Admin
 
-The **Admin** group holds the shared setup in nine pages, in this order: **Overview**, **Streams**, **Feature setup**, **PO & Team mapping**, **People & access**, **Capacity & time**, **Pages & reports**, **Design defaults** and **Data & history**. You see a page when your roles hold a right for one of its sections. Each section has a chip that says whom a change affects. Admin opens on the Overview.
+The **Admin** group holds the shared setup in ten pages, in this order: **Overview**, **Streams**, **Feature setup**, **PO & Team mapping**, **People & access**, **Capacity & time**, **Holiday and Leave Calendar**, **Pages & reports**, **Design defaults** and **Data & history**. You see a page when your roles hold a right for one of its sections. Each section has a chip that says whom a change affects. Admin opens on the Overview.
 
 **Where the former pages went.** Search the app finds a setting by its former name too. The list of old and new places is in the Technical design. *SET-26…SET-29*
 
@@ -2878,6 +2880,15 @@ The same editor opens from the ⚙ next to a tile on the pages. **Utilization ba
 The **Historical hours** (hours from before Time Writing, from Excel) are in **Admin → Data & history**.
 
 ![Admin → Capacity & time](user-guide/images/capacity-time.png)
+
+### Holiday and Leave Calendar
+
+**Admin → Holiday and Leave Calendar** holds both calendars, each in its own tab. Every role can open it by default. They are the same calendars as in the pop-ups of **Time Writing**. *CAP-154*
+
+- **Leave Calendar:** your own leave days. A People Manager also sees everyone's.
+- **Holiday Calendar:** the public holidays and wellness days of each region.
+
+Switching the tab with unsaved leave days asks first.
 
 ### Data & history
 
