@@ -400,7 +400,7 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
   // SET-47: the editors of the settings that share an Admin section with others, each on its own for a ⚙ pop-up.
   const bucketRulesPanel = <BucketRulesPanel settings={capacity} items={azure.items} month={month} canEdit={can('capacity.rules')} onSave={saveBucketRules} />
   const sharedTimePanel = <SharedTimePanel settings={capacity} items={azure.items} month={month} onSave={saveSharedTime} />
-  const holidayCalendarPanel = <HolidayCalendarPanel settings={capacity} azure={azure} onSave={saveHolidayCalendar} />
+  const holidayCalendarPanel = <HolidayCalendarPanel settings={capacity} month={month} azure={azure} onSave={saveHolidayCalendar} />
   const capacityRolesPanel = <CapacityRolesPanel settings={capacity} canEdit={can('people.capacityRoles')} blocked={can('people.capacityRoles') ? capacityRolesReason : ''} onSave={saveCapacityRoles} />
   const releaseClass = only?.setting === 'releaseClass' ? only.stream : undefined
   // The panels of each Admin page by section — shown here; a page's ⚙ pop-up shows one setting's editor of them (`only`).
@@ -467,7 +467,9 @@ export function AdminPage({ adminDraft, clearAdminDraft, store, month, azure, gi
         {can('people.capacityRoles') && capacityRolesPanel}</>,
       profiles: <>{gitBar}<CalculationProfilesPanel settings={capacity} canEdit={can('capacity.settings')} onSave={saveProfiles} onSaveTerms={saveProfileTerms} onSaveStandard={saveStandardHours} /></>,
       // Hour classification: the Bucket rules (CAP-46) and the Holidays and common activities.
-      classification: <>{gitBar}{can('capacity.rules') && bucketRulesPanel}{can('capacity.time') && <>{holidayCalendarPanel}{sharedTimePanel}</>}</>,
+      classification: <>{gitBar}{can('capacity.rules') && bucketRulesPanel}{can('capacity.time') && sharedTimePanel}</>,
+      // CAP-139: a tab of its own, one calendar per region.
+      holidays: <>{gitBar}{holidayCalendarPanel}</>,
       // Thresholds: the Insight thresholds (CAP-47); the Overloaded / Has capacity bands stay with the capacity settings.
       thresholds: <>{gitBar}<InsightThresholdsPanel settings={capacity} canEdit={can('capacity.rules')} onSave={saveInsightThresholds} />{/* SPD-05: below the Insight thresholds. */}<ConnectionSpeedThresholdsPanel settings={capacity} onSave={saveSpeedThresholds} viewingAs={Boolean(access.viewingAs)} /></>,
       // Month locks (MON-21…MON-24).

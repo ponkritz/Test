@@ -22,7 +22,7 @@ test('SET-26, SET-42, UI-52: nine Admin pages in order, each with its sections (
   assert.deepEqual(labels('mappings'), ['Product Owners', 'Team members'], 'SET-42: Groups is in PI Review setup')
   assert.deepEqual(labels('pireview'), ['Dates and reminders', 'Review form', 'Meeting presentation', 'Teams', 'PowerPoint template'])
   assert.deepEqual(labels('resources'), ['People', 'Role rights', 'Change log'], 'the Team tree is Team members of PO & Team mapping (SET-40); PAL-08: the Change log after Role rights')
-  assert.deepEqual(labels('capacity'), ['Capacity', 'Calculation profiles', 'Hour classification', 'Thresholds', 'Month locks'])
+  assert.deepEqual(labels('capacity'), ['Capacity', 'Calculation profiles', 'Hour classification', 'Holiday calendar', 'Thresholds', 'Month locks'])
   assert.deepEqual(labels('pages'), ['Menu groups & pages', 'Home & pins per role', 'Monthly pack', 'Broadcasts', 'App address', 'Risks, improvements, AI initiatives'], 'REC-08, BRD-02; UI-52: Design defaults is a page of its own')
   assert.deepEqual(labels('design'), ['Page layout', 'Panels', 'Forms', 'Pop-ups', 'Drawers', 'Tables', 'Buttons', 'Tabs & filters', 'Messages', 'KPI cards', 'Charts', 'Colours & type', 'Dates & numbers', 'UI defaults'], 'UI-52, UI-59: a tab per kind of component of UI-STANDARDS')
   assert.deepEqual(labels('storage'), ['Other views', 'Connections in Git', 'Historical hours', 'Git history', 'Backup and restore', 'Demo data'], 'SET-55: Git storage is in My settings')
@@ -83,7 +83,7 @@ test('SET-27: a page for the holders of a right of one of its sections; sections
   // Capacity & time: the union of its sections' rights (Capacity roles count).
   assert.deepEqual(settingsPages.find((page) => page.key === 'capacity').needs.sort(), ['capacity.periods', 'capacity.rules', 'capacity.settings', 'capacity.time', 'people.capacityRoles'])
   assert.deepEqual(sectionsFor('capacity', can('people.capacityRoles')).map((section) => section.key), ['capacity'])
-  assert.deepEqual(sectionsFor('capacity', can('capacity.time')).map((section) => section.key), ['classification'])
+  assert.deepEqual(sectionsFor('capacity', can('capacity.time')).map((section) => section.key), ['classification', 'holidays'])
   assert.equal(shownSettingsTab('capacity', can()), 'home', 'a page the viewer may not see opens the Overview (no longer Streams)')
   // Changes, Connections in Git and Historical hours need their rights; Backup and restore, Demo data and Git storage are everyone's.
   assert.deepEqual(sectionsFor('storage', can()).map((section) => section.key), ['views', 'backup', 'sample'])

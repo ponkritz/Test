@@ -4,17 +4,21 @@ import type { AzureWorkItem } from './domain.ts'
 import { timeWritingMonth } from './azureInsights.ts'
 import { isOpenState } from './workStates.ts'
 import { itemIndex, parentsOf } from './itemChain.ts'
-import { sharedTimeOf, type CapacitySettings, type SharedTimeScope } from './capacity.ts'
-import { calendarKey, countedDays, holidayTypeOf, isCalendarDate, maxCalendarDays, normalizeHolidayCalendar, type CalendarDay, type HolidayType } from './holidayCalendar.ts'
+import { sharedTimeOf, type CapacitySettings, type Region, type SharedTimeScope } from './capacity.ts'
+import { calendarKey, countedDays, isCalendarDate, maxCalendarDays, normalizeHolidayCalendar, type CalendarDay, type HolidayType } from './holidayCalendar.ts'
 import { holidayEffort } from './regionalHolidays.ts'
 import { actualsLocked, planningLocked } from './planningLock.ts'
 import { activeFigureLock } from './calculationProfiles.ts'
 import type { WorkbookSheet } from './xlsx.ts'
 
-export const calendarHeader = ['Date', 'Holiday', 'Type', 'Region', 'Hours']
-export const typeLabel: Record<HolidayType, string> = { holiday: 'Public holiday', wellness: 'Wellness day' }
+// CAP-137: the day of the week, always worked out from the date (never read from a file).
+export const weekday = (date: string, length: 'short' | 'long' = 'short') => new Intl.DateTimeFormat('en', { weekday: length, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
+export const calendarHeader = ['Date', 'Day', 'Holiday', 'Type', 'Region']
+export const holidayTypes: readonly HolidayType[] = ['holiday', 'wellness']
+// The Netherlands calls its wellness day a collective holiday.
+export const typeText = (type: HolidayType, scope: SharedTimeScope | '') => type === 'holiday' ? 'Public holiday' : scope === 'Netherlands' ? 'Collective holiday' : 'Wellness day'
 export const scopeLabel = (scope: SharedTimeScope) => scope === 'everyone' ? 'Everyone' : scope
-export const calendarRows = (days: readonly CalendarDay[]) => [calendarHeader, ...days.map((day) => [day.date, day.name, typeLabel[day.type], scopeLabel(day.scope), day.hours ?? ''])]
+export const calendarRows = (days: readonly CalendarDay[]) => [calendarHeader, ...days.map((day) => [day.date, weekday(day.date), day.name, typeText(day.type, day.scope), scopeLabel(day.scope)])]
 
 const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 // A date cell: YYYY-MM-DD, or a day with the month's name ("15 Jan 2027", "15-January-2027"). Anything else ("01/02/2027")
@@ -35,68 +39,66 @@ export interface CalendarUpload { days: CalendarDay[]; problems: string[] }
 export function readCalendarFile(sheets: readonly WorkbookSheet[]): CalendarUpload {
   const key = (text: string | undefined) => (text ?? '').trim().toLowerCase()
   const sheet = sheets.find((entry) => ['date', 'holiday', 'region'].every((name) => entry.rows[0]?.some((cell) => key(cell) === name)))
-  if (!sheet) return { days: [], problems: ['The first row must have the columns Date, Holiday and Region (Type and Hours are optional).'] }
+  if (!sheet) return { days: [], problems: ['The first row must have the columns Date, Holiday and Region (Type is optional).'] }
   const at = (name: string) => sheet.rows[0].findIndex((cell) => key(cell) === name)
-  const columns = { date: at('date'), name: at('holiday'), type: at('type'), scope: at('region'), hours: at('hours') }
+  const columns = { date: at('date'), name: at('holiday'), type: at('type'), scope: at('region') }
   const days: CalendarDay[] = [], problems: string[] = [], seen = new Map<string, number>()
   sheet.rows.slice(1).forEach((row, index) => {
     const line = index + 2, cell = (column: number) => column < 0 ? '' : (row[column] ?? '').trim()
     if (!row.some((value) => value?.trim())) return
-    const date = calendarDate(cell(columns.date)), name = cell(columns.name), scope = calendarScope(cell(columns.scope)), typed = cell(columns.hours), hours = Number(typed.replace(',', '.'))
-    const type: HolidayType | undefined = !cell(columns.type) || /holiday/i.test(cell(columns.type)) ? 'holiday' : /wellness/i.test(cell(columns.type)) ? 'wellness' : undefined
+    const date = calendarDate(cell(columns.date)), name = cell(columns.name), scope = calendarScope(cell(columns.scope))
+    const type: HolidayType | undefined = /wellness|collective/i.test(cell(columns.type)) ? 'wellness' : !cell(columns.type) || /holiday/i.test(cell(columns.type)) ? 'holiday' : undefined
     const wrong = [
       ...(date ? [] : [`the date “${cell(columns.date).slice(0, 30)}” is not clear (write 2027-01-15 or 15 Jan 2027)`]),
       ...(name ? [] : ['the holiday has no name']),
-      ...(type ? [] : ['the type must be Public holiday or Wellness day']),
+      ...(type ? [] : ['the type must be Public holiday, Wellness day or Collective holiday']),
       ...(scope ? [] : ['the region must be India, Netherlands, US or Everyone']),
-      ...(typed && !(hours >= 0 && hours <= 24) ? ['the hours must be a number from 0 to 24'] : []),
     ]
     if (wrong.length || !scope || !type) { problems.push(`Row ${line}: ${wrong.join('; ')}.`); return }
-    const day: CalendarDay = { date, name: name.slice(0, 120), scope, type, ...(typed ? { hours } : {}) }, first = seen.get(calendarKey(day))
-    if (first) { problems.push(`Row ${line}: the same day, type and region as row ${first}.`); return }
+    const day: CalendarDay = { date, name: name.slice(0, 120), scope, type }, first = seen.get(calendarKey(day))
+    if (first) { problems.push(`Row ${line}: the same day and region as row ${first}.`); return }
     seen.set(calendarKey(day), line); days.push(day)
   })
   if (!days.length && !problems.length) problems.push('The file has no days.')
   if (days.length > maxCalendarDays) problems.push(`The file has more than ${maxCalendarDays} days.`)
   return { days, problems }
 }
-const groupOf = (day: CalendarDay) => `${day.date.slice(0, 4)}|${day.scope}|${day.type}`
-// The uploaded days replace the days of the same year, region and type; every other day stays (an upload of the public
-// holidays never removes the wellness days).
+const groupOf = (day: CalendarDay) => `${day.date.slice(0, 4)}|${day.scope}`
+// The uploaded days replace every day of the same year and region, whatever its type; every other day stays.
 export function mergeCalendar(current: readonly CalendarDay[], uploaded: readonly CalendarDay[]) {
   const groups = [...new Set(uploaded.map(groupOf))].sort()
   const count = (days: readonly CalendarDay[], group: string) => days.filter((day) => groupOf(day) === group).length
   return {
     days: normalizeHolidayCalendar([...current.filter((day) => !groups.includes(groupOf(day))), ...uploaded]),
-    summary: groups.map((group) => { const [year, scope, type] = group.split('|'), old = count(current, group); return `${scopeLabel(scope as SharedTimeScope)} ${year}, ${typeLabel[type as HolidayType].toLowerCase()}s: ${count(uploaded, group)}${old ? ` (replaces ${old})` : ''}` }),
+    summary: groups.map((group) => { const [year, scope] = group.split('|'), old = count(current, group), now = count(uploaded, group); return `${scopeLabel(scope as SharedTimeScope)} ${year}: ${now} ${now === 1 ? 'day' : 'days'}${old ? ` (replaces ${old})` : ''}` }),
   }
 }
 
-// CAP-134: one row per month, region and holiday Task: its hours now and from the calendar. blocked: why it is not
+// CAP-134: one row per month and region: every calendar day, whatever its type, goes to the Public Holidays Task. blocked: why it is not
 // written; same: nothing to write.
 export interface HolidayTaskRow { key: string; month: string; scope: SharedTimeScope; hours: number; task?: AzureWorkItem; effort?: { plan?: number; actual?: number }; blocked: string; same: boolean }
 export function holidayTaskRows(items: readonly AzureWorkItem[], settings: CapacitySettings, now = new Date()): HolidayTaskRow[] {
-  const index = itemIndex(items), tasks: { task: AzureWorkItem; month: string; scope: SharedTimeScope; type: HolidayType }[] = []
+  const index = itemIndex(items), tasks: { task: AzureWorkItem; month: string; scope: SharedTimeScope; named: boolean }[] = []
   for (const task of items) {
     const month = task.id > 0 && task.workItemType === 'Task' && task.state.trim().toLowerCase() !== 'removed' ? timeWritingMonth(task.title) : undefined
     if (!month) continue
     const chain = parentsOf(task, index), rule = sharedTimeOf(task, chain, settings)
-    if (rule?.kind === 'holiday') tasks.push({ task, month, scope: rule.scope, type: holidayTypeOf([task.title, ...chain.map((item) => item.title), rule.label]) })
+    if (rule?.kind === 'holiday') tasks.push({ task, month, scope: rule.scope, named: [task.title, ...chain.map((item) => item.title), rule.label].some((title) => /\bpublic holidays?\b/i.test(title ?? '')) })
   }
   const calendar = settings.holidayCalendar ?? []
-  return [...new Set(calendar.map((day) => `${day.date.slice(0, 7)}|${day.scope}`))].sort().flatMap((group) => {
+  return [...new Set(calendar.map((day) => `${day.date.slice(0, 7)}|${day.scope}`))].sort().map((group) => {
     const [month, scope] = group.split('|') as [string, SharedTimeScope]
-    const days = calendar.filter((day) => day.scope === scope && day.date.startsWith(month)), own = tasks.filter((entry) => entry.month === month && entry.scope === scope)
-    // A wellness Task takes the wellness days; without one the holiday Task takes both.
-    const wellness = own.some((entry) => entry.type === 'wellness')
-    const row = (type: HolidayType, of: readonly CalendarDay[]): HolidayTaskRow => {
-      const hours = countedDays(of, settings.hoursPerDay).reduce((sum, day) => sum + day.hours, 0), found = own.filter((entry) => entry.type === type), task = found.length === 1 ? found[0].task : undefined
-      const effort = task && holidayEffort({ actual: task.completedWork }, hours, { planLocked: planningLocked(settings, month, now), later: month > now.toISOString().slice(0, 7) })
-      const blocked = !found.length ? 'No holiday Task' : !task ? `${found.length} holiday Tasks: keep one` : !isOpenState(task.state) ? `The Task is ${task.state}` : activeFigureLock(settings, month) || actualsLocked(settings, month, now) ? 'The month is locked'
-        : !of.some((day) => day.type === type) ? 'No wellness Task' : ''
-      return { key: `${group}|${type}`, month, scope, hours, ...(task ? { task, effort } : {}), blocked, same: Boolean(task && effort) && (effort!.plan == null || effort!.plan === task!.originalEstimate) && (effort!.actual == null || effort!.actual === task!.completedWork) }
-    }
-    const publicDays = wellness ? days.filter((day) => day.type === 'holiday') : days
-    return [...(publicDays.length ? [row('holiday', publicDays)] : []), ...(wellness && days.some((day) => day.type === 'wellness') ? [row('wellness', days.filter((day) => day.type === 'wellness'))] : [])]
+    const own = tasks.filter((entry) => entry.month === month && entry.scope === scope), named = own.filter((entry) => entry.named), found = named.length ? named : own, task = found.length === 1 ? found[0].task : undefined
+    const hours = countedDays(calendar.filter((day) => day.scope === scope && day.date.startsWith(month)), settings.hoursPerDay).reduce((sum, day) => sum + day.hours, 0)
+    const effort = task && holidayEffort({ actual: task.completedWork }, hours, { planLocked: planningLocked(settings, month, now), later: month > now.toISOString().slice(0, 7) })
+    const blocked = !found.length ? 'No holiday Task' : !task ? `${found.length} holiday Tasks: keep one` : !isOpenState(task.state) ? `The Task is ${task.state}` : activeFigureLock(settings, month) || actualsLocked(settings, month, now) ? 'The month is locked' : ''
+    return { key: group, month, scope, hours, ...(task ? { task, effort } : {}), blocked, same: Boolean(task && effort) && (effort!.plan == null || effort!.plan === task!.originalEstimate) && (effort!.actual == null || effort!.actual === task!.completedWork) }
   })
 }
+// CAP-139: the cells of a month's calendar, Monday first: null before the 1st.
+export function monthCells(month: string): (string | null)[] {
+  const first = new Date(`${month}-01T00:00:00Z`), count = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()
+  return [...Array<null>((first.getUTCDay() + 6) % 7).fill(null), ...Array.from({ length: count }, (_, at) => `${month}-${String(at + 1).padStart(2, '0')}`)]
+}
+// A region's own days and everyone's in a year or month, by date (the region's own first).
+export const regionDays = (days: readonly CalendarDay[], region: Region, period: string) => days.filter((day) => day.date.startsWith(period) && (day.scope === region || day.scope === 'everyone')).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.scope === region ? -1 : 1)

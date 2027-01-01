@@ -5,24 +5,25 @@ import { sharedTimeScopes, type CapacitySettings, type SharedTimeScope } from '.
 import { askConfirm } from '../confirm'
 import { downloadXlsx } from '../download'
 import { formatDate, formatHours, monthName } from '../format'
-import { calendarKey, countedDays, isWeekend, normalizeHolidayCalendar, type CalendarDay, type HolidayType } from '../holidayCalendar'
-import { calendarRows, holidayTaskRows, mergeCalendar, readCalendarFile, scopeLabel, typeLabel, type CalendarUpload, type HolidayTaskRow } from '../holidayCalendarFile'
+import { calendarKey, countedDays, isCalendarDate, isWeekend, normalizeHolidayCalendar, type CalendarDay, type HolidayType } from '../holidayCalendar'
+import { calendarRows, holidayTaskRows, mergeCalendar, readCalendarFile, scopeLabel, holidayTypes, typeText, type CalendarUpload, type HolidayTaskRow, weekday } from '../holidayCalendarFile'
 import { readSheets, uploadAccept, uploadName } from '../bulkUpload'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import { useWriteBlock } from '../useCan'
 import { writeXlsx } from '../xlsx'
 import { DataTable, type DataColumn } from './DataTable'
-import { FileButton, Modal, Notice, RequiredLegend, RequiredMark, TablePanel, WriteBlocked } from './ui'
+import { HolidayCalendarView } from './HolidayCalendarView'
+import { FileButton, Modal, Notice, RequiredLegend, RequiredMark, Segmented, TablePanel, WriteBlocked } from './ui'
 
-// CAP-132…CAP-134: Admin → Capacity & time → Hour classification — the public holidays and wellness days per region, by
+// CAP-132…CAP-134: Admin → Capacity & time → Holiday calendar — the public holidays and wellness days per region, by
 // date: uploaded from Excel or CSV or typed here, kept with the capacity settings (Save to Git), and the month hours they
 // give the holiday Tasks, written to Azure DevOps only for the rows the person ticks.
-const weekday = (date: string) => new Intl.DateTimeFormat('en', { weekday: 'short', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
 const eyebrow = 'SETTINGS · HOLIDAY CALENDAR'
 
-export function HolidayCalendarPanel({ settings, azure, onSave }: { settings: CapacitySettings; azure: AzureWorkspace; onSave: (days: CalendarDay[], detail: string) => void }) {
+export function HolidayCalendarPanel({ settings, month, azure, onSave }: { settings: CapacitySettings; month: string; azure: AzureWorkspace; onSave: (days: CalendarDay[], detail: string) => void }) {
   const days = settings.holidayCalendar ?? []
   const [editing, setEditing] = useState<CalendarDay | 'new' | null>(null)
+  const [view, setView] = useState<'month' | 'year' | 'list'>('month')
   const [uploading, setUploading] = useState(false)
   const [writing, setWriting] = useState(false)
   async function remove(day: CalendarDay) {
@@ -33,38 +34,35 @@ export function HolidayCalendarPanel({ settings, azure, onSave }: { settings: Ca
     { id: 'date', label: 'Date', value: (day) => day.date, render: (day) => formatDate(day.date) },
     { id: 'weekday', label: 'Day', value: (day) => weekday(day.date) },
     { id: 'name', label: 'Holiday', value: (day) => day.name },
-    { id: 'type', label: 'Type', value: (day) => typeLabel[day.type] },
+    { id: 'type', label: 'Type', value: (day) => typeText(day.type, day.scope) },
     { id: 'scope', label: 'Region', value: (day) => scopeLabel(day.scope) },
     { id: 'hours', label: 'Taken off (h)', align: 'right', value: (day) => countedDays([day], settings.hoursPerDay)[0]?.hours ?? 0 },
     { id: 'actions', label: 'Actions', sortable: false, export: false, render: (day) => <div className="button-row nowrap"><button type="button" className="ghost" aria-label={`Edit ${day.name}`} onClick={() => setEditing(day)}>Edit</button><button type="button" className="text-button danger-text" aria-label={`Remove ${day.name}`} onClick={() => void remove(day)}>Remove</button></div> },
   ]
-  return <TablePanel className="admin-section holiday-calendar" eyebrow="SHARED TIME" title="Holiday calendar" count={`${days.length} ${days.length === 1 ? 'day' : 'days'}`}
-    info={<ul><li>The public holidays and wellness days of each region. Each person loses only the days between their first and last day.</li><li>A month with days here uses them instead of the hours of its holiday Tasks. Other months still use the Tasks.</li><li>A day on a Saturday or Sunday takes nothing off.</li></ul>}>
-    <DataTable id="admin:holiday-calendar" columns={columns} rows={days} rowKey={calendarKey} exportName="Holiday calendar" defaultSort={{ id: 'date' }}
-      actions={<><button type="button" className="primary" onClick={() => setEditing('new')}>＋ Add day…</button>
+  return <TablePanel className="admin-section holiday-calendar" eyebrow="SHARED TIME" title="Holiday calendar" count={`${days.length} ${days.length === 1 ? 'day' : 'days'}`} action={<Segmented label="Calendar view" options={[{ key: 'month', label: 'Month' }, { key: 'year', label: 'Year' }, { key: 'list', label: 'List' }]} value={view} onChange={setView} />}
+    info={<ul><li>The public holidays and wellness days of each region. Each person loses only the days between their first and last day.</li><li>A month with days here uses them instead of the hours of its holiday Tasks. Other months still use the Tasks.</li><li><strong>Month</strong> and <strong>Year</strong> show one calendar per region, with the days for everyone in each. Choose a marked day to change it.</li><li>The type is for information only. <strong>Update holiday Tasks…</strong> writes every day to the region's Public Holidays Task.</li><li>Each day takes off one full working day (Funded hours per day). A day on a Saturday or Sunday takes nothing off.</li></ul>}>
+    <div className="button-row"><button type="button" className="primary" onClick={() => setEditing('new')}>＋ Add day…</button>
         <button type="button" className="ghost" onClick={() => setUploading(true)}>Upload calendar…</button>
         <button type="button" className="ghost" onClick={() => downloadXlsx(writeXlsx([{ name: 'Holiday calendar', rows: calendarRows(days) }]), 'holiday-calendar.xlsx')}>{days.length ? 'Download Excel' : 'Download Excel template'}</button>
-        {days.length > 0 && <button type="button" className="ghost" onClick={() => setWriting(true)}>Update holiday Tasks…</button>}</>}
-      empty="No days yet. Upload a calendar, or add a day." />
-    {editing && <DayDialog day={editing === 'new' ? undefined : editing} days={days} hoursPerDay={settings.hoursPerDay} onClose={() => setEditing(null)} onSave={(next, detail) => { onSave(next, detail); setEditing(null) }} />}
+        {days.length > 0 && <button type="button" className="ghost" onClick={() => setWriting(true)}>Update holiday Tasks…</button>}</div>
+    {view !== 'list' ? <HolidayCalendarView key={view} days={days} year={view === 'year'} month={month} onOpen={setEditing} /> : <DataTable id="admin:holiday-calendar" columns={columns} rows={days} rowKey={calendarKey} exportName="Holiday calendar" defaultSort={{ id: 'date' }}
+      empty="No days yet. Upload a calendar, or add a day." />}
+    {editing && <DayDialog day={editing === 'new' ? undefined : editing} days={days} onClose={() => setEditing(null)} onSave={(next, detail) => { onSave(next, detail); setEditing(null) }} />}
     {uploading && <UploadDialog days={days} onClose={() => setUploading(false)} onSave={(next, detail) => { onSave(next, detail); setUploading(false) }} />}
     {writing && <TasksDialog settings={settings} azure={azure} onClose={() => setWriting(false)} />}
   </TablePanel>
 }
 
-function DayDialog({ day, days, hoursPerDay, onClose, onSave }: { day?: CalendarDay; days: CalendarDay[]; hoursPerDay: number; onClose: () => void; onSave: (days: CalendarDay[], detail: string) => void }) {
+function DayDialog({ day, days, onClose, onSave }: { day?: CalendarDay; days: CalendarDay[]; onClose: () => void; onSave: (days: CalendarDay[], detail: string) => void }) {
   const [date, setDate] = useState(day?.date ?? '')
   const [name, setName] = useState(day?.name ?? '')
   const [type, setType] = useState<HolidayType>(day?.type ?? 'holiday')
   const [scope, setScope] = useState<SharedTimeScope | ''>(day?.scope ?? '')
-  const [hours, setHours] = useState(day?.hours == null ? '' : String(day.hours))
   const [error, setError] = useState('')
   function save(event: React.FormEvent) {
     event.preventDefault()
-    const number = Number(hours)
     if (!date || !name.trim() || !scope) { setError('Enter the date, the name and the region.'); return }
-    if (hours.trim() && !(number >= 0 && number <= 24)) { setError('The hours must be a number from 0 to 24.'); return }
-    const next: CalendarDay = { date, name: name.trim(), type, scope, ...(hours.trim() ? { hours: number } : {}) }
+    const next: CalendarDay = { date, name: name.trim(), type, scope }
     const others = day ? days.filter((entry) => calendarKey(entry) !== calendarKey(day)) : days
     const taken = others.find((entry) => calendarKey(entry) === calendarKey(next))
     if (taken) { setError(`${formatDate(date)} is already “${taken.name}” for ${scopeLabel(scope)}. Change that day instead.`); return }
@@ -73,11 +71,10 @@ function DayDialog({ day, days, hoursPerDay, onClose, onSave }: { day?: Calendar
   return <Modal eyebrow={eyebrow} title={day ? `Change ${day.name}` : 'Add a day'} form onClose={onClose}>
     <form onSubmit={save}>
       <RequiredLegend />
-      <label><span className="field-label">Date<RequiredMark /></span><input type="date" aria-label="Date" aria-required="true" value={date} onChange={(event) => { setDate(event.target.value); setError('') }} />{date && isWeekend(date) && <small className="warning-text">A Saturday or Sunday takes nothing off.</small>}</label>
+      <label><span className="field-label">Date<RequiredMark /></span><input type="date" aria-label="Date" aria-required="true" value={date} onChange={(event) => { setDate(event.target.value); setError('') }} />{isCalendarDate(date) && <small className={isWeekend(date) ? 'warning-text' : 'muted'}>{weekday(date, 'long')}{isWeekend(date) && ': a Saturday or Sunday takes nothing off'}.</small>}</label>
       <label><span className="field-label">Holiday<RequiredMark /></span><input aria-label="Holiday" aria-required="true" maxLength={120} value={name} onChange={(event) => { setName(event.target.value); setError('') }} /></label>
-      <label>Type<select value={type} onChange={(event) => setType(event.target.value as HolidayType)}>{(Object.keys(typeLabel) as HolidayType[]).map((key) => <option key={key} value={key}>{typeLabel[key]}</option>)}</select></label>
+      <label>Type<select value={type} onChange={(event) => setType(event.target.value as HolidayType)}>{holidayTypes.map((key) => <option key={key} value={key}>{typeText(key, scope)}</option>)}</select><small className="muted">For information only. Every type takes off the same hours.</small></label>
       <label><span className="field-label">Region<RequiredMark /></span><select aria-label="Region" aria-required="true" value={scope} onChange={(event) => { setScope(event.target.value as SharedTimeScope); setError('') }}><option value="">Choose…</option>{sharedTimeScopes.map((key) => <option key={key} value={key}>{scopeLabel(key)}</option>)}</select></label>
-      <label>Hours<input inputMode="decimal" value={hours} placeholder={String(hoursPerDay)} onChange={(event) => { setHours(event.target.value); setError('') }} /><small className="muted">Empty: a full working day. Half a day: {formatHours(hoursPerDay / 2)}.</small></label>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="modal-actions"><button type="button" className="ghost" onClick={onClose}>Cancel</button><button className="primary">{day ? 'Save day' : 'Add day'}</button></div>
     </form>
@@ -94,7 +91,7 @@ function UploadDialog({ days, onClose, onSave }: { days: CalendarDay[]; onClose:
   }
   const merged = read && !read.problems.length ? mergeCalendar(days, read.days) : null
   return <Modal eyebrow={eyebrow} title="Upload a calendar" wide onClose={onClose}>
-    <p>Excel (.xlsx) or CSV with the columns Date, Holiday and Region. Type (Public holiday or Wellness day) and Hours are optional. The days replace those of the same year, region and type.</p>
+    <p>Excel (.xlsx) or CSV with the columns Date, Holiday and Region. Type (Public holiday, Wellness day or Collective holiday) is optional and for information only. Day and Hours columns are not used: the day comes from the date, and each day takes off a full working day. The days replace all days of the same year and region, so put every holiday of the year in the file.</p>
     <span className="file-choice"><FileButton label={file ? 'Choose another file…' : 'Choose file…'} inputLabel="Holiday calendar file" accept={uploadAccept} onFile={(chosen) => void choose(chosen)} />{file && <span className="muted"> {file}</span>}</span>
     {read && read.problems.length > 0 && <Notice tone="error"><strong>Nothing can be saved yet.</strong><ul>{read.problems.slice(0, 20).map((problem) => <li key={problem}>{problem}</li>)}</ul>{read.problems.length > 20 && <p>And {read.problems.length - 20} more.</p>}</Notice>}
     {merged && <Notice><strong>{read!.days.length} {read!.days.length === 1 ? 'day' : 'days'} read.</strong><ul>{merged.summary.map((line) => <li key={line}>{line}</li>)}</ul></Notice>}

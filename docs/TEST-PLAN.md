@@ -1701,15 +1701,19 @@ browser check: group the one-member Time Writing table by Type: each group row s
 
 **TC-CAP-90 A month that is not finished** — Req CAP-84 — L1 `team-capacity.test.mjs` ("CAP-84: the actual figures of a month that still runs are marked not finished, a finished month is not (TC-CAP-90)"). Expected: marked until the last day of the month (UTC), not on the first day after; a period with a running month is marked.
 
-**TC-CAP-91 Holiday calendar: only the days a person is employed** — Req CAP-132, CAP-14 — L1 `holiday-calendar.test.mjs` ("CAP-132: a person loses only the calendar days between their first and last day; the month Task is not counted as well (TC-CAP-91)", "CAP-132: weekends, half days, one date twice, other months and wellness days (TC-CAP-91)"). Expected: with holidays on 1, 15, 25 and 26 January a person who leaves on 8 January loses 8 h, one who joins on 18 January 16 h, and one who stays 32 h.
+**TC-CAP-91 Holiday calendar: only the days a person is employed** — Req CAP-132, CAP-136, CAP-14 — L1 `holiday-calendar.test.mjs` ("CAP-132: a person loses only the calendar days between their first and last day; the month Task is not counted as well (TC-CAP-91)", "CAP-132, CAP-136: a full working day each, weekends, one date twice, other months and wellness days (TC-CAP-91)"). Expected: with holidays on 1, 15, 25 and 26 January a person who leaves on 8 January loses 8 h, one who joins on 18 January 16 h, and one who stays 32 h. Each day takes off 8 h; a weekend day takes off 0 h. Hours kept by an earlier version are not used.
 
-**TC-CAP-92 Read a calendar file** — Req CAP-133 — L1 `holiday-calendar.test.mjs` ("CAP-133: a calendar file is read or refused as a whole, and replaces only the same year, region and type (TC-CAP-92)").
+**TC-CAP-92 Read a calendar file** — Req CAP-133, CAP-137 — L1 `holiday-calendar.test.mjs` ("CAP-133, CAP-137: a calendar file is read or refused as a whole, and replaces only the same year and region (TC-CAP-92)").
 
-**TC-CAP-93 Hours for the holiday Tasks** — Req CAP-134 — L1 `holiday-calendar.test.mjs` ("CAP-134: the month hours for the holiday Tasks — one Task is written, none, two, closed and locked months are not (TC-CAP-93)").
+**TC-CAP-93 Hours for the holiday Tasks** — Req CAP-134 — L1 `holiday-calendar.test.mjs` ("CAP-134, CAP-138: the month hours for the holiday Tasks — one Task is written, none, two, closed and locked months are not (TC-CAP-93)").
 
-**TC-CAP-94 Holiday calendar from upload to Time Writing** — Req CAP-132, CAP-133, CAP-134, CAP-135 — **UAT** — L1 `holiday-calendar.test.mjs` ("CAP-135: Time Writing lists the calendar days that count for the person, and those that do not (TC-CAP-94)") ; E2E `holiday-calendar.e2e.mjs` ("TC-CAP-94: the holiday calendar — uploaded in Admin, written to the ticked holiday Task, and a person who leaves loses only the holidays before their last day")
+**TC-CAP-95 The type of a holiday is a label** — Req CAP-138 — L1 `holiday-calendar.test.mjs` ("CAP-138: the type is a label only; in the Netherlands a wellness day is a collective holiday (TC-CAP-95)") ; E2E `holiday-calendar.e2e.mjs` (TC-CAP-94). Expected: the same days give the same hours and the same Task for every type; Collective holiday is read from a file and shown for the Netherlands.
+
+**TC-CAP-96 A calendar per region** — Req CAP-139 — L1 `holiday-calendar.test.mjs` ("CAP-139: each region’s calendar has its own days and everyone’s, on the right weekday (TC-CAP-96)") ; E2E `holiday-calendar.e2e.mjs` (TC-CAP-94). Expected: one calendar for each region, by month and by year; each day on its own region's calendar, a day for everyone on all of them; a marked day opens it.
+
+**TC-CAP-94 Holiday calendar from upload to Time Writing** — Req CAP-132, CAP-133, CAP-134, CAP-135, CAP-136, CAP-137, CAP-139 — **UAT** — L1 `holiday-calendar.test.mjs` ("CAP-135: Time Writing lists the calendar days that count for the person, and those that do not (TC-CAP-94)") ; E2E `holiday-calendar.e2e.mjs` ("TC-CAP-94: the holiday calendar — uploaded in Admin, written to the ticked holiday Task, and a person who leaves loses only the holidays before their last day")
   1. In Admin → People & access, set your region to India and Left on to 8 January 2027. Choose January 2027.
-  2. Open Admin → Capacity & time → Hour classification → Holiday calendar. Upload a file with India holidays on 1, 15, 25 and 26 January 2027. Expected: the pop-up says "India 2027, public holidays: 4"; Save calendar adds them.
+  2. Open Admin → Capacity & time → Holiday calendar. Upload a file with India holidays on 1, 15, 25 and 26 January 2027. Expected: the pop-up says "India 2027: 4 days"; Save calendar adds them. The calendar of India marks the four days; the calendars of the Netherlands and US stay empty. Year shows the whole year.
   3. Choose Update holiday Tasks…, tick January 2027, India and choose Update Tasks. Expected: only that Task gets 32 h.
   4. Open Time Writing. Expected: 8 h of public holidays; 1 January is named as counted and the other three as not taken off.
 
@@ -7628,6 +7632,10 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CAP-133 | TC-CAP-92, TC-CAP-94 |
 | CAP-134 | TC-CAP-93, TC-CAP-94 |
 | CAP-135 | TC-CAP-94 |
+| CAP-136 | TC-CAP-91, TC-CAP-94 |
+| CAP-137 | TC-CAP-92, TC-CAP-94 |
+| CAP-138 | TC-CAP-93, TC-CAP-95 |
+| CAP-139 | TC-CAP-94, TC-CAP-96 |
 | GIT-01 | TC-GIT-01 |
 | GIT-03, GIT-04, GIT-08 | TC-GIT-02, TC-GIT-05 |
 | GIT-02…04, GIT-06, GIT-08, GIT-12 | TC-GIT-02, TC-GIT-70, TC-GIT-72 |

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { capacityModel, defaultCapacitySettings, normalizeCapacitySettings } from '../src/capacity.ts'
 import { countedDays, normalizeHolidayCalendar } from '../src/holidayCalendar.ts'
-import { calendarDate, calendarRows, holidayTaskRows, mergeCalendar, readCalendarFile } from '../src/holidayCalendarFile.ts'
+import { calendarDate, calendarRows, holidayTaskRows, mergeCalendar, monthCells, readCalendarFile, regionDays } from '../src/holidayCalendarFile.ts'
 import { holidaysFor } from '../src/regionalHolidays.ts'
 import { teamCapacity } from '../src/teamCapacity.ts'
 
@@ -35,37 +35,39 @@ test('CAP-132: a person loses only the calendar days between their first and las
   assert.equal((eve.people ?? eve.rows).find((row) => row.name === 'Eve Notasks').holidayHours, 16, 'a member without Tasks too')
 })
 
-test('CAP-132: weekends, half days, one date twice, other months and wellness days (TC-CAP-91)', () => {
-  assert.deepEqual(countedDays([day('2027-01-02', 'Saturday'), day('2027-01-15', 'Half', 'India', { hours: 4 }), day('2027-01-15', 'Full', 'everyone'), day('2027-01-18', 'Long', 'India', { hours: 12 })], 8).map((entry) => [entry.name, entry.hours]), [['Full', 8], ['Long', 8]])
+test('CAP-132, CAP-136: a full working day each, weekends, one date twice, other months and wellness days (TC-CAP-91)', () => {
+  assert.deepEqual(countedDays([day('2027-01-02', 'Saturday'), day('2027-01-15', 'Harvest'), day('2027-01-15', 'Pause', 'everyone'), day('2027-01-18', 'Founders')], 8).map((entry) => [entry.name, entry.hours]), [['Harvest', 8], ['Founders', 8]])
   const onlyJanuary = capacityModel([...items, item(70, 'Task', 'February 2027 | Core', 52, { assignedTo: 'Ben Stays', originalEstimate: 8 })], '2027-02', settings(january))
   assert.equal(onlyJanuary.people.find((person) => person.name === 'Ben Stays').absence, 8, 'February is not in the calendar: its Task counts')
   const wellnessTask = [...items, item(4, 'Feature', 'Wellness Holidays - India', absence), item(5, 'User Story', 'Wellness Holidays - India - Time Writing', 4), item(12, 'Task', 'January 2027 | Wellness', 5, { originalEstimate: 8 })]
   const ben = (calendar) => capacityModel(wellnessTask, '2027-01', settings(calendar)).people.find((person) => person.name === 'Ben Stays').absence
-  assert.equal(ben(january), 40, 'the wellness Task counts until the calendar has wellness days')
+  assert.equal(ben(january), 32, 'CAP-138: the calendar replaces every holiday Task of the region and month, whatever its type')
   assert.equal(ben([...january, day('2027-01-20', 'Wellness day', 'India', { type: 'wellness' })]), 40)
-  assert.equal(ben([...january, day('2027-01-20', 'Wellness day', 'India', { type: 'wellness', hours: 4 })]), 36)
+  assert.equal(ben(normalizeHolidayCalendar([...january, day('2027-01-20', 'Wellness day', 'India', { type: 'wellness', hours: 4 })])), 40, 'hours kept by an earlier version are not used')
   const clean = normalizeCapacitySettings({ holidayCalendar: [...january, { date: '2027-02-30', name: 'x', scope: 'India' }, { date: '2027-03-01', name: 'x', scope: 'Mars' }, null] })
   assert.deepEqual(clean.holidayCalendar, january, 'a damaged day is dropped')
   assert.deepEqual(normalizeCapacitySettings(JSON.parse(JSON.stringify(clean))).holidayCalendar, january, 'round trip')
   assert.equal(normalizeCapacitySettings({}).holidayCalendar, undefined)
 })
 
-test('CAP-133: a calendar file is read or refused as a whole, and replaces only the same year, region and type (TC-CAP-92)', () => {
+test('CAP-133, CAP-137: a calendar file is read or refused as a whole, and replaces only the same year and region (TC-CAP-92)', () => {
   const read = readCalendarFile([{ name: 'Sheet1', rows: [['date', 'Holiday', 'Region', 'Type', 'Hours'], ['2027-01-01', 'New Year', 'India', '', ''], ['15 Jan 2027', 'Harvest', 'IN', 'Public holiday', '4'], ['', '', '', '', ''], ['2027-03-19', 'Pause', 'everyone', 'Wellness day', '']] }])
   assert.deepEqual(read.problems, [])
-  assert.deepEqual(read.days, [day('2027-01-01', 'New Year'), day('2027-01-15', 'Harvest', 'India', { hours: 4 }), day('2027-03-19', 'Pause', 'everyone', { type: 'wellness' })])
+  assert.deepEqual(read.days, [day('2027-01-01', 'New Year'), day('2027-01-15', 'Harvest'), day('2027-03-19', 'Pause', 'everyone', { type: 'wellness' })])
   const bad = readCalendarFile([{ name: 'Sheet1', rows: [['Date', 'Holiday', 'Region', 'Hours'], ['01/02/2027', 'A', 'India', ''], ['2027-01-01', 'B', 'Mars', '30'], ['2027-01-04', 'C', 'US', ''], ['2027-01-04', 'D', 'US', '']] }])
-  assert.match(bad.problems[0], /^Row 2: the date “01\/02\/2027” is not clear/); assert.match(bad.problems[1], /^Row 3: the region must be .*; the hours must be/); assert.match(bad.problems[2], /^Row 5: the same day, type and region as row 4/)
+  assert.match(bad.problems[0], /^Row 2: the date “01\/02\/2027” is not clear/); assert.match(bad.problems[1], /^Row 3: the region must be /); assert.match(bad.problems[2], /^Row 5: the same day and region as row 4/)
   assert.match(readCalendarFile([{ name: 'x', rows: [['Day', 'Name']] }]).problems[0], /must have the columns Date, Holiday and Region/)
   assert.equal(calendarDate('31 Feb 2027'), ''); assert.equal(calendarDate('2027-01-15 00:00'), '2027-01-15')
   const current = normalizeHolidayCalendar([...january, day('2026-12-25', 'Christmas'), day('2027-01-20', 'Pause', 'India', { type: 'wellness' }), day('2027-01-01', 'New Year', 'US')])
   const merged = mergeCalendar(current, [day('2027-01-01', 'New Year')])
-  assert.deepEqual(merged.days.map((entry) => `${entry.date} ${entry.scope} ${entry.type}`), ['2026-12-25 India holiday', '2027-01-01 India holiday', '2027-01-01 US holiday', '2027-01-20 India wellness'])
-  assert.deepEqual(merged.summary, ['India 2027, public holidays: 1 (replaces 4)'])
+  assert.deepEqual(merged.days.map((entry) => `${entry.date} ${entry.scope} ${entry.type}`), ['2026-12-25 India holiday', '2027-01-01 India holiday', '2027-01-01 US holiday'])
+  assert.deepEqual(merged.summary, ['India 2027: 1 day (replaces 5)'])
+  assert.deepEqual(calendarRows([day('2027-01-15', 'Harvest')]), [['Date', 'Day', 'Holiday', 'Type', 'Region'], ['2027-01-15', 'Fri', 'Harvest', 'Public holiday', 'India']])
+  assert.deepEqual(readCalendarFile([{ name: 'x', rows: [['Date', 'Day', 'Holiday', 'Region'], ['2027-01-15', 'Mon', 'Harvest', 'India']] }]).days, [day('2027-01-15', 'Harvest')], 'the day comes from the date, never from the file')
   assert.deepEqual(readCalendarFile([{ name: 'again', rows: calendarRows(current).map((row) => row.map(String)) }]).days, current, 'the download can be uploaded again')
 })
 
-test('CAP-134: the month hours for the holiday Tasks — one Task is written, none, two, closed and locked months are not (TC-CAP-93)', () => {
+test('CAP-134, CAP-138: the month hours for the holiday Tasks — one Task is written, none, two, closed and locked months are not (TC-CAP-93)', () => {
   const now = new Date('2027-01-04T10:00:00Z')
   const row = (list, given) => holidayTaskRows(list, given, now).map((entry) => [entry.month, entry.scope, entry.hours, entry.task?.id, entry.effort, entry.blocked, entry.same])
   assert.deepEqual(row(items, settings([...january, day('2027-02-10', 'Spring'), day('2027-02-11', 'Spring 2')])), [['2027-01', 'India', 32, 10, { plan: 32, actual: 32 }, '', false], ['2027-02', 'India', 16, 11, { plan: 16 }, '', false]])
@@ -74,8 +76,10 @@ test('CAP-134: the month hours for the holiday Tasks — one Task is written, no
   assert.match(row([...items, item(13, 'Task', 'January 2027 | Second', 3)], settings(january))[0][5], /2 holiday Tasks/)
   assert.match(row(items.map((entry) => entry.id === 10 ? { ...entry, state: 'Closed' } : entry), settings(january))[0][5], /The Task is Closed/)
   assert.match(row(items, settings(january, { monthLocks: { '2027-01': { actualsLocked: true } } }))[0][5], /locked/)
-  assert.match(row(items, settings([day('2027-01-20', 'Pause', 'India', { type: 'wellness' })]))[0][5], /No wellness Task/, 'wellness hours never overwrite public holidays the calendar does not hold')
-  assert.equal(row(items, settings([...january, day('2027-01-20', 'Pause', 'India', { type: 'wellness' })]))[0][2], 40, 'without a wellness Task the one Task takes both')
+  assert.equal(row(items, settings([...january, day('2027-01-20', 'Pause', 'India', { type: 'wellness' })]))[0][2], 40, 'one Task takes every type')
+  const withWellness = [...items, item(4, 'Feature', 'Wellness Holidays - India', absence), item(5, 'User Story', 'Wellness Holidays - India - Time Writing', 4), item(12, 'Task', 'January 2027 | Wellness', 5)]
+  const both = row(withWellness, settings([...january, day('2027-01-20', 'Pause', 'India', { type: 'wellness' })]))
+  assert.deepEqual([both.length, both[0][2], both[0][3], both[0][5]], [1, 40, 10, ''], 'the Public Holidays Task takes them, not a wellness Task')
 })
 
 test('CAP-135: Time Writing lists the calendar days that count for the person, and those that do not (TC-CAP-94)', () => {
@@ -83,4 +87,23 @@ test('CAP-135: Time Writing lists the calendar days that count for the person, a
   assert.deepEqual([ana.hours, ana.holidays.length, ana.days.map((entry) => entry.name), ana.missed.map((entry) => entry.name)], [8, 0, ['New Year'], ['Harvest', 'Founders', 'Republic Day']])
   const before = holidaysFor(items, '2027-01', settings(), ['Ana Leaver'])
   assert.deepEqual([before.hours, before.holidays.length, before.days, before.missed], [32, 1, [], []])
+})
+
+test('CAP-138: the type is a label only; in the Netherlands a wellness day is a collective holiday (TC-CAP-95)', () => {
+  const week = (type) => normalizeHolidayCalendar(january.map((entry) => ({ ...entry, type })))
+  assert.deepEqual(absences(settings(week('wellness'))), absences(settings(week('holiday'))))
+  assert.deepEqual(holidayTaskRows(items, settings(week('wellness')), new Date('2027-01-04T10:00:00Z')).map(({ task, hours, blocked }) => [task.id, hours, blocked]), [[10, 32, '']])
+  const read = readCalendarFile([{ name: 'x', rows: [['Date', 'Holiday', 'Region', 'Type'], ['2027-05-07', 'Bridge day', 'NL', 'Collective Holiday'], ['2027-05-07', 'Pause', 'India', 'Wellness day'], ['2027-04-27', 'Kings Day', 'NL', 'Public holiday']] }])
+  assert.deepEqual(read.problems, [])
+  assert.deepEqual(read.days.map((entry) => entry.type), ['wellness', 'wellness', 'holiday'])
+  assert.deepEqual(calendarRows(read.days).slice(1).map((entry) => entry[3]), ['Collective holiday', 'Wellness day', 'Public holiday'])
+})
+
+test('CAP-139: each region’s calendar has its own days and everyone’s, on the right weekday (TC-CAP-96)', () => {
+  assert.deepEqual([monthCells('2027-01').slice(0, 5), monthCells('2027-01').length], [[null, null, null, null, '2027-01-01'], 35], '1 January 2027 is a Friday')
+  assert.deepEqual([monthCells('2027-02')[0], monthCells('2027-02').length, monthCells('2028-02').filter(Boolean).length, monthCells('2027-08').indexOf('2027-08-01')], ['2027-02-01', 28, 29, 6])
+  const all = [day('2027-05-07', 'Shutdown', 'everyone'), ...january, day('2027-04-27', 'Kings Day', 'Netherlands'), day('2027-05-07', 'Bridge day', 'Netherlands'), day('2026-12-25', 'Christmas', 'Netherlands')]
+  assert.deepEqual(regionDays(all, 'Netherlands', '2027').map((entry) => entry.name), ['Kings Day', 'Bridge day', 'Shutdown'])
+  assert.deepEqual(regionDays(all, 'US', '2027').map((entry) => entry.name), ['Shutdown'])
+  assert.deepEqual(regionDays(all, 'India', '2027-01').length, 4)
 })

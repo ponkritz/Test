@@ -895,6 +895,10 @@ OVR-01 to OVR-08 are [retired](RETIRED-REQUIREMENTS.md): OV-11 to OV-14 replaced
 | CAP-133 | **Upload a holiday calendar** — The app shall read up to 1,000 days from an Excel or CSV file, and save nothing when a row is not clear. | T | M | UC-14 |
 | CAP-134 | **Holiday hours to the Tasks** — The app shall write the calendar's hours per month only to the holiday Tasks that the person ticks. | T | M | UC-14 |
 | CAP-135 | **Your holidays from the calendar** — Time Writing shall name the calendar days that come off the person's capacity, and those that do not. | T | S | UC-09 |
+| CAP-136 | **Full day per holiday** — Each calendar day shall take off one full working day (8 h by default), and 0 h on a Saturday or Sunday. | T | M | UC-09, UC-14 |
+| CAP-137 | **Day from the date** — The app shall work out the day of the week of each calendar day from its date, in the list, the form and the Excel file. | T | S | UC-14 |
+| CAP-138 | **Type is a label** — The type of a calendar day shall change no hours, Task or upload, and shall read Collective holiday for a wellness day of the Netherlands. | T | M | UC-14 |
+| CAP-139 | **A calendar per region** — The Holiday calendar tab shall show one calendar for each region of the app with its holidays marked, by month or by year. | T, I | M | UC-14 |
 | CAP-92 | **One count over a period** — A figure over several months shall be the sum of its months, and a date range shall count whole months only. | T | M | UC-09 |
 | CAP-93 | **The period said** — Team Capacity shall name the period and the days that it leaves out. | T | S | UC-09 |
 | CAP-120 | **People as a page of its own** — The app shall offer the People list as a page in the menu for each person who may edit people. | T | S | UC-14 |

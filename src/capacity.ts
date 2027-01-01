@@ -489,7 +489,7 @@ export function capacityModel(source: AzureWorkItem[], month: string, settings: 
       const mapped = sharedTimeOf(task, chain, settings)
       // CAP-132: the calendar holds these days; the row is not counted again.
       const kind: SharedTimeKind = mapped?.kind ?? (epic?.id === settings.absenceEpicId && !isTrainingWorkBy(rules, task, chain) ? 'holiday' : 'activity')
-      if (kind === 'holiday' && calendarCovers(settings, month, group, [task.title, ...chain.map((item) => item.title), mapped?.label])) continue
+      if (kind === 'holiday' && calendarCovers(settings, month, group)) continue
       const id = feature?.id ?? task.id, key = `history:${id}:${group}`
       const entry = shared.get(key) ?? { id, kind, scope: group, source: feature ?? task, hours: 0, actual: 0, tasks: 0 }
       entry.hours += hours(task.completedWork) || hours(task.originalEstimate); entry.actual += hours(task.completedWork); entry.tasks += 1
@@ -498,7 +498,7 @@ export function capacityModel(source: AzureWorkItem[], month: string, settings: 
     const rule = sharedTimeOf(task, chain, settings)
     // An imported historical row (HIS-12) is one person's own hours: under a holiday or common-activity Feature it
     // counts for that person only, never added up and spread over everyone in scope like an Azure DevOps booking.
-    const inCalendar = rule?.kind === 'holiday' && calendarCovers(settings, month, rule.scope, [task.title, ...chain.map((item) => item.title), rule.label])
+    const inCalendar = rule?.kind === 'holiday' && calendarCovers(settings, month, rule.scope)
     const ownShare = rule && task.organization === 'history' && task.id < 0 ? rule : undefined
     if (rule && !ownShare) {
       if (inCalendar) continue // CAP-132

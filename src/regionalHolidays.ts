@@ -31,7 +31,7 @@ export function holidaysFor(items: readonly AzureWorkItem[], month: string, sett
     const chain = parentsOf(task, index), rule = sharedTimeOf(task, chain, settings)
     if (rule?.kind !== 'holiday') continue
     if (!inScope(rule.scope, region)) { others += 1; continue }
-    if (calendarCovers(settings, month, rule.scope, [task.title, ...chain.map((item) => item.title), rule.label])) continue
+    if (calendarCovers(settings, month, rule.scope)) continue
     // CAP-11: a holiday counts its Completed Work (0 too), else its Original Estimate, else one working day.
     const hours = holidayHours(task, settings.hoursPerDay)
     holidays.push({ id: task.id, name: holidayName(task.title), hours, scope: rule.scope, url: task.url, holder: rule.label || rule.source.title, ...(task.originalEstimate != null ? { plan: task.originalEstimate } : {}), ...(task.completedWork != null ? { actual: task.completedWork } : {}) })
