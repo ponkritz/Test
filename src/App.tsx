@@ -467,8 +467,8 @@ export default function App() {
   })
   // NAV-103: a token saved before its connection was known is taken over once when the connection (or its preset) arrives,
   // as if it was saved now: the connection is set up and the email is read. A refusal leaves the step open.
-  const earlyToken = useRef(false), awaitsConnection = steps.some((step) => step.askOrganization?.saved.length)
-  const timeWritingKey = connectionRows.find((row) => row.timeWriting)?.key ?? ''
+  const earlyToken = useRef(false), timeWritingKey = connectionRows.find((row) => row.timeWriting)?.key ?? ''
+  const awaitsConnection = !timeWritingKey && savedCloudOrganizations().length > 0
   useEffect(() => {
     if (awaitsConnection) { earlyToken.current = true; return }
     if (!earlyToken.current || !timeWritingKey) return

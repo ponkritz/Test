@@ -35,8 +35,9 @@ function StepInput({ step, disabled, inputs }: { step: SetupStep; disabled: bool
     <label><span className="sr-only">{git ? 'GitHub token' : `PAT for ${step.title}`}</span><input type="password" autoComplete="off" value={value} placeholder={git ? `github_pat_… for ${step.connection!.where}` : 'Paste your token'} disabled={disabled || busy} onChange={(event) => setValue(event.target.value)} /></label>
     <button type="submit" className="primary" disabled={disabled || busy || !value.trim() || Boolean(step.askOrganization && !organization.trim())}>{busy ? 'Saving…' : git ? 'Connect' : 'Save PAT'}</button>
     {step.askOrganization && step.askOrganization.saved.length > 0 && note?.tone !== 'error' && <small className="muted" role="status">Token saved for {step.askOrganization.saved.join(', ')}. Connect Git storage to finish this step.</small>}
+    {step.awaitsGit && note?.tone !== 'error' && <small className="muted" role="status">Token saved. Connect Git storage to finish this step.</small>}
     {step.needsEmail && !note && <small className="warning-text">Token saved, but your email is not known yet.</small>}
-    {note && !(step.askOrganization && note.tone === 'ok') && <small className={noteClass[note.tone]} role={note.tone === 'error' ? 'alert' : 'status'}>{note.text}</small>}
+    {note && !((step.askOrganization || step.awaitsGit) && note.tone === 'ok') && <small className={noteClass[note.tone]} role={note.tone === 'error' ? 'alert' : 'status'}>{note.text}</small>}
     {step.needsEmail && <button type="button" className="ghost setup-detect" disabled={busy} onClick={() => void run(inputs.detectEmail)}>{busy ? 'Reading…' : 'Try again'}</button>}
     {git && inputs.gitMessage && <small className="muted">{inputs.gitMessage}</small>}
   </form>

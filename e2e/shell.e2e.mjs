@@ -1,5 +1,6 @@
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
+import { seedState } from '../src/seed.ts'
 import { actionRow, cachedRoles, chooseEpic, closeColumnOptions, infoText, loadSample, navigate, openColumnOptions, openGitStorage, openPage, openPerson, openPiSetup, openSampleOnGit, openSection, openTeamMembers, peopleSource, profileItem, rolesFile, sampleOnGitState, startApp, text, toggleFilter } from './helpers.mjs'
 import { fakeGitHub } from './fakeGitHub.mjs'
 import { defaultGitRepository } from '../src/gitStorage.ts'
@@ -302,6 +303,22 @@ test('TC-NAV-33: a new browser gets the Get started pop-up; dismissing it keeps 
   await early.fill('synthetic-new-token'); await savePat.click()
   await page.waitForFunction(() => localStorage.getItem('demand-planning-server-pats-v1')?.includes('synthetic-new-token'))
   assert.deepEqual(await saved(), { 'https://dev.azure.com/example-org': 'synthetic-new-token' }, 'replaced, one per server')
+  assert.deepEqual(errors, [])
+  await context.close()
+})
+
+test('TC-NAV-69: with the shared list kept in the browser and no Git storage, Get started asks for the Time Writing token once', async () => {
+  const connections = [{ type: 'git', name: 'Git storage' }, { type: 'ado', name: 'Time Writing - Backlog', serverUrl: '', organization: 'example-org' }, { type: 'ado', name: 'Release server', serverUrl: 'https://tfs.example.com/tfs', organization: 'Apac' }]
+  const { page, context, errors } = await openPage(app, { guide: true, init: (state) => { if (!localStorage.getItem('demand-planning-mvp-v1')) localStorage.setItem('demand-planning-mvp-v1', state) }, initArg: JSON.stringify({ ...seedState, setupLinks: { connections } }) })
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Get started' })
+  await dialog.locator('.setup-step').nth(1).waitFor()
+  assert.deepEqual((await dialog.locator('.setup-step-head strong').evaluateAll((all) => all.map((item) => item.firstChild.textContent))), ['Git storage', 'Time Writing - Backlog', 'Release server', 'Fetch data', 'Region and role'])
+  assert.equal(await dialog.getByLabel('Organization').count(), 0, 'the list names the organization')
+  await dialog.getByLabel('PAT for Time Writing - Backlog').fill('synthetic-early-token')
+  await dialog.locator('.setup-step', { hasText: 'Time Writing - Backlog' }).getByRole('button', { name: 'Save PAT' }).click()
+  await dialog.getByText('Token saved. Connect Git storage to finish this step.').waitFor()
+  if (process.env.WC_SHOT) await page.screenshot({ path: `${process.env.WC_SHOT}/get-started-once.png` })
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('demand-planning-server-pats-v1'))), { 'https://dev.azure.com/example-org': 'synthetic-early-token' })
   assert.deepEqual(errors, [])
   await context.close()
 })
