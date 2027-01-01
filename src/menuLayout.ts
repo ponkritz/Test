@@ -30,6 +30,8 @@ export const defaultIcon = '▦'
 
 export const menuLayoutFile = 'menu-layout.json'
 export const onDemandGroup = 'on-demand'
+// PGB-98: where an added page goes when its group is no longer in the menu.
+export const orphanGroup = 'data-insights'
 // PGB-90: the built-in group of each person's own private pages (src/playground.ts): never a shared page's group.
 export const playgroundGroup = 'my-playground'
 export const maxGroups = 30, maxOwners = 50, maxGroupName = 40, maxLayoutPages = 300
@@ -63,8 +65,8 @@ export const emptyLayout = (): MenuLayout => ({ schema: 1, kind: 'menu-layout', 
 // A group as the menu shows it.
 export interface MenuGroup { id: string; name: string; builtIn: boolean; order: number; acceptsPages: boolean; owners: string[] }
 
-// NAV-117: the group Data & governance became Documentation; what a layout keeps under the old id — its place, its co-owners,
-// the pages in it — goes there. A layout that has both keeps the new one.
+// NAV-117: the group Data & governance became Documentation; its place and its co-owners in a layout go there. A layout that
+// has both keeps the new one. PGB-98: the pages that were in it are without a group.
 const groupId = (value: unknown) => value === 'data-governance' ? 'documentation' : value
 const cleanName = (name: string, max = maxGroupName) => name.trim().replace(/\s+/g, ' ').slice(0, max)
 // PGB-08: co-owners are work emails, lower case, each once, at most 50.
@@ -104,9 +106,10 @@ export function parseMenuLayout(raw: string): MenuLayout {
   for (const [id, entry] of Object.entries(record(file.pages))) {
     if (!entry || typeof entry !== 'object' || !pageIdPattern.test(id) || Object.keys(pages).length >= maxLayoutPages) continue
     const type = typeof entry.type === 'string' && /^[a-z][a-z-]{0,29}$/.test(entry.type) ? entry.type : defaultKind
-    // PGB-97: a shared page is never placed in My Playground (only private pages are shown there): it shows in On-Demand.
-    const asked = groupId(entry.group)
-    const group = typeof asked === 'string' && asked !== playgroundGroup && (customIdPattern.test(asked) || builtInGroups.some((item) => item.id === asked)) ? asked : onDemandGroup
+    // PGB-97: a shared page is never placed in My Playground (only private pages are shown there).
+    // PGB-98: a page without a group of this build goes to Data Insights.
+    const asked = entry.group
+    const group = typeof asked === 'string' && asked !== playgroundGroup && (customIdPattern.test(asked) || builtInGroups.some((item) => item.id === asked)) ? asked : orphanGroup
     const icon = pageIcons.some((item) => item.icon === entry.icon) ? entry.icon as string : defaultIcon
     const owners = ownersOf(entry.owners)
     pages[id] = { type, group, order: number(entry.order) ?? 0, icon, owners, ...optional({ hidden: entry.hidden === true, home: entry.home === true, homeLabel: entry.homeLabel }), ...fromList(owners, entry.ownersFromList), ...contributing(entry.contribute, entry.contributors), ...(entry.sharedRows === true ? { sharedRows: true as const } : {}) }
@@ -128,7 +131,7 @@ function parseBuiltInPages(value: unknown): Record<string, BuiltInPageEdit> {
   for (const [id, raw] of Object.entries(value as Record<string, unknown>)) {
     if (!editableBuiltIn(id) || !raw || typeof raw !== 'object' || Array.isArray(raw)) continue
     const entry = raw as Record<string, unknown>
-    const asked = groupId(entry.group)
+    const asked = entry.group
     const group = typeof asked === 'string' && (customIdPattern.test(asked) || moveTargetsBuiltIn.includes(asked)) ? asked : ''
     const name = typeof entry.name === 'string' ? cleanName(entry.name) : ''
     const edit: BuiltInPageEdit = { ...(group ? { group } : {}), ...(name ? { name } : {}), ...(entry.hidden === true ? { hidden: true } : {}) }
@@ -205,12 +208,6 @@ export const removableGroups = ['on-demand', 'other-views']
 export const removableBuiltIn = (id: string) => removableGroups.includes(id)
 export const isGroupRemoved = (layout: MenuLayout, id: string) => removableBuiltIn(id) && layout.groups[id]?.removed === true
 export const removedGroups = (layout: MenuLayout) => builtInGroups.filter((group) => isGroupRemoved(layout, group.id))
-// PGB-52: where an added page goes while its group is not in the menu: On-Demand, else the first group that accepts
-// added pages, else Data Insights.
-export function fallbackGroup(layout: MenuLayout): string {
-  const groups = menuGroups(layout)
-  return groups.some((group) => group.id === onDemandGroup) ? onDemandGroup : groups.find((group) => group.acceptsPages)?.id ?? 'data-insights'
-}
 // PGB-44: whether the layout holds an order of every group (else the default order applies).
 // PGB-93: My Playground is not needed for that (a layout saved before it existed has no order for it).
 export const hasGroupOrder = (layout: MenuLayout) => builtInGroups.every((group) => group.id === playgroundGroup || typeof layout.groups[group.id]?.order === 'number')
@@ -299,11 +296,11 @@ export function moveBuiltInPage(layout: MenuLayout, groupId: string, pageId: str
 }
 export const findGroup = (layout: MenuLayout, id: string) => menuGroups(layout).find((group) => group.id === id)
 // PGB-04: a page's placement; a page without one (CoNQ and the pages added before the page builder) is a Table + Insights
-// page in On-Demand, in name order after the placed ones. A page whose group no longer exists falls back to On-Demand.
+// page in On-Demand, in name order after the placed ones. PGB-98: a page whose group is not in the menu shows in Data Insights.
 export function placementOf(layout: MenuLayout, pageId: string): Placement & { placed: boolean } {
   const placed = layout.pages[pageId]
   const base = placed ?? { type: defaultKind, group: onDemandGroup, order: Number.MAX_SAFE_INTEGER, icon: defaultIcon, owners: [] }
-  return { ...base, group: findGroup(layout, base.group) ? base.group : fallbackGroup(layout), placed: Boolean(placed) }
+  return { ...base, group: findGroup(layout, base.group) ? base.group : orphanGroup, placed: Boolean(placed) }
 }
 export const kindOf = (layout: MenuLayout, pageId: string): PageKind => { const type = placementOf(layout, pageId).type; return type === 'table' || type === 'dashboard' ? type : 'table-insights' }
 // DSH-01: an On-Demand Dashboard page holds no rows; it is never a data source of another dashboard.

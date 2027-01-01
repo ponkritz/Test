@@ -26,14 +26,14 @@ test('DOC-35: a section for every tab; the table of rights equals the starting r
   for (const [label, ...cells] of rows) assert.deepEqual(cells, roles.map((role) => needs[label].every((need) => [...policy.roles[role].areas, ...policy.roles[role].actions].includes(need)) ? 'Yes' : '–'), label)
 })
 
-test('NAV-117: a layout that names data-governance keeps its place, its co-owners and its pages under documentation (TC-NAV-82)', () => {
+test('NAV-117, PGB-98: a layout that names data-governance keeps its place and co-owners under documentation; its pages go to Data Insights (TC-NAV-82)', () => {
   const ids = ['data-governance', 'data-insights', 'my-work', 'i-d-board', 'release-details', 'other-views', 'on-demand']
   const groups = Object.fromEntries(ids.map((id, at) => [id, { order: at + 1, acceptsPages: id === 'data-governance', owners: id === 'data-governance' ? ['lea@example.com'] : [] }]))
   const file = { schema: 1, kind: 'menu-layout', groups: { ...groups, 'data-governance': { ...groups['data-governance'], pageOrder: ['docs', 'health'] }, 'g-scrum-activities': { name: 'Scrum Activities', order: 8, acceptsPages: true, owners: [] } }, pages: { audits: { type: 'table', group: 'data-governance', order: 1, icon: '▦', owners: [] } }, builtInPages: { health: { group: 'g-scrum-activities' }, risks: { group: 'data-governance' } } }
   const layout = parseMenuLayout(JSON.stringify(file)), first = menuGroups(layout)[0]
   assert.deepEqual([first.id, first.name, first.acceptsPages, first.owners], ['documentation', 'Documentation', true, ['lea@example.com']])
-  assert.equal(placementOf(layout, 'audits').group, 'documentation')
-  assert.deepEqual(builtInPagesOf(layout, 'documentation').map((page) => page.id), ['docs', 'risks', 'roles'])
+  assert.equal(placementOf(layout, 'audits').group, 'data-insights')
+  assert.deepEqual(builtInPagesOf(layout, 'documentation').map((page) => page.id), ['docs', 'roles'])
   assert.deepEqual(builtInPagesOf(layout, 'g-scrum-activities').map((page) => page.id), ['health'], 'a page the Tool Owner moved stays there')
   assert.doesNotMatch(serializeMenuLayout(layout), /governance/, 'the next save has the new id only')
   const both = parseMenuLayout(JSON.stringify({ ...file, groups: { ...file.groups, documentation: { order: 3, acceptsPages: false, owners: [] } } }))

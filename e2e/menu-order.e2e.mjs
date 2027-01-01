@@ -267,3 +267,18 @@ test('TC-PGB-41: the Tool Owner removes Other views (no added page) from the men
   assert.deepEqual(errors, [])
   await context.close()
 })
+
+test('TC-PGB-49: added pages of a group that is gone show under Data Insights and open from there', async () => {
+  const gh = repository(), file = JSON.parse(layout())
+  file.pages.audits.group = 'data-governance'; file.pages['supplier-issues'].group = 'g-removed'
+  gh.put('menu-layout.json', JSON.stringify(file))
+  const { page, context, errors } = await person(gh, tool)
+  const insights = group(page, 'Data insights')
+  await insights.getByRole('button', { name: /Audits$/ }).waitFor()
+  await insights.getByRole('button', { name: /Supplier issues$/ }).waitFor()
+  assert.doesNotMatch(await text(group(page, 'Documentation')), /Audits/)
+  await insights.getByRole('button', { name: /Audits$/ }).click()
+  await page.locator('header.topbar h1', { hasText: 'Audits' }).waitFor()
+  assert.deepEqual(errors, [])
+  await context.close()
+})

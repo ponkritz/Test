@@ -336,7 +336,7 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-NAV-55 Resource Mapping tile on Home** — Req NAV-55, NAV-43 — E2E `home-resource-mapping.e2e.mjs` ("TC-NAV-55: Home shows a Resource Mapping tile when the page exists, and it opens the page; no page, no tile"); browser check: with the Resource Mapping page in Git, Home shows its tile next to On-Demand and it opens the page.
 
-**TC-NAV-56 The Testing menu, Planning Overview and Capacity vs Actual removed** — Req NAV-56 — L1 `remove-testing.test.mjs` ("TC-NAV-56: the registry has no Testing group and neither Planning Overview nor Capacity vs Actual (NAV-56)", "TC-NAV-56: a stale pin, hidden entry or usage count of a removed page is left out without an error (NAV-56)", "TC-NAV-56: an older menu layout naming the testing group is read — the group is dropped and its page falls back to On-Demand (NAV-56, PGB-04)") ; E2E `remove-testing.e2e.mjs` ("TC-NAV-56: no Testing heading, Planning Overview or Capacity vs Actual in the menu, on Home, in Search the app or Customize menu; a stored pin of a removed page does not break the menu").
+**TC-NAV-56 The Testing menu, Planning Overview and Capacity vs Actual removed** — Req NAV-56 — L1 `remove-testing.test.mjs` ("TC-NAV-56: the registry has no Testing group and neither Planning Overview nor Capacity vs Actual (NAV-56)", "TC-NAV-56: a stale pin, hidden entry or usage count of a removed page is left out without an error (NAV-56)", "TC-NAV-56: an older menu layout naming the testing group is read — the group is dropped and its page goes to Data Insights (NAV-56, PGB-98)") ; E2E `remove-testing.e2e.mjs` ("TC-NAV-56: no Testing heading, Planning Overview or Capacity vs Actual in the menu, on Home, in Search the app or Customize menu; a stored pin of a removed page does not break the menu").
 - Pre: synthetic sample with an access policy and a known person of the sample in the **Admin** role (ACT-01 retired). Stored personal views: Planning Overview (`planover`) and Backlog Health pinned, Capacity vs Actual (`capactual`) hidden, My page usage on with a count for `planover`. For step 6 (L1): an older `menu-layout.json` that names the group `testing` with one added page in it. Note the values of Utilization bands, Standard deductions, Funded hours per day and Holidays and common activities in Admin → Capacity & time.
 - Steps:
   1. Open the app as the Admin; read the headings and entries of the menu, PINNED included.
@@ -351,7 +351,7 @@ Cases marked **UAT** are also run in acceptance testing.
   - Step 3: no result names either page or a Testing menu group.
   - Step 4: Customize menu offers neither page and no Testing group; My page usage has no row for Planning Overview.
   - Step 5: no settings list is offered for the two pages. Standard deductions reads "Also used by My dashboard, Team Capacity." The four settings noted have the same values (nothing deleted from the Git data repository).
-  - Step 6: the layout is read without an error, its `testing` group is dropped and its page is listed under **On-Demand** (PGB-04). The pin, hidden entry and count of `planover` / `capactual` are left out; the Backlog Health pin is kept. The registry has no group `testing` and no page `planover` or `capactual`.
+  - Step 6: the layout is read without an error, its `testing` group is dropped and its page is listed under **Data Insights** (PGB-98). The pin, hidden entry and count of `planover` / `capactual` are left out; the Backlog Health pin is kept. The registry has no group `testing` and no page `planover` or `capactual`.
 
 **TC-NAV-57 The Person pickers leave out the people not part of the team** — Req NAV-57, NAV-47, PIR-24, CAP-33 — L1 `person-not-team.test.mjs` ("TC-NAV-57: a person marked Not part of the team is left out of the Person list; Left, Active and people without a profile stay (NAV-57)"; "TC-NAV-57: the profile is found by the rule of capacity — another spelling of the same name counts (NAV-57)"; "TC-NAV-57: the viewer themselves stays listed even when marked Not part of the team (NAV-57)"); E2E `person-not-team.e2e.mjs` ("TC-NAV-57: a person marked Not part of the team is no longer offered by the Person pickers; a person already chosen stays shown": sample data with a fake data repository and a work email no item carries (PAL-04: written to Git at once). Before: Fatima Zahra is offered by Person on My Tasks [Board] and My PI Review, and is chosen in the top bar. After marking in the People drawer: the top bar still shows Fatima as chosen; its list starts with Me, keeps Chen Wei, and typing "Fatima" finds no one; another person can be picked; My PI Review's list is the same without Fatima); browser check with real data: mark a colleague Not part of the team in the People drawer (written to Git at once): Time Writing, Sprint check, Team / Individual and My PI Review no longer offer them. A colleague who Left is still offered. Restore brings them back.
 
@@ -426,7 +426,7 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-NAV-81 View as lists active people only** — Req NAV-116, CON-89 — **UAT** (UC-01) — E2E `actuals-page.e2e.mjs` ("TC-NAV-81: View as lists active people only"). Steps: open View as. Expected: a person with a Left on date in the past is not in the list; an active person is.
 
-**TC-NAV-82 The group Documentation keeps the settings of the group it replaces** — Req NAV-117 — L1 `role-guides.test.mjs` ("NAV-117: a layout that names data-governance keeps its place, its co-owners and its pages under documentation (TC-NAV-82)"); E2E `shell.e2e.mjs` ("TC-NAV-01 / TC-NAV-17: the sidebar shows the groups in order, with Role Guides and Tool Documentation under Documentation").
+**TC-NAV-82 The group Documentation keeps the settings of the group it replaces** — Req NAV-117, PGB-98 — L1 `role-guides.test.mjs` ("NAV-117, PGB-98: a layout that names data-governance keeps its place and co-owners under documentation; its pages go to Data Insights (TC-NAV-82)"); E2E `shell.e2e.mjs` ("TC-NAV-01 / TC-NAV-17: the sidebar shows the groups in order, with Role Guides and Tool Documentation under Documentation").
 
 **TC-NAV-72 Lead cards on Home per role, with live figures** — Req NAV-106, NAV-107, NAV-42 — **UAT** — L1 `home-cards.test.mjs` ("NAV-106: the cards follow the roles, most important first; only pages the person may open, at most seven (TC-NAV-72)", "NAV-106: with the starting role rights every role gets seven cards (TC-NAV-72)", "NAV-106: each role's cards have words and an icon, and name a page of the app (TC-NAV-72)", "NAV-107: a card's figure is the figure of its page; no loaded data, no figure (TC-NAV-72)"); E2E `shell.e2e.mjs` ("TC-NAV-72: Home leads with the pages of the person's role and their live figures; a search hides the cards")
 - Steps:
@@ -3883,7 +3883,7 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 
 **TC-PGB-06 “Manage pages and menu groups” and older roles files** — Req CON-106, PGB-08, CON-94 — L1 `page-builder.test.mjs` ("CON-106: “Manage pages and menu groups” — Tool Owner only in the starting matrix and for an access.json written before permissions 5; while no Tool Owner exists, those who manage access (TC-PGB-06)"); browser check: Admin → People & access → Role rights lists "Manage pages and menu groups (Tool Owner)" in the On-Demand group, allowed for Tool Owner only.
 
-**TC-PGB-07 CoNQ migrates in place** — Req PGB-13, PGB-01 — L1 `page-builder.test.mjs` ("PGB-13: CoNQ migrates in place — without a placement it is a Table + Insights page in On-Demand, its file untouched; a group removed elsewhere sends its pages back to On-Demand (TC-PGB-07)").
+**TC-PGB-07 CoNQ migrates in place** — Req PGB-13, PGB-01 — L1 `page-builder.test.mjs` ("PGB-13: CoNQ migrates in place — without a placement it is a Table + Insights page in On-Demand, its file untouched; a group removed elsewhere sends its pages to Data Insights (TC-PGB-07)").
 
 **TC-PGB-08 Two saves of the menu layout merged** — Req PGB-03, GIT-17 — L1 `page-builder.test.mjs` ("PGB-03, GIT-17: two saves of the menu layout are merged by group and page — fields three ways, the later save where both changed, co-owners as sets with removals kept (TC-PGB-08)").
 
@@ -4015,6 +4015,9 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 1. The first person's My view becomes a page in My Playground; My settings has no My views.
 2. They add a page with ＋ Add page and still see it after a reload.
 3. The second person (a Tool Owner) sees neither page, in the menu or in Menu groups & pages, where My Playground is built-in and has no Remove.
+
+**TC-PGB-49 Pages without a menu group show in Data Insights** — Req PGB-98 — L1 `page-builder.test.mjs` ("PGB-98: an added page whose group is not in the menu — removed, unknown or none named — shows in Data Insights, kept there by the next save (TC-PGB-49)"); E2E `menu-order.e2e.mjs` ("TC-PGB-49: added pages of a group that is gone show under Data Insights and open from there").
+
 **TC-PGB-32 Team Capacity's tabs: the file, the merge, the rights, a lost list found again** — Req PGB-41, PGB-42, PGB-43 — L1 `builtin-page-tabs.test.mjs` ("PGB-42: the file keeps the tabs and co-owners of Team Capacity only, validated; an empty list is written as before (TC-PGB-32)", "PGB-42: two saves merge — a tab each person added stays, a removal and a rename are kept, co-owners merge as sets (TC-PGB-32)", "PGB-41, PGB-43: who changes Team Capacity’s tabs — the Tool Owner and its co-owners; only the Tool Owner names the co-owners (TC-PGB-32)", "PGB-41, PGB-38: a tab page names Team Capacity, so a lost list is found again and put back (TC-PGB-32)"). The tests check:
 - `builtin-page-tabs.json` holds `pages.teamcapacity` with `owners` (work emails, lower case) and `tabs` (`id`, `name`, the rules of PGB-37); another page id is dropped; a file that is not this file is refused; no added page takes the id `teamcapacity`; a newer file opens Team Capacity afresh (GIT-18).
 - Two saves merge the tabs by id and the co-owners as sets; the tab pages go to Team Capacity's own menu group (Data insights).
@@ -8304,6 +8307,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | PGB-95 | TC-PGB-46, TC-PGB-48 |
 | PGB-96 | TC-PGB-47, TC-PGB-48 |
 | PGB-97 | TC-PGB-47 |
+| PGB-98 | TC-PGB-49, TC-NAV-82 |
 | PGB-41 | TC-PGB-32, TC-PGB-33 |
 | PGB-42 | TC-PGB-32, TC-PGB-33 |
 | PGB-43 | TC-PGB-32, TC-PGB-33 |

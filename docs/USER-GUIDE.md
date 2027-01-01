@@ -2687,7 +2687,7 @@ You see only the settings you may change; a Team Member sees no ⚙. In View as,
 ![Admin → Pages & reports → Menu groups & pages](user-guide/images/pages-menu.png)
 
 - **＋ Add page…** — tick the **Page type**: **Table (Build your own)**, **Table (Query)**, **Insights** or **Dashboard**. With Table (Query), choose the query (see [Table (Query) pages](#table-query-pages)). With Table (Build your own), you can **Start from a file (optional)** (see [Start a table from a file](#start-a-table-from-a-file)). Then give a name, a description, an icon, the **menu group** and optional **co-owners**. The page is created in Git and opens.
-- **Menu groups** — set whether a group **accepts added pages** and its **co-owners**. Your own groups can be renamed and removed once empty.
+- **Menu groups** — set whether a group **accepts added pages** and its **co-owners**. Your own groups can be renamed and removed once empty. A page whose group no longer exists shows in **Data Insights**.
 - **Pages** — **Edit**, **↑ ↓**, **Hide** / **Show** (a hidden page leaves everyone's menu; dashboards keep reading it) and **Delete** (Tool Owner; it asks first). The **Storage** column shows one file or row files, with **Convert…**.
 - **Co-owners** are picked from a searchable list of the people the app knows. A group co-owner looks after the group's pages; a page co-owner sets up that page and edits its rows.
 - Page names are unique across the whole menu.

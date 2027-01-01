@@ -118,7 +118,7 @@ test('PGB-90, PGB-93, PGB-97: My Playground in the shared menu — for everyone,
   assert.deepEqual(menuGroups(parsed).map((group) => group.id), ['my-work', 'data-insights', 'i-d-board', 'release-details', 'other-views', 'on-demand', 'documentation', playgroundGroup])
   // PGB-97: a shared page placed in My Playground (by hand or an older app) shows in On-Demand; none is moved there.
   const hand = parseMenuLayout(JSON.stringify({ schema: 1, kind: 'menu-layout', groups: {}, pages: { audits: { type: 'table', group: playgroundGroup, order: 1, icon: '▦', owners: [] } } }))
-  assert.equal(placementOf(hand, 'audits').group, 'on-demand')
+  assert.equal(placementOf(hand, 'audits').group, 'data-insights')
   assert.match(moveReason(viewer({ manager: true }), hand, 'audits', playgroundGroup), /each person’s own pages only/)
 })
 

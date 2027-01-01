@@ -50,7 +50,7 @@ test('TC-NAV-56: a stale pin, hidden entry or usage count of a removed page is l
   assert.deepEqual(readCollapsedNav(JSON.stringify(['Testing', 'My Work'])), ['My Work'])
 })
 
-test('TC-NAV-56: an older menu layout naming the testing group is read — the group is dropped and its page falls back to On-Demand (NAV-56, PGB-04)', () => {
+test('TC-NAV-56: an older menu layout naming the testing group is read — the group is dropped and its page goes to Data Insights (NAV-56, PGB-98)', () => {
   const older = JSON.stringify({ schema: 1, kind: 'menu-layout',
     groups: { testing: { acceptsPages: true, owners: ['ana.costa@example.com'] }, 'g-quality': { name: 'Quality', order: 1, acceptsPages: true, owners: [] }, 'data-insights': { acceptsPages: true, owners: ['li.wei@example.com'] } },
     pages: { 'trial-page': { type: 'table', group: 'testing', order: 2, icon: '▦', owners: ['sam.example@example.com'] }, 'supplier-issues': { type: 'table-insights', group: 'g-quality', order: 1, icon: '▦', owners: [] } } })
@@ -60,11 +60,11 @@ test('TC-NAV-56: an older menu layout naming the testing group is read — the g
   assert.deepEqual(layout.groups['data-insights'], { acceptsPages: true, owners: ['li.wei@example.com'] })
   assert.equal(findGroup(layout, 'testing'), undefined)
   assert.equal(menuGroups(layout).some((group) => group.name === 'Testing'), false)
-  assert.equal(layout.pages['trial-page'].group, onDemandGroup, 'a page of the removed group falls back to On-Demand (PGB-04)')
-  assert.deepEqual({ ...placementOf(layout, 'trial-page') }, { type: 'table', group: 'on-demand', order: 2, icon: '▦', owners: ['sam.example@example.com'], placed: true }, 'its type, order, icon and co-owners are kept')
+  assert.equal(layout.pages['trial-page'].group, 'data-insights', 'a page of the removed group goes to Data Insights (PGB-98)')
+  assert.deepEqual({ ...placementOf(layout, 'trial-page') }, { type: 'table', group: 'data-insights', order: 2, icon: '▦', owners: ['sam.example@example.com'], placed: true }, 'its type, order, icon and co-owners are kept')
   assert.equal(layout.pages['supplier-issues'].group, 'g-quality', 'the other placements are unchanged')
   const added = [{ id: 'trial-page', name: 'Trial page' }, { id: 'supplier-issues', name: 'Supplier issues' }]
-  assert.deepEqual(pagesOfGroup(layout, added, onDemandGroup).map((page) => page.name), ['Trial page'])
+  assert.deepEqual(pagesOfGroup(layout, added, 'data-insights').map((page) => page.name), ['Trial page'])
   assert.deepEqual(pagesOfGroup(layout, added, 'testing'), [])
   // Saved again, the file no longer names the group; reading that file gives the same layout.
   const saved = serializeMenuLayout(layout)

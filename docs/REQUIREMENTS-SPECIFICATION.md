@@ -1707,6 +1707,7 @@ OVR-01 to OVR-08 are [retired](RETIRED-REQUIREMENTS.md): OV-11 to OV-14 replaced
 | PGB-95 | **No My views** — The app shall no longer offer own views in My settings. | T | S | UC-14 |
 | PGB-96 | **View as and the sample** — The app shall show no private page in View as or with the sample data. | T | M | UC-38 |
 | PGB-97 | **No shared page in My Playground** — The app shall not let a shared page move into My Playground, or a private page out of it. | T | S | UC-38 |
+| PGB-98 | **Pages without a group** — The app shall show an added page whose menu group no longer exists in Data Insights. | T | M | UC-38 |
 | PGB-41 | **Tabs on Team Capacity** — The app shall let the Tool Owner and the co-owners add up to 8 tabs to Team Capacity. | T | M | UC-38 |
 | PGB-42 | **Tabs of Team Capacity in Git** — The app shall keep the added tabs of Team Capacity in Git and never lose one when two people save. | T | M | UC-38 |
 | PGB-43 | **Co-owners of Team Capacity** — The app shall let only the Tool Owner name the co-owners of Team Capacity. | T | S | UC-38 |
