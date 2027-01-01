@@ -5,7 +5,7 @@ import { timeWritingMonth } from './azureInsights.ts'
 import { isOpenState } from './workStates.ts'
 import { itemIndex, parentsOf } from './itemChain.ts'
 import { sharedTimeOf, type CapacitySettings, type Region, type SharedTimeScope } from './capacity.ts'
-import { calendarKey, countedDays, isCalendarDate, maxCalendarDays, normalizeHolidayCalendar, type CalendarDay, type HolidayType } from './holidayCalendar.ts'
+import { calendarKey, countedDays, isCalendarDate, maxCalendarDays, maxTypeLength, normalizeHolidayCalendar, type CalendarDay } from './holidayCalendar.ts'
 import { holidayEffort } from './regionalHolidays.ts'
 import { actualsLocked, planningLocked } from './planningLock.ts'
 import { activeFigureLock } from './calculationProfiles.ts'
@@ -14,11 +14,8 @@ import type { WorkbookSheet } from './xlsx.ts'
 // CAP-137: the day of the week, always worked out from the date (never read from a file).
 export const weekday = (date: string, length: 'short' | 'long' = 'short') => new Intl.DateTimeFormat('en', { weekday: length, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
 export const calendarHeader = ['Date', 'Day', 'Holiday', 'Type', 'Region']
-export const holidayTypes: readonly HolidayType[] = ['holiday', 'wellness']
-// The Netherlands calls its wellness day a collective holiday.
-export const typeText = (type: HolidayType, scope: SharedTimeScope | '') => type === 'holiday' ? 'Public holiday' : scope === 'Netherlands' ? 'Collective holiday' : 'Wellness day'
 export const scopeLabel = (scope: SharedTimeScope) => scope === 'everyone' ? 'Everyone' : scope
-export const calendarRows = (days: readonly CalendarDay[]) => [calendarHeader, ...days.map((day) => [day.date, weekday(day.date), day.name, typeText(day.type, day.scope), scopeLabel(day.scope)])]
+export const calendarRows = (days: readonly CalendarDay[]) => [calendarHeader, ...days.map((day) => [day.date, weekday(day.date), day.name, day.type, scopeLabel(day.scope)])]
 
 const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 // A date cell: YYYY-MM-DD, or a day with the month's name ("15 Jan 2027", "15-January-2027"). Anything else ("01/02/2027")
@@ -47,14 +44,13 @@ export function readCalendarFile(sheets: readonly WorkbookSheet[]): CalendarUplo
     const line = index + 2, cell = (column: number) => column < 0 ? '' : (row[column] ?? '').trim()
     if (!row.some((value) => value?.trim())) return
     const date = calendarDate(cell(columns.date)), name = cell(columns.name), scope = calendarScope(cell(columns.scope))
-    const type: HolidayType | undefined = /wellness|collective/i.test(cell(columns.type)) ? 'wellness' : !cell(columns.type) || /holiday/i.test(cell(columns.type)) ? 'holiday' : undefined
+    const type = cell(columns.type).slice(0, maxTypeLength)
     const wrong = [
       ...(date ? [] : [`the date “${cell(columns.date).slice(0, 30)}” is not clear (write 2027-01-15 or 15 Jan 2027)`]),
       ...(name ? [] : ['the holiday has no name']),
-      ...(type ? [] : ['the type must be Public holiday, Wellness day or Collective holiday']),
       ...(scope ? [] : ['the region must be India, Netherlands, US or Everyone']),
     ]
-    if (wrong.length || !scope || !type) { problems.push(`Row ${line}: ${wrong.join('; ')}.`); return }
+    if (wrong.length || !scope) { problems.push(`Row ${line}: ${wrong.join('; ')}.`); return }
     const day: CalendarDay = { date, name: name.slice(0, 120), scope, type }, first = seen.get(calendarKey(day))
     if (first) { problems.push(`Row ${line}: the same day and region as row ${first}.`); return }
     seen.set(calendarKey(day), line); days.push(day)

@@ -2778,7 +2778,7 @@ To stop it, set **Automatic updates** to **Off** and choose **Save to Git**: not
 5. To put the month totals in Azure DevOps, choose **Update holiday Tasks…**, tick the Tasks and choose **Update Tasks**. Use one holiday Task per month and region.
 
 - A month with days in the calendar uses the calendar. Any other month uses its holiday Tasks as before.
-- **Type** is for information only: **Public holiday**, or **Wellness day** (**Collective holiday** in the Netherlands). Every type takes off the same hours and goes to the region's Public Holidays Task.
+- **Type** is optional and for information only. Write it in your own words, for example Public holiday, Wellness day or Collective holiday. Every day takes off the same hours and goes to the region's Public Holidays Task.
 - A wellness day on a fixed date goes in the calendar. When each person picks their own day, they add it as leave on Time Writing.
 - **Your holidays from the calendar:** Time Writing names the days that come off your capacity, and those that do not.
 

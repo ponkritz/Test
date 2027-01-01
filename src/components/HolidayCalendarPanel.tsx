@@ -5,8 +5,8 @@ import { sharedTimeScopes, type CapacitySettings, type SharedTimeScope } from '.
 import { askConfirm } from '../confirm'
 import { downloadXlsx } from '../download'
 import { formatDate, formatHours, monthName } from '../format'
-import { calendarKey, countedDays, isCalendarDate, isWeekend, normalizeHolidayCalendar, type CalendarDay, type HolidayType } from '../holidayCalendar'
-import { calendarRows, holidayTaskRows, mergeCalendar, readCalendarFile, scopeLabel, holidayTypes, typeText, type CalendarUpload, type HolidayTaskRow, weekday } from '../holidayCalendarFile'
+import { calendarKey, countedDays, isCalendarDate, isWeekend, maxTypeLength, normalizeHolidayCalendar, type CalendarDay } from '../holidayCalendar'
+import { calendarRows, holidayTaskRows, mergeCalendar, readCalendarFile, scopeLabel, type CalendarUpload, type HolidayTaskRow, weekday } from '../holidayCalendarFile'
 import { readSheets, uploadAccept, uploadName } from '../bulkUpload'
 import type { AzureWorkspace } from '../useAzureWorkspace'
 import { useWriteBlock } from '../useCan'
@@ -34,7 +34,7 @@ export function HolidayCalendarPanel({ settings, month, azure, onSave }: { setti
     { id: 'date', label: 'Date', value: (day) => day.date, render: (day) => formatDate(day.date) },
     { id: 'weekday', label: 'Day', value: (day) => weekday(day.date) },
     { id: 'name', label: 'Holiday', value: (day) => day.name },
-    { id: 'type', label: 'Type', value: (day) => typeText(day.type, day.scope) },
+    { id: 'type', label: 'Type', value: (day) => day.type },
     { id: 'scope', label: 'Region', value: (day) => scopeLabel(day.scope) },
     { id: 'hours', label: 'Taken off (h)', align: 'right', value: (day) => countedDays([day], settings.hoursPerDay)[0]?.hours ?? 0 },
     { id: 'actions', label: 'Actions', sortable: false, export: false, render: (day) => <div className="button-row nowrap"><button type="button" className="ghost" aria-label={`Edit ${day.name}`} onClick={() => setEditing(day)}>Edit</button><button type="button" className="text-button danger-text" aria-label={`Remove ${day.name}`} onClick={() => void remove(day)}>Remove</button></div> },
@@ -56,13 +56,14 @@ export function HolidayCalendarPanel({ settings, month, azure, onSave }: { setti
 function DayDialog({ day, days, onClose, onSave }: { day?: CalendarDay; days: CalendarDay[]; onClose: () => void; onSave: (days: CalendarDay[], detail: string) => void }) {
   const [date, setDate] = useState(day?.date ?? '')
   const [name, setName] = useState(day?.name ?? '')
-  const [type, setType] = useState<HolidayType>(day?.type ?? 'holiday')
+  const [type, setType] = useState(day?.type ?? '')
+  const types = [...new Set(days.map((entry) => entry.type).filter(Boolean))].sort()
   const [scope, setScope] = useState<SharedTimeScope | ''>(day?.scope ?? '')
   const [error, setError] = useState('')
   function save(event: React.FormEvent) {
     event.preventDefault()
     if (!date || !name.trim() || !scope) { setError('Enter the date, the name and the region.'); return }
-    const next: CalendarDay = { date, name: name.trim(), type, scope }
+    const next: CalendarDay = { date, name: name.trim(), type: type.trim(), scope }
     const others = day ? days.filter((entry) => calendarKey(entry) !== calendarKey(day)) : days
     const taken = others.find((entry) => calendarKey(entry) === calendarKey(next))
     if (taken) { setError(`${formatDate(date)} is already “${taken.name}” for ${scopeLabel(scope)}. Change that day instead.`); return }
@@ -73,7 +74,7 @@ function DayDialog({ day, days, onClose, onSave }: { day?: CalendarDay; days: Ca
       <RequiredLegend />
       <label><span className="field-label">Date<RequiredMark /></span><input type="date" aria-label="Date" aria-required="true" value={date} onChange={(event) => { setDate(event.target.value); setError('') }} />{isCalendarDate(date) && <small className={isWeekend(date) ? 'warning-text' : 'muted'}>{weekday(date, 'long')}{isWeekend(date) && ': a Saturday or Sunday takes nothing off'}.</small>}</label>
       <label><span className="field-label">Holiday<RequiredMark /></span><input aria-label="Holiday" aria-required="true" maxLength={120} value={name} onChange={(event) => { setName(event.target.value); setError('') }} /></label>
-      <label>Type<select value={type} onChange={(event) => setType(event.target.value as HolidayType)}>{holidayTypes.map((key) => <option key={key} value={key}>{typeText(key, scope)}</option>)}</select><small className="muted">For information only. Every type takes off the same hours.</small></label>
+      <label>Type<input list="holiday-types" maxLength={maxTypeLength} value={type} onChange={(event) => setType(event.target.value)} /><datalist id="holiday-types">{types.map((entry) => <option key={entry} value={entry} />)}</datalist><small className="muted">Optional, in your own words. For information only.</small></label>
       <label><span className="field-label">Region<RequiredMark /></span><select aria-label="Region" aria-required="true" value={scope} onChange={(event) => { setScope(event.target.value as SharedTimeScope); setError('') }}><option value="">Choose…</option>{sharedTimeScopes.map((key) => <option key={key} value={key}>{scopeLabel(key)}</option>)}</select></label>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="modal-actions"><button type="button" className="ghost" onClick={onClose}>Cancel</button><button className="primary">{day ? 'Save day' : 'Add day'}</button></div>
@@ -91,7 +92,7 @@ function UploadDialog({ days, onClose, onSave }: { days: CalendarDay[]; onClose:
   }
   const merged = read && !read.problems.length ? mergeCalendar(days, read.days) : null
   return <Modal eyebrow={eyebrow} title="Upload a calendar" wide onClose={onClose}>
-    <p>Excel (.xlsx) or CSV with the columns Date, Holiday and Region. Type (Public holiday, Wellness day or Collective holiday) is optional and for information only. Day and Hours columns are not used: the day comes from the date, and each day takes off a full working day. The days replace all days of the same year and region, so put every holiday of the year in the file.</p>
+    <p>Excel (.xlsx) or CSV with the columns Date, Holiday and Region. Type is optional: any text, for information only. Day and Hours columns are not used: the day comes from the date, and each day takes off a full working day. The days replace all days of the same year and region, so put every holiday of the year in the file.</p>
     <span className="file-choice"><FileButton label={file ? 'Choose another file…' : 'Choose file…'} inputLabel="Holiday calendar file" accept={uploadAccept} onFile={(chosen) => void choose(chosen)} />{file && <span className="muted"> {file}</span>}</span>
     {read && read.problems.length > 0 && <Notice tone="error"><strong>Nothing can be saved yet.</strong><ul>{read.problems.slice(0, 20).map((problem) => <li key={problem}>{problem}</li>)}</ul>{read.problems.length > 20 && <p>And {read.problems.length - 20} more.</p>}</Notice>}
     {merged && <Notice><strong>{read!.days.length} {read!.days.length === 1 ? 'day' : 'days'} read.</strong><ul>{merged.summary.map((line) => <li key={line}>{line}</li>)}</ul></Notice>}

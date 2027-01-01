@@ -1707,7 +1707,7 @@ browser check: group the one-member Time Writing table by Type: each group row s
 
 **TC-CAP-93 Hours for the holiday Tasks** — Req CAP-134 — L1 `holiday-calendar.test.mjs` ("CAP-134, CAP-138: the month hours for the holiday Tasks — one Task is written, none, two, closed and locked months are not (TC-CAP-93)").
 
-**TC-CAP-95 The type of a holiday is a label** — Req CAP-138 — L1 `holiday-calendar.test.mjs` ("CAP-138: the type is a label only; in the Netherlands a wellness day is a collective holiday (TC-CAP-95)") ; E2E `holiday-calendar.e2e.mjs` (TC-CAP-94). Expected: the same days give the same hours and the same Task for every type; Collective holiday is read from a file and shown for the Netherlands.
+**TC-CAP-95 The type of a holiday is a label** — Req CAP-138 — L1 `holiday-calendar.test.mjs` ("CAP-138: the type is any text or none, never checked, and changes nothing (TC-CAP-95)") ; E2E `holiday-calendar.e2e.mjs` (TC-CAP-94). Expected: every type, also an empty or unknown one, gives the same hours and the same Task; a file with any type is read without a problem.
 
 **TC-CAP-96 A calendar per region** — Req CAP-139 — L1 `holiday-calendar.test.mjs` ("CAP-139: each region’s calendar has its own days and everyone’s, on the right weekday (TC-CAP-96)") ; E2E `holiday-calendar.e2e.mjs` (TC-CAP-94). Expected: one calendar for each region, by month and by year; each day on its own region's calendar, a day for everyone on all of them; a marked day opens it.
 

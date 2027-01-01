@@ -3,23 +3,25 @@
 // person loses only the days between their first and last day. Pure: no DOM, Git or network.
 import type { Region, SharedTimeScope } from './capacity.ts'
 
-// CAP-138: the type is a label only — no hours, Task or upload depends on it.
-export type HolidayType = 'holiday' | 'wellness'
-export interface CalendarDay { date: string; name: string; scope: SharedTimeScope; type: HolidayType }
+// CAP-138: the type is free text or empty, for information only — nothing checks it and nothing depends on it.
+export interface CalendarDay { date: string; name: string; scope: SharedTimeScope; type: string }
 export interface CountedDay extends CalendarDay { hours: number }
 type CalendarSettings = { holidayCalendar?: CalendarDay[]; hoursPerDay: number }
 
 const scopes = ['everyone', 'India', 'Netherlands', 'US']
 export const maxCalendarDays = 1000
+export const maxTypeLength = 60
 export const isCalendarDate = (value: unknown): value is string => { if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false; const date = new Date(`${value}T00:00:00Z`); return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value }
 export const calendarKey = (day: Pick<CalendarDay, 'date' | 'scope'>) => `${day.date}|${day.scope}`
+// v23.24 to v23.26 kept one of two keys; they read as the words those versions showed.
+const earlierType = (type: string, scope: unknown) => type === 'holiday' ? 'Public holiday' : type === 'wellness' ? scope === 'Netherlands' ? 'Collective holiday' : 'Wellness day' : type.trim().slice(0, maxTypeLength)
 export function normalizeHolidayCalendar(value: unknown): CalendarDay[] {
   if (!Array.isArray(value)) return []
   const days = new Map<string, CalendarDay>()
   for (const raw of value) {
     const { date, name, scope, type } = (raw ?? {}) as Record<string, unknown>
     if (!isCalendarDate(date) || !scopes.includes(scope as string) || typeof name !== 'string' || !name.trim()) continue
-    const day: CalendarDay = { date, name: name.trim().slice(0, 120), scope: scope as SharedTimeScope, type: type === 'wellness' ? type : 'holiday' }
+    const day: CalendarDay = { date, name: name.trim().slice(0, 120), scope: scope as SharedTimeScope, type: typeof type === 'string' ? earlierType(type, scope) : '' }
     days.set(calendarKey(day), day)
   }
   return [...days.values()].sort((a, b) => calendarKey(a) < calendarKey(b) ? -1 : 1).slice(0, maxCalendarDays)

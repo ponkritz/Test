@@ -1804,6 +1804,6 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 .holiday-date.is-weekend{color:var(--text-2);background:var(--surface-2)}.holiday-date.is-today{box-shadow:0 0 0 1px var(--text-2)}
 .holiday-mark{border:1px solid var(--accent);background:var(--accent);color:var(--surface);font-weight:700}
 button.holiday-mark{cursor:pointer}button.holiday-mark:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.holiday-mark.is-wellness{border-color:var(--success);background:var(--success)}
+.holiday-mark.is-other{border-color:var(--success);background:var(--success)}
 .holiday-mark.is-off{background:transparent;border-style:dashed;color:var(--text)}
 .holiday-names{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:13px}
