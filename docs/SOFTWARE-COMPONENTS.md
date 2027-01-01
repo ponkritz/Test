@@ -1303,7 +1303,7 @@ Direct dependencies from `package.json`, with the exact version resolved by `pnp
 | preact | 11.3.0 (pinned exactly) | MIT | runtime | UI rendering library of the app and the published file's viewer, used through `preact/compat` (the React API) and `preact/jsx-runtime`; the build maps `react` and `react-dom` to it (NFR-10). Pinned without a range: an update is a reviewed change (LIM-549). | The app does not render or behaves unlike React (focus, effects, attributes); caught by the ErrorBoundary, the guard unit test of `src/preactCompat.ts` and every L3 test. |
 | react | 19.3.1 | MIT | build | Still listed in package.json; **not shipped** since NFR-10 (the build maps it to `preact/compat`). | None at run time. |
 | react-dom | 19.3.1 | MIT | build | As react: listed, not shipped since NFR-10. | None at run time. |
-| electron | 44.10.1 | MIT | runtime (desktop) | Desktop shell: Chromium and Node.js runtime, IPC, window. Bundles its own Chromium and Node versions. | Desktop app fails to start or a sandbox weakness; web app unaffected. |
+| electron | 45.8.3 | MIT | runtime (desktop) | Desktop shell: Chromium and Node.js runtime, IPC, window. Bundles its own Chromium and Node versions. | Desktop app fails to start or a sandbox weakness; web app unaffected. |
 | vite | 8.3.5 | MIT | build | Bundler and dev server; emits `build-info.json`. | Build fails in CI (no release). |
 | @vitejs/plugin-react | 6.1.2 | MIT | build | JSX transform for Vite (the automatic runtime, mapped to `preact/jsx-runtime`, NFR-10) and fast refresh in the dev server. | Build fails in CI. |
 | typescript | 6.0.3 | Apache-2.0 | build | Type checking (`tsc -b`). | Type errors go unnoticed; lint and tests still run. |
@@ -1320,7 +1320,7 @@ The app has **no other runtime dependency**: CSV, Markdown and .xlsx handling (`
 
 | Component | Version | Role |
 |---|---|---|
-| Node.js | 24 in CI (`actions/setup-node@v7.1.0`, `node-version: 24`); 22.12 or later required by Electron 44 | Runs the tests, the build and the desktop main process. |
+| Node.js | 24 in CI (`actions/setup-node@v7.1.0`, `node-version: 24`); 22.12 or later required by Electron 45 | Runs the tests, the build and the desktop main process. |
 | pnpm | 11.19.0 (`packageManager` field; `pnpm/action-setup@v6.1.1`) | Package manager with a frozen lockfile in CI. |
 | GitHub Actions | `actions/checkout@v7.0.1`, `pnpm/action-setup@v6.1.1`, `actions/setup-node@v7.1.0`, `actions/upload-artifact@v7.0.2`, `actions/download-artifact@v8.0.2`, `actions/configure-pages@v6.0.0`, `actions/upload-pages-artifact@v5.0.0`, `actions/deploy-pages@v5`, each pinned to the commit SHA of that tag (updated by Dependabot) | CI/CD (`.github/workflows/build-and-deploy.yml`): Windows validate and package, end-to-end tests (runner pinned to `ubuntu-24.04`: Playwright 1.56 has no Chromium for Ubuntu 26.04), macOS package, publish `desktop-latest`, build and deploy GitHub Pages. |
 | GitHub Pages | — | Hosts the web app (static files only). |
@@ -1341,5 +1341,5 @@ Advisories found later are listed here with the GHSA / CVE identifier that `pnpm
 
 **Component-level security notes** (not advisories, from the assessment):
 
-- Electron 44.10.1 bundles its own Chromium and Node.js; the main window runs with context isolation, sandbox and no Node integration (DSK-02). Updating Electron is the way to take Chromium security fixes; the daily check updates it within the 44.x range, a major update is a reviewed change.
+- Electron 45.8.3 bundles its own Chromium and Node.js; the main window runs with context isolation, sandbox and no Node integration (DSK-02). Updating Electron is the way to take Chromium security fixes; the daily check updates it within the 44.x range, a major update is a reviewed change.
 - react / react-dom 19.3.1 neutralise `javascript:` URLs in `href` and escape text content; the app uses no `dangerouslySetInnerHTML`. *(Since NFR-10 the app renders with Preact 11.3.0 instead: it escapes text content as well, but it does **not** neutralise `javascript:` URLs in `href` (no such handling in its published build, 11.3.0) — so the app's own controls (https-only links, KB-06, DOC-05) are the only ones; reviewed by the security assessment of this change.)*

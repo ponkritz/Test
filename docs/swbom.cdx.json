@@ -4428,8 +4428,8 @@
     {
       "type": "library",
       "name": "electron",
-      "version": "44.13.4",
-      "purl": "pkg:npm/electron@44.13.4",
+      "version": "45.8.3",
+      "purl": "pkg:npm/electron@45.8.3",
       "scope": "required",
       "licenses": [
         {
@@ -4441,7 +4441,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "8e7e09bb02312f1586ad0990893b97839241e2d7101a13efc16d32674820d777acd7ef63dda796601aaefbf47f6ef8eb980e0968a5f15e3c3f18def246fee7d0"
+          "content": "570e8875d055c15eb1081a5d2cf3a5eda3d45212c8ed959b03bef7dd85354d72a3d7a776b49fb9ffa22c440f4adfb63d26d1cd0c4ecd467eae7dc1d81fc2abb4"
         }
       ],
       "properties": [
