@@ -151,7 +151,6 @@ td small{color:var(--text-3)}
 .topbar .view-switch>span{font-size:12px;color:var(--text-3)}
 .topbar .view-switch select{min-width:170px;padding:6px 10px;font-size:12.5px}
 @media(max-width:1000px){.topbar .view-switch>span{display:none}}
-.windchill-import{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:8px 0}.windchill-import a.ghost{display:inline-flex;align-items:center;text-decoration:none;cursor:pointer;font-size:12.5px;font-weight:600}.windchill-import label.ghost input{display:none}
 
 .plain-fieldset{border:0;padding:0;margin:0;min-width:0}.records-setup-fields{display:grid;gap:8px}
 .person-picker{position:relative;display:inline-block}.person-picker input{min-width:240px}.person-options{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:280px;overflow:auto;margin:0;padding:4px;list-style:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px var(--shadow)}.person-options li{padding:7px 10px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:400;color:var(--text)}.person-options li.active{background:var(--surface-2)}.person-options li[aria-selected=true]{font-weight:700}
@@ -402,7 +401,7 @@ table.resizable.wrap th,table.resizable.wrap td{white-space:pre-wrap;overflow-wr
 .page-toolbar-bar>.page-actions{flex:0 0 auto;margin-left:auto}
 .page-toolbar-bar:has(>.page-bar>.me-bar),.page-toolbar-bar:has(>.page-bar>.act-bar){align-items:center}
 .release-page{display:flex;flex-direction:column;gap:14px}
-.release-page>.page-toolbar,.release-page>.panel,.release-page .metric-grid,.release-page .result-tabs,.release-page>.notice,.release-page>.windchill-import{margin:0}
+.release-page>.page-toolbar,.release-page>.panel,.release-page .metric-grid,.release-page .result-tabs,.release-page>.notice{margin:0}
 .release-source .view-source-bar{margin:0;justify-content:flex-end}
 /* QV-73: Show, Product Owner (its label beside the field), ↻ and ⋯ on one line, wrapping right-aligned when narrow. */
 .release-source .view-source-bar>.button-row{flex-wrap:wrap;justify-content:flex-end;align-items:center}

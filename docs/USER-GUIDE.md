@@ -2008,8 +2008,6 @@ A Windchill search exported to CSV becomes a Release page.
 
 This needs the right **Import Windchill exports**. Without it the buttons are greyed out and a line says why. *CON-267*
 
-In the desktop app, the first fetch from a Windchill host asks **Allow … as your Windchill host?** Choose **Allow** only for your company's Windchill. *CON-268*
-
 ![An imported Windchill export (made-up file)](user-guide/images/windchill.png)
 
 The import is saved to Git so the team sees it; **Load from Git** reads the team's latest one. Pulse Check counts the releases per stream.
