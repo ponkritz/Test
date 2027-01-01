@@ -1141,10 +1141,12 @@ So on-premises data works there even when the browser is blocked; what changed p
 
 **Role Guides** tells each role what to do in the app.
 
+- **New joiner:** the steps of the first week.
 - **Activities:** what the role does, for example enter planned hours.
 - **When:** every day, Sprint, month or PI, or when needed.
 - **Where in the app:** the menu path of each activity.
 - **Who may do what:** the starting rights of all six roles side by side.
+- **Kits:** a Word file for a new joiner and for each role.
 
 So a new team member, or someone who takes over a role, sees at once what is expected.
 
@@ -3079,13 +3081,22 @@ The screenshots and clips are made by a script from the built app, with syntheti
 
 **Documentation → Role Guides** shows what each role does in the app, when, and where. It opens on your own role.
 
-1. Choose a role: **Team Member**, **Scrum Master**, **Product Owner**, **People Manager**, **Admin** or **Tool Owner**.
+1. Choose a tab: **New joiner** for your first week, or a role: **Team Member**, **Scrum Master**, **Product Owner**, **People Manager**, **Admin** or **Tool Owner**.
 2. Read its activities in the order of the month or the PI.
 3. Choose **Who may do what** to compare the starting rights of all roles.
 
 **Download .md** saves the guides as a file.
 
 *DOC-35, NAV-117*
+
+#### Role kits
+
+A kit is a Word file to print or share.
+
+1. On **New joiner**, choose **Download new joiner kit**. It holds the steps of the first week and a checklist.
+2. On the tab of a role, choose **Download role kit**. It holds what the role can do, when, and how, step by step.
+
+*DOC-36*
 
 ### Mind map of the app
 

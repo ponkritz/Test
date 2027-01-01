@@ -2372,6 +2372,8 @@ Stored keys, {GroupName} / {GroupShort}, General / Misc and test names keep the 
 **TC-DOC-19 Risks of removed functions kept apart** — Req DOC-34 — L1 `validation-package.test.mjs` ("mitigations, DFMEA rows, findings, risks and issues have unique IDs; the counts are current on main (TC-CI-07)"). Expected: no retired row in the DFMEA or the security assessment; every DFMEA row has 13 columns; no ID is used twice, also not one of a retired row.
 
 **TC-DOC-20 Role guides** — Req DOC-35, NAV-117 — **UAT** (UC-20) — L1 `role-guides.test.mjs` ("DOC-35: a section for every tab; the table of rights equals the starting rights (TC-DOC-20)"); E2E `role-guides.e2e.mjs` ("TC-DOC-20: Role Guides opens on the person's own role; each tab shows its section")
+
+**TC-DOC-21 Role kits** — Req DOC-36 — **UAT** (UC-20) — L1 `role-guides.test.mjs` ("DOC-36: a Word kit for New joiner and each role, with the activities of its guide (TC-DOC-21)"); E2E `role-guides.e2e.mjs` ("TC-DOC-21: New joiner and each role offer their Word kit; Who may do what has none")
 - Steps:
   1. Open Documentation → Role Guides.
   2. Choose another role, then Who may do what.
@@ -7795,6 +7797,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | DOC-33 | TC-DOC-18 |
 | DOC-34 | TC-DOC-19 |
 | DOC-35 | TC-DOC-20 |
+| DOC-36 | TC-DOC-21 |
 | UI-01, UI-02 | TC-UI-01 |
 | UI-03, UI-04 | TC-INS-03 |
 | UI-05 | TC-UI-02 |
@@ -9226,7 +9229,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-17 | TC-DSK-01…06, TC-INS-02, TC-CON-189 |
 | UC-18 | TC-SMP-01, TC-ATM-06, TC-GIT-04, TC-SMP-02, TC-SMP-03, TC-SMP-04 |
 | UC-19 | TC-INS-04, TC-CI-01, TC-CI-02, TC-CI-03, TC-CI-07, TC-CI-08, TC-CI-18, TC-DOC-03 |
-| UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04, TC-DOC-05, TC-DOC-06, TC-DOC-07, TC-DOC-13, TC-DOC-14, TC-DOC-18, TC-DOC-19, TC-DOC-20 |
+| UC-20 | TC-DOC-01, TC-DOC-02, TC-DOC-03, TC-DOC-04, TC-DOC-05, TC-DOC-06, TC-DOC-07, TC-DOC-13, TC-DOC-14, TC-DOC-18, TC-DOC-19, TC-DOC-20, TC-DOC-21 |
 | UC-21 | TC-SCR-01, TC-NAV-53, TC-NAV-54, TC-NAV-55, TC-NAV-60, TC-CON-105, TC-CON-112, TC-NAV-61, TC-NAV-65 |
 | UC-22 | TC-ACC-01, TC-ACC-02, TC-CON-57, TC-CON-58, TC-CON-63, TC-CON-64, TC-CON-65, TC-CON-66, TC-PGB-06, TC-GIT-15, TC-MYD-07, TC-CON-70, TC-CON-71, TC-LST-07, TC-CON-73, TC-CON-90, TC-CON-91, TC-CON-92, TC-CON-93, TC-CON-94, TC-CON-95, TC-CON-110, TC-CON-170, TC-CON-113, TC-CON-124, TC-CON-127, TC-CON-129, TC-CON-171, TC-CON-172, TC-CON-173, TC-CON-175, TC-CON-176, TC-CON-177, TC-CON-178 |
 | UC-24 | TC-PCK-01…10, TC-PSN-01…07 |

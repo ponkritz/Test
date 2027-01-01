@@ -1135,6 +1135,7 @@ OVR-01 to OVR-08 are [retired](RETIRED-REQUIREMENTS.md): OV-11 to OV-14 replaced
 | DOC-33 | **Mind map** — `docs/APP-MAP.md` shall show every page, data source and file, and how they are connected. | T | M | UC-20 |
 | DOC-34 | Failure modes, risks and mitigations of a removed function shall be kept in `docs/RETIRED-REQUIREMENTS.md`, not in the DFMEA or the security assessment. | T | M | UC-20 |
 | DOC-35 | **Role guides** — Role Guides shall show for each of the six roles what it does, when and where, and a table of who may do what, and open on the person's own role. | T | M | UC-20 |
+| DOC-36 | **Role kits** — Role Guides shall have a New joiner tab, and shall offer a Word kit on that tab and on the tab of each of the six roles. | T | S | UC-20 |
 
 ### 5.20 User interface (UI)
 
