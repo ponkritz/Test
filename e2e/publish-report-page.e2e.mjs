@@ -19,7 +19,8 @@ after(async () => { await app.stop() })
 const synthetic = ['Ana Costa', 'Ben Okafor', 'Chen Wei', 'Diya Sharma', 'Emil Novak', 'Fatima Zahra']
 const hidden = 'fewer than 3 people'
 // The fake Time Writing data: month Tasks of this month under a "… - Time Writing" User Story of each Feature.
-const now = new Date()
+// A fixed day in the last month of a quarter: in its first month there is nothing to compare month on month.
+const now = new Date('2026-12-15T09:00:00Z')
 const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 const raw = (id, type, title, parent, who, fields = {}) => ({ id, rev: 1, fields: { 'System.TeamProject': 'Quality', 'System.WorkItemType': type, 'System.Title': title, 'System.State': 'Active', 'System.AreaPath': 'Quality', 'System.IterationPath': 'Quality\\PI 1', ...(parent ? { 'System.Parent': parent } : {}), ...(who ? { 'System.AssignedTo': { displayName: who, uniqueName: `${who.toLowerCase().replace(/ /g, '.')}@example.com` } } : {}), ...fields } })
 const task = (id, parent, who, plan, done) => raw(id, 'Task', `${month} | Work`, parent, who, { 'Microsoft.VSTS.Scheduling.OriginalEstimate': plan, 'Microsoft.VSTS.Scheduling.CompletedWork': done })
@@ -58,7 +59,7 @@ const init = ({ email, list }) => {
     createWritable: async () => { const parts = []; return { write: async (data) => { parts.push(typeof data === 'string' ? data : await data.text()) }, close: async () => { window.__written.push(parts.join('')) } } } }) }
 }
 async function open({ azure = false, role = 'Tool Owner' } = {}) {
-  const { page, context, errors } = await openPage(app, { init, initArg: { email: 'tool.owner@example.com', list: azure ? [connection] : null } })
+  const { page, context, errors } = await openPage(app, { init, initArg: { email: 'tool.owner@example.com', list: azure ? [connection] : null }, routes: (context) => context.clock.setFixedTime(now) })
   const data = files()
   if (azure) {
     await context.route('https://dev.azure.com/**', fakeAzure)

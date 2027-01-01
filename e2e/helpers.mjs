@@ -115,16 +115,6 @@ export async function openPage(app, { width = 1300, height = 1000, guide = false
     }, git.email ?? '')
     await context.route('https://api.github.com/**', git.repo.route)
   }
-  if (!riskQuestion) await context.addInitScript(() => {
-    try {
-      const emails = new Set()
-      const add = (value) => { if (typeof value === 'string' && value.includes('@')) emails.add(value.trim().toLowerCase()) }
-      add(localStorage.getItem('demand-planning-work-email-v1'))
-      for (const profile of JSON.parse(localStorage.getItem('demand-planning-azure-connection-profiles-v1') ?? '[]')) add(profile?.creatorEmail)
-      const now = new Date(), month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-      if (emails.size) localStorage.setItem('demand-planning-risk-asked-v1', JSON.stringify({ schema: 1, people: Object.fromEntries([...emails].map((email) => [email, month])) }))
-    } catch { /* the scenario answers the question itself */ }
-  })
   // CI-12: E2E_CPU_SLOWDOWN=4 runs every page of the scenario on a CPU four times slower (Chromium's own throttling), as on
   // a busy laptop, so a step that only works because the app happens to be fast (a race) fails here rather than for a user.
   const slowdown = Number(process.env.E2E_CPU_SLOWDOWN ?? 1)
@@ -139,6 +129,17 @@ export async function openPage(app, { width = 1300, height = 1000, guide = false
     await page.addLocatorHandler(forced, async () => { await forced.getByRole('button', { name: /^(Load latest Release Details|Retry)$/ }).click(); await forced.waitFor({ state: 'detached' }) })
   }
   if (routes) await routes(context)
+  // After routes: a scenario that fixes its date there has the risk question answered for that month, not for the real one.
+  if (!riskQuestion) await context.addInitScript(() => {
+    try {
+      const emails = new Set()
+      const add = (value) => { if (typeof value === 'string' && value.includes('@')) emails.add(value.trim().toLowerCase()) }
+      add(localStorage.getItem('demand-planning-work-email-v1'))
+      for (const profile of JSON.parse(localStorage.getItem('demand-planning-azure-connection-profiles-v1') ?? '[]')) add(profile?.creatorEmail)
+      const now = new Date(), month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+      if (emails.size) localStorage.setItem('demand-planning-risk-asked-v1', JSON.stringify({ schema: 1, people: Object.fromEntries([...emails].map((email) => [email, month])) }))
+    } catch { /* the scenario answers the question itself */ }
+  })
   await page.goto(app.url)
   await page.locator('.sidebar nav').waitFor({ state: 'attached' })
   return { page, context, errors }

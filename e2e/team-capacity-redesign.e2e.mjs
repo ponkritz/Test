@@ -14,7 +14,8 @@ const shots = process.env.E2E_SHOTS
 const tabNames = ['Overview', 'Team members', 'Workload', 'Streams', 'Plan quality', 'Utilization']
 
 test('TC-CAP-60: Team Capacity opens on Overview and has all its tabs under one period and filter row; Team overview is not in the menu', async () => {
-  const { page, context, errors } = await openPage(app, { roles: true, scale: shots ? 2 : undefined, width: 1440 })
+  // A fixed day in the last month of a quarter: in its first month there is nothing to compare month on month.
+  const { page, context, errors } = await openPage(app, { roles: true, scale: shots ? 2 : undefined, width: 1440, routes: (context) => context.clock.setFixedTime(new Date('2026-12-15T09:00:00Z')) })
   if (shots) mkdirSync(shots, { recursive: true })
   await loadSample(page)
   // Step 1: Overview first, with its three tiles; a tile opens the tab that explains it. Then Team members: the top-bar month.
