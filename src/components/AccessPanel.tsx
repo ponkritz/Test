@@ -1,3 +1,4 @@
+import { activeOnly } from '../activePeople'
 import { Fragment, useState } from 'react'
 import { actionGroups, actions, areas, cellOf, defaultPolicy, explainAccess, setCell, type Cell, type Permission, isEmail, normalEmail, roles, serializeAccess, withMemberRoles, type AccessPolicy, type Role } from '../access'
 import type { AccessBase } from '../accessSave'
@@ -98,7 +99,7 @@ export function AccessPanel({ access, git, people, accessOnly, teamLoading = fal
       </fieldset>
       <h3>Check access</h3>
       <div className="query-toolbar access-check">
-        <select aria-label="Check access for" value={checkWho} onChange={(event) => setCheckWho(event.target.value)}><option value="">Choose a person…</option>{checkPeople.map((person) => <option key={person.email} value={person.email}>{label(person)}</option>)}</select>
+        <select aria-label="Check access for" value={checkWho} onChange={(event) => setCheckWho(event.target.value)}><option value="">Choose a person…</option>{activeOnly(checkPeople, (person) => person.email === checkWho).map((person) => <option key={person.email} value={person.email}>{label(person)}</option>)}</select>
         <select aria-label="Check permission" value={checkWhat} onChange={(event) => setCheckWhat(event.target.value as Permission)}>{matrixGroups.map((group) => <optgroup key={group.label} label={group.label}>{group.rows.map((row) => <option key={row.key} value={row.key}>{row.label}</option>)}</optgroup>)}</select>
         {checkWho && (() => { const answer = explainAccess(shown, checkWho, checkWhat); return <span role="status" className="access-answer">{answer.allowed ? <Pill tone="open">Allowed</Pill> : <Pill tone="danger">Not allowed</Pill>} {answer.granted && !answer.allowedBy.length ? 'Given to this person in People & access (Add Insights), whatever their roles.' : answer.allowedBy.length ? `Allowed by ${answer.allowedBy.join(', ')}.${answer.deniedBy.length ? ` The Deny of ${answer.deniedBy.join(', ')} does not apply: another of their roles allows it.` : ''}` : answer.deniedBy.length ? `Denied by ${answer.deniedBy.join(', ')}; none of their roles allows it.` : answer.roles.length ? `None of ${answer.roles.join(', ')} allows it.` : 'No role (no default role either).'}{draft ? ' (unsaved changes included)' : ''}</span> })()}
       </div>

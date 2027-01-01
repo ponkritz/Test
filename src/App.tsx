@@ -58,6 +58,7 @@ import { builtInGroupOf, builtInGroupOfPage, builtInPagesOf, canBuildDashboard, 
 import { usePublishScheduler } from './usePublishScheduler'
 import type { StartFile } from './components/StartFromFileDialog'
 import { OwnerPeopleContext, PageNamesContext } from './usePageNames'
+import { setPeopleSettings } from './activePeople'
 import { knownPeople } from './ownerPeople'
 import { duplicatePageNames, menuLabel, type MenuPageName } from './pageNames'
 import { useMonthlyPack } from './useMonthlyPack'
@@ -65,7 +66,8 @@ import { previousMonth } from './monthMath'
 import { canManagePages, defaultPolicy, writeBlockedReason, type Area, type Role } from './access'
 import { PublishButtonContext, PublishNoticeContext } from './usePublishButton'
 import { useMyWork } from './useMyWork'
-import { setLockSettings } from './planningLock'
+import { actualsLockDate, setLockSettings, sharedSettingsWait } from './planningLock'
+import { actualsDone, markActualsDone, openActuals } from './actualsPage'
 import { DesktopDownload } from './components/DesktopDownload'
 import { downloadJsonText, exportStateJson } from './download'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -140,7 +142,7 @@ export default function App() {
   const store = useAppStore()
   // The Task creation paths check the planning lock of Settings' periods (ad-hoc tag after the lock).
   // Month locks (MON-21): the lock dates kept with the capacity settings in Git apply on every page.
-  setLockSettings(capacityContext(store.state))
+  setLockSettings(capacityContext(store.state)); setPeopleSettings(capacityContext(store.state))
   // TVL-19: which Tool Validations connection is the Signed documents query (the shared settings), for every lookup of
   // the stream's connections (streams.ts toolQueries) on this render.
   setToolDocumentsQuery(normalizeReleaseSourceSettings(store.state.releaseSourceSettings).toolValidations?.documentsQuery)
@@ -339,10 +341,15 @@ export default function App() {
   const openOnDemand = (id: string) => guarded(() => { setOnDemandId(id); try { localStorage.setItem('demand-planning-on-demand-page-v1', id) } catch { /* this visit only */ } setPageNow('ondemand') }, 'page')
   // Access roles: each menu entry belongs to an area; Settings is always there (each person's own connections and tokens).
   // A page the viewer's roles do not include falls back to the first one they do.
-  const areaOf = (id: Page): Area | null => id === 'admin' || id === 'home' || id === 'people' ? null : id === 'board' ? (view.onPrem ? 'release' : 'board') : id === 'windchill' || id === 'brite' ? 'release' : id === 'teamcapacity' || id === 'pulse' || id === 'pireview' ? 'insights' : id === 'mydash' ? 'overview' : id === 'activities' ? 'monthly' : id === 'mypireview' ? 'mywork' : id
+  const areaOf = (id: Page): Area | null => id === 'admin' || id === 'home' || id === 'people' ? null : id === 'board' ? (view.onPrem ? 'release' : 'board') : id === 'windchill' || id === 'brite' ? 'release' : id === 'teamcapacity' || id === 'pulse' || id === 'pireview' ? 'insights' : id === 'mydash' ? 'overview' : id === 'activities' || id === 'actuals' ? 'monthly' : id === 'mypireview' ? 'mywork' : id
   // REC-06: a kind turned off has no page — not in the menu, not on Home, not opened by a link or a remembered choice.
   // CAP-120: the page People needs the right to edit people, as its place in Admin does.
-  const allowed = (id: Page) => { if (id === 'home' && startView === 'classic') return false; if (isRecordsPage(id) && !recordsSetup.setup[id].on) return false; if (id === 'people') return access.can('people.edit'); const area = areaOf(id); return area == null || access.sees(area) }
+  // ACT-55, ACT-58: last month's actuals, while open and not marked as done; '' hides the page and the message. Not before
+  // the shared lock days are read from Git. The mark is the person's own: View as shows the page without it.
+  const [, setActualsMarks] = useState(0)
+  const locks = capacityContext(store.state), actualsPerson = access.email || my.self.me.name || ''
+  const actualsMonth = !my.known || sharedSettingsWait(git, store.state.capacitySettings) ? '' : openActuals(locks, access.viewingAs ? '' : actualsDone(actualsPerson))
+  const allowed = (id: Page) => { if (id === 'actuals' && !actualsMonth) return false; if (id === 'home' && startView === 'classic') return false; if (isRecordsPage(id) && !recordsSetup.setup[id].on) return false; if (id === 'people') return access.can('people.edit'); const area = areaOf(id); return area == null || access.sees(area) }
   const page = allowed(requested) ? requested : pages.find((entry) => allowed(entry.id))?.id ?? 'admin'
   // NAV-45: count the page opened, only when the person turned My page usage on (this browser only).
   // TOUR-08: the pages the guided tour opens are not counted as visits.
@@ -553,10 +560,12 @@ export default function App() {
   // ACT-48: Time Writing starts empty for every month and person — the month, the name chosen in the Person picker
   // and the person viewed as (what the person chose, never a value derived from loaded data, so nothing typed is
   // dropped by a fetch). The page is mounted anew for each, and a running save holds its rows only in its own.
-  const timeWritingScope = `${month}|${my.chosenName}|${viewAs?.kind === 'person' ? viewAs.email || viewAs.name : ''}`
+  const timeWritingScope = `${page === 'actuals' ? actualsMonth : month}|${my.chosenName}|${viewAs?.kind === 'person' ? viewAs.email || viewAs.name : ''}`
+  // ACT-58: from the page itself, unsaved hours are asked about first, and Time Writing opens instead.
+  const actualsAreDone = () => { const mark = () => { markActualsDone(actualsPerson, actualsMonth); setActualsMarks((count) => count + 1) }; if (page === 'actuals') guarded(() => { mark(); setPageNow('activities') }, 'page'); else mark() }
   // The question shows the count as it is now (a running save may write a row meanwhile), else as it was when asked.
   const leaveNow = leaveGuard && leaveAsks(leaveGuard) ? leaveGuard : leaveAsk ?? { count: 0, saving: false, monthLabel: '' }
-  const personPage = page === 'activities' || page === 'mywork' || page === 'bulk'
+  const personPage = page === 'activities' || page === 'actuals' || page === 'mywork' || page === 'bulk'
   // NAV-48: the profile menu (top right).
   // RSK-01: Record Risk — on Home, and in the profile menu in the classic view, which has no Home.
   const [riskOpen, setRiskOpen] = useState(false)
@@ -779,7 +788,7 @@ export default function App() {
       {askOpen && <Suspense fallback={null}><AskTheApp nav={askNav} first={askFirst} sources={askSources} currentKey={pageKey} onClose={() => setAskOpen(false)} /></Suspense>}
       {viewAsOpen && <Suspense fallback={null}><ViewAsDialog current={access.viewingAs} people={viewAsPeople(azure.items, access.policy)} onStart={(next) => guarded(() => { setViewAs(next); setViewAsOpen(false); setPageNow(startPageOf(startView)) }, 'page')} onClose={() => setViewAsOpen(false)} /></Suspense>}
       <AppMovedNotice />
-      {git.connected && <Suspense fallback={null}><StartNotices reminder={{ git, windchill, me: my.self.me.name ?? '', exports: access.viewingAs || !access.can('windchill.import') ? [] : windchillViews }} git={git} roles={access.rights.roles} person={access.email} me={access.viewingAs ? '' : my.self.me.name ?? ''} waiting={popupsWait} onShown={setBroadcastShown} nav={linkNav} /></Suspense>}
+      {git.connected && <Suspense fallback={null}><StartNotices actuals={actualsMonth && !access.viewingAs && !azure.isSample && allowed('actuals') ? { month: actualsMonth, until: actualsLockDate(locks, actualsMonth), onOpen: page === 'actuals' ? undefined : () => setPage('actuals'), onDone: actualsAreDone } : undefined} reminder={{ git, windchill, me: my.self.me.name ?? '', exports: access.viewingAs || !access.can('windchill.import') ? [] : windchillViews }} git={git} roles={access.rights.roles} person={access.email} me={access.viewingAs ? '' : my.self.me.name ?? ''} waiting={popupsWait} onShown={setBroadcastShown} nav={linkNav} /></Suspense>}
       {/* GIT-60: the load starts by itself (useLoadJobs); the pop-up shows only after it failed (GIT-31). */}{!streamsSkipped && !loadRunning && streamsRun.failed && <StreamsUpdatePrompt git={git} failed={streamsRun.failed} onRun={() => { void startJob('mapping') }} onContinue={() => { setStreamsSkipped(true); setStreamsRun({}) }} />}
       <DataNotices azure={azure} onOpenConnection={openConnection} />
       {/* CON-101 (fail closed): until the roles file is loaded the app is read-only; say why and what to do. */}
@@ -799,7 +808,7 @@ export default function App() {
       <PageCommandContext.Provider value={pageRequest?.page === page ? pageRequest : null}>
       <ErrorBoundary page resetKey={pageKey} onExport={() => exportStateJson(store.state)} onHome={page === 'home' ? undefined : () => setPage('home')}>
       <AppPages snapshotBase={snapshotBase} homeCustomize={access.viewingAs ? undefined : { pages: roleHome.pages.filter((entry) => linkNav.canOpen(entry.key)), own: personalViews.ownCards, onSave: personalViews.setOwnCards }} linkPages={linkPages} roleHome={roleHome} page={page} pageReads={pageReads} drawKey={drawKey} homeTiles={homeTiles} homeCards={homeCards} homePageButtons={homePageButtons} askedRow={askedRow} closeAskedRow={() => setAskedRow(null)} onHomeAddPage={canAddPage ? () => { setAddFromHome(true); setAddPageFor('') } : undefined} recordActions={recordActions} store={store} pageProps={pageProps} month={month} setPage={setPage} azure={azure} reportAzure={reportAzure} git={git} access={access} my={my} windchill={windchill} history={history} personalViews={personalViews} onDemand={privateOpen ? playground.store : onDemand} menu={privateOpen ? playground.menu : menu} viewer={privateOpen ? privateViewer : viewer} viewedEmail={viewedEmail} dataMode={dataMode} dashboardHoursSettings={dashboardHoursSettings} monthlyPack={monthlyPack} saverName={saverName} saverEmail={saverEmail}
-        recordsVersion={recordsVersion} recordsOn={recordsOn} manageOf={manageOf} setRiskOpen={setRiskOpen} setRecordOpen={setRecordOpen} onDemandPage={onDemandPage} openOnDemand={openOnDemand} setAddPageFor={addPageOn} publisherName={publisherName} toolDatasetList={toolDatasetList} dashboardAzure={dashboardAzure} startFile={startFile} startFileUsed={startFileUsed} assign={assign} featureSetup={featureSetup} teamPeople={teamPeople} timeWritingScope={timeWritingScope} myPirVisit={myPirVisit} pageVisit={pageVisit} docsVisit={docsVisit} docsAt={docsAt.visit === docsVisit ? docsAt.anchor : ''}
+        recordsVersion={recordsVersion} recordsOn={recordsOn} manageOf={manageOf} setRiskOpen={setRiskOpen} setRecordOpen={setRecordOpen} onDemandPage={onDemandPage} openOnDemand={openOnDemand} setAddPageFor={addPageOn} publisherName={publisherName} toolDatasetList={toolDatasetList} dashboardAzure={dashboardAzure} startFile={startFile} startFileUsed={startFileUsed} assign={assign} featureSetup={featureSetup} teamPeople={teamPeople} timeWritingScope={timeWritingScope} actualsMonth={actualsMonth} myPirVisit={myPirVisit} pageVisit={pageVisit} docsVisit={docsVisit} docsAt={docsAt.visit === docsVisit ? docsAt.anchor : ''}
         windchillView={windchillView} windchillViews={windchillViews} windchillFor={windchillFor} openWindchill={openWindchill} otherView={otherView} view={view} openConnection={openConnection} openSettings={openSettings} pageNameOf={pageNameOf} duplicateNames={duplicateNames} piForm={piForm} piFormBlock={piFormBlock} startView={startView} switchView={switchView} setMenuEditor={setMenuEditor} settingsTab={settingsTab} settingsVisit={settingsVisit} adminDraft={adminDraft} clearAdminDraft={() => setAdminDraft(undefined)} epicSetup={epicSetup} listsEnv={listsEnv} steps={steps} setSearchOpen={setSearchOpen} startJob={startJob} />
       </ErrorBoundary>
       </PageCommandContext.Provider>

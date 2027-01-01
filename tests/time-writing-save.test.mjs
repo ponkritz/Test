@@ -421,7 +421,7 @@ test('ACT-48: the lock and the tint of a running save apply only in the month an
   assert.equal(page.split('rowSaveSnapshot').length - 1, 2, 'imported and read in that one place')
   assert.equal(page.split(', scope)').length - 1, 4, 'rowSaveFor and the three jobs that hold rows')
   // The scope is the month, the chosen name and the person viewed as (the app's, the same string as the page's key).
-  assert.match(app, /const timeWritingScope = `\$\{month\}\|\$\{my\.chosenName\}\|\$\{viewAs\?\.kind === 'person' \? viewAs\.email \|\| viewAs\.name : ''\}`/)
+  assert.match(app, /const timeWritingScope = `\$\{page === 'actuals' \? actualsMonth : month\}\|\$\{my\.chosenName\}\|\$\{viewAs\?\.kind === 'person' \? viewAs\.email \|\| viewAs\.name : ''\}`/)
   assert.match(app, /<MyActivitiesPage key=\{timeWritingScope\} scope=\{timeWritingScope\} /)
 })
 
@@ -440,7 +440,7 @@ test('ACT-48: the end of a save of one month and person does not drop the hours 
   assert.match(page, /const \[ticked, setTicked\] = useState<Record<string, boolean>>\(\{\}\)/)
   // … and another month or person is another mount (the key), whose state the ended save's setters do not reach.
   assert.match(app, /<MyActivitiesPage key=\{timeWritingScope\} scope=\{timeWritingScope\} /)
-  assert.match(app, /const timeWritingScope = `\$\{month\}\|\$\{my\.chosenName\}\|/)
+  assert.match(app, /const timeWritingScope = `\$\{page === 'actuals' \? actualsMonth : month\}\|\$\{my\.chosenName\}\|/)
   // Nothing typed is shared between mounts: the module holds the locked keys only, never drafts.
   const store = readFileSync(new URL('../src/timeWritingSave.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
   assert.deepEqual([...store.matchAll(/^let (\w+)/gm)].map((match) => match[1]), ['rowSave'], 'one module-level value: the rows held')

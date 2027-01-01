@@ -1203,6 +1203,16 @@ Your work rows come first in **Your activities**, and your training rows sit wit
 - If your region is not set, only the holidays for everyone are counted, and a warning says so.
 - Export lists the work and training rows first, then leave and holidays.
 
+### Complete last month's actuals
+
+At the start of a month the page **Actuals** is in **My work**. It is Time Writing of last month. *ACT-55…ACT-58*
+
+1. Choose **Open Actuals →** in the message at the top of the page, or **Actuals** in the menu.
+2. Enter the actual hours and choose **Save**.
+3. Choose **Mark as done** in the message. The page and the message disappear.
+
+The page also disappears when the actuals are locked (by default after day 4). After **Mark as done** you can still change the month on **Time Writing** until then. The mark is kept in this browser only.
+
 ### My Tasks [Board]
 
 **My Work → My Tasks [Board]** lists your open Azure DevOps items: Features, User Stories, Bugs and Tasks, with a count in the menu.

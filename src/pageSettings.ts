@@ -199,6 +199,7 @@ export function alsoUsedBy(id: SettingId, page: SettingsPage | null): string {
 
 // The app page a settings list belongs to (a Release Details page is a read-only stream view or a Windchill export).
 export function settingsPageOf(page: string, releaseStream?: string): SettingsPage | null {
+  if (page === 'actuals') return 'activities'
   if (page === 'activities' || page === 'mywork' || page === 'mydash' || page === 'pulse' || page === 'teamcapacity' || page === 'risks' || page === 'improvements' || page === 'initiatives') return page
   if ((page === 'board' || page === 'windchill') && releaseStream) return 'release'
   return null

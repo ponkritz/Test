@@ -1,3 +1,4 @@
+import { isActivePerson } from '../activePeople'
 import { useCallback, useEffect, useState } from 'react'
 import { splitAzureUrl, viewNameOf, type AzureConnectionProfileSummary } from '../azureCredentials'
 import { assignBlocked, normalOwner, otherViewsPath, unassignedOtherViewsPath, unassignedVisible } from '../otherViews'
@@ -96,7 +97,7 @@ export function UnassignedOtherViews({ git, azure, admin, viewingAs, people }: {
         <td>{view.query ? <span className="query-chip" title={view.query}>Custom query</span> : <small>Default</small>}</td>
         <td><div className="inline-form nowrap"><input type="email" list="unassigned-people" aria-label={`Assign ${viewNameOf(view)} to (work email)`} placeholder="name@company.com" value={email} disabled={Boolean(blocked)} title={blocked || undefined} onChange={(event) => setPicked((current) => ({ ...current, [view.id]: event.target.value }))} /><button type="button" className="primary" disabled={Boolean(blocked) || !valid} title={blocked || (valid ? undefined : 'Enter the person’s work email')} onClick={() => { setError(''); setConfirm({ view, email: normalOwner(email) }) }}>Assign…</button></div></td>
       </tr>
-    })}</tbody></table><datalist id="unassigned-people">{people.map((person) => <option key={person} value={person} />)}</datalist></div>
+    })}</tbody></table><datalist id="unassigned-people">{people.filter((person) => isActivePerson(person)).map((person) => <option key={person} value={person} />)}</datalist></div>
       : list.loaded && !list.error ? <EmptyState title="No unassigned Other views." detail="Every Other view belongs to a person." /> : null}
     {confirm && <Modal title={`Assign “${viewNameOf(confirm.view)}” to ${confirm.email}?`} eyebrow="OTHER VIEWS · SHARED IN GIT" onClose={() => { if (!busy) setConfirm(null) }}>
       <form className="assign-other-view" onSubmit={(event) => { event.preventDefault(); void assign() }}>

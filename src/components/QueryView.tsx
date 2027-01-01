@@ -86,7 +86,7 @@ export function QueryView({ name, items, columns, orderBy = [], unresolved = [],
         {withSummary && <>
           <MultiSelect inlineLabel label="State" options={options(summary.byState, states)} value={states} onChange={setStates} />
           <MultiSelect inlineLabel label="Type" options={options(summary.byType, types)} value={types} onChange={setTypes} />
-          <MultiSelect inlineLabel label="People" search options={options(summary.byPerson, people)} value={people} onChange={setPeople} />
+          <MultiSelect inlineLabel label="People" people search options={options(summary.byPerson, people)} value={people} onChange={setPeople} />
         </>}
         <input type="search" className="search" aria-label={`Search ${name}`} placeholder="Search all columns" value={search} onChange={(event) => setSearch(event.target.value)} />
         {withSummary && <button type="button" className="ghost" disabled={!filtered && !search} onClick={() => { setStates([]); setTypes([]); setPeople([]); setSearch('') }}>Reset filters</button>}

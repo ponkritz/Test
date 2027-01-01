@@ -22,7 +22,7 @@ export function personStatus(profile: ResourceProfile | undefined, inAzure: bool
 
 // NAV-57: the Person pickers (top bar, NAV-47, and My PI Review, PIR-24) list only the people of the team: a person marked
 // Not part of the team (CAP-33) is left out, found by the profile rule of capacity (profileOf: the name, else the same
-// work email). Left and Not in Azure DevOps stay. keep: names always listed (the viewer themselves, also when viewed as).
+// work email). The picker itself leaves out the people who left (NAV-116, activePeople.ts). keep: names always listed.
 export function teamPeople(names: readonly string[], settings: Pick<CapacitySettings, 'profiles' | 'azureEmails'>, keep: readonly (string | undefined)[] = []): string[] {
   return names.filter((name) => keep.includes(name) || !profileOf(name, settings)?.removed)
 }

@@ -34,7 +34,7 @@ const ownersHelp = 'Pick people from Admin → People & access → People (Azure
 export function OwnersField({ label, value, onChange, help, disabled = '' }: { label: string; value: string[]; onChange: (value: string[]) => void; help: string; disabled?: string }) {
   const options = ownerOptions(useContext(OwnerPeopleContext), value)
   const reasons = new Map(options.map((option) => [option.key, option.disabled]))
-  return <div className="pgb-owners"><MultiSelect label={label} search selectAll={false} emptyLabel="Nobody" disabled={Boolean(disabled)} title={disabled || undefined} options={options.map((option) => [option.key, option.label])} value={value} onChange={(keys) => onChange(ownersFromList(keys))} disabledReason={(key) => reasons.get(key) ?? ''} /><small>{disabled || help} {disabled ? '' : ownersHelp}</small></div>
+  return <div className="pgb-owners"><MultiSelect label={label} people search selectAll={false} emptyLabel="Nobody" disabled={Boolean(disabled)} title={disabled || undefined} options={options.map((option) => [option.key, option.label])} value={value} onChange={(keys) => onChange(ownersFromList(keys))} disabledReason={(key) => reasons.get(key) ?? ''} /><small>{disabled || help} {disabled ? '' : ownersHelp}</small></div>
 }
 // PGR-02: who contributes to the page — adds rows and changes the rows they added. Everyone who sees the page (the
 // default), only the people named, or only its owners. The owners always change every row, the insights and the setup.

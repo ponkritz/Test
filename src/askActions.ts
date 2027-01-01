@@ -49,6 +49,7 @@ export const pageTasks: Record<Page, Task[]> = {
   mypireview: [['Write a review', 'work.comment']],
   risks: recordTasks('risks'), improvements: recordTasks('improvements'), initiatives: recordTasks('initiatives'),
   activities: [['Enter hours', 'work.hours'], ['Close activity', 'work.state']],
+  actuals: [['Complete last month’s actuals', 'work.hours'], ['Mark actuals as done']],
   mywork: [['Edit work items', 'work.edit'], ['Change work item state', 'work.state'], ['Add a comment', 'work.comment']],
   bulk: [['Move to another sprint', 'work.move'], ['Change work item state', 'work.state']],
   board: [['Create work items', 'azure.write'], ['Assign new work to others', 'azure.write', 'azure.createForOthers'],

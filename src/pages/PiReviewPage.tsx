@@ -210,7 +210,7 @@ export function PiReviewPage({ sees, azure, store, self, git, history, windchill
     <MultiSelect label="Epic" search options={epicOptions} value={filters.epics} onChange={(value) => setFilters({ ...filters, epics: value })} />
     <ProductOwnerFilter filter={owners} />
     <MultiSelect label="State" options={stateOptions} value={filters.states} onChange={(value) => setFilters({ ...filters, states: value })} />
-    <MultiSelect label="Assigned to" options={personOptions} value={filters.people} onChange={(value) => setFilters({ ...filters, people: value })} />
+    <MultiSelect label="Assigned to" people options={personOptions} value={filters.people} onChange={(value) => setFilters({ ...filters, people: value })} />
     <MultiSelect label="Move to next PI" options={moveOptions} value={filters.moves} onChange={(value) => setFilters({ ...filters, moves: value })} />
     <MultiSelect label="Review mode" options={modeOptions} value={filters.modes} onChange={(value) => setFilters({ ...filters, modes: value })} />
     <MultiSelect label="Review" options={reviewOptions} value={filters.reviews} onChange={(value) => setFilters({ ...filters, reviews: value })} />

@@ -1,3 +1,4 @@
+import { activeOnly } from '../activePeople'
 import { betweenSuffix, type IterationPair } from '../azureDevOps'
 import { RequiredLegend, RequiredMark } from './ui'
 
@@ -6,7 +7,7 @@ import { RequiredLegend, RequiredMark } from './ui'
 export function AssignAll({ id, person, email, people, onChange }: { id: string; person: string; email: string; people: { name: string; email: string }[]; onChange: (person: string) => void }) {
   return <>
     <label className="content-assignee">Assign all the Features to<input list={id} aria-label="Assign all the Features to" value={person} placeholder="Type a name or an email" autoFocus onChange={(event) => onChange(event.target.value)} /></label>
-    <datalist id={id}>{people.map((entry) => <option key={entry.email} value={entry.name}>{entry.email}</option>)}</datalist>
+    <datalist id={id}>{activeOnly(people).map((entry) => <option key={entry.email} value={entry.name}>{entry.email}</option>)}</datalist>
     {person.trim() && <small className={email ? 'muted' : 'warning-text'}>{email ? `→ ${email}` : people.some((entry) => entry.name.toLowerCase() === person.trim().toLowerCase()) ? `Several people are called ${person.trim()}: type their email.` : 'Not a name on QMS-0025: type their email.'}</small>}
   </>
 }
@@ -16,7 +17,7 @@ export function PersonPick({ label, email, people, onPick }: { label: string; em
   return <select aria-label={`Assigned to for ${label}`} value={email} onChange={(event) => onPick(event.target.value)}>
     {!email && <option value="">Choose a person…</option>}
     {email && !known && <option value={email}>{email}</option>}
-    {people.map((person) => <option key={person.email} value={person.email}>{person.name}</option>)}
+    {activeOnly(people, (person) => person.email === email).map((person) => <option key={person.email} value={person.email}>{person.name}</option>)}
   </select>
 }
 

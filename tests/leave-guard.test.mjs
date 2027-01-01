@@ -163,7 +163,7 @@ test('ACT-46, ACT-47, ACT-51: App opens a page, changes the month and the person
   for (const piece of own) assert.equal(count(app, piece), 1, piece)
   const rawPage = app.split('\n').filter((line) => /\bsetPageNow\(/.test(line))
   for (const line of rawPage) assert.ok(/guarded\(\(\) => [^\n]*setPageNow\(/.test(line) || own.some((piece) => line.includes(piece)), `a page change outside the guard: ${line.trim().slice(0, 160)}`)
-  assert.equal(count(app.replace(/\/\/[^\n]*/g, ''), 'setPageNow'), 17, 'the declaration, the same page, thirteen guarded ways (NAV-105: a tab asked for by name; PIR-214: Open My PI Review of the PI review reminder; PIR-231: Open PI Review of the completion pop-up; BRD-14: a broadcast\'s page link; HLP-06: Ask the app\'s Open in Documentation), the tour\'s step and its return')
+  assert.equal(count(app.replace(/\/\/[^\n]*/g, ''), 'setPageNow'), 18, 'the declaration, the same page, fourteen guarded ways (ACT-58: Mark as done on Actuals; NAV-105: a tab asked for by name; PIR-214: Open My PI Review of the PI review reminder; PIR-231: Open PI Review of the completion pop-up; BRD-14: a broadcast\'s page link; HLP-06: Ask the app\'s Open in Documentation), the tour\'s step and its return')
   assert.equal(count(app, 'setMonthNow'), 2, 'the declaration and the guarded change')
   // The pages get the guarded ones, never the raw setters.
   assert.match(app, /const pageProps = \{ store, month, setMonth \}/)
@@ -206,11 +206,11 @@ test('ACT-46, ACT-51: no page, month, person or View-as change in App goes aroun
   // openOnDemand, openWindchill, openSettings, starting View as, PIR-214's openMyPiReview, PIR-231's openPiReviewSummary, BRD-14's broadcast page link, HLP-06's openDocAt, NAV-105's openPageTab), one month, one person, View as started and ended.
   const tally = {}
   for (const call of calls.filter((entry) => !entry.includes(' RAW '))) tally[call] = (tally[call] ?? 0) + 1
-  assert.deepEqual(tally, { 'setPageNow guarded:page': 13, 'setMonthNow guarded:month': 1, 'my.setName guarded:person': 1, 'setViewAs guarded:page': 1, 'setViewAs guarded:person': 1 })
+  assert.deepEqual(tally, { 'setPageNow guarded:page': 14, 'setMonthNow guarded:month': 1, 'my.setName guarded:person': 1, 'setViewAs guarded:page': 1, 'setViewAs guarded:person': 1 })
   // Nothing was missed by the reading above: the totals of each name in the code (calls plus the two declarations).
   const all = code.join('\n')
-  assert.deepEqual(setters.map((setter) => count(all, `${setter}(`)), [16, 1, 1, 3])
-  assert.deepEqual(['setPageNow', 'setMonthNow', 'setViewAs'].map((setter) => (all.match(new RegExp(`\\b${setter}\\b`, 'g')) ?? []).length), [17, 2, 4], 'each name: its calls and its useState declaration — never passed on as a value')
+  assert.deepEqual(setters.map((setter) => count(all, `${setter}(`)), [17, 1, 1, 3])
+  assert.deepEqual(['setPageNow', 'setMonthNow', 'setViewAs'].map((setter) => (all.match(new RegExp(`\\b${setter}\\b`, 'g')) ?? []).length), [18, 2, 4], 'each name: its calls and its useState declaration — never passed on as a value')
   assert.match(all, /const \[requested, setPageNow\] = useState<Page>\(/)
   assert.match(all, /const \[month, setMonthNow\] = useState\(/)
   assert.match(all, /const \[viewAs, setViewAs\] = useState<ViewAs \| null>\(null\)/)
@@ -227,9 +227,9 @@ test('ACT-46, ACT-51: no page, month, person or View-as change in App goes aroun
 
 test('ACT-48: MyActivitiesPage is keyed by the month and the person, so each change starts it empty (TC-ACT-42)', () => {
   // The scope: the month, the name chosen in the Person picker and the person viewed as — what the person chose.
-  assert.match(app, /const timeWritingScope = `\$\{month\}\|\$\{my\.chosenName\}\|\$\{viewAs\?\.kind === 'person' \? viewAs\.email \|\| viewAs\.name : ''\}`/)
+  assert.match(app, /const timeWritingScope = `\$\{page === 'actuals' \? actualsMonth : month\}\|\$\{my\.chosenName\}\|\$\{viewAs\?\.kind === 'person' \? viewAs\.email \|\| viewAs\.name : ''\}`/)
   // The page is mounted anew for each scope (React's key) and is told its scope.
-  assert.match(app, /\{page === 'activities' && <MyActivitiesPage key=\{timeWritingScope\} scope=\{timeWritingScope\} /)
+  assert.match(app, /\{\(page === 'activities' \|\| page === 'actuals'\) && <MyActivitiesPage key=\{timeWritingScope\} scope=\{timeWritingScope\} /)
   assert.equal(count(app, '<MyActivitiesPage '), 1)
   // Everything typed is state of that mount, starting empty: hours, ticks, Add a new activity, the Close ticks.
   assert.match(page, /const \[ticked, setTicked\] = useState<Record<string, boolean>>\(\{\}\)/)

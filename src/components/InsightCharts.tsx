@@ -16,6 +16,7 @@ import { NarrativeView } from './NarrativeView'
 import { NestedPivot } from './NestedPivot'
 import { SimpleTableView } from './SimpleTable'
 import { machineNumbers } from '../format'
+import { useHover } from '../useHover'
 
 // OND-12 The charts and the summary table of an On-Demand insight, drawn from aggregate() (src/onDemandInsights.ts) in
 // the app's chart frame (UI-STANDARDS §9: legend, Data labels, Table / Chart, axis names) with the --viz-series-*
@@ -178,7 +179,7 @@ function BarChart(props: ChartProps) {
   const { page, insight, data, pins, onDrill, el } = props
   const [wrap, width] = useElementWidth<HTMLDivElement>()
   const [table, setTable] = useState(false)
-  const [hover, setHover] = useState<number | null>(null)
+  const [hover, setHover] = useHover(data.categories.length)
   const labels = useDataLabels(`ondemand-${insight.id}`, el.labels)
   const id = useId()
   const split = Boolean(insight.second)
@@ -302,7 +303,7 @@ function ColumnChart(props: ChartProps) {
   const { page, insight, data, pins, onDrill, el } = props
   const [wrap, width] = useElementWidth<HTMLDivElement>()
   const [table, setTable] = useState(false)
-  const [hover, setHover] = useState<number | null>(null)
+  const [hover, setHover] = useHover(data.categories.length)
   const labels = useDataLabels(`ondemand-${insight.id}`, el.labels)
   const id = useId()
   const pareto = insight.type === 'pareto' && data.cumulative ? data.cumulative : null
@@ -436,7 +437,7 @@ function LineChart(props: ChartProps) {
   const { page, insight, data, pins, onDrill, el } = props
   const [wrap, width] = useElementWidth<HTMLDivElement>()
   const [table, setTable] = useState(false)
-  const [hover, setHover] = useState<number | null>(null)
+  const [hover, setHover] = useHover(data.categories.length)
   const labels = useDataLabels(`ondemand-${insight.id}`, el.labels)
   const id = useId()
   const split = Boolean(insight.second)

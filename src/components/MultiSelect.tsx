@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { isActivePerson } from '../activePeople'
 import { RequiredMark } from './ui'
 
 // A filter that takes any number of values: a button showing the choice ("All", one value, or "3 selected") that opens
@@ -8,8 +9,10 @@ import { RequiredMark } from './ui'
 // be ticked, shown greyed with why (a ticked one can still be unticked); selectAll: false hides "Select every one".
 // inlineLabel (UI-40): the label inside the button, before the choice ("Status: All"), for a toolbar on one line.
 // required (UIS §3): the red * after the label — the caller checks the choice.
+// people (NAV-116): the options are people: active ones only, and those already ticked.
 // The list is a named group of checkboxes, so a screen reader reads each one with its state.
-export function MultiSelect({ label, options, value, onChange, emptyLabel = 'All', disabled = false, title, search = false, disabledReason, selectAll = true, inlineLabel = false, required = false }: { label: string; options: [string, string][]; value: string[]; onChange: (value: string[]) => void; emptyLabel?: string; disabled?: boolean; title?: string; search?: boolean; disabledReason?: (key: string) => string; selectAll?: boolean; inlineLabel?: boolean; required?: boolean }) {
+export function MultiSelect({ label, options: all, people = false, value, onChange, emptyLabel = 'All', disabled = false, title, search = false, disabledReason, selectAll = true, inlineLabel = false, required = false }: { label: string; options: [string, string][]; people?: boolean; value: string[]; onChange: (value: string[]) => void; emptyLabel?: string; disabled?: boolean; title?: string; search?: boolean; disabledReason?: (key: string) => string; selectAll?: boolean; inlineLabel?: boolean; required?: boolean }) {
+  const options = people ? all.filter(([key, name]) => value.includes(key) || isActivePerson(name)) : all
   const [open, setOpen] = useState(false)
   const [typed, setTyped] = useState('')
   const box = useRef<HTMLDivElement>(null)

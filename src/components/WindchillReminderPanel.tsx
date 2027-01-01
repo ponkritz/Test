@@ -79,7 +79,7 @@ function TimingDialog({ file, people, onSave, onClose }: { file: ReminderFile; p
   return <Modal eyebrow={eyebrow} title="Edit the reminder" onClose={() => { if (!busy) onClose() }}>
     <RequiredLegend />
     <label><span className="field-label">Last day of the month to upload<RequiredMark /></span><input type="number" required min={1} max={28} step={1} value={day} onChange={(event) => setDay(event.target.value)} /><small className="muted">1 to 28. After this day the reminder says overdue.</small></label>
-    <MultiSelect label="People to remind" options={names.map((name) => [name, name])} value={chosen} onChange={setChosen} emptyLabel="Everyone who may import" search />
+    <MultiSelect label="People to remind" people options={names.map((name) => [name, name])} value={chosen} onChange={setChosen} emptyLabel="Everyone who may import" search />
     <p className="muted">A person is reminded only with the right Import Windchill exports.</p>
     {error && <Notice tone="error">{error}</Notice>}
     <div className="modal-actions"><WriteBlocked reason={valid ? '' : 'Enter a whole number from 1 to 28.'} /><button type="button" className="ghost" disabled={busy} onClick={onClose}>Cancel</button><button type="button" className="primary" disabled={!valid || busy} onClick={() => { setBusy(true); void onSave(Number(day), chosen).then((failure) => { setBusy(false); if (failure) setError(failure); else onClose() }) }}>{busy ? 'Saving…' : 'Save'}</button></div>

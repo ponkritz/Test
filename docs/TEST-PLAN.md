@@ -420,6 +420,12 @@ Cases marked **UAT** are also run in acceptance testing.
 
 **TC-NAV-78 Work closed and opened counts real work, in the right month** — Req NAV-20, FET-24 — L1 `figures-read-right.test.mjs` ("NAV-20: Work closed and opened and Ongoing activities leave out the Time Writing User Stories (TC-NAV-78)") ; L1 `figures-read-right.test.mjs` ("NAV-20, FET-24: a Feature without a Closed Date is closed in the same month on Pulse Check, in the Monthly pack and in the capacity figures (TC-NAV-78)"). Expected: one closing month on every page.
 
+**TC-NAV-79 Who is active** — Req NAV-116 — L1 `active-people.test.mjs` ("NAV-116: people who left or are not part of the team are not active; a later Left date and no settings are (TC-NAV-79)"). Expected: as the title says, by name, by name with email, and by email.
+
+**TC-NAV-80 Every list uses the rule** — Req NAV-116 — L1 `active-people.test.mjs` ("NAV-116: every list of people uses the rule (TC-NAV-80)"). Expected: each component with a list of people calls the rule.
+
+**TC-NAV-81 View as lists active people only** — Req NAV-116, CON-89 — **UAT** (UC-01) — E2E `actuals-page.e2e.mjs` ("TC-NAV-81: View as lists active people only"). Steps: open View as. Expected: a person with a Left on date in the past is not in the list; an active person is.
+
 **TC-NAV-72 Lead cards on Home per role, with live figures** — Req NAV-106, NAV-107, NAV-42 — **UAT** — L1 `home-cards.test.mjs` ("NAV-106: the cards follow the roles, most important first; only pages the person may open, at most seven (TC-NAV-72)", "NAV-106: with the starting role rights every role gets seven cards (TC-NAV-72)", "NAV-106: each role's cards have words and an icon, and name a page of the app (TC-NAV-72)", "NAV-107: a card's figure is the figure of its page; no loaded data, no figure (TC-NAV-72)"); E2E `shell.e2e.mjs` ("TC-NAV-72: Home leads with the pages of the person's role and their live figures; a search hides the cards")
 - Steps:
   1. As a Team Member open Home; read the cards; press the large one.
@@ -3056,6 +3062,14 @@ Also `shell.e2e.mjs` ("TC-ACT-02: …": Save and ＋ Add a new activity in the r
 - The footer under the table shows Ad-hoc planned (h) and Ad-hoc actual (h) with "n % of planned hours" / "n % of actual hours", from the saved hours; typed, unsaved hours do not change it.
 
 **TC-ACT-48 No hours nobody typed, no save with unknown locks** — Req ACT-03, ACT-54 — L1 `time-writing-safe-writes.test.mjs` ("ACT-03: no default hours for leave and training (TC-ACT-48)") ; L1 `time-writing-safe-writes.test.mjs` ("ACT-54: nothing is saved while the shared month locks and leave Epic are unknown (TC-ACT-48)"). Expected: PTO ticked without hours is planned with no hours; Save and Add say why they wait.
+
+**TC-ACT-49 Month of Actuals** — Req ACT-55 — L1 `actuals-page.test.mjs` ("ACT-55: Actuals is about last month and is offered until its lock day has ended, moved or early locks included (TC-ACT-49)"). Expected: the lock day itself is open.
+
+**TC-ACT-50 Marked as done** — Req ACT-58 — L1 `actuals-page.test.mjs` ("ACT-58: marked as done hides that month only, per person (TC-ACT-50)"). Expected: the next month asks again.
+
+**TC-ACT-51 Actuals until done or locked** — Req ACT-56, ACT-57, ACT-58 — **UAT** (UC-28) — E2E `actuals-page.e2e.mjs` ("TC-ACT-51: Actuals and its message show until Mark as done, or until the lock day has passed"). Steps: open the app before the lock day; open Actuals from the message; Mark as done; reload. Expected: a message, no pop-up; then the page and the message are gone; after the lock day both are gone without the mark.
+
+**TC-ACT-52 Actuals is last month** — Req ACT-55 — E2E `actuals-page.e2e.mjs` ("TC-ACT-52: Actuals is Time Writing of last month"). Expected: the page names last month; Time Writing names this month.
 
 **TC-ACT-44 Leaving while a save runs** — Req ACT-50, ACT-41, ACT-42, ACT-43 — L1 `leave-guard.test.mjs` ("ACT-50: while rows of a running save still count the question adds the sentence about the save going on in the background; not when none counts (TC-ACT-44)"); `time-writing-save.test.mjs` ("ACT-50: after Discard changes a row of the running save that fails keeps no typed hours and the result of the job names it with the reason (TC-ACT-44)"); E2E `time-writing-row-lock.e2e.mjs` ("TC-ACT-34: Close Tasks and Add a new activity lock only the row of the Task they write; the lock holds when the page is left and opened again while the save runs"); `time-writing-leave.e2e.mjs` ("TC-ACT-44: a write that fails after Discard changes — the row keeps no typed hours and Background jobs names it with the reason"); browser check with the Time Writing connection, DevTools Network on Slow 3G.
 - Pre: this month, not locked; month Tasks A, B and E of yours, E not writable with this PAT (or removed in Azure DevOps after the fetch).
@@ -7312,6 +7326,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | NAV-113 | TC-NAV-76 |
 | NAV-114 | TC-NAV-76 |
 | NAV-115 | TC-NAV-77 |
+| NAV-116 | TC-NAV-79, TC-NAV-80, TC-NAV-81 |
 | NAV-63 | TC-NAV-64 |
 | CON-01…03 | TC-CON-01 |
 | CON-04…08, CON-19 | TC-CON-02 |
@@ -7933,6 +7948,10 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | ACT-52 | TC-ACT-46 |
 | ACT-53 | TC-ACT-47 |
 | ACT-54 | TC-ACT-48 |
+| ACT-55 | TC-ACT-49, TC-ACT-52 |
+| ACT-56 | TC-ACT-51 |
+| ACT-57 | TC-ACT-51 |
+| ACT-58 | TC-ACT-50, TC-ACT-51 |
 | DPF-04 | TC-DPF-04, TC-QV-40, TC-NAV-59, TC-DPF-20 |
 | DPF-06 | TC-DPF-19 |
 | DPF-05 | TC-DPF-04, TC-CNB-01, TC-CMR-08 |
@@ -9122,7 +9141,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 
 | Use case | Test cases |
 |---|---|
-| UC-01 | TC-UI-76…82, TC-FET-17, TC-NAV-69, TC-NAV-67, TC-CON-168, TC-NAV-68, TC-CON-166, TC-CON-167, TC-NAV-66, TC-NAV-01…06, TC-NAV-33, TC-NAV-37, TC-UI-01, TC-UI-02, TC-UI-03, TC-CON-36, TC-CON-38, TC-NAV-38, TC-NAV-39, TC-NAV-40, TC-NAV-41, TC-NAV-42, TC-NAV-45, TC-NAV-46, TC-NAV-47, TC-NAV-48, TC-UI-09, TC-UI-10, TC-UI-11, TC-UI-12, TC-NAV-50, TC-SET-08, TC-NAV-51, TC-NAV-52, TC-NAV-53, TC-NAV-54, TC-NAV-56, TC-NAV-57, TC-UI-37, TC-UI-38, TC-NAV-65, TC-UI-68, TC-NAV-76 |
+| UC-01 | TC-NAV-81, TC-UI-76…82, TC-FET-17, TC-NAV-69, TC-NAV-67, TC-CON-168, TC-NAV-68, TC-CON-166, TC-CON-167, TC-NAV-66, TC-NAV-01…06, TC-NAV-33, TC-NAV-37, TC-UI-01, TC-UI-02, TC-UI-03, TC-CON-36, TC-CON-38, TC-NAV-38, TC-NAV-39, TC-NAV-40, TC-NAV-41, TC-NAV-42, TC-NAV-45, TC-NAV-46, TC-NAV-47, TC-NAV-48, TC-UI-09, TC-UI-10, TC-UI-11, TC-UI-12, TC-NAV-50, TC-SET-08, TC-NAV-51, TC-NAV-52, TC-NAV-53, TC-NAV-54, TC-NAV-56, TC-NAV-57, TC-UI-37, TC-UI-38, TC-NAV-65, TC-UI-68, TC-NAV-76 |
 | UC-02 | TC-STR-47, TC-CON-165, TC-STR-18, TC-STR-19, TC-STR-21, TC-STR-22, TC-STR-23, TC-STR-24, TC-STR-25, TC-STR-26, TC-STR-27, TC-STR-28, TC-STR-32, TC-STR-33, TC-STR-34, TC-STR-35, TC-STR-36, TC-STR-37, TC-STR-38, TC-STR-39, TC-CON-01…07, TC-CON-160, TC-CON-162, TC-CON-17…19, TC-CON-44, TC-CON-28, TC-NAV-02, TC-NAV-34, TC-QV-14, TC-QV-16, TC-QV-23, TC-CON-46, TC-QV-25, TC-CON-47, TC-QV-38, TC-QV-39, TC-QV-40, TC-FET-11, TC-FET-13, TC-FET-14, TC-STR-02, TC-STR-03, TC-CON-75, TC-CON-76, TC-CON-77, TC-CON-78, TC-CON-79, TC-CON-80, TC-CON-100, TC-CON-101, TC-CON-103, TC-STR-12…14, TC-STR-16, TC-CON-128, TC-CON-124…127, TC-STR-42…46 |
 | UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09, TC-FET-12, TC-FET-15, TC-FET-16 |
 | UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-MON-11, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-31, TC-BKL-33, TC-NAV-51, TC-SPD-07, TC-SPD-08, TC-MON-12, TC-MON-13, TC-MON-14, TC-BKL-55 |
@@ -9146,7 +9165,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-25 | TC-WSP-01…07 |
 | UC-26 | TC-CON-102, TC-MYD-01…05, TC-MYD-38, TC-MYD-39, TC-MYD-40, TC-MYD-07, TC-MYD-08, TC-MYD-09, TC-MYD-10, TC-MYD-11, TC-MYD-15, TC-MYD-16, TC-MYD-17, TC-MYD-18, TC-MYD-19, TC-MYD-20, TC-MYD-21, TC-QV-31, TC-QV-32, TC-QV-33, TC-QV-34, TC-QV-35, TC-QV-36, TC-QV-37, TC-QV-47, TC-QV-48, TC-QV-57, TC-QV-58, TC-QV-59, TC-QV-65…69, TC-UI-17, TC-QV-82, TC-QV-86…90, TC-QV-91, TC-QV-92, TC-QV-95, TC-QV-98, TC-MYD-22, TC-MYD-23, TC-MYD-24, TC-MYD-25, TC-QV-100, TC-QV-101, TC-QV-102, TC-QV-103, TC-UI-66 |
 | UC-27 | TC-HIS-01…11, TC-PIR-158, TC-CAP-49 |
-| UC-28 | TC-ACT-01…12, TC-ACT-48, TC-ACT-24, TC-ACT-25, TC-ACT-30, TC-ACT-31, TC-ACT-32…45, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-ATM-21, TC-BKL-49, TC-MON-13, TC-ACT-47, TC-NAV-59 |
+| UC-28 | TC-ACT-51, TC-ACT-01…12, TC-ACT-48, TC-ACT-24, TC-ACT-25, TC-ACT-30, TC-ACT-31, TC-ACT-32…45, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-ATM-21, TC-BKL-49, TC-MON-13, TC-ACT-47, TC-NAV-59 |
 | UC-32 | TC-DPF-01, TC-DPF-21, TC-DPF-04, TC-DPF-19, TC-EPS-11, TC-DPF-06, TC-DPF-07, TC-DPF-08, TC-DPF-09, TC-DPF-10, TC-DPF-11, TC-DPF-12…16, TC-DPF-17, TC-DPF-18, TC-DPF-20, TC-UI-26, TC-MON-12 |
 | UC-33 | TC-CNB-01, TC-CNB-02 |
 | UC-34 | TC-EPS-01, TC-EPS-02, TC-EPS-03, TC-EPS-04, TC-EPS-05, TC-EPS-08, TC-EPS-09, TC-EPS-10, TC-EPS-11, TC-EPS-13, TC-EPS-14 |

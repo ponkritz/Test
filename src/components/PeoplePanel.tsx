@@ -1,3 +1,4 @@
+import { isActivePerson } from '../activePeople'
 import { useState, type ReactNode } from 'react'
 import { DataTable, type DataColumn } from './DataTable'
 import { PageViewForEveryone } from './ViewForEveryone'
@@ -202,8 +203,8 @@ function PersonDrawer({ entry, position, onStep, onClose, names, outside, defaul
   const guard = (action: () => void) => { if (busy) return; if (dirty) setAsking(() => action); else action() }
   const rolesReason = !entry.email ? 'Azure DevOps has no email for this person, so no app access role can be given here.' : accessReason
   const set = (patch: Partial<PersonForm>) => { setForm({ ...form!, ...patch }); setError('') }
-  const managers = names.filter((name) => name !== entry.name)
-  const others = outside.filter((name) => name !== entry.name)
+  const managers = names.filter((name) => name !== entry.name && (name === entry.profile.reportsTo || isActivePerson(name)))
+  const others = outside.filter((name) => name !== entry.name && (name === entry.profile.reportsTo || isActivePerson(name)))
   const typedManager = Boolean(form?.reportsTo) && !managers.includes(form!.reportsTo) && !others.includes(form!.reportsTo)
   // Edit needs at least one thing that can be saved: the profile, or the app access roles.
   const editReason = saveReason && rolesReason ? saveReason : ''

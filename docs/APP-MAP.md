@@ -128,6 +128,7 @@ code, and its requirement areas.
 |---|---|---|---|---|
 | My dashboard | Hours, tasks, any table page | On the page | `MyDashboardPage.tsx`, `myDashboard.ts` | MYD |
 | Time Writing | Monthly Tasks, read and write | Admin → Feature setup | `MyActivitiesPage.tsx`, `myWork.ts` | ACT, MON, TWN |
+| Actuals | Time Writing of last month, until the lock or Mark as done | Admin → Capacity & time | `MyActivitiesPage.tsx`, `actualsPage.ts` | ACT |
 | My Tasks [Board] | My open items, read and write | — | `MyWorkPage.tsx` | ATM |
 | Sprint check | My stories in past Sprints | — | `SprintCheckPage.tsx` | ATM |
 | My PI Review | Reviews on my Features | PI Review → Setup | `MyPiReviewPage.tsx` | PIR |

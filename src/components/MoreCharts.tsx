@@ -8,6 +8,7 @@ import { AxisTitles, WrappedLabel } from './chartLabels'
 import { LegendAround } from './ChartElements'
 import { drillHint, gone, name, num, PivotTable, scale, tickOf, valueFormat, type ChartProps } from './InsightCharts'
 import { ChartFrame, LegendBar, Tooltip, TooltipRow } from './WorkloadCharts'
+import { useHover } from '../useHover'
 
 // CHT-92…CHT-94 The heatmap, Planned against actual and waterfall of an insight, in the app's chart frame like the
 // charts of InsightCharts.tsx: legend, Data labels (on unless switched off), Table / Chart, keyboard, tooltip and the
@@ -16,7 +17,7 @@ import { ChartFrame, LegendBar, Tooltip, TooltipRow } from './WorkloadCharts'
 const actualColor = 'var(--viz-series-1)', planColor = 'var(--viz-series-2)'
 // Along the rows or columns with the arrow keys, Enter lists the rows, Escape leaves.
 function useMark(count: number, back: string, forth: string, open?: (index: number) => void) {
-  const [hover, setHover] = useState<number | null>(null)
+  const [hover, setHover] = useHover(count)
   const keyDown = (event: KeyboardEvent<SVGSVGElement>) => {
     if (event.key === back || event.key === forth) { event.preventDefault(); setHover((value) => Math.min(count - 1, Math.max(0, (value ?? -1) + (event.key === back ? -1 : 1)))) }
     else if (event.key === 'Enter' && hover != null && open) { event.preventDefault(); open(hover) }

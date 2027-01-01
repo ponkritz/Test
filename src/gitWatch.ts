@@ -108,7 +108,7 @@ export interface RemoteChange { path: string; sha: string | null; by?: string; a
 // loader: how the newer file is loaded without reloading the app ('reload': only a full reload can).
 export interface FilePages { pages: string[]; quiet?: 'menu' | 'views' | 'planning' | 'access' | 'piForm' | 'lists' | 'recordsSetup'; loader: string }
 const reportPages = ['mydash', 'teamcapacity', 'pulse']
-const featurePages = ['board', 'windchill', 'mywork', 'activities', 'admin:epics']
+const featurePages = ['board', 'windchill', 'mywork', 'activities', 'actuals', 'admin:epics']
 // SET-38: the Epic setup also holds the Product Owners (Admin → PO & Team mapping).
 const epicSetupPages = [...featurePages, 'admin:mappings']
 const releasePages = ['board', 'windchill', 'home', 'admin:connections']

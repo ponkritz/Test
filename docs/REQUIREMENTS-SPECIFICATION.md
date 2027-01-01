@@ -365,6 +365,7 @@ The detailed requirements are grouped by functional area. Each group heading nam
 | NAV-113 | **Search the app** — Every page shall have a search that finds pages, tabs, documents and settings that the person may open. | T | M | UC-01, UC-35 |
 | NAV-114 | **Search a work item** — The search shall find at most 8 work items by number or title, only those the person may see. | T | M | UC-01 |
 | NAV-115 | **Troubleshooting** — The app shall list common problems with their solutions, and show at most 5 matching ones in the search. | T | M | UC-59 |
+| NAV-116 | **Active people only** — Every list a person is picked from shall offer active people only; a person already chosen shall stay in the list. | T | M | UC-01 |
 | NAV-63 | **Tool Validations sources under Release Details** — The menu shall list a source of Tool Validations directly after Tool Validations. | T | S | UC-08 |
 | OV-11 | **Tabs over a period** — The tabs of Team Capacity, except Team members, shall count the one period and the filters of the page. | T | S | UC-01 |
 | OV-12 | **Rebalancing** — Rebalancing shall move overload only to free hours of the same role in the same current or future month. | T | S | UC-01 |
@@ -1370,6 +1371,10 @@ OVR-01 to OVR-08 are [retired](RETIRED-REQUIREMENTS.md): OV-11 to OV-14 replaced
 | ACT-52 | **Closing the desktop app** — The desktop app shall ask before it closes with unsaved changes or a running job. | T, I | M | UC-28 |
 | ACT-53 | **Ad-hoc hours** — Time Writing shall mark ad-hoc Tasks and show their planned and actual hours with their share. | T | M | UC-28 |
 | ACT-54 | **Settings not loaded** — Time Writing shall save nothing until the shared settings are loaded once. | T | M | UC-28 |
+| ACT-55 | **Actuals page** — The app shall show the page Actuals, Time Writing of last month, until the actuals of that month are locked. | T | M | UC-28 |
+| ACT-56 | **Actuals in the menu** — The app shall leave Actuals out of the menu and the search when it is not available. | T | M | UC-28 |
+| ACT-57 | **Actuals message** — The app shall show on every page, while Actuals is available, one message with the last day to change the actuals. | T | M | UC-28 |
+| ACT-58 | **Mark actuals as done** — The app shall let a person mark the actuals of the month as done, which hides the page and the message for that person. | T | M | UC-28 |
 
 ### 5.31 DP releases: bulk Features (DPF) — UC-32
 

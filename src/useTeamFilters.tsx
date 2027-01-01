@@ -113,7 +113,7 @@ export function useTeamFilters({ month, setMonth, azure, views }: { month: strin
       {show.bar}
       <MultiSelect label="Region" options={regions.map((region) => [region, region])} value={saved.filter.regions} onChange={(value) => setFilter({ regions: value as Region[] })} />
       <MultiSelect label="Role" options={resourceRoles.map((role) => [role, role])} value={saved.filter.roles} onChange={(value) => setFilter({ roles: value as ResourceRole[] })} />
-      <MultiSelect label="Team member" options={options.people.map((person) => [person, person === me ? `${person} (me)` : person])} value={saved.filter.people} onChange={(value) => setFilter({ people: value })} search />
+      <MultiSelect label="Team member" people options={options.people.map((person) => [person, person === me ? `${person} (me)` : person])} value={saved.filter.people} onChange={(value) => setFilter({ people: value })} search />
       <MultiSelect label="Stream" options={[...options.streams]} value={saved.filter.streams} onChange={(value) => setFilter({ streams: value })} search />
       <ProductOwnerFilter filter={owners} />
       <MultiSelect label="Status" options={statusOptions} value={saved.statuses} onChange={(value) => update({ statuses: value })} />

@@ -76,7 +76,7 @@ export function PiReviewSummary({ sees, insightSources, pi, features, setup, pic
     exportValues: { features: shown.features, reviewed: shown.reviewed, pending: shown.pending, 'not-read': shown.notRead, percent: shown.percent, moves, closed } }
   const personOptions = rows.map((row): [string, string] => [row.key, row.person])
   const toolbar = <div className="button-row pir-filters" role="group" aria-label="Summary filters">{picker}
-    <MultiSelect label="Person" options={personOptions} value={people} onChange={setPeople} />
+    <MultiSelect label="Person" people options={personOptions} value={people} onChange={setPeople} />
     <MultiSelect label="Review" options={reviewOptions} value={review} onChange={(value) => setReview(value as SummaryReview[])} />
     <button type="button" className="ghost" disabled={!filtered} onClick={() => { setPeople([]); setReview([]) }}>Reset filters</button>
   </div>

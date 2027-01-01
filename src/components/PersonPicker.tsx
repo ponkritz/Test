@@ -1,14 +1,16 @@
 import { useId, useState } from 'react'
+import { isActivePerson } from '../activePeople'
 
 // A person list you can type into: clicking shows the whole list (with "me" first), typing narrows it, and a click,
 // Enter or the arrow keys pick a name. Enter never submits the form around it while the list is open. Empty value = me. disabled: shown but not changeable (the caller shows why).
+// Active people only (NAV-116); the one already chosen stays listed.
 // required (UIS §3): aria-required, for a field whose label carries the red *.
-export function PersonPicker({ value, people, onChange, meLabel, label, disabled = false, title, required = false }: { value: string; people: string[]; onChange: (name: string) => void; meLabel: string; label: string; disabled?: boolean; title?: string; required?: boolean }) {
+export function PersonPicker({ value, people: everyone, onChange, meLabel, label, disabled = false, title, required = false }: { value: string; people: string[]; onChange: (name: string) => void; meLabel: string; label: string; disabled?: boolean; title?: string; required?: boolean }) {
   const listId = useId()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
-  const text = query.trim().toLowerCase()
+  const text = query.trim().toLowerCase(), people = open ? everyone.filter((person) => person === value || isActivePerson(person)) : []
   const options = text ? people.filter((person) => person.toLowerCase().includes(text)) : ['', ...people]
   const choose = (name: string) => { onChange(name); setOpen(false); setQuery('') }
   const show = (index: number) => setActive(Math.max(0, Math.min(options.length - 1, index)))
