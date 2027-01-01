@@ -35,9 +35,12 @@ function currentBuild(distDir) {
 }
 
 // A stalled connection never leaves the updater waiting: the check gets 30 s, the download 60 s without new data.
+// MOV-09: a build that does not know its repository has nowhere to look.
+function needsSource(releaseBase) { if (!releaseBase) throw new Error('This app does not know where its updates are published. Download the installer from the website instead.') }
 const checkTimeout = 30_000, idleTimeout = 60_000
 
 async function checkForUpdate(fetch, distDir, platform = process.platform, releaseBase = defaultBase) {
+  needsSource(releaseBase)
   const response = await fetch(`${releaseBase}latest.json?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(checkTimeout) })
   if (response.status === 404) throw new Error('No published desktop build was found (or the repository is private). Download the installer from the website instead.')
   if (!response.ok) throw new Error(`Could not check for updates (${response.status}).`)
@@ -49,6 +52,7 @@ async function checkForUpdate(fetch, distDir, platform = process.platform, relea
 
 // Streams the installer to disk while hashing it; the file is removed unless size and SHA-256 both match.
 async function downloadUpdate(fetch, distDir, targetDir, onProgress = () => {}, platform = process.platform, releaseBase = defaultBase, idle = idleTimeout) {
+  needsSource(releaseBase)
   const response = await fetch(`${releaseBase}latest.json?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(checkTimeout) })
   if (!response.ok) throw new Error(`Could not read the update information (${response.status}).`)
   const latest = validateManifest(await response.json())

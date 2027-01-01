@@ -135,7 +135,8 @@ test('DOC-31: links between the documents lead to existing files and named test 
     readFileSync(new URL(file, root), 'utf8').split(/\r?\n/).forEach((line, index) => {
       // Text in backticks is an example, not a link.
       for (const [, target] of line.replace(/`[^`]*`/g, '').matchAll(/\]\(([^)\s#]+)(?:#[^)\s]*)?\)/g)) {
-        if (!/^[a-z]+:/i.test(target) && !existsSync(new URL(target, new URL(file, root)))) missing.push(`${file}:${index + 1} ${target}`)
+        // ../../releases in the README is the release page of whichever repository shows it (MOV-09).
+        if (!/^[a-z]+:/i.test(target) && !(file === 'README.md' && target.startsWith('../../releases/')) && !existsSync(new URL(target, new URL(file, root)))) missing.push(`${file}:${index + 1} ${target}`)
       }
       if (file === 'docs/TEST-PLAN.md') for (const [, name, kind] of line.matchAll(/`([\w-]+\.(test|e2e)\.mjs)`/g)) {
         if (!existsSync(new URL(`${kind === 'test' ? 'tests' : 'e2e'}/${name}`, root))) missing.push(`${file}:${index + 1} ${name}`)

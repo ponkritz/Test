@@ -5,7 +5,10 @@ import { mkdtempSync, writeFileSync, existsSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
-const { validateManifest, checkForUpdate, downloadUpdate, releaseBase } = createRequire(import.meta.url)('../electron/desktop-update.cjs')
+const { validateManifest, ...updater } = createRequire(import.meta.url)('../electron/desktop-update.cjs')
+const releaseBase = 'https://github.com/example-owner/example-app/releases/download/desktop-latest/'
+const checkForUpdate = (fetch, dir, platform) => updater.checkForUpdate(fetch, dir, platform, releaseBase)
+const downloadUpdate = (fetch, dir, target, progress, platform) => updater.downloadUpdate(fetch, dir, target, progress, platform, releaseBase)
 
 const installer = Buffer.from('installer bytes '.repeat(500))
 const sha = (data) => createHash('sha256').update(data).digest('hex')

@@ -15,7 +15,10 @@ const require = createRequire(import.meta.url), root = fileURLToPath(new URL('..
 const read = (path) => readFileSync(join(root, path), 'utf8').replace(/\r\n/g, '\n')
 const light = (hex) => { const full = hex.length === 4 ? hex.replace(/[0-9a-f]/gi, '$&$&') : hex; const [r, g, b] = [1, 3, 5].map((at) => parseInt(full.slice(at, at + 2), 16) / 255).map((c) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
 const contrast = (a, b) => { const [low, high] = [light(a), light(b)].sort((x, y) => x - y); return (high + 0.05) / (low + 0.05) }
-const { checkForUpdate, downloadUpdate, releaseBase } = require('../electron/desktop-update.cjs')
+const updater = require('../electron/desktop-update.cjs')
+const releaseBase = 'https://github.com/example-owner/example-app/releases/download/desktop-latest/'
+const checkForUpdate = (fetch, dir, platform) => updater.checkForUpdate(fetch, dir, platform, releaseBase)
+const downloadUpdate = (fetch, dir, target, progress, platform, base = releaseBase, idle) => updater.downloadUpdate(fetch, dir, target, progress, platform, base, idle)
 const { mergeManifest } = require('../scripts/desktop-manifest.cjs')
 const folder = () => mkdtempSync(join(tmpdir(), 'dph-edges-'))
 const bytes = Buffer.from('installer bytes '.repeat(500)), sha256 = createHash('sha256').update(bytes).digest('hex')

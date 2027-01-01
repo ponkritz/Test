@@ -95,11 +95,11 @@ Windchill exports (OI-20, OI-21), the old planning file in Git (OI-23), old Powe
 
 | Item | Where | What to do |
 |---|---|---|
-| Built-in repository name | `src/appLocation.ts` (`builtInRepo`), `electron/update-source.cjs` (`builtInRepo`), `electron/main.cjs` (`updateSource`), `e2e/app-location.e2e.mjs` | Change the name to the new repository in one pull request, so the desktop updater and the release links point to it. Until then, a build with `ALLOW_UPDATE_SOURCE_CHANGE=true` lets each desktop app follow Admin → App address (MOV-05, MOV-06). |
+| Repository name in the app | Actions → Build and deploy → **Run workflow**, on `main` | Nothing to change in the code: each build takes the name of the repository it is built in (MOV-09). Run the workflow once, so the download links and the desktop updater point to the new repository. In the old repository, a build with `ALLOW_UPDATE_SOURCE_CHANGE=true` lets each desktop app follow Admin → Pages & reports → App address (MOV-05, MOV-06). |
 | Old storage repository | `src/gitStorage.ts` (`movedGitRepositories`) | Keep it: it lists the storage repository the team moved away from, so the app never reads it again. |
 | Actions variables | Repository settings → Secrets and variables → Actions → Variables | Set `BUILD_WINDOWS_INSTALLER`, `BUILD_MACOS_INSTALLER` and `ALLOW_UPDATE_SOURCE_CHANGE` to `true` where wanted (CI-14, MOV-05). The workflow uses no repository secret; it publishes with the run's own token. |
 | GitHub Pages | Repository settings → Pages | Source: GitHub Actions. The web app is deployed there after each release (CI-10). |
-| Release tags and `desktop-latest` | Releases | CI writes them; never by hand ([CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md)). The desktop apps already installed keep reading the old repository's `desktop-latest` until they update to a build with the new name. |
+| Release tags and `desktop-latest` | Releases | CI writes them; never by hand ([CONFIGURATION-MANAGEMENT.md](CONFIGURATION-MANAGEMENT.md)). The desktop apps already installed keep reading the old repository's `desktop-latest` until they update to a build made in the new one. |
 | Git storage of the team data | My settings → Connections, in the app | A separate repository. Each user connects with their own token; it never goes into this repository. |
 | Product owner | [UI-STANDARDS.md](UI-STANDARDS.md), [DEVELOPMENT-PROCESS.md](DEVELOPMENT-PROCESS.md) | Name who approves new UI rules and requirement changes. A new UI rule goes into UI-STANDARDS.md first, with that person's approval. |
 

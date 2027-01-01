@@ -96,8 +96,8 @@ This is the short list. The User guide has the steps, and the [technical design]
 
 | | Download | First start |
 |---|---|---|
-| Windows | [Demand-Planning-Hub-Setup.exe](https://github.com/ponkritz/Test/releases/download/desktop-latest/Demand-Planning-Hub-Setup.exe) | Choose *More info → Run anyway* |
-| macOS | [Demand-Planning-Hub-mac.dmg](https://github.com/ponkritz/Test/releases/download/desktop-latest/Demand-Planning-Hub-mac.dmg) | Right-click → *Open* |
+| Windows | [Demand-Planning-Hub-Setup.exe](../../releases/download/desktop-latest/Demand-Planning-Hub-Setup.exe) | Choose *More info → Run anyway* |
+| macOS | [Demand-Planning-Hub-mac.dmg](../../releases/download/desktop-latest/Demand-Planning-Hub-mac.dmg) | Right-click → *Open* |
 
 The installers are not code-signed, so the system asks the first time. The file names keep the app's former name, so that installed apps keep updating.
 

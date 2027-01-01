@@ -1,7 +1,7 @@
 # Moving the app to a new repository (MG-DPH-001)
 
 The steps to move the app to a new GitHub repository, owner or web address without losing anyone (MOV-01…MOV-06,
-MOV-08). What a new owner must know besides the move is in [HANDOVER.md](HANDOVER.md).
+MOV-08, MOV-09). What a new owner must know besides the move is in [HANDOVER.md](HANDOVER.md).
 
 ## 1. Choose the way
 
@@ -29,8 +29,8 @@ You need: admin rights on both repositories, the **Tool Owner** role in the app,
 
 **Build it there**
 
-6. In one pull request in the new repository, change the built-in repository name in the files listed in
-   [HANDOVER.md](HANDOVER.md) §5, with a change note. Merge it.
+6. Open **Actions → Build and deploy → Run workflow**, choose `main` and run it. The build takes the name of the repository
+   it is built in, so nothing changes in the code.
 7. Wait until the workflow is green. Check that the release `desktop-latest` holds the installers.
 8. Open the new web address, connect your Git storage and Azure DevOps, and check two pages you know well.
 
@@ -53,7 +53,11 @@ You need: admin rights on both repositories, the **Tool Owner** role in the app,
 
 1. Do step 12 first, with the date of the transfer: after it the old address can no longer show a notice.
 2. Transfer the repository on GitHub (**Settings → General → Transfer ownership**).
-3. Do steps 3 to 8. GitHub decides what a transfer keeps, and that can change: check its documentation.
+3. Do steps 3 to 8. GitHub decides what a transfer keeps, and that can change: check its documentation. Keep the repository
+   public, or the desktop apps find no update.
+   - GitHub sends the old repository address on to the new one, so installed desktop apps can still find the new build.
+   - Never create a repository with the old name at the old owner, and keep the old owner's account. Otherwise that stops.
+   - Check on one computer that **Check for updates** finds the build of step 6, before you tell everyone.
 4. In a desktop app or another copy that still runs at an old address, do steps 9 to 11. If there is none, skip them.
 
 ## 4. What each person does
@@ -80,7 +84,7 @@ browser window. In the team's real data repository everyone sees the notice.
 ## 7. Checklist
 
 - [ ] New repository: Pages, variables and workflow rights set
-- [ ] Built-in repository name changed, workflow green, `desktop-latest` published
+- [ ] Workflow run once in the new repository and green, `desktop-latest` published
 - [ ] New address opened and two known pages compared
 - [ ] App address saved from the old address; the yellow line and the download links checked
 - [ ] Reminder and e-mail sent

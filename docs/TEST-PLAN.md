@@ -2709,7 +2709,7 @@ browser check at 1440 and 1920 px: Risks, Improvements, AI Initiatives, an On-De
 
 **TC-CI-13 UI lint holds every change to the standard** — Req CI-16 — L1 `ui-lint.test.mjs` ("CI-16: no source file has more UI lint hits than its baseline, and a new file has none (TC-CI-13)", "CI-16: the baseline is lowered when hits are removed, so it can only shrink (TC-CI-13)", "CI-16: the checker finds each kind of hit and leaves the allowed forms alone (TC-CI-13)"); inspection: a `window.confirm` added to a component fails `pnpm test` with the rule's reason, and removing one fails it until the baseline is lowered with `node scripts/ui-lint.mjs --baseline`.
 
-**TC-CI-14 Handover document stays true to the code** — Req CI-17 — L1 `handover.test.mjs` ("CI-17: every file the handover names exists (TC-CI-14)", "CI-17: the handover names each file with the built-in repository name and each Actions variable (TC-CI-14)", "CI-17: the handover holds no secret and not the current repository name (TC-CI-14)"); inspection: `docs/HANDOVER.md` shows on the Tool Documentation page under 7 Release and transfer.
+**TC-CI-14 Handover document stays true to the code** — Req CI-17 — L1 `handover.test.mjs` ("CI-17: every file the handover names exists (TC-CI-14)", "CI-17: the handover names each Actions variable (TC-CI-14)", "CI-17: the handover holds no secret and not the current repository name (TC-CI-14)"); inspection: `docs/HANDOVER.md` shows on the Tool Documentation page under 7 Release and transfer.
 
 **TC-CI-18 Browser tests selected per change** — Req CI-24, CI-04, CI-06 — L1 `e2e-select.test.mjs` ("CI-24: a change runs the browser scenarios of its areas and the core ones (TC-CI-18)", "CI-24: in doubt every scenario runs — shared code, start-up, menu, styles, dependencies, unknown files (TC-CI-18)", "CI-24: the parts hold every file once (TC-CI-18)", "CI-24: the quick run before a pull request takes the areas and the core files, never everything (TC-CI-18)", "CI-04, CI-06, CI-24: pull requests run the selection; main runs everything before the web app, installers and release go out (TC-CI-18)"); inspection: the log of *Run end-to-end tests* names the selection and its reason.
 
@@ -7215,6 +7215,9 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 **TC-MOV-02 The desktop updater's source** — Req MOV-05, MOV-06 — L1 `app-location.test.mjs` ("MOV-05, MOV-06: the desktop updater keeps the fixed desktop-latest release and its SHA-256; a new repository only with the repository switch and the person's own confirmation (TC-MOV-02)"); desktop check with a Windows or macOS build (ALLOW_UPDATE_SOURCE_CHANGE=true): the dialog, Not now, then Take updates from the new place.
 - Expected: the release address is always github.com/{owner/name}/releases/download/desktop-latest/; without the switch the built-in source is used and nothing is asked; with it the desktop app asks in its own dialog; the SHA-256 check is unchanged.
 
+**TC-MOV-06 The repository name of the build** — Req MOV-09, DSK-07, MOV-04 — L1 `app-location.test.mjs` ("MOV-09: a build takes its repository from GitHub or its Git remote; without one there is no download link and no update (TC-MOV-06)"), `handover.test.mjs` ("MOV-09: no source, test, workflow or user document names the repository it is in (TC-MOV-06)"); E2E `app-location.e2e.mjs` (the built-in name equals that of `build-info.json`).
+- Expected: GitHub's name comes first, then that of the Git remote; anything that is not a github.com owner/name is ignored; without a name nothing is downloaded.
+
 **TC-MOV-05 The guide for the move** — Req MOV-08 — L1 `handover.test.mjs` ("MOV-08: the guide for the move names every step the app and the workflow need, and no secret (TC-MOV-05)"); inspection: Tool Documentation → Moving the app opens and its links work.
 
 **TC-MOV-03 The Tool Owner sets where the app has moved** — Req MOV-01…MOV-04 — E2E `app-location.e2e.mjs` ("TC-MOV-03: the Tool Owner sets the new web address and repository; every copy says the app has moved and the desktop links follow; a Team Member cannot set it"); browser check (Admin → Pages & reports → App address).
@@ -9178,6 +9181,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | MOV-05 | TC-MOV-02 |
 | MOV-06 | TC-MOV-02 |
 | MOV-08 | TC-MOV-05 |
+| MOV-09 | TC-MOV-06 |
 | PGR-01 | TC-PGR-02, TC-PGR-03 |
 | PGR-02 | TC-PGR-01, TC-PGR-03 |
 | PGR-03 | TC-PGR-01, TC-PGR-03 |
@@ -9263,7 +9267,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-56 | TC-PIS-01…20, TC-PIS-22…27, TC-CHT-77 |
 | UC-57 | TC-BRD-01…09, TC-BRD-10, TC-BRD-11, TC-BRD-12, TC-BRD-13, TC-SET-13, TC-BRD-14, TC-BRD-25, TC-BRD-26…30 |
 | UC-58 | TC-PGR-01, TC-PGR-02, TC-PGR-03, TC-PGR-04, TC-PGR-06, TC-PGR-07 |
-| UC-60 | TC-MOV-01, TC-MOV-02, TC-MOV-03, TC-MOV-05 |
+| UC-60 | TC-MOV-01, TC-MOV-02, TC-MOV-03, TC-MOV-05, TC-MOV-06 |
 | UC-59 | TC-HLP-01…09, TC-HLP-10…22, TC-NAV-77 |
 
 ## 8. Result record
