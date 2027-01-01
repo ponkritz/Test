@@ -37,6 +37,7 @@ export const MyActivitiesPage = lazy(() => import('./pages/MyActivitiesPage').th
 export const TeamCapacityPage = lazy(() => import('./pages/TeamCapacityPage').then((module) => ({ default: module.TeamCapacityPage })))
 export const AdminPage = lazy(() => import('./pages/AdminPage').then((module) => ({ default: module.AdminPage })))
 export const DocsPage = lazy(() => import('./pages/DocsPage').then((module) => ({ default: module.DocsPage })))
+export const LeaveCalendarPage = lazy(() => import('./pages/LeaveCalendarPage').then((module) => ({ default: module.LeaveCalendarPage })))
 export const HolidayCalendarPage = lazy(() => import('./pages/HolidayCalendarPage').then((module) => ({ default: module.HolidayCalendarPage })))
 export const BoardPage = lazy(() => import('./pages/BoardPage').then((module) => ({ default: module.BoardPage })))
 export const BacklogHealthPage = lazy(() => import('./pages/BacklogHealthPage').then((module) => ({ default: module.BacklogHealthPage })))

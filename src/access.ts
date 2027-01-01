@@ -35,6 +35,7 @@ export const areas = [
   { key: 'initiatives', label: 'AI Initiatives', since: 14 },
   // CAP-140 (permissions 20): the page Holiday Calendar, for every role in the starting matrix.
   { key: 'holidays', label: 'Holiday Calendar', since: 20 },
+  { key: 'leave', label: 'Leave Calendar', since: 21 },
   // PIR-261: the area of the retired preview PI Review Testing ('pitesting', permissions 15) was removed with the page;
   // an access.json that still lists it (in areas or deny) is read without an error — the unknown key is dropped, nothing
   // is refused, no other right changes — and saved again it is gone. The permissions number stays 15 (CON-103: it marks
@@ -100,6 +101,7 @@ export const actions = [
   // CAP-141 (permissions 20): change the days of the Holiday Calendar. The starting matrix: every role; a file older than
   // permissions 20 gives it to every role it lists.
   { key: 'holidays.edit', group: 'Capacity and time', label: 'Holiday Calendar: add, change, remove and upload days', legacy: 'holidays.edit', since: 20 },
+  { key: 'leave.all', group: 'Capacity and time', label: 'Leave Calendar: see the leave dates of everyone', legacy: 'leave.all', since: 21 },
   { key: 'capacity.periods', group: 'Capacity and time', label: 'Month locks and locking a month’s figures', legacy: 'settings.manage' },
   { key: 'capacity.history', group: 'Capacity and time', label: 'Import historical hours', legacy: 'settings.manage' },
   { key: 'people.edit', group: 'People and access', label: 'Edit people (region, team role, reports to, dates), remove and restore', legacy: 'settings.manage' },
@@ -158,7 +160,7 @@ const myWork: Area[] = ['mywork', 'bulk', 'monthly']
 // REC-04, REC-05: the pages of the shared records and the right to act on anyone's entries there.
 const recordAreas: Area[] = ['risks', 'improvements', 'initiatives']
 // CAP-140, CAP-141: what every role starts with besides its own list.
-const forAll: Area[] = [...recordAreas, 'holidays']
+const forAll: Area[] = [...recordAreas, 'holidays', 'leave']
 export const recordManage: readonly Action[] = ['risks.manage', 'improvements.manage', 'initiatives.manage']
 export const recordInsights: readonly Action[] = ['risks.insights', 'improvements.insights', 'initiatives.insights']
 
@@ -175,11 +177,11 @@ export function defaultPolicy(adminEmail = ''): AccessPolicy {
     defaultRole: 'Team Member',
     roles: {
       'Tool Owner': { areas: [...allAreas], actions: [...allActions] },
-      'Admin': { areas: [...allAreas], actions: allActions.filter((action) => action !== 'streams.manage' && action !== 'pages.manage' && action !== 'dashboards.build' && action !== 'pireview.setup') },
+      'Admin': { areas: [...allAreas], actions: allActions.filter((action) => action !== 'streams.manage' && action !== 'pages.manage' && action !== 'dashboards.build' && action !== 'pireview.setup' && action !== 'leave.all') },
       // CON-94: the starting matrix; each cell can be set to Allow, Deny or Not set in Role rights.
       // CON-264 (permissions 19): the Product Owner sees Team insights, without conducting the PI Review Meeting.
       'Product Owner': { areas: ['overview', 'insights', 'board', 'health', 'release', 'docs', 'ondemand', ...forAll], actions: [...everyone, 'work.bulk', 'azure.createForOthers', 'data.export', 'pack.text', 'pages.publish', ...recordManage, ...recordInsights] },
-      'People Manager': { areas: ['overview', 'insights', ...myWork, 'board', 'release', 'docs', 'ondemand', ...forAll], actions: [...everyone, 'work.bulk', 'pireview.post', 'pireview.conduct', 'azure.createForOthers', 'data.export', 'pack.text', 'pulse.snapshot'] },
+      'People Manager': { areas: ['overview', 'insights', ...myWork, 'board', 'release', 'docs', 'ondemand', ...forAll], actions: [...everyone, 'work.bulk', 'pireview.post', 'pireview.conduct', 'azure.createForOthers', 'data.export', 'pack.text', 'pulse.snapshot', 'leave.all'] },
       // CON-150 (permissions 11, D3): the Scrum Master sees all of Team insights, so they open PI Review and conduct there.
       'Scrum Master': { areas: ['overview', 'insights', ...myWork, 'board', 'health', 'release', 'docs', 'ondemand', ...forAll], actions: [...everyone, 'azure.createForOthers', 'data.export', 'setup.feature', 'setup.epic', 'pireview.setup', 'lists.manage', 'pireview.conduct', 'pages.publish'] },
       'Team Member': { areas: ['overview', ...myWork, 'board', 'release', 'docs', 'ondemand', ...forAll], actions: [...everyone, 'data.export'] },
@@ -275,7 +277,7 @@ function grantsOf(raw: unknown): Pick<AccessPolicy, 'grants'> {
 export function serializeAccess(policy: AccessPolicy) {
   const members = Object.fromEntries(Object.entries(policy.members).filter(([email, assigned]) => isEmail(email) && assigned.length).sort(([a], [b]) => a.localeCompare(b)).map(([email, assigned]) => [normalEmail(email), roles.filter((role) => assigned.includes(role))]))
   const grants = Object.fromEntries(Object.entries(policy.grants ?? {}).filter(([email, given]) => isEmail(email) && given.some((key) => recordInsights.includes(key))).sort(([a], [b]) => a.localeCompare(b)).map(([email, given]) => [normalEmail(email), recordInsights.filter((key) => given.includes(key))]))
-  return `${JSON.stringify({ schema: 1, permissions: 20, defaultRole: policy.defaultRole, roles: Object.fromEntries(roles.map((role) => [role, { areas: allAreas.filter((area) => policy.roles[role].areas.includes(area)), actions: allActions.filter((action) => policy.roles[role].actions.includes(action)), ...(policy.roles[role].deny?.length ? { deny: ([...allAreas, ...allActions] as Permission[]).filter((key) => policy.roles[role].deny!.includes(key)) } : {}) }])), members, ...(Object.keys(grants).length ? { grants } : {}) }, null, 2)}\n`
+  return `${JSON.stringify({ schema: 1, permissions: 21, defaultRole: policy.defaultRole, roles: Object.fromEntries(roles.map((role) => [role, { areas: allAreas.filter((area) => policy.roles[role].areas.includes(area)), actions: allActions.filter((action) => policy.roles[role].actions.includes(action)), ...(policy.roles[role].deny?.length ? { deny: ([...allAreas, ...allActions] as Permission[]).filter((key) => policy.roles[role].deny!.includes(key)) } : {}) }])), members, ...(Object.keys(grants).length ? { grants } : {}) }, null, 2)}\n`
 }
 
 // CON-94: what one role allows — its allows less its own denials.

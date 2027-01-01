@@ -1805,6 +1805,8 @@ input[type=color].pir-colour{width:64px;height:36px;padding:2px !important;min-w
 .holiday-mark{border:1px solid var(--accent);background:var(--accent);color:var(--surface);font-weight:700}
 button.holiday-mark{cursor:pointer}button.holiday-mark:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .holiday-mark.is-other{border-color:var(--success);background:var(--success)}
+.holiday-mark.is-unplanned{border-color:var(--warning);background:var(--warning)}
+.leave-month{align-items:center}.holiday-view>p.muted{margin:8px 0;font-size:13px}.leave-grid{max-width:640px;margin:12px 0;gap:4px}.leave-grid .holiday-date{min-height:48px;font-size:13px}.leave-day small{font-size:11px}button.leave-day{cursor:pointer}button.leave-day:not(.holiday-mark){border-color:var(--line);background:var(--surface);color:var(--text)}button.leave-day:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button.leave-day:disabled{cursor:default}.leave-grid>.is-weekend{opacity:.7}
 .holiday-mark.is-off{background:transparent;border-style:dashed;color:var(--text)}
 .holiday-names{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:13px}
 .windchill-guide ol,.guide-steps{display:grid;gap:16px;padding-left:20px}

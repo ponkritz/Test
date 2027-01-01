@@ -49,7 +49,7 @@ test('ACT-45: the leave question is asked only when the Unsaved changes count is
   assert.equal(heard, 4, 'a listener that stopped hears nothing more')
   setLeaveGuard(null)
   // The app shell decides with leaveAsks and nothing else: the helper every guarded action passes, and the tour's own start.
-  assert.match(app, /const guarded = \(go: \(\) => void, why: LeaveCause\) => \{\s+const guard = leaveGuardSnapshot\(\)\s+if \(guard && leaveAsks\(guard\)\) setLeaveAsk\(\{ go, why, count: guard\.count, saving: guard\.saving, monthLabel: guard\.monthLabel \}\); else go\(\)\s+\}/)
+  assert.match(app, /const guarded = \(go: \(\) => void, why: LeaveCause\) => \{\s+const guard = leaveGuardSnapshot\(\)\s+if \(guard && leaveAsks\(guard\)\) setLeaveAsk\(\{ go, why, count: guard\.count, saving: guard\.saving, monthLabel: guard\.monthLabel, where: guard\.where \}\); else go\(\)\s+\}/)
   assert.equal(count(app, 'setLeaveAsk({'), 1, 'the question is opened in one place')
   assert.doesNotMatch(app, /guard\.count\s*[<>=!]|leaveGuard\.count\s*[<>=!]/, 'no second comparison of the count in the app shell')
   assert.doesNotMatch(app, /window\.confirm|\bconfirm\(/, 'never window.confirm')
@@ -78,7 +78,9 @@ test('ACT-45: MyActivitiesPage gives the leave guard the count the Unsaved chang
 })
 
 test('ACT-46, ACT-47, ACT-51: the question names the count and the month and ends with its cause — another page, the month, the person, the tour — in the singular and the plural (TC-ACT-40)', () => {
-  assert.equal(leaveTitle, 'Discard the unsaved Time Writing changes?')
+  assert.equal(leaveTitle(), 'Discard the unsaved Time Writing changes?')
+  // CAP-152: the same question on the Leave Calendar names that page.
+  assert.deepEqual([leaveTitle('Leave Calendar'), leaveEyebrow('January 2027', 'Leave Calendar'), leaveQuestion(2, 'January 2027', 'page', 'Leave Calendar')], ['Discard the unsaved Leave Calendar changes?', 'LEAVE CALENDAR · JANUARY 2027', '2 unsaved changes on Leave Calendar for January 2027 are not saved to Azure DevOps. Opening another page discards them.'])
   assert.equal(leaveEyebrow('December 2026'), 'TIME WRITING · DECEMBER 2026')
   assert.equal(leaveEyebrow('January 2027'), 'TIME WRITING · JANUARY 2027')
   assert.deepEqual([leaveKeep, leaveDiscard], ['Keep editing', 'Discard changes'])
@@ -96,9 +98,9 @@ test('ACT-46, ACT-47, ACT-51: the question names the count and the month and end
   assert.deepEqual(['page', 'month', 'person', 'tour'].map((cause) => leaveReason(cause, 1)), ['Opening another page discards it.', 'Changing the month discards it.', 'Changing the person discards it.', 'Starting the tour discards it.'])
   assert.deepEqual(['page', 'month', 'person', 'tour'].map((cause) => leaveReason(cause, 2)), ['Opening another page discards them.', 'Changing the month discards them.', 'Changing the person discards them.', 'Starting the tour discards them.'])
   // The pop-up shows exactly these texts: the module's, with the cause the action gave.
-  assert.match(app, /\{leaveAsk && <Modal eyebrow=\{leaveEyebrow\(leaveNow\.monthLabel\)\} title=\{leaveTitle\} form=\{false\} onClose=\{\(\) => setLeaveAsk\(null\)\}>\s+<p>\{leaveQuestion\(leaveNow\.count, leaveNow\.monthLabel, leaveAsk\.why\)\}<\/p>/)
+  assert.match(app, /\{leaveAsk && <Modal eyebrow=\{leaveEyebrow\(leaveNow\.monthLabel, leaveNow\.where\)\} title=\{leaveTitle\(leaveNow\.where\)\} form=\{false\} onClose=\{\(\) => setLeaveAsk\(null\)\}>\s+<p>\{leaveQuestion\(leaveNow\.count, leaveNow\.monthLabel, leaveAsk\.why, leaveNow\.where\)\}<\/p>/)
   // The count shown is the page's count of the moment (a running save may write a row meanwhile), else as when asked.
-  assert.match(app, /const leaveNow = leaveGuard && leaveAsks\(leaveGuard\) \? leaveGuard : leaveAsk \?\? \{ count: 0, saving: false, monthLabel: '' \}/)
+  assert.match(app, /const leaveNow = leaveGuard && leaveAsks\(leaveGuard\) \? leaveGuard : leaveAsk \?\? \{ count: 0, saving: false, monthLabel: '', where: undefined \}/)
   assert.match(app, /const leaveGuard = useSyncExternalStore\(subscribeLeaveGuard, leaveGuardSnapshot\)/)
 })
 
@@ -283,7 +285,7 @@ test('ACT-52: the desktop app answers a prevented unload of its main window with
 test('ACT-50: while rows of a running save still count the question adds the sentence about the save going on in the background; not when none counts (TC-ACT-44)', () => {
   assert.equal(leaveSavingNote, 'A save is still running and goes on in the background. If one of its rows fails after you leave, the hours typed for it are not kept; Background jobs names the row.')
   // The pop-up adds it as its own paragraph, only when the guard says so.
-  assert.match(app, /<p>\{leaveQuestion\(leaveNow\.count, leaveNow\.monthLabel, leaveAsk\.why\)\}<\/p>\s+\{leaveNow\.saving && <p>\{leaveSavingNote\}<\/p>\}/)
+  assert.match(app, /<p>\{leaveQuestion\(leaveNow\.count, leaveNow\.monthLabel, leaveAsk\.why, leaveNow\.where\)\}<\/p>\s+\{leaveNow\.saving && <p>\{leaveSavingNote\}<\/p>\}/)
   assert.equal(count(app, 'leaveSavingNote'), 2, 'imported and shown once')
   // The page: a save runs AND one of the rows it marked still counts as unsaved (a row of this month and person only:
   // rowSave is already narrowed to the page's scope).
@@ -299,7 +301,7 @@ test('ACT-50: while rows of a running save still count the question adds the sen
   // With nothing counted nothing is asked at all, whatever the save does (ACT-45).
   assert.equal(leaveAsks(guardOf({ count: 0, saving: true })), false)
   // The question of the moment carries the flag from the guard, as it carries the count.
-  assert.match(app, /setLeaveAsk\(\{ go, why, count: guard\.count, saving: guard\.saving, monthLabel: guard\.monthLabel \}\)/)
+  assert.match(app, /setLeaveAsk\(\{ go, why, count: guard\.count, saving: guard\.saving, monthLabel: guard\.monthLabel, where: guard\.where \}\)/)
 })
 
 test('ACT-51: the tour\'s own steps, its return and a page change made by the app itself do not go through the leave guard; the tour does not start by itself over unsaved Time Writing changes (TC-ACT-45)', () => {

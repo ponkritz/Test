@@ -50,6 +50,7 @@ export const pageTasks: Record<Page, Task[]> = {
   risks: recordTasks('risks'), improvements: recordTasks('improvements'), initiatives: recordTasks('initiatives'),
   activities: [['Enter hours', 'work.hours'], ['Close activity', 'work.state']],
   actuals: [['Complete last month’s actuals', 'work.hours'], ['Mark actuals as done']],
+  leave: [['Add my leave days', 'work.hours', 'work.edit'], ['See the leave of everyone', 'leave.all']],
   holidays: [['Add or change a holiday', 'holidays.edit'], ['Upload a holiday calendar', 'holidays.edit'], ['Update holiday Tasks', 'holidays.edit', 'work.hours', 'work.edit'], exportTable],
   mywork: [['Edit work items', 'work.edit'], ['Change work item state', 'work.state'], ['Add a comment', 'work.comment']],
   bulk: [['Move to another sprint', 'work.move'], ['Change work item state', 'work.state']],

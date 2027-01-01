@@ -1737,6 +1737,26 @@ browser check: group the one-member Time Writing table by Type: each group row s
 
 **TC-CAP-98 The list of holidays in the Task** — Req CAP-143 — L1 `holiday-calendar.test.mjs` ("CAP-143: the holidays of the month in the description — added, replaced in place, other text kept, formatted text left alone (TC-CAP-98)") ; E2E `holiday-calendar.e2e.mjs` (TC-CAP-94).
 
+**TC-CAP-99 Who sees whose leave** — Req CAP-144, CAP-150 — L1 `leave-calendar.test.mjs` ("CAP-144, CAP-150: every role has the page; only the People Manager and the Tool Owner see everyone’s dates, also with an older access.json (TC-CAP-99)").
+
+**TC-CAP-100 Picking leave days** — Req CAP-145 — L1 `leave-calendar.test.mjs` ("CAP-145: a click adds a day, the same click removes it; a full day replaces another type, two half days share a day (TC-CAP-100)").
+
+**TC-CAP-101 Leave days in the description** — Req CAP-147 — L1 `leave-calendar.test.mjs` ("CAP-147: the days in the description — written, read back, replaced in place, removed; other text stays (TC-CAP-101)").
+
+**TC-CAP-102 My leave and its hours** — Req CAP-144, CAP-146, CAP-148, CAP-149 — L1 `leave-calendar.test.mjs` ("CAP-146, CAP-148, CAP-149: my leave per type — only mine, no training, no public holiday; why it is read only; which hours are written (TC-CAP-102)").
+
+**TC-CAP-103 Leave of everyone** — Req CAP-151 — L1 `leave-calendar.test.mjs` ("CAP-151: everyone’s leave — days per type, hours without dates apart; training and public holidays left out; capacity takes the same hours (TC-CAP-103)").
+
+**TC-CAP-104 The leave calendar** — Req CAP-144, CAP-145, CAP-146, CAP-147, CAP-148, CAP-149, CAP-150, CAP-151, CAP-152 — **UAT** (UC-04) — E2E `leave-calendar.e2e.mjs` ("TC-CAP-104: the leave calendar — days picked and saved to the PTO Task and a new Sick Leave Task, only one’s own; a People Manager sees everyone’s dates").
+
+- Steps:
+  1. As a Team Member, open My Work → Leave Calendar. Expected: your own leave; no choice of person and no view Everyone.
+  2. Choose PTO and pick two days, then Half day and a third one. Expected: 2.5 days = 20 h. A weekend day and a public holiday cannot be picked.
+  3. Open another page. Expected: the app asks before it discards the days. Choose Keep editing.
+  4. Choose Save leave. Expected: the PTO Task has 20 h planned and the three days in its description; other text there stays.
+  5. Pick a Sick Leave day in a month without that Task, and save. Expected: the Task is created with its hours and the day.
+  6. As a People Manager, choose Everyone. Expected: the days of each person per type.
+
 **TC-CAP-94 Holiday calendar from upload to Time Writing** — Req CAP-132, CAP-133, CAP-134, CAP-135, CAP-136, CAP-137, CAP-139, CAP-140, CAP-142, CAP-143 — **UAT** — L1 `holiday-calendar.test.mjs` ("CAP-135: Time Writing lists the calendar days that count for the person, and those that do not (TC-CAP-94)") ; E2E `holiday-calendar.e2e.mjs` ("TC-CAP-94: the holiday calendar — uploaded on its page, written to the ticked holiday Task, and a person who leaves loses only the holidays before their last day")
   1. In Admin → People & access, set your region to India and Left on to 8 January 2027. Choose January 2027.
   2. Open My Work → Holiday Calendar. Upload a file with India holidays on 1, 15, 25 and 26 January 2027. Expected: the pop-up says "India 2027: 4 days"; Save calendar adds them. The calendar of India marks the four days; the calendars of the Netherlands and US stay empty. Year shows the whole year.
@@ -7682,6 +7702,15 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | CAP-141 | TC-CAP-97 |
 | CAP-142 | TC-CAP-94, TC-CAP-97 |
 | CAP-143 | TC-CAP-94, TC-CAP-98 |
+| CAP-144 | TC-CAP-99, TC-CAP-102, TC-CAP-104 |
+| CAP-145 | TC-CAP-100, TC-CAP-104 |
+| CAP-146 | TC-CAP-102, TC-CAP-104 |
+| CAP-147 | TC-CAP-101, TC-CAP-104 |
+| CAP-148 | TC-CAP-102, TC-CAP-104 |
+| CAP-149 | TC-CAP-102, TC-CAP-104 |
+| CAP-150 | TC-CAP-99, TC-CAP-104 |
+| CAP-151 | TC-CAP-103, TC-CAP-104 |
+| CAP-152 | TC-CAP-104 |
 | GIT-01 | TC-GIT-01 |
 | GIT-03, GIT-04, GIT-08 | TC-GIT-02, TC-GIT-05 |
 | GIT-02…04, GIT-06, GIT-08, GIT-12 | TC-GIT-02, TC-GIT-70, TC-GIT-72 |
@@ -9165,7 +9194,7 @@ Test data of the retired preview (TD-PRT), kept for TC-PIR-367 and TC-PIR-369: s
 | UC-01 | TC-NAV-81, TC-UI-76…82, TC-FET-17, TC-NAV-69, TC-NAV-67, TC-CON-168, TC-NAV-68, TC-CON-166, TC-CON-167, TC-NAV-66, TC-NAV-01…06, TC-NAV-33, TC-NAV-37, TC-UI-01, TC-UI-02, TC-UI-03, TC-CON-36, TC-CON-38, TC-NAV-38, TC-NAV-39, TC-NAV-40, TC-NAV-41, TC-NAV-42, TC-NAV-45, TC-NAV-46, TC-NAV-47, TC-NAV-48, TC-UI-09, TC-UI-10, TC-UI-11, TC-UI-12, TC-NAV-50, TC-SET-08, TC-NAV-51, TC-NAV-52, TC-NAV-53, TC-NAV-54, TC-NAV-56, TC-NAV-57, TC-UI-37, TC-UI-38, TC-NAV-65, TC-UI-68, TC-NAV-76 |
 | UC-02 | TC-STR-47, TC-CON-165, TC-STR-18, TC-STR-19, TC-STR-21, TC-STR-22, TC-STR-23, TC-STR-24, TC-STR-25, TC-STR-26, TC-STR-27, TC-STR-28, TC-STR-32, TC-STR-33, TC-STR-34, TC-STR-35, TC-STR-36, TC-STR-37, TC-STR-38, TC-STR-39, TC-CON-01…07, TC-CON-160, TC-CON-162, TC-CON-17…19, TC-CON-44, TC-CON-28, TC-NAV-02, TC-NAV-34, TC-QV-14, TC-QV-16, TC-QV-23, TC-CON-46, TC-QV-25, TC-CON-47, TC-QV-38, TC-QV-39, TC-QV-40, TC-FET-11, TC-FET-13, TC-FET-14, TC-STR-02, TC-STR-03, TC-CON-75, TC-CON-76, TC-CON-77, TC-CON-78, TC-CON-79, TC-CON-80, TC-CON-100, TC-CON-101, TC-CON-103, TC-STR-12…14, TC-STR-16, TC-CON-128, TC-CON-124…127, TC-STR-42…46 |
 | UC-03 | TC-CON-03, TC-FET-01…06, TC-FET-09, TC-FET-12, TC-FET-15, TC-FET-16 |
-| UC-04 | TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-MON-11, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-31, TC-BKL-33, TC-NAV-51, TC-SPD-07, TC-SPD-08, TC-MON-12, TC-MON-13, TC-MON-14, TC-BKL-55 |
+| UC-04 | TC-CAP-104, TC-TWN-01, TC-TWN-02, TC-MON-01…06, TC-MON-09, TC-MON-10, TC-MON-11, TC-ATM-19, TC-BKL-18, TC-ACT-14, TC-ACT-15, TC-ACT-16, TC-ACT-17, TC-ACT-18…22, TC-ACT-23, TC-CAP-35, TC-BKL-29, TC-BKL-31, TC-BKL-33, TC-NAV-51, TC-SPD-07, TC-SPD-08, TC-MON-12, TC-MON-13, TC-MON-14, TC-BKL-55 |
 | UC-05 | TC-FET-11, TC-FET-13, TC-FET-14, TC-SMP-05 |
 | UC-06 | TC-ATM-01…11, TC-ATM-21, TC-ATM-22, TC-ATM-23, TC-ATM-24, TC-ATM-25, TC-ATM-26, TC-ATM-27, TC-ATM-28, TC-ATM-29, TC-BKL-50, TC-TWN-03, TC-CON-20, TC-CON-33, TC-BKL-31, TC-BKL-32, TC-SPD-07, TC-SPD-08, TC-NAV-59 |
 | UC-07 | TC-BKL-01…09, TC-BKL-57, TC-BKL-34, TC-BKL-35, TC-BKL-36, TC-BKL-38, TC-BKL-39, TC-BKL-40, TC-BKL-41, TC-BKL-42, TC-BKL-15, TC-BKL-16, TC-BKL-17, TC-BKL-18, TC-BKL-20, TC-BKL-21, TC-BKL-22, TC-BKL-23, TC-BKL-24, TC-BKL-25, TC-BKL-26, TC-BKL-27, TC-BKL-28, TC-DPF-06, TC-NAV-36, TC-CON-23, TC-CON-25…27, TC-CON-29…32, TC-BKL-43, TC-BKL-47, TC-BKL-48, TC-BKL-49, TC-BKL-50, TC-BKL-51, TC-UI-35, TC-SET-37, TC-MON-12, TC-BKL-52, TC-BKL-53, TC-BKL-54, TC-BKL-55, TC-BKL-56, TC-NAV-59 |

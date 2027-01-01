@@ -70,7 +70,7 @@ const adhocTask = (task: AzureWorkItem) => task.tags.split(';').some((tag) => ta
 
 // scope: the month and person shown, as the app names them (ACT-48). The app mounts the page anew for each scope, so
 // nothing typed carries over, and a running save holds its rows only in the scope it was started for.
-export function MyActivitiesPage({ azure, store, my, month, scope, assign, featureSetup, settingsWait = '', setupNote = '', viewingAs = '', onOpen }: { settingsWait?: string; setupNote?: string; viewingAs?: string; azure: AzureWorkspace; store: PageProps['store']; my: MyWork; month: string; scope: string; assign?: { me: string; canChoose: boolean }; featureSetup?: FeatureSetups | null; onOpen: (page: 'mywork' | 'bulk' | 'holidays') => void }) {
+export function MyActivitiesPage({ azure, store, my, month, scope, assign, featureSetup, settingsWait = '', setupNote = '', viewingAs = '', onOpen }: { settingsWait?: string; setupNote?: string; viewingAs?: string; azure: AzureWorkspace; store: PageProps['store']; my: MyWork; month: string; scope: string; assign?: { me: string; canChoose: boolean }; featureSetup?: FeatureSetups | null; onOpen: (page: 'mywork' | 'bulk' | 'holidays' | 'leave') => void }) {
   // SET-32: ⚙ Settings for this page (page actions, last), for the people who may change one of its settings.
   const settingsGear = usePageSettingsGear()
   // SET-46: the item ⚙ of a tile / panel whose figure a shared setting drives (null without the right, SET-53).
@@ -637,7 +637,7 @@ export function MyActivitiesPage({ azure, store, my, month, scope, assign, featu
             ...(absenceKeys.size || holidays ? [<tr key="absence-head" className="act-absence act-absence-head"><td colSpan={span}>
               {/* ACT-38: the holidays are shown once — as rows of this block (ACT-37); the card "Holidays already added for
                   you" is gone, its ⚙ (SET-46), its line and its total are here. */}
-              <strong className="act-absence-title">Leave and holidays</strong>{gear('holidays')} <button type="button" className="text-button" onClick={() => onOpen('holidays')}>Holiday Calendar →</button>
+              <strong className="act-absence-title">Leave and holidays</strong>{gear('holidays')} <button type="button" className="text-button" onClick={() => onOpen('holidays')}>Holiday Calendar →</button> <button type="button" className="text-button" onClick={() => onOpen('leave')}>Leave Calendar →</button>
               {leaveRows.length > 0 && <> <button type="button" className="text-button act-leave-toggle" aria-expanded={leaveOpen} onClick={() => setLeaveOpen(!leaveOpen)}>{leaveOpen ? '▾' : '▸'} Leave to add ({leaveRows.length})</button> <small>— tick only what you take in {label}</small></>}
               {holidays && <p className="act-sub act-leave-note">{holidays.holidays.length || holidays.days.length ? <>Public holidays{holidays.region ? ` · ${holidays.region}` : ''}: {formatHours(holidays.hours)} h, added for everyone{holidays.region ? ` in ${holidays.region}` : ''} and already taken off your capacity — <strong>do not add them as leave.</strong></> : `No public holidays ${holidays.region ? `for ${holidays.region} ` : ''}in ${label}.`}</p>}
               {/* CAP-135: the days of the holiday calendar that count for this person, and those that do not. */}

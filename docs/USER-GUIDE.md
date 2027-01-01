@@ -792,7 +792,7 @@ So hours are grouped the same way for everyone, and only the right ones count as
 
 ### Periods and month locks concept
 
-Each month has a last day for the plan and a last day for the actuals; after it, the hours are locked.
+Each calendar month has a last day for the plan and a last day for the actuals; after it, a lock keeps the hours as they are.
 
 - **Plan lock:** by default after the 5th of the month; then only Actual can change.
 - **Actuals lock:** by default after the 4th of the next month; then the month is locked.
@@ -891,6 +891,16 @@ Holiday Calendar is the page with the public holidays and wellness days of each 
 - **Update holiday Tasks:** puts the hours and the list of holidays in the month's Task in Azure DevOps.
 
 So each person loses only the holidays of their region, between their first and last day. **Time Writing** and **Team Capacity** use these days.
+
+### Leave Calendar concept
+
+Leave Calendar is the page with your own leave days. You see nobody else's leave there, unless your role has the right for it.
+
+- **Leave days:** full or half days of PTO, Sick Leave or Unplanned Leave (My Work → Leave Calendar).
+- **Save leave:** writes the hours and the dates to your leave Task in Azure DevOps.
+- **Everyone:** the leave days of the team, for a People Manager.
+
+So **Time Writing** and **Team Capacity** take the same hours off your capacity.
 
 ### Pages & reports concept
 
@@ -1244,6 +1254,21 @@ Each person loses only the days between their first and last day. A person who l
 - When each person picks their own wellness day, they add it as leave on Time Writing.
 - **Your holidays from the calendar:** Time Writing names the days that come off your capacity, and those that do not.
 - To limit who changes the calendar, use **Role rights**: *Holiday Calendar: add, change, remove and upload days*.
+
+### Leave Calendar
+
+**My Work → Leave Calendar** holds your own leave. You pick the days; the app fills in your leave Task. *CAP-144…CAP-152*
+
+1. Go to the month with **‹** and **›**.
+2. Choose the type: **PTO**, **Sick Leave** or **Unplanned Leave**. Choose **Full day** or **Half day**.
+3. Choose the days. Choose a day again to remove it. Weekend days and public holidays cannot be chosen.
+4. Tick **Also write the hours to Actual** when you have taken the leave.
+5. Choose **Save leave**. The hours (8 h per day by default) and the dates go to your leave Task of each month. The app creates a missing Task.
+
+- **The dates are in the description of the Task.** Everyone who can open the Task in Azure DevOps can read them, also sick days. Other text in the description stays.
+- **Hours without dates:** when your Task already has hours, the page says so. Pick the days; Save replaces the hours.
+- **Read only:** once the actuals are closed, you can look, not change.
+- **Everyone:** a People Manager also sees the leave days of each person, read only. Change who has this in **Role rights**: *Leave Calendar: see the leave dates of everyone*.
 
 ### My Tasks [Board]
 

@@ -77,10 +77,13 @@ export function mergeCalendar(current: readonly CalendarDay[], uploaded: readonl
 const dayLine = (day: CalendarDay) => `${Number(day.date.slice(8))} ${monthName(day.date.slice(0, 7))} (${weekday(day.date, 'long')}): ${day.name}`
 export function withHolidayList(text: string, month: string, scope: SharedTimeScope, days: readonly CalendarDay[]): string | null {
   const block = [`Holidays in ${monthName(month)}, ${scopeLabel(scope)}:`, ...days.map(dayLine)].join('\n')
-  const own = /^Holidays in \p{L}+ \d{4}, [^\n]*:(?:\n+\d{1,2} \p{L}+ \d{4} \(\p{L}+\): [^\n]*)*/mu
+  return withBlock(text, /^Holidays in \p{L}+ \d{4}, [^\n]*:(?:\n+\d{1,2} \p{L}+ \d{4} \(\p{L}+\): [^\n]*)*/mu, block)
+}
+// The app's own block of a description (own finds it) replaced where it stands, else added at the end ('' removes it).
+export function withBlock(text: string, own: RegExp, block: string): string | null {
   const found = own.exec(text)
-  const next = found ? text.slice(0, found.index) + block + text.slice(found.index + found[0].length) : [text.trim(), block].filter(Boolean).join('\n\n')
-  return next.replace(/\n{2,}/g, '\n') === text.replace(/\n{2,}/g, '\n') ? null : next
+  const next = found ? (text.slice(0, found.index) + block + text.slice(found.index + found[0].length)).trim() : [text.trim(), block].filter(Boolean).join('\n\n')
+  return next.replace(/\n{2,}/g, '\n') === text.trim().replace(/\n{2,}/g, '\n') ? null : next
 }
 // Formatting (bold, lists, links) that saving the description as text would remove: such a description is left alone.
 export const hasFormatting = (html: string) => /<(?!\/?(?:div|p|br|span)\b)[a-z]/i.test(html)

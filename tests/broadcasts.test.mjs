@@ -111,7 +111,7 @@ test('BRD-02, BRD-11: “Reminders” is permissions 16 — Tool Owner and Admin
   const read = parseAccess(JSON.stringify(older))
   assert.ok(rightsFor(read, 'ada@example.com').actions.has('broadcast.manage'), 'an older file: Admin gets it')
   assert.ok(!rightsFor(read, 'tm@example.com').actions.has('broadcast.manage') && !rightsFor(read, 'sm@example.com').actions.has('broadcast.manage'), 'nobody else')
-  assert.match(serializeAccess(read), /"permissions": 20/)
+  assert.match(serializeAccess(read), /"permissions": 21/)
   setBroadcastsGuard(false)
   assert.throws(() => assertCanManageBroadcasts(), /Not saved: only people with “Reminders/)
   setBroadcastsGuard(true)

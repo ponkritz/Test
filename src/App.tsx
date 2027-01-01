@@ -292,11 +292,11 @@ export default function App() {
   const [requested, setPageNow] = useState<Page>(() => startPageOf(loadStartView()))
   // ACT-46, ACT-47, ACT-51: with unsaved Time Writing changes (the page's own count, ACT-45) what the person asked for
   // waits for the answer to one question; without them it runs at once. go: what was asked for; why: the reason named.
-  const [leaveAsk, setLeaveAsk] = useState<{ go: () => void; why: LeaveCause; count: number; saving: boolean; monthLabel: string } | null>(null)
+  const [leaveAsk, setLeaveAsk] = useState<{ go: () => void; why: LeaveCause; count: number; saving: boolean; monthLabel: string; where?: string } | null>(null)
   const leaveGuard = useSyncExternalStore(subscribeLeaveGuard, leaveGuardSnapshot)
   const guarded = (go: () => void, why: LeaveCause) => {
     const guard = leaveGuardSnapshot()
-    if (guard && leaveAsks(guard)) setLeaveAsk({ go, why, count: guard.count, saving: guard.saving, monthLabel: guard.monthLabel }); else go()
+    if (guard && leaveAsks(guard)) setLeaveAsk({ go, why, count: guard.count, saving: guard.saving, monthLabel: guard.monthLabel, where: guard.where }); else go()
   }
   // Every page change asked for by the person passes here (the page already shown: nothing to ask); the app's own
   // page changes use setPageNow (ACT-51).
@@ -564,7 +564,7 @@ export default function App() {
   // ACT-58: from the page itself, unsaved hours are asked about first, and Time Writing opens instead.
   const actualsAreDone = () => { const mark = () => { markActualsDone(actualsPerson, actualsMonth); setActualsMarks((count) => count + 1) }; if (page === 'actuals') guarded(() => { mark(); setPageNow('activities') }, 'page'); else mark() }
   // The question shows the count as it is now (a running save may write a row meanwhile), else as it was when asked.
-  const leaveNow = leaveGuard && leaveAsks(leaveGuard) ? leaveGuard : leaveAsk ?? { count: 0, saving: false, monthLabel: '' }
+  const leaveNow = leaveGuard && leaveAsks(leaveGuard) ? leaveGuard : leaveAsk ?? { count: 0, saving: false, monthLabel: '', where: undefined }
   const personPage = page === 'activities' || page === 'actuals' || page === 'mywork' || page === 'bulk'
   // NAV-48: the profile menu (top right).
   // RSK-01: Record Risk — on Home, and in the profile menu in the classic view, which has no Home.
@@ -817,8 +817,8 @@ export default function App() {
         startJob={startJob} setPage={setPage} openSettings={openSettings} addPageFor={addPageFor} setAddPageFor={addPageOn} homeDefault={addFromHome} viewer={viewer} menu={menu} onDemand={onDemand} playground={playground} dashboardAzure={dashboardAzure} setStartFile={setStartFile} openOnDemand={openOnDemand} />
       {/* ACT-46: the one question before unsaved Time Writing changes are left. Keep editing, ×, Escape and a click beside
           the pop-up change nothing; Discard changes clears what was typed and then does what was asked for. */}
-      {leaveAsk && <Modal eyebrow={leaveEyebrow(leaveNow.monthLabel)} title={leaveTitle} form={false} onClose={() => setLeaveAsk(null)}>
-        <p>{leaveQuestion(leaveNow.count, leaveNow.monthLabel, leaveAsk.why)}</p>
+      {leaveAsk && <Modal eyebrow={leaveEyebrow(leaveNow.monthLabel, leaveNow.where)} title={leaveTitle(leaveNow.where)} form={false} onClose={() => setLeaveAsk(null)}>
+        <p>{leaveQuestion(leaveNow.count, leaveNow.monthLabel, leaveAsk.why, leaveNow.where)}</p>
         {leaveNow.saving && <p>{leaveSavingNote}</p>}
         <div className="modal-actions">
           <button type="button" className="ghost" autoFocus onClick={() => setLeaveAsk(null)}>{leaveKeep}</button>
