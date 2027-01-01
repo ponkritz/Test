@@ -2,6 +2,8 @@ import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { infoText, navigate, openPage, rolesFile, startApp, text } from './helpers.mjs'
 const running = ` · ${new Date().toLocaleString('en', { month: 'short', year: 'numeric', timeZone: 'UTC' })} is not finished`
+// The note is there for Q1 only while today is in Q1.
+const runningQ1 = new Date().getUTCMonth() < 3 ? running : ''
 
 // The Insights tab's filter row (OND-50…OND-56) against a mocked GitHub: the owner sets up a period on Found on and a
 // Category filter with Filters… (saved to Git with the page); the viewer narrows to a quarter and a value — every chart
@@ -122,7 +124,7 @@ test('TC-OND-40: the owner sets up a period and a Category filter; the viewer na
   // OND-54: Q1 and Scrap — every chart, its Table view and the drill-down follow.
   await tick(page, 'Quarter', ['Q1'])
   await tick(page, 'Category', ['Scrap'])
-  await scope(page).filter({ hasText: `Period on Found on: Q1 ${year} · Category: Scrap · 2 of 8 rows counted.` }).waitFor()
+  await scope(page).filter({ hasText: `Period on Found on: Q1 ${year}${runningQ1} · Category: Scrap · 2 of 8 rows counted.` }).waitFor()
   assert.equal(await kpi(page), '2')
   assert.match(await bars(page), /^Cost by category: Scrap 1,000$/)
   const bar = panel(page, 'Cost by category')
@@ -141,7 +143,7 @@ test('TC-OND-40: the owner sets up a period and a Category filter; the viewer na
   await page.reload()
   await page.locator('.sidebar nav').waitFor()
   await openInsights(page)
-  await scope(page).filter({ hasText: `Q1 ${year} · Category: Scrap · 2 of 8 rows counted` }).waitFor()
+  await scope(page).filter({ hasText: `Q1 ${year}${runningQ1} · Category: Scrap · 2 of 8 rows counted` }).waitFor()
   assert.equal(await kpi(page), '2')
   assert.equal(writes.filter((write) => write.path === 'on-demand/conq.json').length, pageWrites, 'a viewer’s choice is not written into the page')
 
